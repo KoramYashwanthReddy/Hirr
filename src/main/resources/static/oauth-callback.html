@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authenticating â€” Hyrr</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <style>
+        body {
+            background-color: #F8FAFC;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: var(--font-family-sans, sans-serif);
+        }
+        .card {
+            background: #FFFFFF;
+            padding: 40px;
+            border-radius: 16px;
+            border: 1px solid #E2E8F0;
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #E2E8F0;
+            border-top: 4px solid #2563EB;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 24px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .status-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #0F172A;
+        }
+        .status-desc {
+            font-size: 0.875rem;
+            color: #64748B;
+        }
+        .error-box {
+            display: none;
+            color: #DC2626;
+            margin-top: 16px;
+            font-size: 0.875rem;
+            padding: 12px;
+            background: #FEF2F2;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="spinner" id="spinner"></div>
+        <div class="status-title" id="status-title">Authenticating with Hyrr</div>
+        <div class="status-desc" id="status-desc">Please wait while we complete your login...</div>
+        <div class="error-box" id="error-box"></div>
+    </div>
+
+    <script type="module">
+        import { authApi } from './js/api/auth-api.js';
+        import { storage } from './js/core/storage.js';
+
+        function getRoleRedirectUrl(role) {
+            switch (role) {
+                case 'SUPER_ADMIN':   return 'superadmin.html';
+                case 'ADMIN':         return 'admin.html';
+                case 'COMPANY_OWNER': return 'company.html';
+                case 'COMPANY_ADMIN': return 'company.html';
+                case 'RECRUITER':     return 'recruiter.html';
+                case 'HIRING_MANAGER':return 'hiring-manager.html';
+                case 'INTERVIEWER':   return 'interviewer.html';
+                default:              return 'dashboard.html';
+            }
+        }
+
+        async function processOAuthCallback() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const code = urlParams.get('code');
+            const state = urlParams.get('state');
+            let provider = urlParams.get('provider');
+
+            if (!provider) {
+                provider = 'google';
+            }
+
+            const titleEl = document.getElementById('status-title');
+            const descEl = document.getElementById('status-desc');
+            const errEl = document.getElementById('error-box');
+            const spinnerEl = document.getElementById('spinner');
+
+            if (!code || !state) {
+                spinnerEl.style.display = 'none';
+                titleEl.textContent = 'Authentication Failed';
+                descEl.textContent = 'Missing authorization code or state from provider.';
+                errEl.textContent = 'OAuth response parameters were incomplete.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            try {
+                const response = await authApi.completeOAuth(provider, code, state);
+                if (response && response.success) {
+                    titleEl.textContent = 'Authentication Successful!';
+                    descEl.textContent = 'Redirecting you to Hyrr...';
+                    setTimeout(() => {
+                        const user = storage.getUser();
+                        window.location.href = getRoleRedirectUrl(user ? user.role : null);
+                    }, 1000);
+                } else {
+                    throw new Error(response.message || 'OAuth authentication failed.');
+                }
+            } catch (err) {
+                spinnerEl.style.display = 'none';
+                titleEl.textContent = 'Authentication Failed';
+                descEl.textContent = 'We were unable to verify your social login.';
+                errEl.textContent = err.message || 'An unexpected authentication error occurred.';
+                errEl.style.display = 'block';
+            }
+        }
+
+        processOAuthCallback();
+    </script>
+</body>
+</html>

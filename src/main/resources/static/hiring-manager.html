@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiring Manager Workstation — HirrApp</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+
+    <style>
+        body {
+            background-color: #F8FAFC;
+            min-height: 100vh;
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #0F172A;
+        }
+
+        .hm-nav {
+            background: #0F172A;
+            color: #FFFFFF;
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .badge-hm {
+            background: #D97706;
+            color: white;
+            font-size: 0.6875rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 9999px;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 32px auto;
+            padding: 0 24px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            border: 1px solid #E2E8F0;
+            padding: 20px;
+        }
+
+        .stat-num {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #0F172A;
+            margin-top: 4px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #E2E8F0;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .btn-amber {
+            background: #D97706;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            font-size: 0.8125rem;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        .table th, .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #E2E8F0;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="hm-nav">
+        <a href="/" style="color:white; text-decoration:none; font-weight:800; font-size:1.25rem; display:flex; align-items:center; gap:10px;">
+            <span>HirrApp</span>
+            <span class="badge-hm">HIRING MANAGER</span>
+        </a>
+        <div id="user-info" style="font-size: 0.875rem; color: #94A3B8;">Hiring Manager Console</div>
+    </header>
+
+    <main class="container">
+        <div class="grid-3">
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Open Positions</div>
+                <div class="stat-num" id="stat-positions">0</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Pending Decisions</div>
+                <div class="stat-num" id="stat-pending">0</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Total Interviews</div>
+                <div class="stat-num" id="stat-interviews">0</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Candidates Needing Hiring Decisions</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Application ID</th>
+                        <th>Job Title</th>
+                        <th>Company</th>
+                        <th>Current Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="candidates-body">
+                    <tr><td colspan="5" style="text-align:center;">Loading applications...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script type="module" src="js/pages/hiring-manager.js"></script>
+</body>
+</html>

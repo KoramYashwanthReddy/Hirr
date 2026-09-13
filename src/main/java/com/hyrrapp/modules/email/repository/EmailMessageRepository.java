@@ -1,0 +1,30 @@
+package com.hyrrapp.modules.email.repository;
+
+import com.hyrrapp.modules.email.entity.EmailMessage;
+import com.hyrrapp.modules.email.entity.EmailStatus;
+import com.hyrrapp.modules.email.entity.EmailType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface EmailMessageRepository extends JpaRepository<EmailMessage, Long> {
+
+    Page<EmailMessage> findByUserId(Long userId, Pageable pageable);
+
+    Page<EmailMessage> findByUserIdAndStatus(Long userId, EmailStatus status, Pageable pageable);
+
+    Page<EmailMessage> findByUserIdAndEmailType(Long userId, EmailType emailType, Pageable pageable);
+
+    Optional<EmailMessage> findByIdAndUserId(Long id, Long userId);
+
+    Optional<EmailMessage> findByIdempotencyKey(String idempotencyKey);
+
+    long countByUserIdAndStatus(Long userId, EmailStatus status);
+
+    List<EmailMessage> findByStatusOrderByCreatedAtAsc(EmailStatus status, Pageable pageable);
+}

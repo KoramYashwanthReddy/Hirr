@@ -1,0 +1,75 @@
+package com.hyrrapp.modules.interview.entity;
+
+import com.hyrrapp.modules.auth.entity.User;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(
+        name = "interview_evaluations",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_interview_eval_interview_interviewer", columnNames = {"interview_id", "interviewer_id"})
+        },
+        indexes = {
+                @Index(name = "idx_interview_eval_interview_id", columnList = "interview_id"),
+                @Index(name = "idx_interview_eval_interviewer_id", columnList = "interviewer_id")
+        }
+)
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class InterviewEvaluation {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "interview_id", nullable = false)
+    private Interview interview;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "interviewer_id", nullable = false)
+    private User interviewer;
+
+    @Column(name = "technical_score", nullable = false)
+    private Integer technicalScore;
+
+    @Column(name = "communication_score", nullable = false)
+    private Integer communicationScore;
+
+    @Column(name = "problem_solving_score", nullable = false)
+    private Integer problemSolvingScore;
+
+    @Column(name = "overall_score", nullable = false, precision = 3, scale = 1)
+    private BigDecimal overallScore;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "recommendation", nullable = false, length = 30)
+    private EvaluationRecommendation recommendation;
+
+    @Column(name = "feedback", length = 2000)
+    private String feedback;
+
+    @Column(name = "submitted_at", nullable = false)
+    private LocalDateTime submittedAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        this.submittedAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+}

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Interview Scheduled</title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+    <div style="background-color: #2563eb; color: #ffffff; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="margin: 0; font-size: 24px;">Interview Scheduled</h1>
+    </div>
+    <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px; background-color: #ffffff;">
+        <p>Hi <strong>{{name}}</strong>,</p>
+        <p>A new interview has been scheduled for your application:</p>
+        <div style="background-color: #f3f4f6; padding: 16px; border-radius: 6px; margin: 20px 0;">
+            <p style="margin: 4px 0;"><strong>Company:</strong> {{company}}</p>
+            <p style="margin: 4px 0;"><strong>Position:</strong> {{jobTitle}}</p>
+            <p style="margin: 4px 0;"><strong>Round:</strong> {{round}}</p>
+            <p style="margin: 4px 0;"><strong>Type:</strong> {{interviewType}}</p>
+            <p style="margin: 4px 0;"><strong>Scheduled Time:</strong> {{scheduledAt}}</p>
+            <p style="margin: 4px 0;"><strong>Duration:</strong> {{duration}} minutes</p>
+            <p style="margin: 4px 0;"><strong>Location/Link:</strong> {{location}}</p>
+        </div>
+        <p>Good luck with your preparation!</p>
+        <p style="margin-top: 24px;">Best regards,<br>The Hyrr Team</p>
+    </div>
+</body>
+</html>

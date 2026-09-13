@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Administrator Account Created</title>
+</head>
+<body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8fafc;">
+    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff; padding: 28px 24px; text-align: center; border-radius: 12px 12px 0 0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: #ef4444;">HYRR <span style="font-size: 14px; font-weight: 600; color: #cbd5e1; background: rgba(255,255,255,0.1); padding: 3px 8px; border-radius: 4px; vertical-align: middle;">ADMIN PORTAL</span></h1>
+        <p style="margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Administrator Account & Credentials</p>
+    </div>
+    
+    <div style="border: 1px solid #e2e8f0; border-top: none; padding: 32px 28px; border-radius: 0 0 12px 12px; background-color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
+        <p style="margin-top: 0; font-size: 16px;">Hello <strong>{{name}}</strong>,</p>
+        <p style="font-size: 15px; color: #334155;">An administrator account has been created for you on the <strong>Hyrr Platform Control</strong>. Below are your official login credentials and access details:</p>
+        
+        <!-- Credentials Card -->
+        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #ef4444; border-radius: 8px; padding: 20px 24px; margin: 24px 0;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr>
+                    <td style="padding: 6px 0; color: #64748b; font-weight: 600; width: 140px;">Account Email:</td>
+                    <td style="padding: 6px 0; color: #0f172a; font-weight: 700;">{{email}}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Assigned Role:</td>
+                    <td style="padding: 6px 0; color: #dc2626; font-weight: 700;">{{roleDisplay}}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Initial Password:</td>
+                    <td style="padding: 6px 0;">
+                        <span style="font-family: 'Consolas', 'Courier New', Courier, monospace; font-size: 16px; font-weight: 800; color: #0f172a; background-color: #fee2e2; padding: 4px 10px; border-radius: 6px; border: 1px solid #fca5a5;">{{password}}</span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <div style="text-align: center; margin: 32px 0 24px 0;">
+            <a href="{{loginUrl}}" style="background-color: #dc2626; color: #ffffff; padding: 13px 28px; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 15px; display: inline-block; box-shadow: 0 4px 6px -1px rgba(220, 38, 38, 0.2);">Log In to Admin Portal</a>
+        </div>
+        
+        <div style="background-color: #fffbebfb; border: 1px solid #fef3c7; padding: 14px 18px; border-radius: 8px; font-size: 13px; color: #92400e; margin-top: 24px;">
+            <strong>Security Mandatory:</strong> For security reasons, please log in and change your temporary password immediately upon your first sign-in.
+        </div>
+        
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0 20px 0;">
+        <p style="margin: 0; font-size: 13px; color: #94a3b8; text-align: center;">&copy; Hyrr Security & System Administration. All rights reserved.</p>
+    </div>
+</body>
+</html>

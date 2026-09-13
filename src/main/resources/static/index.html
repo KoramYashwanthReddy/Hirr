@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>hyrrapp â€” Smart Job Application Management System</title>
+    <meta name="description" content="Organize applications, manage interviews, track progress, and gain powerful insights â€” all in one intelligent workspace.">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/sections.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+    <!-- 01. Announcement Bar -->
+    <div class="announcement-bar" role="region" aria-label="Announcement">
+        <span>hyrrapp 2.0 is here â€” smarter tracking, deeper insights. <a href="pricing.html">Learn more &rarr;</a></span>
+        <button class="announcement-dismiss" aria-label="Dismiss announcement">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+    </div>
+
+    <!-- 02. Navigation -->
+    <header class="navbar">
+        <div class="container navbar-inner">
+            <a href="index.html" class="brand-logo">
+                <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M47 8 L12 28 L12 72 L47 92 L47 62 L27 50 L47 38 Z" fill="#0F172A"/>
+    <path d="M53 8 L88 28 L88 72 L53 92 L53 62 L73 50 L53 38 Z" fill="#2563EB"/>
+</svg>
+                <span>hyrrapp</span>
+            </a>
+
+            <nav class="nav-links" aria-label="Main Navigation">
+                <a href="#product" class="nav-link">Product</a>
+                <a href="#capabilities" class="nav-link">Features</a>
+                <a href="#automation" class="nav-link">Automation</a>
+                <a href="#analytics" class="nav-link">Analytics</a>
+                <a href="#workflow" class="nav-link">How It Works</a>
+                <a href="trust-center.html" class="nav-link">Security</a>
+                <a href="pricing.html" class="nav-link">Pricing</a>
+                <a href="company-register.html" class="nav-link" style="color: #2563EB; font-weight: 700;">For Companies 🏢</a>
+            </nav>
+
+            <div class="nav-actions">
+                <a href="company-register.html" class="btn btn-ghost btn-sm" style="color: #2563EB; font-weight: 700; text-decoration: none;">Register Company</a>
+                <button class="btn btn-ghost btn-sm" data-action="open-login">Log In</button>
+                <button class="btn btn-primary btn-sm" data-action="open-register">Get Started</button>
+                <div class="avatar-icon">A</div>
+            </div>
+
+            <button class="mobile-toggle" aria-label="Open menu" aria-expanded="false">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
+
+        <!-- Mobile Drawer Menu -->
+        <div class="mobile-nav-drawer" aria-label="Mobile Navigation">
+            <div class="mobile-nav-links">
+                <a href="#product" class="mobile-nav-link">Product</a>
+                <a href="#capabilities" class="mobile-nav-link">Features</a>
+                <a href="#automation" class="mobile-nav-link">Automation</a>
+                <a href="#analytics" class="mobile-nav-link">Analytics</a>
+                <a href="#workflow" class="mobile-nav-link">How It Works</a>
+                <a href="trust-center.html" class="mobile-nav-link">Security</a>
+                <a href="pricing.html" class="mobile-nav-link">Pricing</a>
+                <a href="company-register.html" class="mobile-nav-link" style="color: #2563EB; font-weight: 700;">Register Company 🏢</a>
+            </div>
+            <div class="mobile-nav-actions" style="display:flex; flex-direction:column; gap:12px;">
+                <a href="company-register.html" class="btn btn-secondary" style="width:100%; text-align:center; background:#EFF6FF; color:#2563EB; border:1px solid #BFDBFE; font-weight:700; text-decoration:none;">Register Company</a>
+                <button class="btn btn-secondary" data-action="open-login" style="width:100%;">Log In</button>
+                <button class="btn btn-primary" data-action="open-register" style="width:100%;">Get Started</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 03. Hero Section (2 Column Side-by-Side) -->
+        <section class="hero container" id="hero">
+            <div class="hero-grid">
+                <div class="hero-left reveal">
+                    <div class="hero-badge">
+                        <span class="badge-pill">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            SMART JOB APPLICATION MANAGEMENT
+                        </span>
+                    </div>
+
+                    <h1>Take control of your <br><span class="highlight">job search & hiring</span> journey.</h1>
+                    
+                    <p>Organize applications, manage interviews, track progress, and gain powerful insights — all in one intelligent workspace.</p>
+
+                    <div class="hero-cta-group" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+                        <button class="btn btn-primary btn-lg" data-action="open-register">
+                            Get Started Free &rarr;
+                        </button>
+                        <a href="company-register.html" class="btn btn-secondary btn-lg" style="background:#EFF6FF; color:#2563EB; border:1px solid #BFDBFE; font-weight:700; text-decoration:none;">
+                            🏢 Register Company Workspace
+                        </a>
+                        <a href="#product" class="btn btn-secondary btn-lg">Explore Features</a>
+                    </div>
+
+                    <div class="hero-features-row">
+                        <div class="hero-feature-item">
+                            <div class="hero-feature-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            </div>
+                            <div class="hero-feature-label">All-in-one workspace</div>
+                        </div>
+                        <div class="hero-feature-item">
+                            <div class="hero-feature-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            </div>
+                            <div class="hero-feature-label">Real-time updates</div>
+                        </div>
+                        <div class="hero-feature-item">
+                            <div class="hero-feature-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            </div>
+                            <div class="hero-feature-label">Built for job seekers</div>
+                        </div>
+                        <div class="hero-feature-item">
+                            <div class="hero-feature-icon">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <div class="hero-feature-label">Secure & private</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="preview-window reveal reveal-delay-2" id="product">
+                    <div class="preview-topbar">
+                        <div class="window-controls">
+                            <div class="dot dot-red"></div>
+                            <div class="dot dot-yellow"></div>
+                            <div class="dot dot-green"></div>
+                        </div>
+                        <div class="preview-title">hyrrapp</div>
+                        <div style="display:flex; gap:8px; color:var(--color-text-muted);">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="preview-layout">
+                        <div class="preview-sidebar">
+                            <div class="sidebar-link active">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                Dashboard
+                            </div>
+                            <div class="sidebar-link">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                                Applications
+                            </div>
+                            <div class="sidebar-link">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/></svg>
+                                Interviews
+                            </div>
+                            <div class="sidebar-link">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/></svg>
+                                Calendar
+                            </div>
+                            <div class="sidebar-link">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                Analytics
+                            </div>
+                        </div>
+
+                        <div class="preview-content">
+                            <div class="greeting-header">
+                                <div class="greeting-title">Welcome back, Alex ðŸ‘‹</div>
+                                <div class="greeting-subtitle">Here's your job search overview</div>
+                            </div>
+
+                            <div class="stats-grid">
+                                <div class="stat-box">
+                                    <div class="stat-label">Applications</div>
+                                    <div class="stat-val">42</div>
+                                    <div class="stat-change">+12 this month</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Interviews</div>
+                                    <div class="stat-val">11</div>
+                                    <div class="stat-change">+4 this month</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Offers</div>
+                                    <div class="stat-val">3</div>
+                                    <div class="stat-change">+1 this month</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Interview Rate</div>
+                                    <div class="stat-val">26%</div>
+                                    <div class="stat-change">+5% this month</div>
+                                </div>
+                            </div>
+
+                            <div class="bottom-split">
+                                <div class="card-panel">
+                                    <div class="panel-title">Application Pipeline</div>
+                                    <div class="pipeline-row"><span>Applied</span><strong>14</strong></div>
+                                    <div class="pipeline-row"><span>Screening</span><strong>8</strong></div>
+                                    <div class="pipeline-row"><span>Interview</span><strong>7</strong></div>
+                                    <div class="pipeline-row"><span>Offer</span><strong>3</strong></div>
+                                </div>
+
+                                <div class="card-panel">
+                                    <div class="panel-title">Upcoming Interviews</div>
+                                    <div class="interview-mini-card">
+                                        <div class="interview-info">
+                                            <h4>Tech Round 2</h4>
+                                            <p>Sentient Systems â€¢ 10am</p>
+                                        </div>
+                                        <span class="mini-tag">Video</span>
+                                    </div>
+                                    <div class="interview-mini-card">
+                                        <div class="interview-info">
+                                            <h4>HR Interview</h4>
+                                            <p>Apex Technologies â€¢ 2pm</p>
+                                        </div>
+                                        <span class="mini-tag">Phone</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 04. Problem â†’ Solution Section -->
+        <section class="problem-solution">
+            <div class="container">
+                <div class="section-header reveal">
+                    <div class="section-eyebrow">BETTER ORGANIZATION. BETTER OUTCOMES.</div>
+                    <h2>Replace spreadsheets with a purpose-built system.</h2>
+                    <p>Stop juggling spreadsheets, notes, and email threads. hyrrapp keeps every opportunity, interaction, and update organized so you never miss a step.</p>
+                </div>
+
+                <div class="comparison-grid">
+                    <div class="comparison-card problem reveal reveal-delay-1">
+                        <div class="comparison-header">
+                            <div class="comparison-icon-box">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            </div>
+                            <div class="comparison-title">Traditional Job Search</div>
+                        </div>
+                        <div class="comparison-list">
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                <span>Applications lost across devices</span>
+                            </div>
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                <span>Manual tracking leads to missed follow-ups</span>
+                            </div>
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                <span>Scattered interview details and links</span>
+                            </div>
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                <span>No clear view of progress or outcomes</span>
+                            </div>
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                <span>Hard to analyze what's working</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="comparison-card solution reveal reveal-delay-2">
+                        <div class="comparison-header">
+                            <div class="comparison-icon-box">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            </div>
+                            <div class="comparison-title">hyrrapp Platform</div>
+                        </div>
+                        <div class="comparison-list">
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Everything in one organized workspace</span>
+                            </div>
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Real-time updates and smart notifications</span>
+                            </div>
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Complete interview and communication history</span>
+                            </div>
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Clear pipeline and progress tracking</span>
+                            </div>
+                            <div class="comparison-item">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Powerful analytics to improve outcomes</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- NEW SECTION 1: Real-Time Event Automation & Notifications -->
+        <section class="capabilities container" id="automation" style="padding-top: var(--section-padding); padding-bottom: 0;">
+            <div class="section-header reveal">
+                <div class="section-eyebrow">AUTOMATION ENGINE</div>
+                <h2>Real-Time Event Coordination & Reminders</h2>
+                <p>Never miss an interview update or application follow-up with automated event triggers.</p>
+            </div>
+
+            <div class="capabilities-grid">
+                <div class="capability-card reveal reveal-delay-1">
+                    <div class="capability-icon-box icon-orange">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    </div>
+                    <h3>Automated Follow-Up Reminders</h3>
+                    <p>Trigger automatic alerts when an application remains without response after 7 or 14 days.</p>
+                </div>
+
+                <div class="capability-card reveal reveal-delay-2">
+                    <div class="capability-icon-box icon-purple">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    </div>
+                    <h3>STOMP WebSocket Live Pushes</h3>
+                    <p>Sub-second real-time notification delivery across active browser sessions.</p>
+                </div>
+
+                <div class="capability-card reveal reveal-delay-3">
+                    <div class="capability-icon-box icon-slate">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </div>
+                    <h3>Calendar Event Synchronization</h3>
+                    <p>Bi-directional event scheduling for interview rounds with automated meeting link extraction.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- NEW SECTION 2: Advanced Analytics & Streamed Data Reports -->
+        <section class="how-it-works" id="analytics" style="margin-top: var(--section-padding);">
+            <div class="container">
+                <div class="section-header reveal">
+                    <div class="section-eyebrow">DATA INSIGHTS</div>
+                    <h2>Advanced Funnel Analytics & Report Generation</h2>
+                    <p>Convert raw application data into actionable insights to optimize your response conversion rates.</p>
+                </div>
+
+                <div class="capabilities-grid">
+                    <div class="capability-card reveal reveal-delay-1">
+                        <div class="capability-icon-box icon-blue">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        </div>
+                        <h3>Conversion Funnel Metrics</h3>
+                        <p>Analyze pass rates between screening, interview, and offer stages to pinpoint strengths.</p>
+                    </div>
+
+                    <div class="capability-card reveal reveal-delay-2">
+                        <div class="capability-icon-box icon-green">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                        <h3>Streamed CSV Exports</h3>
+                        <p>Export your full historical job search dataset with memory-efficient streaming for custom reporting.</p>
+                    </div>
+
+                    <div class="capability-card reveal reveal-delay-3">
+                        <div class="capability-icon-box icon-orange">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                        <h3>Response Velocity Tracking</h3>
+                        <p>Monitor average company response times to prioritize follow-up strategy effectively.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 05. Core Capabilities -->
+        <section class="capabilities container" id="capabilities">
+            <div class="section-header reveal">
+                <div class="section-eyebrow">POWERFUL CAPABILITIES</div>
+                <h2>Everything you need to manage your job search.</h2>
+                <p>hyrrapp provides a complete suite of tools to help you stay organized, informed, and ahead.</p>
+            </div>
+
+            <div class="capabilities-grid">
+                <div class="capability-card reveal reveal-delay-1">
+                    <div class="capability-icon-box icon-blue">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </div>
+                    <h3>Application Tracking</h3>
+                    <p>Track companies, roles, dates, locations, salaries, and status with complete history.</p>
+                </div>
+
+                <div class="capability-card reveal reveal-delay-2">
+                    <div class="capability-icon-box icon-purple">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </div>
+                    <h3>Status Workflow</h3>
+                    <p>Customizable pipeline stages to visualize every step of your application journey.</p>
+                </div>
+
+                <div class="capability-card reveal reveal-delay-3">
+                    <div class="capability-icon-box icon-slate">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </div>
+                    <h3>Interview Scheduling</h3>
+                    <p>Manage interview rounds, types, interviewers, links, and calendar sync.</p>
+                </div>
+
+                <div class="capability-card reveal reveal-delay-1">
+                    <div class="capability-icon-box icon-green">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    </div>
+                    <h3>Advanced Analytics</h3>
+                    <p>Gain insights with conversion funnel, trends, success rates, and detailed reports.</p>
+                </div>
+
+                <div class="capability-card reveal reveal-delay-2">
+                    <div class="capability-icon-box icon-orange">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    </div>
+                    <h3>Smart Notifications</h3>
+                    <p>Get real-time alerts for updates, interviews, follow-ups, and important events.</p>
+                </div>
+
+                <div class="capability-card reveal reveal-delay-3">
+                    <div class="capability-icon-box icon-purple">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    </div>
+                    <h3>Real-Time Updates</h3>
+                    <p>Stay in sync with real-time activity updates across your workspace.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 06. How It Works Section -->
+        <section class="how-it-works" id="workflow">
+            <div class="container">
+                <div class="section-header reveal">
+                    <div class="section-eyebrow">HOW IT WORKS</div>
+                    <h2>Four simple steps to stay organized.</h2>
+                    <p>From application to offer, hyrrapp keeps you in control.</p>
+                </div>
+
+                <div class="steps-grid">
+                    <div class="step-card reveal reveal-delay-1">
+                        <div class="step-circle">01</div>
+                        <h3>Create Account</h3>
+                        <p>Sign up and set up your personal workspace.</p>
+                    </div>
+                    <div class="step-card reveal reveal-delay-2">
+                        <div class="step-circle">02</div>
+                        <h3>Log Applications</h3>
+                        <p>Add applications and capture key details.</p>
+                    </div>
+                    <div class="step-card reveal reveal-delay-3">
+                        <div class="step-circle">03</div>
+                        <h3>Manage Pipeline</h3>
+                        <p>Track progress, interviews, and important updates.</p>
+                    </div>
+                    <div class="step-card reveal reveal-delay-4">
+                        <div class="step-circle">04</div>
+                        <h3>Analyze Progress</h3>
+                        <p>Review insights and improve your strategy.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 07. CTA Banner Section -->
+        <section class="cta-banner-section container">
+            <div class="cta-banner-card reveal">
+                <div class="cta-banner-left">
+                    <div class="cta-banner-title">READY TO GET STARTED?</div>
+                    <h2>Your job search deserves a system.</h2>
+                    <p>Join thousands of job seekers who are organizing their career journey with hyrrapp.</p>
+                </div>
+                <div class="cta-banner-actions">
+                    <button class="btn btn-primary btn-lg" data-action="open-register">
+                        Create Free Account &rarr;
+                    </button>
+                    <button class="btn btn-secondary btn-lg" data-action="open-login">
+                        Sign In
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 08. FAQ Section -->
+        <section class="faq-section" id="faq">
+            <div class="container">
+                <div class="section-header reveal">
+                    <div class="section-eyebrow">FREQUENTLY ASKED QUESTIONS</div>
+                    <h2>Got questions? We've got answers.</h2>
+                    <p>Learn more about how hyrrapp helps you manage your job application pipeline.</p>
+                </div>
+
+                <div class="faq-list">
+                    <div class="faq-item reveal reveal-delay-1">
+                        <button class="faq-button" aria-expanded="false">
+                            <span>What is hyrrapp?</span>
+                            <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div class="faq-panel">
+                            <p>hyrrapp is a Smart Job Application Management System built to help candidates organize applications, track interview rounds, analyze progress, and manage their career hunt.</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item reveal reveal-delay-2">
+                        <button class="faq-button" aria-expanded="false">
+                            <span>How does interview scheduling work?</span>
+                            <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div class="faq-panel">
+                            <p>You can schedule multi-round interviews with details such as round title, duration, interviewer name, meeting links, and automated reminder alerts.</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item reveal reveal-delay-3">
+                        <button class="faq-button" aria-expanded="false">
+                            <span>Is my data private and secure?</span>
+                            <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div class="faq-panel">
+                            <p>Yes. Every user's dataset is protected by stateless JWT authentication and strict repository-level ownership isolation.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 09. Footer with PROPER HTML Page Links -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a href="index.html" class="brand-logo">
+                        <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
+                            <rect width="36" height="36" rx="8" fill="#2563EB"/>
+                            <path d="M11 25V16M18 25V11M25 25V19" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span>hyrrapp</span>
+                    </a>
+                    <p>Master your career trajectory with enterprise-grade tracking and precision insights.</p>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">PRODUCT</div>
+                    <div class="footer-links">
+                        <a href="index.html#capabilities" class="footer-link">Features</a>
+                        <a href="index.html#workflow" class="footer-link">How it Works</a>
+                        <a href="trust-center.html" class="footer-link">Security</a>
+                        <a href="pricing.html" class="footer-link">Pricing</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">RESOURCES</div>
+                    <div class="footer-links">
+                        <a href="blog.html" class="footer-link">Blog</a>
+                        <a href="guides.html" class="footer-link">Guides</a>
+                        <a href="templates.html" class="footer-link">Templates</a>
+                        <a href="help-center.html" class="footer-link">Help Center</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">COMPANY</div>
+                    <div class="footer-links">
+                        <a href="about.html" class="footer-link">About Us</a>
+                        <a href="contact.html" class="footer-link">Contact</a>
+                        <a href="careers.html" class="footer-link">Careers</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="footer-col-title">LEGAL</div>
+                    <div class="footer-links">
+                        <a href="privacy.html" class="footer-link">Privacy Policy</a>
+                        <a href="terms.html" class="footer-link">Terms of Service</a>
+                        <a href="data-policy.html" class="footer-link">Data Policy</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 hyrrapp. Built for professionals, by professionals.</span>
+                <div style="display:flex; gap:16px;">
+                    <a href="system-status.html" class="footer-link">System Status</a>
+                    <a href="trust-center.html" class="footer-link">Trust Center</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Accessible Authentication Modal Dialog -->
+    <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <button class="modal-close" aria-label="Close modal">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+
+            <div style="display: flex; border-bottom: 1px solid var(--color-border); margin-bottom: 24px;">
+                <button id="tab-login" class="btn btn-ghost active" style="flex:1; border-bottom: 2px solid var(--color-primary); border-radius:0;">Log In</button>
+                <button id="tab-register" class="btn btn-ghost" style="flex:1; border-radius:0;">Register</button>
+            </div>
+
+            <div class="form-error"></div>
+
+            <form id="form-login">
+                <h3 id="modal-title" style="margin-bottom: 20px;">Welcome Back</h3>
+                <div class="form-group">
+                    <label class="form-label" for="login-email">Email Address</label>
+                    <input type="email" id="login-email" class="form-input" placeholder="user@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="login-password">Password</label>
+                    <input type="password" id="login-password" class="form-input" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; margin-top: 10px;">Log In</button>
+            </form>
+
+            <form id="form-register" style="display:none;">
+                <h3 style="margin-bottom: 20px;">Create hyrrapp Account</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="reg-firstname">First Name</label>
+                        <input type="text" id="reg-firstname" class="form-input" placeholder="Jane" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="reg-lastname">Last Name</label>
+                        <input type="text" id="reg-lastname" class="form-input" placeholder="Doe" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="reg-email">Email Address</label>
+                    <input type="email" id="reg-email" class="form-input" placeholder="jane.doe@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="reg-password">Password</label>
+                    <input type="password" id="reg-password" class="form-input" placeholder="Minimum 6 characters" minlength="6" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; margin-top: 10px;">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

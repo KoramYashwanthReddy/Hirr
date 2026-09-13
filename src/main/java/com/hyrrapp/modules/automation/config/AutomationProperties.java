@@ -1,0 +1,43 @@
+package com.hyrrapp.modules.automation.config;
+
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+@ConfigurationProperties(prefix = "hyrrapp.automation")
+@Getter
+@Setter
+public class AutomationProperties {
+
+    /**
+     * Whether the background automation engine and outbox processor are enabled.
+     */
+    private boolean enabled = true;
+
+    /**
+     * Polling interval for outbox processing in milliseconds.
+     */
+    private long pollIntervalMs = 30000L;
+
+    /**
+     * Maximum number of outbox events / executions to claim in a single cycle.
+     */
+    private int batchSize = 50;
+
+    /**
+     * Maximum retry attempts for failed action executions.
+     */
+    private int maxAttempts = 3;
+
+    /**
+     * Base retry delay in seconds for exponential backoff.
+     */
+    private long retryDelaySeconds = 60L;
+
+    /**
+     * Maximum retry delay in seconds.
+     */
+    private long maxRetryDelaySeconds = 3600L;
+}

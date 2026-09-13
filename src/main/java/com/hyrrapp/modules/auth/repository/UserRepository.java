@@ -1,0 +1,52 @@
+package com.hyrrapp.modules.auth.repository;
+
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface UserRepository extends JpaRepository<User, Long> {
+
+    Optional<User> findByEmail(String email);
+
+    boolean existsByEmail(String email);
+
+    boolean existsByEmailAndIdNot(String email, Long id);
+
+    boolean existsByRole(Role role);
+
+    long countByRole(Role role);
+
+    long countByRoleAndActive(Role role, boolean active);
+
+    long countByActive(boolean active);
+
+    Page<User> findByRole(Role role, Pageable pageable);
+
+    Page<User> findByRoleIn(java.util.Collection<Role> roles, Pageable pageable);
+
+    Page<User> findByRoleInAndActiveTrue(java.util.Collection<Role> roles, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.role IN :roles AND (LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.name) LIKE LOWER(CONCAT('%', :query, '%')))")
+    Page<User> searchAdminsByRoles(@org.springframework.data.repository.query.Param("roles") java.util.Collection<Role> roles, @org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.role IN :roles AND u.active = true AND (LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.name) LIKE LOWER(CONCAT('%', :query, '%')))")
+    Page<User> searchActiveAdminsByRoles(@org.springframework.data.repository.query.Param("roles") java.util.Collection<Role> roles, @org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
+
+    Page<User> findByRoleAndEmailContainingIgnoreCaseOrRoleAndNameContainingIgnoreCase(Role role1, String email, Role role2, String name, Pageable pageable);
+
+    Page<User> findByEmailContainingIgnoreCaseOrNameContainingIgnoreCase(String email, String name, Pageable pageable);
+
+    Page<User> findByActiveTrue(Pageable pageable);
+
+    Page<User> findByActiveTrueAndEmailContainingIgnoreCaseOrActiveTrueAndNameContainingIgnoreCase(String email, String name, Pageable pageable);
+
+    Page<User> findByActiveFalse(Pageable pageable);
+
+    Page<User> findByActiveFalseAndEmailContainingIgnoreCaseOrActiveFalseAndNameContainingIgnoreCase(String email, String name, Pageable pageable);
+}

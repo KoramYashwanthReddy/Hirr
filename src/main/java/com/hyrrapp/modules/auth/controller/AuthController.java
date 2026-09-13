@@ -1,0 +1,81 @@
+package com.hyrrapp.modules.auth.controller;
+
+import com.hyrrapp.common.api.ApiResponse;
+import com.hyrrapp.modules.auth.dto.AuthResponse;
+import com.hyrrapp.modules.auth.dto.LoginRequest;
+import com.hyrrapp.modules.auth.dto.RegisterRequest;
+import com.hyrrapp.modules.auth.dto.UserResponse;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.auth.service.AuthService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final AuthService authService;
+    private final com.hyrrapp.modules.auth.service.OtpService otpService;
+
+    @PostMapping("/send-otp")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.auth.dto.OtpResponse>> sendOtp(
+            @Valid @RequestBody com.hyrrapp.modules.auth.dto.SendOtpRequest request) {
+        com.hyrrapp.modules.auth.dto.OtpResponse response = otpService.sendOtp(request.getEmail());
+        return ResponseEntity.ok(ApiResponse.success("OTP sent successfully", response));
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.auth.dto.OtpResponse>> verifyOtp(
+            @Valid @RequestBody com.hyrrapp.modules.auth.dto.VerifyOtpRequest request) {
+        com.hyrrapp.modules.auth.dto.OtpResponse response = otpService.verifyOtp(request.getEmail(), request.getOtpCode());
+        if (!response.isVerified()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.success(response.getMessage(), response));
+        }
+        return ResponseEntity.ok(ApiResponse.success("Email verified successfully", response));
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
+        UserResponse response = authService.register(request);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ApiResponse.success("User registered successfully", response));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+        AuthResponse response = authService.login(request);
+        return ResponseEntity
+                .ok(ApiResponse.success("User authenticated successfully", response));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.auth.dto.ForgotPasswordResponse>> forgotPassword(
+            @Valid @RequestBody com.hyrrapp.modules.auth.dto.ForgotPasswordRequest request) {
+        com.hyrrapp.modules.auth.dto.ForgotPasswordResponse response = authService.forgotPassword(request);
+        return ResponseEntity.ok(ApiResponse.success(response.getMessage(), response));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(
+            @Valid @RequestBody com.hyrrapp.modules.auth.dto.ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok(ApiResponse.success("Password has been reset successfully", null));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<UserResponse>> getCurrentUser(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+        UserResponse response = authService.getCurrentUser(userPrincipal.getUsername());
+        return ResponseEntity
+                .ok(ApiResponse.success("Current user retrieved successfully", response));
+    }
+}

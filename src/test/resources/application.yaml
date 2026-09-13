@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: hyrrapp-test
+  datasource:
+    url: jdbc:h2:mem:hyrrapp_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+    open-in-view: false
+
+hyrrapp:
+  rate-limit:
+    enabled: false
+  jwt:
+    secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351
+    expiration-ms: 3600000
+  admin:
+    email: ""
+    password: ""
+    name: "Test Admin"
+  mail:
+    enabled: false
+    from: "test-noreply@hyrrapp.com"
+    from-name: "HyrrApp Test"
+  calendar:
+    enabled: false
+    google:
+      enabled: false
+      client-id: "test-google-client-id"
+      client-secret: "test-google-client-secret"
+    microsoft:
+      enabled: false
+      client-id: "test-ms-client-id"
+      client-secret: "test-ms-client-secret"
+  automation:
+    enabled: true
+    poll-interval-ms: 60000
+    batch-size: 50
+    max-attempts: 3
+    retry-delay-seconds: 1
+    max-retry-delay-seconds: 5
+
+
+  websocket:
+    enabled: true
+    endpoint: /ws
+    heartbeat-server-interval: 10000
+    heartbeat-client-interval: 10000
+    max-text-message-size-bytes: 65536
+    max-binary-message-size-bytes: 65536
+    max-sessions-per-user: 5

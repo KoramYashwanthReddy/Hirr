@@ -1,0 +1,43 @@
+package com.hyrrapp.modules.auth.controller;
+
+import com.hyrrapp.common.api.ApiResponse;
+import com.hyrrapp.modules.auth.dto.AuthResponse;
+import com.hyrrapp.modules.auth.dto.OAuthCallbackRequest;
+import com.hyrrapp.modules.auth.dto.OAuthInitResponse;
+import com.hyrrapp.modules.auth.entity.OAuthProvider;
+import com.hyrrapp.modules.auth.service.OAuthService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/auth/oauth")
+@RequiredArgsConstructor
+public class OAuthController {
+
+    private final OAuthService oAuthService;
+
+    @GetMapping("/{provider}")
+    public ResponseEntity<ApiResponse<OAuthInitResponse>> getAuthUrl(@PathVariable("provider") String providerStr) {
+        OAuthProvider provider = OAuthProvider.valueOf(providerStr.toUpperCase());
+        OAuthInitResponse response = oAuthService.getAuthUrl(provider);
+        return ResponseEntity.ok(ApiResponse.success("OAuth authorization URL generated", response));
+    }
+
+    @GetMapping("/{provider}/callback")
+    public ResponseEntity<ApiResponse<AuthResponse>> handleGetCallback(
+            @PathVariable("provider") String providerStr,
+            @RequestParam("code") String code,
+            @RequestParam("state") String state) {
+        OAuthProvider provider = OAuthProvider.valueOf(providerStr.toUpperCase());
+        AuthResponse response = oAuthService.processCallback(provider, code, state);
+        return ResponseEntity.ok(ApiResponse.success("OAuth authentication successful", response));
+    }
+
+    @PostMapping("/callback")
+    public ResponseEntity<ApiResponse<AuthResponse>> handlePostCallback(@Valid @RequestBody OAuthCallbackRequest request) {
+        AuthResponse response = oAuthService.processCallback(request.getProvider(), request.getCode(), request.getState());
+        return ResponseEntity.ok(ApiResponse.success("OAuth authentication successful", response));
+    }
+}

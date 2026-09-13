@@ -1,0 +1,43 @@
+package com.hyrrapp.modules.company.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.Map;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class CompanyJobDto {
+
+    private Long id;
+    private String reqCode;
+    private String title;
+    private String department;
+    private String location;
+    private String workMode;
+    private String employmentType;
+    private String experienceLevel;
+    private Integer openingsCount;
+    private Integer applicationsCount;
+    private String status;
+    private String createdOnFormatted;
+    private LocalDateTime createdAt;
+    private String salaryRange;
+    private String currency;
+    private Double salaryMin;
+    private Double salaryMax;
+    private Boolean displaySalary;
+    private Boolean allowOnline;
+    private Boolean allowReferrals;
+    private String description;
+    private String responsibilities;
+    private String requirements;
+    private String postedBy;
+    private String contactEmail;
+    private Map<String, Integer> statusBreakdown;
+}

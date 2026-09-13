@@ -1,0 +1,51 @@
+package com.hyrrapp.modules.superadmin.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class CreateCompanyRequest {
+
+    @NotBlank(message = "Company name is required")
+    private String name;
+
+    private String website;
+    private String domain;
+
+    @NotBlank(message = "Industry is required")
+    private String industry;
+
+    @NotBlank(message = "Company size is required")
+    private String companySize;
+
+    @NotBlank(message = "Company email is required")
+    @Email(message = "Invalid email format")
+    private String email;
+
+    private String phone;
+    private String address;
+    private String country;
+    private String state;
+    private String city;
+    private String description;
+
+    private String contactPersonName;
+    private String contactJobTitle;
+
+    @Email(message = "Invalid contact email format")
+    private String contactEmail;
+
+    private String contactPhone;
+    private Boolean sendDirectMessage;
+
+    private String status;
+    private String verification;
+    private String adminNotes;
+}

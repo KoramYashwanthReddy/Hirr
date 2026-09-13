@@ -1,0 +1,181 @@
+package com.hyrrapp.modules.auth.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(
+        name = "users",
+        indexes = {
+                @Index(name = "idx_users_email", columnList = "email", unique = true)
+        }
+)
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "name", length = 100)
+    private String name;
+
+    @Column(name = "first_name", nullable = false, length = 50)
+    private String firstName;
+
+    @Column(name = "last_name", nullable = false, length = 50)
+    private String lastName;
+
+    @Column(name = "email", nullable = false, unique = true, length = 100)
+    private String email;
+
+    @Column(name = "password", nullable = false)
+    private String password;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    @Builder.Default
+    private Role role = Role.USER;
+
+    @Column(name = "active", nullable = false)
+    @Builder.Default
+    private boolean active = true;
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private java.util.List<com.hyrrapp.modules.application.entity.JobApplication> applications = new java.util.ArrayList<>();
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private java.util.List<com.hyrrapp.modules.notification.entity.Notification> notifications = new java.util.ArrayList<>();
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private com.hyrrapp.modules.notification.entity.NotificationPreference notificationPreference;
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private com.hyrrapp.modules.preference.entity.UserPreference userPreference;
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private java.util.List<com.hyrrapp.modules.email.entity.EmailMessage> emails = new java.util.ArrayList<>();
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private java.util.List<com.hyrrapp.modules.calendar.entity.CalendarConnection> calendarConnections = new java.util.ArrayList<>();
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private java.util.List<com.hyrrapp.modules.calendar.entity.ExternalCalendarEvent> externalCalendarEvents = new java.util.ArrayList<>();
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private java.util.List<com.hyrrapp.modules.company.entity.CompanyMember> companyMembers = new java.util.ArrayList<>();
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    public String getName() {
+        if (name != null && !name.isBlank()) {
+            return name;
+        }
+        if (firstName != null || lastName != null) {
+            String first = firstName != null ? firstName.trim() : "";
+            String last = lastName != null ? lastName.trim() : "";
+            return (first + " " + last).trim();
+        }
+        return null;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+        if (name != null && !name.isBlank()) {
+            String trimmed = name.trim();
+            String[] parts = trimmed.split("\\s+", 2);
+            this.firstName = parts[0];
+            this.lastName = parts.length > 1 ? parts[1] : "";
+        }
+    }
+
+    public boolean isEnabled() {
+        return active;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.active = enabled;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+        if (this.email != null) {
+            this.email = this.email.trim().toLowerCase();
+        }
+        if (this.role == null) {
+            this.role = Role.USER;
+        }
+        if (this.name == null || this.name.isBlank()) {
+            String first = firstName != null ? firstName.trim() : "";
+            String last = lastName != null ? lastName.trim() : "";
+            this.name = (first + " " + last).trim();
+        }
+        if (this.firstName == null || this.firstName.isBlank()) {
+            if (this.name != null && !this.name.isBlank()) {
+                String[] parts = this.name.trim().split("\\s+", 2);
+                this.firstName = parts[0];
+                this.lastName = parts.length > 1 ? parts[1] : "";
+            } else {
+                this.firstName = "";
+                this.lastName = "";
+            }
+        }
+        if (this.lastName == null) {
+            this.lastName = "";
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+        if (this.name == null || this.name.isBlank()) {
+            String first = firstName != null ? firstName.trim() : "";
+            String last = lastName != null ? lastName.trim() : "";
+            this.name = (first + " " + last).trim();
+        }
+    }
+
+    public static class UserBuilder {
+        public UserBuilder enabled(boolean enabled) {
+            return this.active(enabled);
+        }
+    }
+}

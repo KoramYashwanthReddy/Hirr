@@ -1,0 +1,13 @@
+package com.hyrrapp.modules.notification.entity;
+
+public enum NotificationType {
+    APPLICATION_CREATED,
+    APPLICATION_STATUS_CHANGED,
+    INTERVIEW_CREATED,
+    INTERVIEW_RESCHEDULED,
+    INTERVIEW_CANCELLED,
+    INTERVIEW_COMPLETED,
+    INTERVIEW_NO_SHOW,
+    INTERVIEW_REMINDER,
+    GENERAL
+}

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 - Page Not Found — Hyrr</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/sections.css">
+
+    <style>
+        body {
+            background-color: #F8FAFC;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+            padding: 20px;
+            color: #0F172A;
+        }
+
+        .error-card {
+            max-width: 520px;
+            width: 100%;
+            background: #FFFFFF;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-xl);
+            padding: 48px 40px;
+            box-shadow: var(--shadow-md);
+            text-align: center;
+        }
+
+        .error-code-badge {
+            display: inline-block;
+            background: #FFE4E6;
+            color: #E11D48;
+            font-weight: 800;
+            font-size: 0.875rem;
+            padding: 6px 16px;
+            border-radius: 9999px;
+            letter-spacing: 0.05em;
+            margin-bottom: 20px;
+            border: 1px solid #FECDD3;
+        }
+
+        .error-icon-wrapper {
+            width: 72px;
+            height: 72px;
+            background: #EFF6FF;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+        }
+
+        .actions-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 32px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="error-card">
+        <div class="error-icon-wrapper">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M16 16s-1.5-2-4-2-4 2-4 2"></path>
+                <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                <line x1="15" y1="9" x2="15.01" y2="9"></line>
+            </svg>
+        </div>
+
+        <span class="error-code-badge">ERROR 404</span>
+
+        <h1 style="font-size: 1.875rem; font-weight: 800; margin-bottom: 12px; line-height: 1.2;">Page Not Found</h1>
+        <p style="color: var(--color-text-secondary); font-size: 1rem; line-height: 1.6;">
+            We couldn't find the page you're looking for. It might have been moved, deleted, or the URL may be mistyped.
+        </p>
+
+        <div class="actions-group">
+            <a href="index.html" class="btn btn-primary btn-lg" style="text-decoration: none; padding: 12px 28px;">
+                Return Home
+            </a>
+            <a href="help-center.html" class="btn btn-secondary btn-lg" style="text-decoration: none; padding: 12px 24px;">
+                Help Center
+            </a>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>500 - Server Error — Hyrr</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/sections.css">
+
+    <style>
+        body {
+            background-color: #F8FAFC;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+            padding: 20px;
+            color: #0F172A;
+        }
+
+        .error-card {
+            max-width: 520px;
+            width: 100%;
+            background: #FFFFFF;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-xl);
+            padding: 48px 40px;
+            box-shadow: var(--shadow-md);
+            text-align: center;
+        }
+
+        .error-code-badge {
+            display: inline-block;
+            background: #FEF3C7;
+            color: #D97706;
+            font-weight: 800;
+            font-size: 0.875rem;
+            padding: 6px 16px;
+            border-radius: 9999px;
+            letter-spacing: 0.05em;
+            margin-bottom: 20px;
+            border: 1px solid #FDE68A;
+        }
+
+        .error-icon-wrapper {
+            width: 72px;
+            height: 72px;
+            background: #FEF3C7;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+        }
+
+        .actions-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 32px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="error-card">
+        <div class="error-icon-wrapper">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+        </div>
+
+        <span class="error-code-badge">ERROR 500</span>
+
+        <h1 style="font-size: 1.875rem; font-weight: 800; margin-bottom: 12px; line-height: 1.2;">Internal Server Error</h1>
+        <p style="color: var(--color-text-secondary); font-size: 1rem; line-height: 1.6;">
+            Something unexpected went wrong on our servers. Please try refreshing the page or check our system status.
+        </p>
+
+        <div class="actions-group">
+            <button onclick="window.location.reload()" class="btn btn-primary btn-lg" style="padding: 12px 28px;">
+                Try Again
+            </button>
+            <a href="system-status.html" class="btn btn-secondary btn-lg" style="text-decoration: none; padding: 12px 24px;">
+                System Status
+            </a>
+            <a href="index.html" class="btn btn-secondary btn-lg" style="text-decoration: none; padding: 12px 24px;">
+                Return Home
+            </a>
+        </div>
+    </div>
+
+</body>
+</html>

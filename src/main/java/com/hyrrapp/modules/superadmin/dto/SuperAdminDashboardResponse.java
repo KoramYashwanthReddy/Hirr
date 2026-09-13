@@ -1,0 +1,24 @@
+package com.hyrrapp.modules.superadmin.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class SuperAdminDashboardResponse {
+
+    private long totalUsers;
+    private long activeUsers;
+    private long suspendedUsers;
+    private long totalAdmins;
+    private long activeAdmins;
+    private long totalSuperAdmins;
+    private List<UserGrowthTrendDto> userGrowthTrend;
+    private List<AuditLogResponse> recentAuditLogs;
+}

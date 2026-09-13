@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Admin Console — HirrApp</title>
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+
+    <style>
+        body {
+            background-color: #F8FAFC;
+            min-height: 100vh;
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #0F172A;
+        }
+
+        .nav-header {
+            background: #0F172A;
+            color: #FFFFFF;
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-logo {
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge-admin {
+            background: #2563EB;
+            color: white;
+            font-size: 0.6875rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 9999px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 32px auto;
+            padding: 0 24px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #E2E8F0;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+        }
+
+        .btn-primary {
+            background: #2563EB;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            min-width: 500px;
+        }
+
+        .table th, .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        @media (max-width: 768px) {
+            .nav-header {
+                padding: 14px 16px;
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+            .container {
+                margin: 16px auto;
+                padding: 0 14px;
+            }
+            .card {
+                padding: 16px;
+            }
+            .card > div[style*="display:flex"] {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 12px;
+            }
+            .btn-primary {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="nav-header">
+        <a href="/" class="brand-logo">
+            <span>HirrApp</span>
+            <span class="badge-admin">COMPANY ADMIN</span>
+        </a>
+        <div id="user-info" style="font-size: 0.875rem; color: #94A3B8;">Company Admin Panel</div>
+    </header>
+
+    <main class="container">
+        <div class="card">
+            <h2>Operational Company Administration</h2>
+            <p style="color: #64748B;">Manage day-to-day recruiters, hiring managers, interviewers, and team operations.</p>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3>Team Administration</h3>
+                <button class="btn-primary" id="btn-invite">+ Add Recruiter / Team Member</button>
+            </div>
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="team-list">
+                        <tr><td colspan="4" style="text-align:center;">Loading team data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { companyApi } from './js/api/company-api.js';
+        import { storage } from './js/core/storage.js';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = storage.getUser();
+            if (user) {
+                document.getElementById('user-info').innerText = `${user.email} (${user.role})`;
+            }
+
+            try {
+                const memRes = await companyApi.getMyMemberships();
+                if (memRes.success && memRes.data && memRes.data.length > 0) {
+                    const companyId = memRes.data[0].companyId;
+                    const teamRes = await companyApi.getTeamMembers(companyId);
+                    if (teamRes.success && teamRes.data) {
+                        const tbody = document.getElementById('team-list');
+                        tbody.innerHTML = teamRes.data.map(m => `
+                            <tr>
+                                <td><strong>${m.name}</strong></td>
+                                <td>${m.email}</td>
+                                <td>${m.role}</td>
+                                <td>${m.status}</td>
+                            </tr>
+                        `).join('');
+                    }
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        });
+    </script>
+</body>
+</html>

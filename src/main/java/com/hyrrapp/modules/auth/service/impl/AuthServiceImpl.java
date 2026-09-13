@@ -1,0 +1,222 @@
+package com.hyrrapp.modules.auth.service.impl;
+
+import com.hyrrapp.common.exception.BadRequestException;
+import com.hyrrapp.common.exception.DuplicateResourceException;
+import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.modules.auth.dto.AuthResponse;
+import com.hyrrapp.modules.auth.dto.ForgotPasswordRequest;
+import com.hyrrapp.modules.auth.dto.ForgotPasswordResponse;
+import com.hyrrapp.modules.auth.dto.LoginRequest;
+import com.hyrrapp.modules.auth.dto.RegisterRequest;
+import com.hyrrapp.modules.auth.dto.ResetPasswordRequest;
+import com.hyrrapp.modules.auth.dto.UserResponse;
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.security.JwtTokenProvider;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.auth.service.AuthService;
+import com.hyrrapp.modules.email.dto.SendEmailRequest;
+import com.hyrrapp.modules.email.entity.EmailType;
+import com.hyrrapp.modules.email.service.EmailCommunicationService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AuthServiceImpl implements AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final JwtTokenProvider tokenProvider;
+    private final EmailCommunicationService emailCommunicationService;
+
+    private static class ResetTokenEntry {
+        final String email;
+        final String token;
+        final Instant expiresAt;
+
+        ResetTokenEntry(String email, String token, Instant expiresAt) {
+            this.email = email;
+            this.token = token;
+            this.expiresAt = expiresAt;
+        }
+    }
+
+    private final Map<String, ResetTokenEntry> resetTokenCache = new ConcurrentHashMap<>();
+
+    @Override
+    @Transactional
+    public UserResponse register(RegisterRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new DuplicateResourceException("User with email '" + normalizedEmail + "' already exists");
+        }
+
+        String fName = request.getFirstName() != null && !request.getFirstName().isBlank()
+                ? request.getFirstName().trim()
+                : (normalizedEmail.contains("@") ? normalizedEmail.substring(0, normalizedEmail.indexOf('@')) : normalizedEmail);
+
+        String lName = request.getLastName() != null ? request.getLastName().trim() : "";
+
+        User user = User.builder()
+                .name((fName + " " + lName).trim())
+                .firstName(fName)
+                .lastName(lName)
+                .email(normalizedEmail)
+                .password(passwordEncoder.encode(request.getPassword()))
+                .role(Role.USER) // Strict requirement: Always default to USER, never allow ADMIN from registration
+                .active(true)
+                .build();
+
+        User savedUser = userRepository.save(user);
+        log.info("Successfully registered new user with ID: {} and email: {}", savedUser.getId(), savedUser.getEmail());
+
+        // Send Welcome Email
+        try {
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("name", savedUser.getFirstName() != null ? savedUser.getFirstName() : savedUser.getName());
+            vars.put("firstName", savedUser.getFirstName());
+            vars.put("email", savedUser.getEmail());
+
+            SendEmailRequest emailReq = SendEmailRequest.builder()
+                    .recipientEmail(savedUser.getEmail())
+                    .recipientName(savedUser.getName())
+                    .subject("Welcome to Hyrr!")
+                    .emailType(EmailType.WELCOME)
+                    .templateVariables(vars)
+                    .build();
+
+            emailCommunicationService.sendEmail(emailReq);
+            log.info("Sent welcome email to {}", savedUser.getEmail());
+        } catch (Exception ex) {
+            log.warn("Failed to send welcome email to {}: {}", savedUser.getEmail(), ex.getMessage());
+        }
+
+        return UserResponse.fromEntity(savedUser);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
+        );
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        String token = tokenProvider.generateToken(authentication);
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+
+        UserResponse userResponse = UserResponse.builder()
+                .id(userPrincipal.getId())
+                .firstName(userPrincipal.getFirstName())
+                .lastName(userPrincipal.getLastName())
+                .email(userPrincipal.getUsername())
+                .role(userPrincipal.getRole())
+                .build();
+
+        log.info("User logged in successfully: {}", normalizedEmail);
+
+        return AuthResponse.of(token, tokenProvider.getExpirationMs(), userResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponse getCurrentUser(String email) {
+        String normalizedEmail = email.trim().toLowerCase();
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
+
+        return UserResponse.fromEntity(user);
+    }
+
+    @Override
+    public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        Optional<User> optionalUser = userRepository.findByEmail(normalizedEmail);
+
+        String token = UUID.randomUUID().toString();
+        Instant expiresAt = Instant.now().plusSeconds(900); // 15 minutes validity
+        resetTokenCache.put(token, new ResetTokenEntry(normalizedEmail, token, expiresAt));
+
+        String resetLink = "http://localhost:8080/reset-password.html?token=" + token + "&email=" + normalizedEmail;
+
+        if (optionalUser.isPresent()) {
+            User user = optionalUser.get();
+            try {
+                Map<String, Object> vars = new HashMap<>();
+                vars.put("name", user.getFirstName() != null ? user.getFirstName() : user.getName());
+                vars.put("resetLink", resetLink);
+                vars.put("token", token);
+
+                SendEmailRequest emailReq = SendEmailRequest.builder()
+                        .recipientEmail(normalizedEmail)
+                        .recipientName(user.getName() != null ? user.getName() : normalizedEmail)
+                        .subject("Password Reset Request - Hyrr")
+                        .emailType(EmailType.PASSWORD_RESET)
+                        .templateVariables(vars)
+                        .build();
+
+                emailCommunicationService.sendEmail(emailReq);
+                log.info("Sent password reset email to {}", normalizedEmail);
+            } catch (Exception ex) {
+                log.warn("SMTP email sending failed or email service disabled for {}: {}", normalizedEmail, ex.getMessage());
+            }
+        } else {
+            log.info("Password reset requested for non-existent email {}", normalizedEmail);
+        }
+
+        return ForgotPasswordResponse.builder()
+                .email(normalizedEmail)
+                .message("If an account exists for " + normalizedEmail + ", a password reset link has been sent.")
+                .resetToken(token)
+                .resetLink(resetLink)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        String token = request.getToken().trim();
+
+        ResetTokenEntry entry = resetTokenCache.get(token);
+        if (entry == null || !entry.email.equalsIgnoreCase(normalizedEmail)) {
+            throw new BadRequestException("Invalid or expired password reset token.");
+        }
+
+        if (Instant.now().isAfter(entry.expiresAt)) {
+            resetTokenCache.remove(token);
+            throw new BadRequestException("Password reset token has expired. Please request a new link.");
+        }
+
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        resetTokenCache.remove(token);
+        log.info("Password reset successfully completed for user: {}", normalizedEmail);
+    }
+}

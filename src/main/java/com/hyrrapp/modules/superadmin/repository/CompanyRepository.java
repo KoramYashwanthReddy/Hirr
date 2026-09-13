@@ -1,0 +1,41 @@
+package com.hyrrapp.modules.superadmin.repository;
+
+import com.hyrrapp.modules.superadmin.entity.Company;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface CompanyRepository extends JpaRepository<Company, Long> {
+
+    boolean existsByDomain(String domain);
+
+    boolean existsByName(String name);
+
+    Optional<Company> findByDomain(String domain);
+
+    @Query("SELECT c FROM Company c WHERE " +
+           "(:query IS NULL OR :query = '' OR LOWER(c.name) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(c.domain) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(c.email) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
+           "(:status IS NULL OR :status = '' OR :status = 'ALL' OR c.status = :status) AND " +
+           "(:verification IS NULL OR :verification = '' OR :verification = 'ALL' OR c.verification = :verification) AND " +
+           "(:industry IS NULL OR :industry = '' OR :industry = 'ALL' OR LOWER(c.industry) = LOWER(:industry)) AND " +
+           "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(c.city) LIKE LOWER(CONCAT('%', :location, '%')) OR LOWER(c.country) LIKE LOWER(CONCAT('%', :location, '%')))")
+    Page<Company> searchCompanies(@Param("query") String query,
+                                 @Param("status") String status,
+                                 @Param("verification") String verification,
+                                 @Param("industry") String industry,
+                                 @Param("location") String location,
+                                 Pageable pageable);
+
+    long countByStatus(String status);
+
+    long countByVerification(String verification);
+
+    @Query("SELECT COUNT(c) FROM Company c WHERE c.status != 'SUSPENDED' AND c.verification != 'VERIFIED'")
+    long countPendingVerification();
+}
