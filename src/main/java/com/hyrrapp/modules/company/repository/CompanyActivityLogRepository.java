@@ -16,4 +16,6 @@ public interface CompanyActivityLogRepository extends JpaRepository<CompanyActiv
     Page<CompanyActivityLog> findByCompanyIdOrderByCreatedAtDesc(Long companyId, Pageable pageable);
 
     long countByCompanyId(Long companyId);
+
+    long countByCompanyIdAndCategoryIgnoreCase(Long companyId, String category);
 }

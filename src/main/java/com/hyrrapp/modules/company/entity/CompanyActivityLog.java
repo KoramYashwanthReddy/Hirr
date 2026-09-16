@@ -52,6 +52,18 @@ public class CompanyActivityLog {
     @Column(name = "target_role", length = 50)
     private String targetRole;
 
+    @Column(name = "category", length = 50)
+    private String category; // SECURITY, VERIFICATION, TEAM, JOBS, SYSTEM
+
+    @Column(name = "status", length = 30)
+    private String status; // SUCCESS, INFO, WARNING, FAILED
+
+    @Column(name = "ip_address", length = 50)
+    private String ipAddress;
+
+    @Column(name = "user_agent", length = 255)
+    private String userAgent;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

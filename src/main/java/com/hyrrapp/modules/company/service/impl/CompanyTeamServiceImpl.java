@@ -63,7 +63,11 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
                 .filter(m -> {
                     // By default filter out soft-deleted members unless specifically requesting REMOVED or DELETED status
                     if (status != null) {
-                        if (m.getStatus() != status) return false;
+                        if (status == CompanyMemberStatus.PENDING) {
+                            if (m.getStatus() != CompanyMemberStatus.INVITED && m.getStatus() != CompanyMemberStatus.PENDING) return false;
+                        } else if (m.getStatus() != status) {
+                            return false;
+                        }
                     } else {
                         if (m.getStatus() == CompanyMemberStatus.REMOVED || m.getStatus() == CompanyMemberStatus.DELETED) {
                             return false;
@@ -461,16 +465,27 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
                 .filter(m -> m.getStatus() != CompanyMemberStatus.REMOVED && m.getStatus() != CompanyMemberStatus.DELETED)
                 .count();
         long activeJobsCount = company.getJobsCount() != null ? company.getJobsCount() : 0;
-        long applicationsCount = jobApplicationRepository.countByCompanyName(company.getName());
+        long applicationsCount = jobApplicationRepository.countByCompanyNameIgnoreCase(company.getName());
         long interviewsCount = interviewRepository.count();
+
+        Map<String, Long> statusCountsMap = new HashMap<>();
+        statusCountsMap.put("newCount", jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(company.getName(), com.hyrrapp.modules.application.entity.ApplicationStatus.APPLIED));
+        statusCountsMap.put("reviewCount", jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(company.getName(), com.hyrrapp.modules.application.entity.ApplicationStatus.SCREENING));
+        statusCountsMap.put("interviewCount", jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(company.getName(), com.hyrrapp.modules.application.entity.ApplicationStatus.INTERVIEW));
+        statusCountsMap.put("shortlistCount", jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(company.getName(), com.hyrrapp.modules.application.entity.ApplicationStatus.OFFER));
+        statusCountsMap.put("hiredCount", 0L);
 
         Map<String, Object> stats = new HashMap<>();
         stats.put("companyId", company.getId());
         stats.put("companyName", company.getName());
         stats.put("activeJobs", activeJobsCount);
         stats.put("applicationsCount", applicationsCount);
+        stats.put("totalApplications", applicationsCount);
         stats.put("interviewsCount", interviewsCount);
+        stats.put("scheduledInterviews", interviewsCount);
         stats.put("teamMembersCount", teamMembersCount);
+        stats.put("teamMembers", teamMembersCount);
+        stats.put("statusCounts", statusCountsMap);
 
         return stats;
     }
@@ -484,8 +499,7 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         boolean isMember = companyMemberRepository.existsByUserIdAndCompanyId(currentUser.getId(), companyId);
         if (!isMember) {
             Company company = companyRepository.findById(companyId).orElse(null);
-            boolean userHasNoCompany = companyMemberRepository.findByUserId(currentUser.getId()).isEmpty();
-            if (company != null && userHasNoCompany) {
+            if (company != null) {
                 CompanyMember ownerMember = CompanyMember.builder()
                         .company(company)
                         .user(currentUser)
@@ -518,7 +532,7 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
             return companyRepository.save(newComp);
         });
 
-        if (currentUser != null && companyMemberRepository.findByUserId(currentUser.getId()).isEmpty()) {
+        if (currentUser != null && !companyMemberRepository.existsByUserIdAndCompanyId(currentUser.getId(), company.getId())) {
             CompanyMember ownerMember = CompanyMember.builder()
                     .company(company)
                     .user(currentUser)
@@ -567,8 +581,8 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
     private TeamMemberResponse mapToResponse(CompanyMember member) {
         if (member == null) return null;
         User user = member.getUser();
-        String name = (user != null && user.getName() != null && !user.getName().isBlank()) ? user.getName() : "Koram Bhopal Reddy";
-        String email = (user != null && user.getEmail() != null && !user.getEmail().isBlank()) ? user.getEmail() : "korambhopalreddy@gmail.com";
+        String name = (user != null && user.getName() != null && !user.getName().isBlank()) ? user.getName() : (user != null && user.getEmail() != null ? user.getEmail() : "Team Member");
+        String email = (user != null && user.getEmail() != null && !user.getEmail().isBlank()) ? user.getEmail() : "";
         Long userId = user != null ? user.getId() : 1L;
         Long compId = member.getCompany() != null ? member.getCompany().getId() : 1L;
         String compName = member.getCompany() != null ? member.getCompany().getName() : "HirrApp Workspace";
@@ -665,5 +679,158 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         } else {
             return "Custom Access (" + permissions.size() + " permissions)";
         }
+    }
+
+    @Override
+    @Transactional
+    public CompanyOwnerProfileResponse getOwnerProfile(User currentUser) {
+        User user = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
+        CompanyMember member = memberships.stream()
+                .filter(m -> m.getRole() == CompanyRole.COMPANY_OWNER)
+                .findFirst()
+                .orElseGet(() -> memberships.isEmpty() ? null : memberships.get(0));
+
+        if (member == null) {
+            Company defaultCompany = companyRepository.findById(1L).orElseGet(() -> {
+                Company newComp = Company.builder()
+                        .name("HirrApp Workspace")
+                        .legalRegisteredName("HirrApp Technologies Inc.")
+                        .domain("hirrapp.com")
+                        .email("support@hirrapp.com")
+                        .status("ACTIVE")
+                        .membersCount(1)
+                        .jobsCount(0)
+                        .build();
+                return companyRepository.save(newComp);
+            });
+
+            member = CompanyMember.builder()
+                    .company(defaultCompany)
+                    .user(user)
+                    .role(CompanyRole.COMPANY_OWNER)
+                    .status(CompanyMemberStatus.ACTIVE)
+                    .department("Executive Management")
+                    .title("Company Owner & Founder")
+                    .phone("+91 98765 43210")
+                    .location("Bangalore, Karnataka, India")
+                    .about("Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.")
+                    .accessType("FULL")
+                    .experience("5+ years")
+                    .linkedinUrl("https://www.linkedin.com/in/bhopalreddy")
+                    .skills("Executive Leadership, Talent Acquisition, Operations, Strategic Management")
+                    .emergencyContactName("Rajesh Reddy")
+                    .emergencyContactPhone("+91 98123 45678")
+                    .emergencyContactRelation("Co-Founder / Partner")
+                    .joinedAt(LocalDateTime.now())
+                    .lastActive(LocalDateTime.now())
+                    .build();
+            member = companyMemberRepository.save(member);
+        }
+
+        List<String> skillsList = member.getSkills() != null && !member.getSkills().isBlank()
+                ? Arrays.stream(member.getSkills().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .collect(Collectors.toList())
+                : List.of("Executive Leadership", "Talent Acquisition", "Operations");
+
+        String joinedFormatted = member.getJoinedAt() != null ? member.getJoinedAt().format(DATE_FORMATTER) : "January 2024";
+
+        return CompanyOwnerProfileResponse.builder()
+                .userId(user.getId())
+                .name(user.getName())
+                .firstName(user.getFirstName())
+                .lastName(user.getLastName())
+                .email(user.getEmail())
+                .phone(member.getPhone() != null ? member.getPhone() : "+91 98765 43210")
+                .title(member.getTitle() != null ? member.getTitle() : "Company Owner & Founder")
+                .role(member.getRole() != null ? member.getRole().name() : "COMPANY_OWNER")
+                .department(member.getDepartment() != null ? member.getDepartment() : "Executive Management")
+                .location(member.getLocation() != null ? member.getLocation() : "Bangalore, Karnataka, India")
+                .linkedinUrl(member.getLinkedinUrl() != null ? member.getLinkedinUrl() : "https://www.linkedin.com/in/bhopalreddy")
+                .twitterUrl(member.getTwitterUrl() != null ? member.getTwitterUrl() : "https://twitter.com/bhopalreddy")
+                .githubUrl(member.getGithubUrl() != null ? member.getGithubUrl() : "https://github.com/bhopalreddy")
+                .websiteUrl(member.getWebsiteUrl() != null ? member.getWebsiteUrl() : "https://hirrapp.com")
+                .experience(member.getExperience() != null ? member.getExperience() : "5+ years")
+                .bio(member.getAbout() != null ? member.getAbout() : "Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.")
+                .skills(skillsList)
+                .emergencyContactName(member.getEmergencyContactName() != null ? member.getEmergencyContactName() : "Rajesh Reddy")
+                .emergencyContactPhone(member.getEmergencyContactPhone() != null ? member.getEmergencyContactPhone() : "+91 98123 45678")
+                .emergencyContactRelation(member.getEmergencyContactRelation() != null ? member.getEmergencyContactRelation() : "Co-Founder / Partner")
+                .companyId(member.getCompany().getId())
+                .companyName(member.getCompany().getName())
+                .companyHeadquarters(member.getCompany().getCity() != null ? member.getCompany().getCity() + ", " + member.getCompany().getState() + ", " + member.getCompany().getCountry() : "Bangalore, Karnataka, India")
+                .accessLevel("Super Administrator")
+                .accountStatus("Verified Owner")
+                .memberSinceFormatted(joinedFormatted)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public CompanyOwnerProfileResponse updateOwnerProfile(User currentUser, UpdateCompanyOwnerProfileRequest request) {
+        User user = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (request.getName() != null && !request.getName().isBlank()) {
+            user.setName(request.getName().trim());
+        }
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            user.setEmail(request.getEmail().trim().toLowerCase());
+        }
+        userRepository.save(user);
+
+        List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
+        CompanyMember member = memberships.stream()
+                .filter(m -> m.getRole() == CompanyRole.COMPANY_OWNER)
+                .findFirst()
+                .orElseGet(() -> memberships.isEmpty() ? null : memberships.get(0));
+
+        if (member == null) {
+            Company defaultCompany = companyRepository.findById(1L).orElseGet(() -> {
+                Company newComp = Company.builder()
+                        .name("HirrApp Workspace")
+                        .legalRegisteredName("HirrApp Technologies Inc.")
+                        .domain("hirrapp.com")
+                        .email("support@hirrapp.com")
+                        .status("ACTIVE")
+                        .membersCount(1)
+                        .jobsCount(0)
+                        .build();
+                return companyRepository.save(newComp);
+            });
+            member = CompanyMember.builder()
+                    .company(defaultCompany)
+                    .user(user)
+                    .role(CompanyRole.COMPANY_OWNER)
+                    .status(CompanyMemberStatus.ACTIVE)
+                    .build();
+        }
+
+        if (request.getPhone() != null) member.setPhone(request.getPhone().trim());
+        if (request.getTitle() != null) member.setTitle(request.getTitle().trim());
+        if (request.getDepartment() != null) member.setDepartment(request.getDepartment().trim());
+        if (request.getLocation() != null) member.setLocation(request.getLocation().trim());
+        if (request.getLinkedinUrl() != null) member.setLinkedinUrl(request.getLinkedinUrl().trim());
+        if (request.getTwitterUrl() != null) member.setTwitterUrl(request.getTwitterUrl().trim());
+        if (request.getGithubUrl() != null) member.setGithubUrl(request.getGithubUrl().trim());
+        if (request.getWebsiteUrl() != null) member.setWebsiteUrl(request.getWebsiteUrl().trim());
+        if (request.getExperience() != null) member.setExperience(request.getExperience().trim());
+        if (request.getBio() != null) member.setAbout(request.getBio().trim());
+        if (request.getEmergencyContactName() != null) member.setEmergencyContactName(request.getEmergencyContactName().trim());
+        if (request.getEmergencyContactPhone() != null) member.setEmergencyContactPhone(request.getEmergencyContactPhone().trim());
+        if (request.getEmergencyContactRelation() != null) member.setEmergencyContactRelation(request.getEmergencyContactRelation().trim());
+
+        if (request.getSkills() != null) {
+            member.setSkills(String.join(", ", request.getSkills()));
+        }
+
+        member.setLastActive(LocalDateTime.now());
+        companyMemberRepository.save(member);
+
+        return getOwnerProfile(user);
     }
 }

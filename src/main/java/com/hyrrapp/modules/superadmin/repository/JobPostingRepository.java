@@ -25,7 +25,7 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
                                Pageable pageable);
 
     @Query("SELECT j FROM JobPosting j WHERE " +
-           "(:companyId IS NULL OR j.companyId = :companyId) AND " +
+           "j.companyId = :companyId AND " +
            "(:query IS NULL OR :query = '' OR LOWER(j.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.department) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.location) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
            "(:status IS NULL OR :status = '' OR :status = 'ALL' OR LOWER(j.status) = LOWER(:status)) AND " +
            "(:department IS NULL OR :department = '' OR :department = 'ALL' OR LOWER(j.department) = LOWER(:department)) AND " +
@@ -40,6 +40,8 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
     java.util.List<JobPosting> findByCompanyId(Long companyId);
 
     long countByCompanyId(Long companyId);
+
+    long countByCompanyIdAndStatusIgnoreCase(Long companyId, String status);
 
     long countByStatus(String status);
 }

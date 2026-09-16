@@ -127,16 +127,10 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
                 .map(m -> m.getUser() != null && m.getUser().getName() != null ? m.getUser().getName() : "Team Member")
                 .collect(Collectors.toList());
 
-        // Provide demo fallback names if DB count is 0 for clear visual parity
-        if (memberNames.isEmpty()) {
-            if (role == CompanyRole.COMPANY_ADMIN) memberNames = List.of("Meera Singh");
-            else if (role == CompanyRole.HIRING_MANAGER) memberNames = List.of("Priya Nair");
-            else if (role == CompanyRole.RECRUITER) memberNames = List.of("Ananya Sharma", "Rohit Verma");
-            else if (role == CompanyRole.INTERVIEWER) memberNames = List.of("Arjun Rao");
-        }
-
         long count = memberNames.size();
-        String assignedFormatted = count + (count == 1 ? " Member (" : " Members (") + String.join(", ", memberNames) + ")";
+        String assignedFormatted = count > 0
+                ? count + (count == 1 ? " Member (" : " Members (") + String.join(", ", memberNames) + ")"
+                : "0 Members";
 
         return RolePermissionConfigResponse.builder()
                 .role(role)

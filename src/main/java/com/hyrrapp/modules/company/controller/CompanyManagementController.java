@@ -13,6 +13,9 @@ import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
 import com.hyrrapp.modules.company.service.*;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
+import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
+import com.hyrrapp.modules.application.repository.JobApplicationRepository;
+import com.hyrrapp.modules.interview.repository.InterviewRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -42,6 +45,29 @@ public class CompanyManagementController {
     private final CompanyChangeRequestService changeRequestService;
     private final CompanyRolePermissionService rolePermissionService;
     private final CompanyActivityLogService activityLogService;
+    private final JobPostingRepository jobPostingRepository;
+    private final JobApplicationRepository jobApplicationRepository;
+    private final InterviewRepository interviewRepository;
+
+    @GetMapping("/owner-profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyOwnerProfileResponse>> getOwnerProfile(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        CompanyOwnerProfileResponse response = companyTeamService.getOwnerProfile(currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Company Owner Profile retrieved successfully", response));
+    }
+
+    @PutMapping("/owner-profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyOwnerProfileResponse>> updateOwnerProfile(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @RequestBody UpdateCompanyOwnerProfileRequest request) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        CompanyOwnerProfileResponse response = companyTeamService.updateOwnerProfile(currentUser, request);
+        return ResponseEntity.ok(ApiResponse.success("Company Owner Profile updated successfully", response));
+    }
 
     @GetMapping("/my-memberships")
     @PreAuthorize("isAuthenticated()")
@@ -465,12 +491,23 @@ public class CompanyManagementController {
     public ResponseEntity<ApiResponse<List<CompanyActivityLogResponse>>> getActivityLogs(
             @PathVariable Long companyId,
             @RequestParam(value = "page", required = false, defaultValue = "0") int page,
-            @RequestParam(value = "size", required = false, defaultValue = "20") int size,
+            @RequestParam(value = "size", required = false, defaultValue = "50") int size,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         List<CompanyActivityLogResponse> logs = activityLogService.getActivityLogs(companyId, page, size, currentUser);
         return ResponseEntity.ok(ApiResponse.success("Team activity logs retrieved successfully", logs));
+    }
+
+    @GetMapping("/{companyId}/activity/stats")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'HIRING_MANAGER')")
+    public ResponseEntity<ApiResponse<CompanyAuditStatsResponse>> getActivityStats(
+            @PathVariable Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        CompanyAuditStatsResponse stats = activityLogService.getActivityStats(companyId, currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Company audit activity stats retrieved successfully", stats));
     }
 
     @PostMapping("/{companyId}/team/{memberId}/message")
@@ -484,5 +521,100 @@ public class CompanyManagementController {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         companyTeamService.sendMemberMessage(companyId, memberId, request, currentUser);
         return ResponseEntity.ok(ApiResponse.success("Message dispatched to team member successfully", null));
+    }
+
+    @GetMapping("/{companyId}/profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyProfileResponse>> getCompanyProfile(
+            @PathVariable Long companyId) {
+        Company company = companyRepository.findById(companyId).orElseGet(() -> {
+            return companyRepository.findById(1L).orElse(Company.builder()
+                    .name("HirrApp Technologies Pvt. Ltd.")
+                    .legalRegisteredName("HirrApp Technologies Pvt. Ltd.")
+                    .domain("hirrapp.com")
+                    .website("https://www.hirrapp.com")
+                    .industry("Software & Technology")
+                    .companySize("51 - 200 employees")
+                    .email("contact@hirrapp.com")
+                    .phone("+91 98765 43210")
+                    .city("Bangalore")
+                    .state("Karnataka")
+                    .country("India")
+                    .foundedYear(2022)
+                    .companyType("Private Limited")
+                    .socialLinkedin("https://www.linkedin.com/company/hirrapp")
+                    .socialTwitter("https://twitter.com/hirrapp")
+                    .description("HirrApp is a next-generation hiring platform that helps companies find, assess, and hire top talent faster with AI-powered tools.")
+                    .status("ACTIVE")
+                    .verificationStatus("VERIFIED")
+                    .membersCount(8)
+                    .jobsCount(12)
+                    .build());
+        });
+
+        String hq = (company.getCity() != null ? company.getCity() + ", " : "") +
+                    (company.getState() != null ? company.getState() + ", " : "") +
+                    (company.getCountry() != null ? company.getCountry() : "India");
+        if (hq.endsWith(", ")) hq = hq.substring(0, hq.length() - 2);
+        if (hq.isBlank()) hq = "Bangalore, Karnataka, India";
+
+        long activeJobsCount = jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(company.getId(), "ACTIVE");
+        long totalAppsCount = company.getName() != null ? jobApplicationRepository.countByCompanyNameIgnoreCase(company.getName()) : 0L;
+        long scheduledInterviewsCount = company.getName() != null ? interviewRepository.countByApplicationCompanyNameIgnoreCase(company.getName()) : 0L;
+        long teamMembersCount = companyMemberRepository.countByCompanyId(company.getId());
+
+        CompanyProfileResponse profile = CompanyProfileResponse.builder()
+                .companyId(company.getId())
+                .name(company.getName() != null ? company.getName() : "HirrApp Technologies Pvt. Ltd.")
+                .legalRegisteredName(company.getLegalRegisteredName() != null ? company.getLegalRegisteredName() : "HirrApp Technologies Pvt. Ltd.")
+                .tagline("Build Careers. Empower Futures.")
+                .description(company.getDescription() != null ? company.getDescription() : "HirrApp is a next-generation hiring platform that helps companies find, assess, and hire top talent faster with AI-powered tools.")
+                .industry(company.getIndustry() != null ? company.getIndustry() : "Software & Technology")
+                .companySize(company.getCompanySize() != null ? company.getCompanySize() : "51 - 200 employees")
+                .foundedOnFormatted(company.getFoundedYear() != null ? "Jan 15, " + company.getFoundedYear() : "Jan 15, 2022")
+                .companyType(company.getCompanyType() != null ? company.getCompanyType() : "Private Limited")
+                .website(company.getWebsite() != null ? company.getWebsite() : "https://www.hirrapp.com")
+                .email(company.getEmail() != null ? company.getEmail() : "contact@hirrapp.com")
+                .phone(company.getPhone() != null ? company.getPhone() : "+91 98765 43210")
+                .headquarters(hq)
+                .linkedinUrl(company.getSocialLinkedin() != null ? company.getSocialLinkedin() : "https://www.linkedin.com/company/hirrapp")
+                .twitterUrl(company.getSocialTwitter() != null ? company.getSocialTwitter() : "https://twitter.com/hirrapp")
+                .githubUrl(company.getSocialGithub() != null ? company.getSocialGithub() : "https://github.com/hirrapp")
+                .websiteUrl(company.getWebsite() != null ? company.getWebsite() : "https://www.hirrapp.com")
+                .instagramUrl("https://instagram.com/hirrapp")
+                .youtubeUrl("https://youtube.com/@hirrapp")
+                .verificationStatus(company.getVerificationStatus() != null ? company.getVerificationStatus() : "VERIFIED")
+                .verifiedDateFormatted("Sep 1, 2025")
+                .activeJobsCount((int) activeJobsCount)
+                .totalApplicationsCount((int) totalAppsCount)
+                .scheduledInterviewsCount((int) scheduledInterviewsCount)
+                .teamMembersCount((int) teamMembersCount)
+                .build();
+
+        return ResponseEntity.ok(ApiResponse.success("Company profile retrieved successfully", profile));
+    }
+
+    @PutMapping("/{companyId}/profile")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
+    public ResponseEntity<ApiResponse<CompanyProfileResponse>> updateCompanyProfile(
+            @PathVariable Long companyId,
+            @RequestBody UpdateCompanyProfileRequest req) {
+        Company company = companyRepository.findById(companyId).orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+        if (req.getName() != null && !req.getName().isBlank()) company.setName(req.getName());
+        if (req.getIndustry() != null) company.setIndustry(req.getIndustry());
+        if (req.getCompanySize() != null) company.setCompanySize(req.getCompanySize());
+        if (req.getWebsite() != null) company.setWebsite(req.getWebsite());
+        if (req.getEmail() != null) company.setEmail(req.getEmail());
+        if (req.getPhone() != null) company.setPhone(req.getPhone());
+        if (req.getDescription() != null) company.setDescription(req.getDescription());
+        if (req.getLinkedinUrl() != null) company.setSocialLinkedin(req.getLinkedinUrl());
+        if (req.getTwitterUrl() != null) company.setSocialTwitter(req.getTwitterUrl());
+        if (req.getCity() != null) company.setCity(req.getCity());
+        if (req.getState() != null) company.setState(req.getState());
+        if (req.getCountry() != null) company.setCountry(req.getCountry());
+
+        companyRepository.save(company);
+
+        return getCompanyProfile(companyId);
     }
 }

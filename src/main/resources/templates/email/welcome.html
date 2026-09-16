@@ -1,23 +1,52 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Welcome to Hyrr</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to HirrApp</title>
 </head>
-<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <div style="background-color: #2563eb; color: #ffffff; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="margin: 0; font-size: 24px;">Welcome to Hyrr</h1>
-    </div>
-    <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px; background-color: #ffffff;">
-        <p>Hi <strong>{{name}}</strong>,</p>
-        <p>Welcome to <strong>Hyrr</strong> — your smart job application management system. We're excited to help you organize and accelerate your career journey.</p>
-        <p>With Hyrr, you can:</p>
-        <ul>
-            <li>Track applications across all interview pipeline stages</li>
-            <li>Schedule and organize your upcoming interviews</li>
-            <li>Gain insights with real-time conversion metrics and analytics</li>
-        </ul>
-        <p style="margin-top: 24px;">Best regards,<br>The Hyrr Team</p>
+<body style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 620px; margin: 0 auto; padding: 24px 16px; background-color: #f8fafc;">
+    <!-- Main Card Container -->
+    <div style="background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05);">
+        
+        <!-- Header Banner -->
+        <div style="background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #4f46e5 100%); color: #ffffff; padding: 36px 32px; text-align: center;">
+            <div style="display: inline-block; width: 52px; height: 52px; background: rgba(255, 255, 255, 0.2); border-radius: 12px; margin-bottom: 14px; text-align: center; line-height: 52px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+            </div>
+            <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #ffffff;">Welcome to HirrApp</h1>
+            <p style="margin: 6px 0 0 0; font-size: 14px; color: #e0e7ff; font-weight: 500;">Your smart hiring and career management platform.</p>
+        </div>
+
+        <!-- Body Content -->
+        <div style="padding: 32px;">
+            <p style="font-size: 15px; font-weight: 600; color: #0f172a; margin-top: 0; margin-bottom: 12px;">Hi <strong style="color: #0f172a;">{{name}}</strong>,</p>
+            <p style="font-size: 14px; color: #475569; margin-top: 0; margin-bottom: 20px; line-height: 1.6;">
+                Welcome to <strong style="color: #0f172a;">HirrApp</strong> — your smart hiring and application management system. We are excited to help you organize and accelerate your recruitment journey.
+            </p>
+
+            <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 24px 0 28px 0;">
+                <div style="font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+                    What you can do with HirrApp
+                </div>
+                <ul style="margin: 0; padding-left: 20px; font-size: 13.5px; color: #334155; line-height: 1.8;">
+                    <li>Track applications across all interview pipeline stages</li>
+                    <li>Schedule and organize upcoming candidate interviews</li>
+                    <li>Collaborate with hiring managers and interviewers</li>
+                    <li>Gain insights with real-time conversion metrics and analytics</li>
+                </ul>
+            </div>
+
+            <!-- Footer Sign-off -->
+            <div style="border-top: 1px solid #f1f5f9; padding-top: 20px; margin-top: 28px;">
+                <p style="font-size: 13px; color: #0f172a; margin: 0; font-weight: 700;">
+                    Best regards,<br>
+                    <span style="color: #475569; font-weight: 500;">The HirrApp Team</span>
+                </p>
+            </div>
+        </div>
     </div>
 </body>
 </html>

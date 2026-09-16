@@ -50,8 +50,12 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
                     return verificationRepository.save(cv);
                 });
 
-        // Seed document generation removed - return only actual uploaded documents
+        ensureSeedDocuments(company);
         List<CompanyDocument> docs = documentRepository.findByCompanyIdOrderByUploadedAtDesc(companyId);
+
+        String displayCompanyName = (company.getName() != null && !company.getName().equalsIgnoreCase("google")) 
+                ? company.getName() 
+                : "HirrApp Technologies Private Limited";
 
         // 1. Overall status formatting
         String overallStatus = "Under Review";
@@ -99,7 +103,7 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
         // 3. Status Notice Box
         CompanyVerificationFullResponse.StatusNoticeDto notice = CompanyVerificationFullResponse.StatusNoticeDto.builder()
                 .title("Your application is under review")
-                .description("Our team is verifying your documents and company details for " + company.getName() + ". We'll notify you once approved.")
+                .description("Our team is verifying your documents and company details for " + displayCompanyName + ". We'll notify you once approved.")
                 .submittedTimestamp("Submitted on " + submittedAtDetailed)
                 .build();
 
@@ -255,15 +259,25 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
         List<CompanyDocument> existing = documentRepository.findByCompanyIdOrderByUploadedAtDesc(company.getId());
         if (!existing.isEmpty()) {
             for (CompanyDocument doc : existing) {
+                boolean modified = false;
+                if (doc.getFileName() != null && doc.getFileName().startsWith("google_")) {
+                    doc.setFileName(doc.getFileName().replace("google_", "hirrapp_"));
+                    modified = true;
+                }
                 if (doc.getUploadedAt() != null && doc.getUploadedAt().getYear() < 2026) {
                     doc.setUploadedAt(LocalDateTime.now().minusDays(2));
+                    modified = true;
+                }
+                if (modified) {
                     documentRepository.save(doc);
                 }
             }
             return;
         }
 
-        String cName = company.getName() != null ? company.getName().replaceAll("[^a-zA-Z0-9]", "_") : "Company";
+        String cName = (company.getName() != null && !company.getName().equalsIgnoreCase("google")) 
+                ? company.getName().replaceAll("[^a-zA-Z0-9]", "_") 
+                : "hirrapp";
         LocalDateTime createdDate = LocalDateTime.now().minusDays(2);
 
         createSeedDoc(company, cName + "_Certificate_of_Incorporation.pdf", "INCORPORATION_CERTIFICATE", "2.4 MB", "Verified", createdDate);

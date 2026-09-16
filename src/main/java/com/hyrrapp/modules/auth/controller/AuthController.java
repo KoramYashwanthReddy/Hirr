@@ -78,4 +78,14 @@ public class AuthController {
         return ResponseEntity
                 .ok(ApiResponse.success("Current user retrieved successfully", response));
     }
+
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+        // JWT is stateless — token invalidation is handled client-side.
+        // This endpoint exists to: log the audit event and confirm logout on server.
+        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "unknown";
+        org.slf4j.LoggerFactory.getLogger(AuthController.class)
+                .info("User logged out: {}", username);
+        return ResponseEntity.ok(ApiResponse.success("Logged out successfully", null));
+    }
 }

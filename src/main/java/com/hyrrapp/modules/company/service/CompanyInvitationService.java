@@ -467,7 +467,17 @@ public class CompanyInvitationService {
             Map<String, Object> vars2 = new HashMap<>();
             vars2.put("name", recipientName);
             vars2.put("subject", "Account Status Notice: " + formattedRole + " Access Configured for " + company.getName());
-            vars2.put("message", "Your account status for " + company.getName() + " has been configured as " + formattedRole + " (" + accessMode + " Access: " + permSummary + "). Please click the activation link below to accept your invitation:\n" + acceptUrl);
+            String htmlMsg2 = "<p style=\"margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #475569; line-height: 1.6;\">Your account status for <strong style=\"color: #0f172a;\">" + company.getName() + "</strong> has been configured.</p>"
+                    + "<div style=\"background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 20px 0 24px 0;\">"
+                    + "<div style=\"font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;\">Role & Access Summary</div>"
+                    + "<table style=\"width: 100%; border-collapse: collapse; font-size: 13.5px;\">"
+                    + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600; width: 35%;\">Organization:</td><td style=\"padding: 6px 0; font-weight: 700; color: #0f172a;\">" + company.getName() + "</td></tr>"
+                    + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Configured Role:</td><td style=\"padding: 6px 0;\"><span style=\"background: #eff6ff; color: #2563eb; font-weight: 700; font-size: 11.5px; padding: 4px 10px; border-radius: 6px; border: 1px solid #bfdbfe; display: inline-block;\">" + formattedRole + "</span></td></tr>"
+                    + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Access Mode:</td><td style=\"padding: 6px 0;\"><span style=\"background: #ecfdf5; color: #059669; font-weight: 700; font-size: 11.5px; padding: 4px 10px; border-radius: 6px; border: 1px solid #a7f3d0; display: inline-block;\">" + accessMode + " Access</span></td></tr>"
+                    + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600; vertical-align: top;\">Permissions:</td><td style=\"padding: 6px 0; color: #334155; font-size: 13px; line-height: 1.5;\">" + permSummary + "</td></tr>"
+                    + "</table></div>"
+                    + "<div style=\"text-align: center; margin: 28px 0;\"><a href=\"" + acceptUrl + "\" style=\"background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color: #ffffff; padding: 13px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);\">Accept Invitation & Activate Account &rarr;</a></div>";
+            vars2.put("htmlMessage", htmlMsg2);
 
             SendEmailRequest req2 = SendEmailRequest.builder()
                     .recipientEmail(email)
@@ -486,7 +496,17 @@ public class CompanyInvitationService {
             Map<String, Object> vars3 = new HashMap<>();
             vars3.put("name", recipientName);
             vars3.put("subject", "Your Initial Account Access & Credentials for HirrApp");
-            vars3.put("message", "Your initial account access has been setup for " + company.getName() + ".\nEmail: " + email + "\nTemporary Passcode: " + tempPasscode + "\nPlease activate your account and set your password here: " + acceptUrl);
+            String htmlMsg3 = "<p style=\"margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #475569; line-height: 1.6;\">Your initial account access has been setup for <strong style=\"color: #0f172a;\">" + company.getName() + "</strong> on HirrApp. Please find your login credentials below:</p>"
+                    + "<div style=\"background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 20px 0 24px 0;\">"
+                    + "<div style=\"font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;\">Account Credentials Summary</div>"
+                    + "<table style=\"width: 100%; border-collapse: collapse; font-size: 13.5px;\">"
+                    + "<tr><td style=\"padding: 8px 0; color: #64748b; font-weight: 600; width: 40%;\">Account Email:</td><td style=\"padding: 8px 0; font-weight: 700; color: #0f172a;\">" + email + "</td></tr>"
+                    + "<tr><td style=\"padding: 8px 0; color: #64748b; font-weight: 600;\">Temporary Passcode:</td><td style=\"padding: 8px 0;\"><span style=\"background: #f1f5f9; border: 1px dashed #cbd5e1; color: #0f172a; font-family: monospace; font-weight: 800; font-size: 15px; padding: 6px 14px; border-radius: 8px; letter-spacing: 0.08em; display: inline-block;\">" + tempPasscode + "</span></td></tr>"
+                    + "<tr><td style=\"padding: 8px 0; color: #64748b; font-weight: 600;\">Access Scope:</td><td style=\"padding: 8px 0; font-weight: 600; color: #2563eb;\">" + formattedRole + "</td></tr>"
+                    + "</table></div>"
+                    + "<div style=\"text-align: center; margin: 28px 0;\"><a href=\"" + acceptUrl + "\" style=\"background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color: #ffffff; padding: 13px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);\">Activate Account & Set Password &rarr;</a></div>"
+                    + "<p style=\"font-size: 12.5px; color: #64748b; margin-top: 16px; margin-bottom: 0;\">Note: For security reasons, please activate your account and change your temporary password immediately upon your first sign in.</p>";
+            vars3.put("htmlMessage", htmlMsg3);
 
             SendEmailRequest req3 = SendEmailRequest.builder()
                     .recipientEmail(email)
@@ -505,7 +525,16 @@ public class CompanyInvitationService {
             Map<String, Object> vars4 = new HashMap<>();
             vars4.put("name", recipientName);
             vars4.put("subject", "Getting Started Guide: Onboarding & Team Workspace Instructions for " + company.getName());
-            vars4.put("message", "Welcome to " + company.getName() + " on HirrApp!\n\nHere are 3 quick steps to get started:\n1. Click your invitation activation link: " + acceptUrl + "\n2. Set your account password and complete your member profile details.\n3. Access your assigned role workspace (" + formattedRole + ") to publish jobs, review candidate applications, and collaborate with your hiring team.\n\nNeed help? Contact your administrator (" + inviterDisplayName + ").");
+            String htmlMsg4 = "<p style=\"margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #475569; line-height: 1.6;\">Welcome to <strong style=\"color: #0f172a;\">" + company.getName() + "</strong> on HirrApp! Here are 3 quick steps to get started:</p>"
+                    + "<div style=\"background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 20px 0 24px 0;\">"
+                    + "<div style=\"font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;\">3-Step Quick Start Guide</div>"
+                    + "<div style=\"margin-bottom: 14px;\"><div style=\"font-weight: 700; color: #0f172a; font-size: 13.5px; margin-bottom: 2px;\">1. Activate Your Invitation Link</div><div style=\"font-size: 13px; color: #475569;\">Click the button below to activate your team membership.</div></div>"
+                    + "<div style=\"margin-bottom: 14px;\"><div style=\"font-weight: 700; color: #0f172a; font-size: 13.5px; margin-bottom: 2px;\">2. Set Password & Profile</div><div style=\"font-size: 13px; color: #475569;\">Set your secure password and complete your member profile details.</div></div>"
+                    + "<div><div style=\"font-weight: 700; color: #0f172a; font-size: 13.5px; margin-bottom: 2px;\">3. Access Role Workspace</div><div style=\"font-size: 13px; color: #475569;\">Access your <strong style=\"color: #2563eb;\">" + formattedRole + "</strong> workspace to publish jobs, review candidate applications, and collaborate with your hiring team.</div></div>"
+                    + "</div>"
+                    + "<div style=\"text-align: center; margin: 28px 0;\"><a href=\"" + acceptUrl + "\" style=\"background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color: #ffffff; padding: 13px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);\">Start Onboarding & Join Team &rarr;</a></div>"
+                    + "<p style=\"font-size: 13px; color: #64748b; margin-top: 16px; margin-bottom: 0;\">Need assistance? Contact your administrator <strong style=\"color: #0f172a;\">" + inviterDisplayName + "</strong>.</p>";
+            vars4.put("htmlMessage", htmlMsg4);
 
             SendEmailRequest req4 = SendEmailRequest.builder()
                     .recipientEmail(email)
@@ -525,7 +554,16 @@ public class CompanyInvitationService {
                 Map<String, Object> vars5 = new HashMap<>();
                 vars5.put("name", inviterDisplayName);
                 vars5.put("subject", "[Audit Receipt] Team Member Invitation Dispatched to " + email);
-                vars5.put("message", "Invitation email suite successfully dispatched to " + recipientName + " (" + email + ") for the role of " + formattedRole + " in organization " + company.getName() + ".");
+                String htmlMsg5 = "<p style=\"margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #475569; line-height: 1.6;\">The team invitation suite was successfully dispatched to <strong style=\"color: #0f172a;\">" + recipientName + "</strong> (<a href=\"mailto:" + email + "\" style=\"color: #2563eb; text-decoration: none;\">" + email + "</a>).</p>"
+                        + "<div style=\"background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 20px 0 24px 0;\">"
+                        + "<div style=\"font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;\">Dispatch Details</div>"
+                        + "<table style=\"width: 100%; border-collapse: collapse; font-size: 13.5px;\">"
+                        + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600; width: 40%;\">Recipient Name:</td><td style=\"padding: 6px 0; font-weight: 700; color: #0f172a;\">" + recipientName + "</td></tr>"
+                        + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Recipient Email:</td><td style=\"padding: 6px 0; font-weight: 600; color: #2563eb;\">" + email + "</td></tr>"
+                        + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Assigned Role:</td><td style=\"padding: 6px 0;\"><span style=\"background: #eff6ff; color: #2563eb; font-weight: 700; font-size: 11.5px; padding: 4px 10px; border-radius: 6px; border: 1px solid #bfdbfe; display: inline-block;\">" + formattedRole + "</span></td></tr>"
+                        + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Organization:</td><td style=\"padding: 6px 0; font-weight: 700; color: #0f172a;\">" + company.getName() + "</td></tr>"
+                        + "</table></div>";
+                vars5.put("htmlMessage", htmlMsg5);
 
                 SendEmailRequest req5 = SendEmailRequest.builder()
                         .recipientEmail(inviter.getEmail())

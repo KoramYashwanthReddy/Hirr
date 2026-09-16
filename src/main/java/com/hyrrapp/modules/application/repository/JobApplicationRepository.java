@@ -30,6 +30,12 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     long countByCompanyName(String companyName);
 
+    long countByCompanyNameIgnoreCase(String companyName);
+
+    Page<JobApplication> findByCompanyNameIgnoreCase(String companyName, Pageable pageable);
+
+    long countByCompanyNameIgnoreCaseAndStatus(String companyName, com.hyrrapp.modules.application.entity.ApplicationStatus status);
+
     long countByStatus(com.hyrrapp.modules.application.entity.ApplicationStatus status);
 
     long countByUserIdAndStatus(Long userId, com.hyrrapp.modules.application.entity.ApplicationStatus status);

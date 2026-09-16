@@ -5,7 +5,9 @@ import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.company.dto.CompanyJobDto;
 import com.hyrrapp.modules.company.dto.CompanyJobStatsDto;
 import com.hyrrapp.modules.company.service.CompanyJobService;
+import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
+import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,11 +26,12 @@ import java.util.stream.Collectors;
 public class CompanyJobServiceImpl implements CompanyJobService {
 
     private final JobPostingRepository jobPostingRepository;
+    private final CompanyRepository companyRepository;
 
     @Override
     @Transactional
     public PageResponse<CompanyJobDto> getCompanyJobs(Long companyId, String search, String status, String department, String location, String sort, Pageable pageable) {
-        ensureInitialJobsSeeded(companyId);
+        purgeLegacySampleJobs();
 
         String normStatus = (status == null || status.trim().isEmpty() || "all".equalsIgnoreCase(status)) ? "ALL" : status.toUpperCase();
         String normDept = (department == null || department.trim().isEmpty() || "all departments".equalsIgnoreCase(department)) ? "ALL" : department;
@@ -60,7 +63,7 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobStatsDto getCompanyJobStats(Long companyId) {
-        ensureInitialJobsSeeded(companyId);
+        purgeLegacySampleJobs();
 
         List<JobPosting> all = jobPostingRepository.findByCompanyId(companyId);
         int total = all.size();
@@ -71,15 +74,33 @@ public class CompanyJobServiceImpl implements CompanyJobService {
 
         return CompanyJobStatsDto.builder()
                 .totalJobs(total)
-                .totalJobsChange("+6 vs last month")
+                .totalJobsChange("+0 vs last month")
                 .activeJobs(active)
-                .activeJobsChange("+3 vs last month")
+                .activeJobsChange("+0 vs last month")
                 .pausedJobs(paused)
-                .pausedJobsChange("-2 vs last month")
+                .pausedJobsChange("0 vs last month")
                 .closedJobs(closed)
-                .closedJobsChange("+1 vs last month")
+                .closedJobsChange("+0 vs last month")
                 .draftJobs(draft)
                 .build();
+    }
+
+    private synchronized void purgeLegacySampleJobs() {
+        try {
+            List<JobPosting> sampleJobs = jobPostingRepository.findAll().stream()
+                    .filter(j -> "Koram Bhopal Reddy".equalsIgnoreCase(j.getPostedBy()) &&
+                            (j.getTitle().equals("Frontend Developer") || j.getTitle().equals("Backend Developer") ||
+                             j.getTitle().equals("UI/UX Designer") || j.getTitle().equals("Product Manager") ||
+                             j.getTitle().equals("QA Engineer") || j.getTitle().equals("DevOps Engineer") ||
+                             j.getTitle().equals("Data Analyst") || j.getTitle().equals("HR Executive")))
+                    .collect(Collectors.toList());
+            if (!sampleJobs.isEmpty()) {
+                log.info("Purging {} legacy sample seeded jobs from database", sampleJobs.size());
+                jobPostingRepository.deleteAll(sampleJobs);
+            }
+        } catch (Exception e) {
+            log.warn("Could not purge legacy sample jobs: {}", e.getMessage());
+        }
     }
 
     @Override
@@ -92,10 +113,18 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto createJob(Long companyId, CompanyJobDto dto, String currentUsername) {
+        String companyName = "HirrApp Technologies Private Limited";
+        if (companyId != null) {
+            Company c = companyRepository.findById(companyId).orElse(null);
+            if (c != null && c.getName() != null && !c.getName().trim().isEmpty()) {
+                companyName = c.getName();
+            }
+        }
+
         JobPosting job = JobPosting.builder()
                 .companyId(companyId)
                 .title(dto.getTitle() != null ? dto.getTitle() : "Untitled Job")
-                .company("HirrApp Workspace")
+                .company(companyName)
                 .department(dto.getDepartment() != null ? dto.getDepartment() : "Engineering")
                 .location(dto.getLocation() != null ? dto.getLocation() : "Bangalore, KA")
                 .employmentType(dto.getEmploymentType() != null ? dto.getEmploymentType() : "Full-time")
@@ -225,34 +254,5 @@ public class CompanyJobServiceImpl implements CompanyJobService {
         if (lower.contains("remote")) return "Remote";
         if (lower.contains("on-site") || lower.contains("onsite")) return "On-site";
         return "Hybrid";
-    }
-
-    private synchronized void ensureInitialJobsSeeded(Long companyId) {
-        Long targetId = companyId != null ? companyId : 1L;
-
-        List<JobPosting> allUnassigned = jobPostingRepository.findAll().stream()
-                .filter(j -> j.getCompanyId() == null)
-                .collect(Collectors.toList());
-        if (!allUnassigned.isEmpty()) {
-            allUnassigned.forEach(j -> j.setCompanyId(targetId));
-            jobPostingRepository.saveAll(allUnassigned);
-        }
-
-        if (jobPostingRepository.countByCompanyId(targetId) > 0) return;
-
-        log.info("Seeding initial 8 sample job postings for companyId: {}", targetId);
-
-        List<JobPosting> seedList = List.of(
-                JobPosting.builder().companyId(targetId).title("Frontend Developer").company("HirrApp").department("Engineering").location("Bangalore, KA (Remote)").employmentType("Full-time").experienceLevel("2 – 5 years").openingsCount(3).applicationsCount(48).status("ACTIVE").salaryRange("₹ 8,00,000 – 15,00,000 PA").skills("React, TypeScript, Next.js").postedBy("Koram Bhopal Reddy").build(),
-                JobPosting.builder().companyId(targetId).title("Backend Developer").company("HirrApp").department("Engineering").location("Hyderabad, TS (Hybrid)").employmentType("Full-time").experienceLevel("3 – 6 years").openingsCount(2).applicationsCount(32).status("ACTIVE").salaryRange("₹ 10,00,000 – 18,00,000 PA").skills("Java, Spring Boot, PostgreSQL").postedBy("Koram Bhopal Reddy").build(),
-                JobPosting.builder().companyId(targetId).title("UI/UX Designer").company("HirrApp").department("Design").location("Bangalore, KA (On-site)").employmentType("Full-time").experienceLevel("2 – 4 years").openingsCount(1).applicationsCount(18).status("ACTIVE").salaryRange("₹ 7,50,000 – 12,00,000 PA").skills("Figma, User Research, Wireframing").postedBy("Koram Bhopal Reddy").build(),
-                JobPosting.builder().companyId(targetId).title("Product Manager").company("HirrApp").department("Product").location("Remote (Remote)").employmentType("Full-time").experienceLevel("4 – 8 years").openingsCount(1).applicationsCount(27).status("PAUSED").salaryRange("₹ 16,00,000 – 25,00,000 PA").skills("Product Strategy, Agile, Analytics").postedBy("Koram Bhopal Reddy").build(),
-                JobPosting.builder().companyId(targetId).title("QA Engineer").company("HirrApp").department("Engineering").location("Pune, MH (Hybrid)").employmentType("Full-time").experienceLevel("2 – 5 years").openingsCount(2).applicationsCount(14).status("ACTIVE").salaryRange("₹ 6,00,000 – 10,00,000 PA").skills("Selenium, JUnit, Automation Testing").postedBy("Koram Bhopal Reddy").build(),
-                JobPosting.builder().companyId(targetId).title("DevOps Engineer").company("HirrApp").department("Engineering").location("Chennai, TN (On-site)").employmentType("Full-time").experienceLevel("3 – 7 years").openingsCount(1).applicationsCount(9).status("DRAFT").salaryRange("₹ 12,00,000 – 20,00,000 PA").skills("Docker, Kubernetes, AWS, CI/CD").postedBy("Koram Bhopal Reddy").build(),
-                JobPosting.builder().companyId(targetId).title("Data Analyst").company("HirrApp").department("Data").location("Bangalore, KA (Hybrid)").employmentType("Full-time").experienceLevel("2 – 4 years").openingsCount(2).applicationsCount(36).status("ACTIVE").salaryRange("₹ 8,50,000 – 14,00,000 PA").skills("SQL, Python, Tableau, PowerBI").postedBy("Koram Bhopal Reddy").build(),
-                JobPosting.builder().companyId(targetId).title("HR Executive").company("HirrApp").department("Human Resources").location("Hyderabad, TS (On-site)").employmentType("Full-time").experienceLevel("1 – 3 years").openingsCount(1).applicationsCount(12).status("CLOSED").salaryRange("₹ 4,50,000 – 7,00,000 PA").skills("Recruitment, Onboarding, Employee Relations").postedBy("Koram Bhopal Reddy").build()
-        );
-
-        jobPostingRepository.saveAll(seedList);
     }
 }

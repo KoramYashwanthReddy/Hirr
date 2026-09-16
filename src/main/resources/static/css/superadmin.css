@@ -3,23 +3,24 @@
    ========================================== */
 
 :root {
-    --sa-navy-dark: #0F172A;
-    --sa-navy-sidebar: #0B132B;
-    --sa-navy-card: #1E293B;
-    --sa-navy-border: #334155;
-    
+    /* Sidebar — clean light white */
+    --sa-navy-dark: #FFFFFF;
+    --sa-navy-sidebar: #F8FAFC;
+    --sa-navy-card: #F1F5F9;
+    --sa-navy-border: #E2E8F0;
+
     --sa-primary-red: #DC2626;
     --sa-primary-red-hover: #B91C1C;
     --sa-primary-red-light: #FEF2F2;
-    
-    --sa-bg-page: #F8FAFC;
+
+    --sa-bg-page: #F1F5F9;
     --sa-card-bg: #FFFFFF;
     --sa-border-color: #E2E8F0;
-    
+
     --sa-text-main: #0F172A;
     --sa-text-muted: #64748B;
     --sa-text-light: #94A3B8;
-    
+
     --sa-status-green-bg: #ECFDF5;
     --sa-status-green-text: #059669;
     --sa-status-red-bg: #FEF2F2;
@@ -30,14 +31,22 @@
     --sa-status-purple-text: #7C3AED;
     --sa-status-orange-bg: #FFF7ED;
     --sa-status-orange-text: #EA580C;
-    
+
     --sa-radius-sm: 6px;
     --sa-radius-md: 10px;
     --sa-radius-lg: 14px;
     --sa-radius-pill: 9999px;
-    
+
     --sa-shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
     --sa-shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+
+    /* Topbar — light white */
+    --sa-topbar-bg: #FFFFFF;
+    --sa-topbar-border: #E2E8F0;
+    --sa-topbar-icon-bg: #F8FAFC;
+    --sa-topbar-icon-hover: #F1F5F9;
+    --sa-topbar-input-bg: #F1F5F9;
+    --sa-topbar-input-border: #E2E8F0;
 }
 
 /* Reset & Base Setup */
@@ -69,7 +78,7 @@ body.superadmin-body {
 .sa-sidebar {
     width: 260px;
     background-color: var(--sa-navy-dark);
-    color: #FFFFFF;
+    color: #0F172A;
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -78,6 +87,7 @@ body.superadmin-body {
     left: 0;
     z-index: 100;
     border-right: 1px solid var(--sa-navy-border);
+    box-shadow: 2px 0 12px rgba(0,0,0,0.06);
 }
 
 .sa-sidebar-header {
@@ -119,7 +129,7 @@ body.superadmin-body {
 .sa-brand-name {
     font-size: 1.25rem;
     font-weight: 800;
-    color: #FFFFFF;
+    color: #0F172A;
     letter-spacing: -0.02em;
 }
 
@@ -136,7 +146,7 @@ body.superadmin-body {
 
 .sa-brand-subtitle {
     font-size: 0.7rem;
-    color: var(--sa-text-light);
+    color: #64748B;
     font-weight: 500;
     margin-top: 1px;
 }
@@ -155,7 +165,7 @@ body.superadmin-body {
 .sa-nav-header {
     font-size: 0.625rem;
     font-weight: 700;
-    color: #64748B;
+    color: #94A3B8;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     padding: 4px 10px;
@@ -167,7 +177,7 @@ body.superadmin-body {
     align-items: center;
     gap: 10px;
     padding: 9px 12px;
-    color: #94A3B8;
+    color: #475569;
     text-decoration: none;
     font-size: 0.8125rem;
     font-weight: 600;
@@ -178,15 +188,15 @@ body.superadmin-body {
 }
 
 .sa-nav-item:hover {
-    color: #F8FAFC;
-    background-color: rgba(255, 255, 255, 0.06);
+    color: #0F172A;
+    background-color: #F1F5F9;
 }
 
 .sa-nav-item.active {
     background-color: var(--sa-primary-red);
     color: #FFFFFF;
     font-weight: 700;
-    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.35);
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
 }
 
 .sa-nav-item svg {
@@ -199,7 +209,7 @@ body.superadmin-body {
 /* Sidebar Footer */
 .sa-sidebar-footer {
     padding: 16px 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid #E2E8F0;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -208,12 +218,12 @@ body.superadmin-body {
 .sa-footer-icon {
     width: 30px;
     height: 30px;
-    background: rgba(255, 255, 255, 0.08);
+    background: #F1F5F9;
     border-radius: var(--sa-radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #94A3B8;
+    color: #64748B;
 }
 
 .sa-footer-info {
@@ -224,7 +234,7 @@ body.superadmin-body {
 .sa-footer-title {
     font-size: 0.78125rem;
     font-weight: 700;
-    color: #F8FAFC;
+    color: #0F172A;
 }
 
 .sa-footer-desc {
@@ -246,8 +256,8 @@ body.superadmin-body {
 /* Top Navbar */
 .sa-topbar {
     height: 68px;
-    background: #FFFFFF;
-    border-bottom: 1px solid var(--sa-border-color);
+    background: var(--sa-topbar-bg);
+    border-bottom: 1px solid var(--sa-topbar-border);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -255,6 +265,7 @@ body.superadmin-body {
     position: sticky;
     top: 0;
     z-index: 90;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
 .sa-search-box {
@@ -275,14 +286,18 @@ body.superadmin-body {
 .sa-search-input {
     width: 100%;
     height: 40px;
-    background: #F1F5F9;
-    border: 1px solid transparent;
+    background: var(--sa-topbar-input-bg);
+    border: 1px solid var(--sa-topbar-input-border);
     border-radius: var(--sa-radius-pill);
     padding: 0 16px 0 38px;
     font-size: 0.84375rem;
-    color: var(--sa-text-main);
+    color: #0F172A;
     outline: none;
     transition: all 0.2s ease;
+}
+
+.sa-search-input::placeholder {
+    color: #94A3B8;
 }
 
 .sa-search-input:focus {
@@ -301,8 +316,8 @@ body.superadmin-body {
     width: 38px;
     height: 38px;
     border-radius: var(--sa-radius-pill);
-    border: 1px solid var(--sa-border-color);
-    background: #FFFFFF;
+    border: 1px solid var(--sa-topbar-input-border);
+    background: var(--sa-topbar-icon-bg);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -313,8 +328,9 @@ body.superadmin-body {
 }
 
 .sa-icon-btn:hover {
-    background: #F8FAFC;
-    color: var(--sa-text-main);
+    background: var(--sa-topbar-icon-hover);
+    color: #0F172A;
+    border-color: #CBD5E1;
 }
 
 .sa-notif-dot {
@@ -335,8 +351,14 @@ body.superadmin-body {
     gap: 8px;
     padding: 4px 12px 4px 4px;
     border-radius: var(--sa-radius-pill);
-    background: #F8FAFC;
-    border: 1px solid var(--sa-border-color);
+    background: var(--sa-topbar-icon-bg);
+    border: 1px solid var(--sa-topbar-input-border);
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.sa-user-badge:hover {
+    background: var(--sa-topbar-icon-hover);
 }
 
 .sa-avatar-initials {
@@ -361,13 +383,13 @@ body.superadmin-body {
 .sa-user-name {
     font-size: 0.78125rem;
     font-weight: 700;
-    color: var(--sa-text-main);
+    color: #0F172A;
     line-height: 1.1;
 }
 
 .sa-user-email {
     font-size: 0.65rem;
-    color: var(--sa-text-muted);
+    color: #64748B;
 }
 
 .sa-btn-signout {

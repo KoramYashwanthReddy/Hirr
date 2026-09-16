@@ -5,8 +5,30 @@ export const companyApi = {
         return await apiClient.request('/api/company/my-memberships', { method: 'GET' });
     },
 
+    async getCompanyOwnerProfile() {
+        return await apiClient.request('/api/company/owner-profile', { method: 'GET' });
+    },
+
+    async updateCompanyOwnerProfile(data) {
+        return await apiClient.request('/api/company/owner-profile', {
+            method: 'PUT',
+            body: data
+        });
+    },
+
     async getDashboard(companyId) {
         return await apiClient.request(`/api/company/${companyId}/dashboard`, { method: 'GET' });
+    },
+
+    async getCompanyProfile(companyId) {
+        return await apiClient.request(`/api/company/${companyId}/profile`, { method: 'GET' });
+    },
+
+    async updateCompanyProfile(companyId, data) {
+        return await apiClient.request(`/api/company/${companyId}/profile`, {
+            method: 'PUT',
+            body: data
+        });
     },
 
     async getFullVerificationData(companyId) {
@@ -30,6 +52,10 @@ export const companyApi = {
 
     async getTeamStats(companyId) {
         return await apiClient.request(`/api/company/${companyId}/team/stats`, { method: 'GET' });
+    },
+
+    async getTeamMemberDetail(companyId, memberId) {
+        return await apiClient.request(`/api/company/${companyId}/team/${memberId}`, { method: 'GET' });
     },
 
     async getInvitations(companyId) {
@@ -104,6 +130,10 @@ export const companyApi = {
         return await apiClient.request(url, { method: 'GET' });
     },
 
+    async getAuditStats(companyId) {
+        return await apiClient.request(`/api/company/${companyId}/activity/stats`, { method: 'GET' });
+    },
+
     async sendMemberMessage(companyId, memberId, data) {
         return await apiClient.request(`/api/company/${companyId}/team/${memberId}/message`, {
             method: 'POST',
@@ -164,6 +194,7 @@ export const companyApi = {
     // Applications Section APIs
     async getApplications(params = {}) {
         const query = new URLSearchParams();
+        if (params.companyId) query.append('companyId', params.companyId);
         if (params.page !== undefined) query.append('page', params.page);
         if (params.size !== undefined) query.append('size', params.size || 50);
         if (params.status) query.append('status', params.status);
@@ -172,8 +203,9 @@ export const companyApi = {
         return await apiClient.request(url, { method: 'GET' });
     },
 
-    async getApplicationStats() {
-        return await apiClient.request('/api/recruiter/pipeline', { method: 'GET' });
+    async getApplicationStats(companyId) {
+        const url = `/api/recruiter/pipeline${companyId ? '?companyId=' + companyId : ''}`;
+        return await apiClient.request(url, { method: 'GET' });
     },
 
     async updateApplicationStatus(id, status) {
@@ -185,21 +217,67 @@ export const companyApi = {
     // Interviews Section APIs
     async getCompanyInterviews(companyId, params = {}) {
         const query = new URLSearchParams();
+        if (companyId) query.append('companyId', companyId);
         if (params.search) query.append('search', params.search);
         if (params.status) query.append('status', params.status);
         if (params.jobTitle) query.append('jobTitle', params.jobTitle);
         if (params.interviewer) query.append('interviewer', params.interviewer);
         if (params.type) query.append('type', params.type);
         if (params.page !== undefined) query.append('page', params.page);
-        if (params.size !== undefined) query.append('size', params.size);
+        if (params.size !== undefined) query.append('size', params.size || 50);
         const queryString = query.toString();
-        const url = `/api/company/${companyId}/interviews${queryString ? '?' + queryString : ''}`;
-        return await apiClient.request(url, { method: 'GET' });
+        try {
+            return await apiClient.request(`/api/company/${companyId}/interviews${queryString ? '?' + queryString : ''}`, { method: 'GET' });
+        } catch (e) {
+            try {
+                return await apiClient.request(`/api/recruiter/interviews${queryString ? '?' + queryString : ''}`, { method: 'GET' });
+            } catch (e2) {
+                return { success: true, data: [] };
+            }
+        }
     },
 
     async getCompanyInterviewStats(companyId) {
-        return await apiClient.request(`/api/company/${companyId}/interviews/stats`, { method: 'GET' });
+        try {
+            return await apiClient.request(`/api/company/${companyId}/interviews/stats`, { method: 'GET' });
+        } catch (e) {
+            try {
+                return await apiClient.request('/api/interviews/summary', { method: 'GET' });
+            } catch (e2) {
+                return { success: true, data: null };
+            }
+        }
+    },
+
+    // Analytics Section APIs
+    async getAnalyticsOverview() {
+        return await apiClient.request('/api/analytics/overview', { method: 'GET' });
+    },
+
+    async getAnalyticsFunnel() {
+        return await apiClient.request('/api/analytics/funnel', { method: 'GET' });
+    },
+
+    async getAnalyticsTrend(period = '30d') {
+        return await apiClient.request(`/api/analytics/applications/trend?period=${encodeURIComponent(period)}`, { method: 'GET' });
+    },
+
+    async getAnalyticsStatus() {
+        return await apiClient.request('/api/analytics/applications/status', { method: 'GET' });
+    },
+
+    async getAnalyticsJobTitles(limit = 10) {
+        return await apiClient.request(`/api/analytics/applications/job-titles?limit=${limit}`, { method: 'GET' });
+    },
+
+    async getAnalyticsInterviews() {
+        return await apiClient.request('/api/analytics/interviews', { method: 'GET' });
+    },
+
+    async getAnalyticsTimeToStage() {
+        return await apiClient.request('/api/analytics/time-to-stage', { method: 'GET' });
     }
 };
+
 
 

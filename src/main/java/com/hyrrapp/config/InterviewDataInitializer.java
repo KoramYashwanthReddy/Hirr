@@ -10,6 +10,6 @@ public class InterviewDataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        log.info("InterviewDataInitializer: hardcoded interview data seeding is disabled.");
+        log.info("InterviewDataInitializer: hardcoded data seeding is disabled. All interview data is managed dynamically via APIs.");
     }
 }

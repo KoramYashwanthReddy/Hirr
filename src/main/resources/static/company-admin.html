@@ -167,6 +167,13 @@
                 document.getElementById('user-info').innerText = `${user.email} (${user.role})`;
             }
 
+            const btnInvite = document.getElementById('btn-invite');
+            if (btnInvite) {
+                btnInvite.addEventListener('click', () => {
+                    window.location.href = 'company.html#team';
+                });
+            }
+
             try {
                 const memRes = await companyApi.getMyMemberships();
                 if (memRes.success && memRes.data && memRes.data.length > 0) {

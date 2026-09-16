@@ -76,6 +76,33 @@ public class CompanyMember {
     @Column(name = "permissions", columnDefinition = "TEXT")
     private String permissions;
 
+    @Column(name = "linkedin_url")
+    private String linkedinUrl;
+
+    @Column(name = "twitter_url")
+    private String twitterUrl;
+
+    @Column(name = "github_url")
+    private String githubUrl;
+
+    @Column(name = "website_url")
+    private String websiteUrl;
+
+    @Column(name = "experience")
+    private String experience;
+
+    @Column(name = "skills", columnDefinition = "TEXT")
+    private String skills;
+
+    @Column(name = "emergency_contact_name")
+    private String emergencyContactName;
+
+    @Column(name = "emergency_contact_phone")
+    private String emergencyContactPhone;
+
+    @Column(name = "emergency_contact_relation")
+    private String emergencyContactRelation;
+
     @Column(name = "last_active")
     private LocalDateTime lastActive;
 

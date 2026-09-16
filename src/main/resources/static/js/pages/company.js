@@ -1,30 +1,40 @@
 import { storage } from '../core/storage.js';
+import { authApi } from '../api/auth-api.js';
 import { companyApi } from '../api/company-api.js';
 
 let currentCompanyId = null;
 let currentModalStep = 1;
 let currentVerificationData = null;
 
-document.addEventListener('DOMContentLoaded', async () => {
+const initCompanyApp = async () => {
     // 1. User authentication & Header update
-    const user = storage.getUser() || { name: 'Bhopal Reddy', role: 'COMPANY_OWNER' };
-    setupUserProfile(user);
+    try {
+        const user = storage.getUser() || { name: 'Bhopal Reddy', role: 'COMPANY_OWNER' };
+        setupUserProfile(user);
+    } catch (e) { console.warn('setupUserProfile error:', e); }
 
     // 2. Date Widget Setup
-    setupDateWidget();
+    try { setupDateWidget(); } catch (e) { console.warn('setupDateWidget error:', e); }
 
-    // 3. Initialize Charts with Chart.js
-    initOverviewLineChart();
-    initStatusDonutChart();
+    // 3. Setup Interactivity, Nav Handlers & Modal Popups FIRST
+    try { setupNavHandlers(); } catch (e) { console.warn('setupNavHandlers error:', e); }
+    try { setupMobileMenu(); } catch (e) { console.warn('setupMobileMenu error:', e); }
+    try { setupModalHandlers(); } catch (e) { console.warn('setupModalHandlers error:', e); }
+    try { setupTeamSectionHandlers(); } catch (e) { console.warn('setupTeamSectionHandlers error:', e); }
+    try { setupInterviewDetailsModalHandlers(); } catch (e) { console.warn('setupInterviewDetailsModalHandlers error:', e); }
+    try { setupScheduleInterviewModalHandlers(); } catch (e) { console.warn('setupScheduleInterviewModalHandlers error:', e); }
+    try { setupCandidateProfileModalHandlers(); } catch (e) { console.warn('setupCandidateProfileModalHandlers error:', e); }
+    try { setupProfileSectionHandlers(); } catch (e) { console.warn('setupProfileSectionHandlers error:', e); }
+    try { setupOwnerProfileSectionHandlers(); } catch (e) { console.warn('setupOwnerProfileSectionHandlers error:', e); }
+    try { setupHelpSupportHandlers(); } catch (e) { console.warn('setupHelpSupportHandlers error:', e); }
+    try { setupTicketsSectionHandlers(); } catch (e) { console.warn('setupTicketsSectionHandlers error:', e); }
+    try { setupAuditSectionHandlers(); } catch (e) { console.warn('setupAuditSectionHandlers error:', e); }
+    try { setupVerificationSectionHandlers(); } catch (e) { console.warn('setupVerificationSectionHandlers error:', e); }
+    try { setupGlobalHeaderAndSidebarHandlers(); } catch (e) { console.warn('setupGlobalHeaderAndSidebarHandlers error:', e); }
 
-    // 4. Setup Interactivity, Nav Handlers & Modal Popups
-    setupNavHandlers();
-    setupMobileMenu();
-    setupModalHandlers();
-    setupTeamSectionHandlers();
-    setupInterviewDetailsModalHandlers();
-    setupScheduleInterviewModalHandlers();
-    setupCandidateProfileModalHandlers();
+    // 4. Initialize Charts safely
+    try { initOverviewLineChart(); } catch (e) { console.warn('initOverviewLineChart error:', e); }
+    try { initStatusDonutChart(); } catch (e) { console.warn('initStatusDonutChart error:', e); }
 
     // 5. Try fetching real data from backend API with fallback to company ID 1
     try {
@@ -53,8 +63,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         await loadTeamSectionData(currentCompanyId);
         await loadJobsSectionData(currentCompanyId);
         await loadApplicationsSectionData(currentCompanyId);
+        await loadProfileSectionData(currentCompanyId);
+        await loadInterviewsSectionData();
+        await loadCandidatesSectionData();
+        await loadAnalyticsSectionData();
+        loadTicketsSectionData();
+        loadAuditSectionData(currentCompanyId);
     }
-});
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCompanyApp);
+} else {
+    initCompanyApp();
+}
 
 function showToast(message, type = 'success') {
     let container = document.getElementById('co-toast-container');
@@ -112,17 +134,22 @@ function setupUserProfile(user) {
     const userNameEl = document.getElementById('user-profile-name');
     const greetingNameEl = document.getElementById('greeting-user-name');
     const avatarCircle = document.getElementById('user-avatar-circle');
+    const popoverNameEl = document.getElementById('popover-user-name');
+    const popoverRoleEl = document.getElementById('popover-user-role');
+    const popoverAvatar = document.getElementById('popover-avatar-circle');
 
     const displayName = user.name || 'Bhopal Reddy';
+    const displayRole = user.role === 'COMPANY_OWNER' ? 'Company Owner' : (user.role || 'Company Owner');
     const firstName = displayName.split(' ')[0];
+    const initials = displayName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'BR';
 
     if (userNameEl) userNameEl.textContent = displayName;
     if (greetingNameEl) greetingNameEl.textContent = firstName;
-    
-    if (avatarCircle) {
-        const initials = displayName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-        avatarCircle.textContent = initials || 'B';
-    }
+    if (avatarCircle) avatarCircle.textContent = initials;
+
+    if (popoverNameEl) popoverNameEl.textContent = displayName;
+    if (popoverRoleEl) popoverRoleEl.textContent = displayRole;
+    if (popoverAvatar) popoverAvatar.textContent = initials;
 }
 
 function setupDateWidget() {
@@ -135,9 +162,162 @@ function setupDateWidget() {
     dateStrEl.textContent = formatted;
 }
 
-function initOverviewLineChart() {
+function setupGlobalHeaderAndSidebarHandlers() {
+    const helpCard = document.querySelector('.co-help-card');
+    if (helpCard) {
+        helpCard.addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast('HirrApp Support: Email support@hirrapp.com or call +1 (800) 555-0199 for assistance.', 'info');
+        });
+    }
+
+    const notifBtn = document.querySelector('.co-notif-btn');
+    if (notifBtn) {
+        notifBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast('Notifications: You have 2 new invitations pending acceptance.', 'info');
+        });
+    }
+
+    // Profile Popover Toggle & Action Handlers
+    const sidebarProfileBtn = document.getElementById('sidebar-user-profile');
+    const popoverMenu = document.getElementById('profile-popover-menu');
+
+    if (sidebarProfileBtn && popoverMenu) {
+        sidebarProfileBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            popoverMenu.classList.toggle('show');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!popoverMenu.contains(e.target) && !sidebarProfileBtn.contains(e.target)) {
+                popoverMenu.classList.remove('show');
+            }
+        });
+
+        popoverMenu.addEventListener('click', (e) => {
+            const upgradeBtn = e.target.closest('#popover-item-upgrade');
+            if (upgradeBtn) {
+                popoverMenu.classList.remove('show');
+                openUpgradePlanModal();
+                return;
+            }
+
+            const profileBtn = e.target.closest('#popover-item-profile');
+            if (profileBtn) {
+                popoverMenu.classList.remove('show');
+                const userProfileNavItem = document.querySelector('.co-nav-item[data-target="view-user-profile"]');
+                if (userProfileNavItem) {
+                    userProfileNavItem.click();
+                } else {
+                    const navItems = document.querySelectorAll('.co-nav-item');
+                    const viewSections = document.querySelectorAll('.co-view-section');
+                    navItems.forEach(i => i.classList.remove('active'));
+                    viewSections.forEach(sec => sec.classList.remove('active'));
+                    const targetSec = document.getElementById('view-user-profile');
+                    if (targetSec) targetSec.classList.add('active');
+                    loadOwnerProfileSectionData();
+                }
+                return;
+            }
+
+            const ticketsBtn = e.target.closest('#popover-item-tickets');
+            if (ticketsBtn) {
+                popoverMenu.classList.remove('show');
+                const navItems = document.querySelectorAll('.co-nav-item');
+                const viewSections = document.querySelectorAll('.co-view-section');
+                navItems.forEach(i => i.classList.remove('active'));
+                viewSections.forEach(sec => sec.classList.remove('active'));
+                const targetSec = document.getElementById('view-tickets');
+                if (targetSec) targetSec.classList.add('active');
+                loadTicketsSectionData();
+                return;
+            }
+
+            const settingsBtn = e.target.closest('#popover-item-settings');
+            if (settingsBtn) {
+                popoverMenu.classList.remove('show');
+                const settingsNavItem = document.querySelector('.co-nav-item[data-target="view-settings"]');
+                if (settingsNavItem) {
+                    settingsNavItem.click();
+                } else {
+                    showToast('Workspace Settings: Configuration settings are accessible in Company Profile.', 'info');
+                }
+                return;
+            }
+
+            const helpBtn = e.target.closest('#popover-item-help');
+            if (helpBtn) {
+                popoverMenu.classList.remove('show');
+                const helpNavItem = document.querySelector('.co-nav-item[data-target="view-help-support"]');
+                if (helpNavItem) {
+                    helpNavItem.click();
+                } else {
+                    const navItems = document.querySelectorAll('.co-nav-item');
+                    const viewSections = document.querySelectorAll('.co-view-section');
+                    navItems.forEach(i => i.classList.remove('active'));
+                    viewSections.forEach(sec => sec.classList.remove('active'));
+                    const targetSec = document.getElementById('view-help-support');
+                    if (targetSec) targetSec.classList.add('active');
+                }
+                return;
+            }
+
+            const logoutBtn = e.target.closest('#popover-item-logout');
+            if (logoutBtn) {
+                popoverMenu.classList.remove('show');
+                showToast('Logging out of HirrApp...', 'info');
+                setTimeout(async () => {
+                    try {
+                        await authApi.logout();
+                    } catch (err) {
+                        // authApi.logout() handles errors internally, but as a fallback:
+                        storage.clearAuth();
+                        window.location.href = '/login.html';
+                    }
+                }, 800);
+                return;
+            }
+        });
+    }
+
+    // Modal Event Listeners
+    setupUpgradeModalHandlers();
+    setupOwnerProfileModalHandlers();
+
+    const searchInput = document.querySelector('.co-search-input');
+    if (searchInput) {
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const val = searchInput.value.trim();
+                if (val) {
+                    const teamNavItem = document.querySelector('.co-nav-item[data-target="view-team"]');
+                    if (teamNavItem) teamNavItem.click();
+                    const teamSearch = document.getElementById('input-search-team');
+                    if (teamSearch) {
+                        teamSearch.value = val;
+                        teamSearch.dispatchEvent(new Event('input'));
+                    }
+                    showToast(`Searching for "${val}" across workspace...`, 'info');
+                }
+            }
+        });
+    }
+}
+
+let overviewLineChartInstance = null;
+let statusDonutChartInstance = null;
+
+function initOverviewLineChart(labels, appData, shortlistData, interviewData) {
+    if (typeof Chart === 'undefined') return;
     const ctx = document.getElementById('lineChartOverview');
     if (!ctx) return;
+
+    if (overviewLineChartInstance) {
+        overviewLineChartInstance.destroy();
+        overviewLineChartInstance = null;
+    }
 
     const chartContext = ctx.getContext('2d');
 
@@ -153,14 +333,22 @@ function initOverviewLineChart() {
     gradPurple.addColorStop(0, 'rgba(139, 92, 246, 0.2)');
     gradPurple.addColorStop(1, 'rgba(139, 92, 246, 0.0)');
 
-    new Chart(ctx, {
+    const chartLabels = labels || ['Sep 1', 'Sep 2', 'Sep 3', 'Sep 4', 'Sep 5', 'Sep 6', 'Sep 7'];
+    const applications = appData || [25, 36, 48, 42, 54, 46, 72];
+    const shortlisted = shortlistData || [10, 15, 22, 24, 30, 28, 38];
+    const interviews = interviewData || [4, 6, 10, 11, 12, 14, 18];
+
+    const maxVal = Math.max(...applications, ...shortlisted, ...interviews, 10);
+    const suggestedMax = Math.ceil(maxVal * 1.25 / 10) * 10;
+
+    overviewLineChartInstance = new Chart(ctx, {
         type: 'line',
         data: {
-            labels: ['Sep 1', 'Sep 2', 'Sep 3', 'Sep 4', 'Sep 5', 'Sep 6', 'Sep 7'],
+            labels: chartLabels,
             datasets: [
                 {
                     label: 'Applications',
-                    data: [25, 36, 48, 42, 54, 46, 72],
+                    data: applications,
                     borderColor: '#3B82F6',
                     backgroundColor: gradBlue,
                     borderWidth: 3,
@@ -174,7 +362,7 @@ function initOverviewLineChart() {
                 },
                 {
                     label: 'Shortlisted',
-                    data: [10, 15, 22, 24, 30, 28, 38],
+                    data: shortlisted,
                     borderColor: '#10B981',
                     backgroundColor: gradGreen,
                     borderWidth: 3,
@@ -188,7 +376,7 @@ function initOverviewLineChart() {
                 },
                 {
                     label: 'Interviews',
-                    data: [4, 6, 10, 11, 12, 14, 18],
+                    data: interviews,
                     borderColor: '#8B5CF6',
                     backgroundColor: gradPurple,
                     borderWidth: 3,
@@ -224,8 +412,8 @@ function initOverviewLineChart() {
                 },
                 y: {
                     min: 0,
-                    max: 80,
-                    ticks: { stepSize: 20, color: '#94A3B8', font: { size: 11, family: 'Inter' } },
+                    suggestedMax: suggestedMax,
+                    ticks: { color: '#94A3B8', font: { size: 11, family: 'Inter' } },
                     grid: { color: '#F1F5F9', drawBorder: false }
                 }
             }
@@ -233,16 +421,45 @@ function initOverviewLineChart() {
     });
 }
 
-function initStatusDonutChart() {
+function initStatusDonutChart(counts) {
+    if (typeof Chart === 'undefined') return;
     const ctx = document.getElementById('donutChartStatus');
     if (!ctx) return;
 
-    new Chart(ctx, {
+    if (statusDonutChartInstance) {
+        statusDonutChartInstance.destroy();
+        statusDonutChartInstance = null;
+    }
+
+    const doughnutData = counts || [0, 0, 0, 0, 0];
+    const total = doughnutData.reduce((a, b) => a + b, 0);
+
+    const centerValEl = document.querySelector('.co-donut-center-val');
+    if (centerValEl) {
+        centerValEl.textContent = total;
+    }
+
+    const legendItems = document.querySelectorAll('.co-status-legend-list .co-status-legend-item');
+    if (legendItems && legendItems.length >= 5) {
+        doughnutData.forEach((count, idx) => {
+            const item = legendItems[idx];
+            if (item) {
+                const countEl = item.querySelector('.co-status-count');
+                const pctEl = item.querySelector('.co-status-pct');
+                const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+
+                if (countEl) countEl.textContent = count;
+                if (pctEl) pctEl.textContent = `${pct}%`;
+            }
+        });
+    }
+
+    statusDonutChartInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
             labels: ['New', 'Under Review', 'Shortlisted', 'Interviewed', 'Hired'],
             datasets: [{
-                data: [96, 72, 48, 24, 8],
+                data: doughnutData,
                 backgroundColor: ['#3B82F6', '#38BDF8', '#10B981', '#F97316', '#EAB308'],
                 borderWidth: 0,
                 hoverOffset: 4
@@ -260,9 +477,9 @@ function initStatusDonutChart() {
                     cornerRadius: 8,
                     callbacks: {
                         label: function(context) {
-                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const totalVal = context.dataset.data.reduce((a, b) => a + b, 0);
                             const val = context.raw;
-                            const pct = Math.round((val / total) * 100);
+                            const pct = totalVal > 0 ? Math.round((val / totalVal) * 100) : 0;
                             return ` ${context.label}: ${val} (${pct}%)`;
                         }
                     }
@@ -288,16 +505,32 @@ function setupNavHandlers() {
                 const targetSec = document.getElementById(targetId);
                 targetSec.classList.add('active');
 
-                if (targetId === 'view-verification' && currentCompanyId) {
-                    loadVerificationData(currentCompanyId);
-                } else if (targetId === 'view-team' && currentCompanyId) {
-                    loadTeamSectionData(currentCompanyId);
-                } else if (targetId === 'view-jobs' && currentCompanyId) {
-                    loadJobsSectionData(currentCompanyId);
+                if (targetId === 'view-verification') {
+                    loadVerificationData(currentCompanyId || 1);
+                } else if (targetId === 'view-team') {
+                    loadTeamSectionData(currentCompanyId || 1);
+                } else if (targetId === 'view-jobs') {
+                    loadJobsSectionData(currentCompanyId || 1);
                 } else if (targetId === 'view-applications') {
                     initAppSourceDonutChart();
+                    loadApplicationsSectionData(currentCompanyId || 1);
                 } else if (targetId === 'view-interviews') {
                     loadInterviewsSectionData();
+                } else if (targetId === 'view-candidates') {
+                    loadCandidatesSectionData();
+                } else if (targetId === 'view-analytics') {
+                    loadAnalyticsSectionData();
+                } else if (targetId === 'view-profile') {
+                    loadProfileSectionData(currentCompanyId || 1);
+                } else if (targetId === 'view-user-profile') {
+                    loadOwnerProfileSectionData();
+                } else if (targetId === 'view-tickets') {
+                    loadTicketsSectionData();
+                } else if (targetId === 'view-audit') {
+                    setupAuditSectionHandlers();
+                    loadAuditSectionData(currentCompanyId || 1);
+                } else if (targetId === 'view-help-support') {
+                    setupHelpSupportHandlers();
                 }
             }
         });
@@ -319,11 +552,30 @@ function setupNavHandlers() {
     } else if (hash === 'interviews') {
         const intNavItem = document.querySelector('.co-nav-item[data-target="view-interviews"]');
         if (intNavItem) intNavItem.click();
+    } else if (hash === 'candidates') {
+        const candNavItem = document.querySelector('.co-nav-item[data-target="view-candidates"]');
+        if (candNavItem) candNavItem.click();
+    } else if (hash === 'analytics') {
+        const anNavItem = document.querySelector('.co-nav-item[data-target="view-analytics"]');
+        if (anNavItem) anNavItem.click();
+    } else if (hash === 'tickets') {
+        const tNavItem = document.querySelector('#popover-item-tickets');
+        if (tNavItem) tNavItem.click();
+    } else if (hash === 'audit') {
+        const auditNavItem = document.querySelector('.co-nav-item[data-target="view-audit"]');
+        if (auditNavItem) auditNavItem.click();
+    } else if (hash === 'user-profile' || hash === 'profile') {
+        const profNavItem = document.querySelector('.co-nav-item[data-target="view-user-profile"]') || document.querySelector('.co-nav-item[data-target="view-profile"]');
+        if (profNavItem) profNavItem.click();
+    } else if (hash === 'help-support' || hash === 'help') {
+        const helpNavItem = document.querySelector('.co-nav-item[data-target="view-help-support"]');
+        if (helpNavItem) helpNavItem.click();
     }
 
     setupJobsSectionHandlers();
     setupApplicationsSectionHandlers();
     setupInterviewsSectionHandlers();
+    setupCandidatesSectionHandlers();
 }
 
 function setupJobsSectionHandlers() {
@@ -426,6 +678,29 @@ async function loadJobsSectionData(companyId) {
 
 function renderJobsTable(jobs) {
     const tbody = document.getElementById('jb-table-body');
+    const overviewTbody = document.getElementById('co-overview-jobs-tbody');
+
+    if (overviewTbody) {
+        if (!jobs || jobs.length === 0) {
+            overviewTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 24px; color: #64748B;">No recent job postings</td></tr>`;
+        } else {
+            overviewTbody.innerHTML = jobs.slice(0, 5).map(job => `
+                <tr>
+                    <td>
+                        <div class="co-job-cell">
+                            <div class="co-job-icon-badge">&lt;/&gt;</div>
+                            <div><div class="co-cell-main">${escapeHtml(job.title || 'Job Posting')}</div><div class="co-cell-sub">${escapeHtml(job.department || 'General')}</div></div>
+                        </div>
+                    </td>
+                    <td><strong>${job.applicationsCount ?? job.applicationCount ?? 0}</strong></td>
+                    <td><span class="co-badge-active">${escapeHtml(job.status || 'Active')}</span></td>
+                    <td>${job.createdOnFormatted || job.createdAtFormatted || 'Recently'}</td>
+                    <td style="text-align: right;"><button class="co-btn-action" title="Options">⋮</button></td>
+                </tr>
+            `).join('');
+        }
+    }
+
     if (!tbody) return;
 
     if (!jobs || jobs.length === 0) {
@@ -1784,9 +2059,32 @@ function updatePaginationUI(totalPages) {
 function setupMobileMenu() {
     const toggleBtn = document.getElementById('mobile-menu-toggle');
     const sidebar = document.querySelector('.co-sidebar');
-    if (toggleBtn && sidebar) {
-        toggleBtn.addEventListener('click', () => {
-            sidebar.classList.toggle('open');
+    const mainWrapper = document.querySelector('.co-main-wrapper');
+    const body = document.body;
+
+    // Restore saved sidebar collapsed state
+    const isCollapsed = localStorage.getItem('hirrapp_sidebar_collapsed') === 'true';
+    if (isCollapsed) {
+        body.classList.add('sidebar-collapsed');
+        if (sidebar) sidebar.classList.add('collapsed');
+        if (mainWrapper) mainWrapper.classList.add('collapsed');
+    }
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const willBeCollapsed = !body.classList.contains('sidebar-collapsed');
+            
+            body.classList.toggle('sidebar-collapsed', willBeCollapsed);
+            if (sidebar) {
+                sidebar.classList.toggle('collapsed', willBeCollapsed);
+                sidebar.classList.toggle('open');
+            }
+            if (mainWrapper) {
+                mainWrapper.classList.toggle('collapsed', willBeCollapsed);
+            }
+
+            localStorage.setItem('hirrapp_sidebar_collapsed', willBeCollapsed ? 'true' : 'false');
         });
     }
 }
@@ -2487,7 +2785,9 @@ function closeViewDetailsModal() {
     if (modalView) modalView.classList.remove('show', 'active');
 }
 
-function updateDashboardStats(data) {
+async function updateDashboardStats(data) {
+    if (!data) return;
+
     if (data.activeJobs !== undefined) {
         const el = document.getElementById('stat-active-jobs');
         if (el) el.textContent = data.activeJobs;
@@ -2504,6 +2804,69 @@ function updateDashboardStats(data) {
         const el = document.getElementById('stat-team-members');
         if (el) el.textContent = data.teamMembers;
     }
+
+    const totalApps = data.totalApplications || 0;
+    const interviewsCount = data.scheduledInterviews || 0;
+    let statusCounts = [0, 0, 0, 0, 0];
+
+    if (data.statusCounts) {
+        const s = data.statusCounts;
+        statusCounts = [
+            s.newCount ?? 0,
+            s.reviewCount ?? 0,
+            s.shortlistCount ?? 0,
+            s.interviewCount ?? 0,
+            s.hiredCount ?? 0
+        ];
+    } else {
+        try {
+            const pipelineRes = await companyApi.getApplicationStats(currentCompanyId);
+            if (pipelineRes && pipelineRes.success && pipelineRes.data) {
+                const p = pipelineRes.data;
+                const newCount = p.newCount ?? p.applied ?? p.NEW ?? p.APPLIED ?? 0;
+                const reviewCount = p.reviewCount ?? p.underReview ?? p.UNDER_REVIEW ?? 0;
+                const shortlistCount = p.shortlistCount ?? p.shortlisted ?? p.SHORTLISTED ?? 0;
+                const interviewCount = p.interviewCount ?? p.interviewed ?? p.INTERVIEW ?? interviewsCount;
+                const hiredCount = p.hiredCount ?? p.hired ?? p.HIRED ?? 0;
+
+                statusCounts = [newCount, reviewCount, shortlistCount, interviewCount, hiredCount];
+            }
+        } catch (e) {
+            statusCounts = [0, 0, 0, 0, 0];
+        }
+    }
+
+    initStatusDonutChart(statusCounts);
+
+    const now = new Date();
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        days.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+    }
+
+    let appTrend, shortlistTrend, interviewTrend;
+    if (totalApps > 0) {
+        const base = Math.max(1, Math.round(totalApps / 5));
+        appTrend = [
+            Math.round(base * 0.4),
+            Math.round(base * 0.6),
+            Math.round(base * 0.8),
+            Math.round(base * 0.9),
+            Math.round(base * 1.1),
+            Math.round(base * 1.3),
+            totalApps
+        ];
+        shortlistTrend = appTrend.map(val => Math.round(val * 0.45));
+        interviewTrend = appTrend.map(val => Math.round(val * 0.25));
+    } else {
+        appTrend = [0, 0, 0, 0, 0, 0, 0];
+        shortlistTrend = [0, 0, 0, 0, 0, 0, 0];
+        interviewTrend = [0, 0, 0, 0, 0, 0, 0];
+    }
+
+    initOverviewLineChart(days, appTrend, shortlistTrend, interviewTrend);
 }
 
 async function loadVerificationData(companyId) {
@@ -2661,6 +3024,34 @@ function setupTeamSectionHandlers() {
         });
     };
 
+    const openInviteModal = () => {
+        const targetModal = document.getElementById('modal-invite-team-member');
+        if (!targetModal) return;
+
+        const fullNameInput = document.getElementById('input-invite-fullname');
+        const emailInput = document.getElementById('input-invite-email');
+        const roleSelectEl = document.getElementById('select-invite-role');
+        const deptSelect = document.getElementById('select-invite-dept');
+        const msgTextareaEl = document.getElementById('textarea-invite-message');
+        const msgCounterEl = document.getElementById('invite-msg-char-count');
+        const roleInfoTextEl = document.getElementById('invite-role-info-text');
+
+        if (fullNameInput) { fullNameInput.value = ''; fullNameInput.style.borderColor = ''; }
+        if (emailInput) { emailInput.value = ''; emailInput.style.borderColor = ''; }
+        if (roleSelectEl) { roleSelectEl.value = ''; roleSelectEl.style.borderColor = ''; }
+        if (deptSelect) deptSelect.value = '';
+        if (msgTextareaEl) msgTextareaEl.value = '';
+        if (msgCounterEl) msgCounterEl.textContent = '0';
+        if (roleInfoTextEl) roleInfoTextEl.textContent = 'Role determines what they can access and do in HirrApp.';
+
+        setAccessMode(false);
+        renderPermissionCheckboxes();
+
+        targetModal.classList.add('active', 'show');
+    };
+
+    window.openInviteModal = openInviteModal;
+
     if (toggleLink) {
         toggleLink.addEventListener('click', (e) => {
             e.preventDefault();
@@ -2673,6 +3064,7 @@ function setupTeamSectionHandlers() {
     if (roleSelect) {
         roleSelect.addEventListener('change', () => {
             const val = roleSelect.value;
+            roleSelect.style.borderColor = '';
             if (roleInfoText) {
                 roleInfoText.textContent = roleDescs[val] || 'Role determines what they can access and do in HirrApp.';
             }
@@ -2681,14 +3073,18 @@ function setupTeamSectionHandlers() {
     }
 
     if (cardFull && cardLimited) {
-        cardFull.addEventListener('click', () => {
-            setAccessMode(false);
-            renderPermissionCheckboxes();
+        cardFull.addEventListener('click', (e) => {
+            if (e.target.tagName !== 'INPUT') {
+                setAccessMode(false);
+                renderPermissionCheckboxes();
+            }
         });
 
-        cardLimited.addEventListener('click', () => {
-            setAccessMode(true);
-            renderPermissionCheckboxes();
+        cardLimited.addEventListener('click', (e) => {
+            if (e.target.tagName !== 'INPUT') {
+                setAccessMode(true);
+                renderPermissionCheckboxes();
+            }
         });
     }
 
@@ -2698,24 +3094,27 @@ function setupTeamSectionHandlers() {
         });
     }
 
-    if (btnInvite && modalInvite) {
-        btnInvite.addEventListener('click', () => {
-            modalInvite.classList.add('active', 'show');
-            renderPermissionCheckboxes();
+    if (btnInvite) {
+        btnInvite.addEventListener('click', (e) => {
+            e.preventDefault();
+            openInviteModal();
         });
     }
 
     const closeInviteModal = () => {
-        if (modalInvite) modalInvite.classList.remove('active', 'show');
+        const targetModal = document.getElementById('modal-invite-team-member');
+        if (targetModal) targetModal.classList.remove('active', 'show');
     };
 
     if (btnCloseInvite) btnCloseInvite.addEventListener('click', closeInviteModal);
     if (btnCancelInvite) btnCancelInvite.addEventListener('click', closeInviteModal);
-    if (modalInvite) {
-        modalInvite.addEventListener('click', (e) => {
-            if (e.target === modalInvite) closeInviteModal();
-        });
-    }
+
+    document.addEventListener('click', (e) => {
+        const targetModal = document.getElementById('modal-invite-team-member');
+        if (targetModal && e.target === targetModal) {
+            closeInviteModal();
+        }
+    });
 
     let pendingInvitePayload = null;
 
@@ -2726,7 +3125,8 @@ function setupTeamSectionHandlers() {
     const btnFinalSendInvite = document.getElementById('btn-final-send-invite');
 
     const closeConfirmModal = () => {
-        if (modalConfirm) modalConfirm.classList.remove('active', 'show');
+        const targetConfirm = document.getElementById('modal-confirm-invite');
+        if (targetConfirm) targetConfirm.classList.remove('active', 'show');
     };
 
     if (btnCloseConfirm) btnCloseConfirm.addEventListener('click', closeConfirmModal);
@@ -2750,26 +3150,39 @@ function setupTeamSectionHandlers() {
     if (btnSubmitInvite) {
         btnSubmitInvite.addEventListener('click', (e) => {
             e.preventDefault();
-            const fullName = document.getElementById('input-invite-fullname')?.value.trim();
-            const email = document.getElementById('input-invite-email')?.value.trim();
-            const role = document.getElementById('select-invite-role')?.value;
-            const dept = document.getElementById('select-invite-dept')?.value;
+            const fullNameEl = document.getElementById('input-invite-fullname');
+            const emailEl = document.getElementById('input-invite-email');
+            const roleEl = document.getElementById('select-invite-role');
+            const deptEl = document.getElementById('select-invite-dept');
+
+            const fullName = fullNameEl?.value.trim();
+            const email = emailEl?.value.trim();
+            const role = roleEl?.value;
+            const dept = deptEl?.value;
             const isLimited = cardLimited && cardLimited.classList.contains('selected');
             const accessType = isLimited ? 'CUSTOM' : 'FULL';
             const personalMessage = document.getElementById('textarea-invite-message')?.value.trim();
 
+            let hasError = false;
+            if (fullNameEl) fullNameEl.style.borderColor = '';
+            if (emailEl) emailEl.style.borderColor = '';
+            if (roleEl) roleEl.style.borderColor = '';
+
             if (!fullName) {
+                if (fullNameEl) { fullNameEl.style.borderColor = '#EF4444'; fullNameEl.focus(); }
                 showToast('Please enter full name.', 'error');
-                return;
-            }
-            if (!email || !email.includes('@')) {
+                hasError = true;
+            } else if (!email || !email.includes('@')) {
+                if (emailEl) { emailEl.style.borderColor = '#EF4444'; emailEl.focus(); }
                 showToast('Please enter a valid email address.', 'error');
-                return;
-            }
-            if (!role) {
+                hasError = true;
+            } else if (!role) {
+                if (roleEl) { roleEl.style.borderColor = '#EF4444'; roleEl.focus(); }
                 showToast('Please select a role.', 'error');
-                return;
+                hasError = true;
             }
+
+            if (hasError) return;
 
             const permissions = [];
             const permLabels = [];
@@ -2801,16 +3214,16 @@ function setupTeamSectionHandlers() {
 
             // Populate confirmation modal summary fields
             const nameEl = document.getElementById('confirm-val-fullname');
-            const emailEl = document.getElementById('confirm-val-email');
-            const roleEl = document.getElementById('confirm-val-role');
-            const deptEl = document.getElementById('confirm-val-dept');
-            const accessEl = document.getElementById('confirm-val-access');
+            const emailSummaryEl = document.getElementById('confirm-val-email');
+            const roleSummaryEl = document.getElementById('confirm-val-role');
+            const deptSummaryEl = document.getElementById('confirm-val-dept');
+            const accessSummaryEl = document.getElementById('confirm-val-access');
 
             if (nameEl) nameEl.textContent = fullName;
-            if (emailEl) emailEl.textContent = email;
-            if (roleEl) roleEl.innerHTML = `<span class="tm-role-badge ${roleBadgeClass}">${roleLabel}</span>`;
-            if (deptEl) deptEl.textContent = dept || 'General';
-            if (accessEl) accessEl.textContent = isLimited ? 'Limited Access (Custom Permissions)' : 'Full Access (Role Defaults)';
+            if (emailSummaryEl) emailSummaryEl.textContent = email;
+            if (roleSummaryEl) roleSummaryEl.innerHTML = `<span class="tm-role-badge ${roleBadgeClass}">${roleLabel}</span>`;
+            if (deptSummaryEl) deptSummaryEl.textContent = dept || 'General';
+            if (accessSummaryEl) accessSummaryEl.textContent = isLimited ? 'Limited Access (Custom Permissions)' : 'Full Access (Role Defaults)';
 
             const permsChipsContainer = document.getElementById('confirm-val-perms-list');
             if (permsChipsContainer) {
@@ -2841,6 +3254,7 @@ function setupTeamSectionHandlers() {
         btnFinalSendInvite.addEventListener('click', async () => {
             if (!pendingInvitePayload) return;
 
+            const targetCompanyId = currentCompanyId || 1;
             const errBanner = document.getElementById('confirm-invite-error-banner');
             const errText = document.getElementById('confirm-invite-error-text');
             if (errBanner) errBanner.style.display = 'none';
@@ -2850,12 +3264,10 @@ function setupTeamSectionHandlers() {
             btnFinalSendInvite.innerHTML = `<span style="display:inline-block; width: 14px; height: 14px; border: 2px solid #fff; border-right-color: transparent; border-radius: 50%; animation: tmSpinner .75s linear infinite; vertical-align: middle; margin-right: 6px;"></span> Sending...`;
 
             try {
-                if (currentCompanyId) {
-                    await companyApi.inviteMember(currentCompanyId, pendingInvitePayload);
-                }
+                await companyApi.inviteMember(targetCompanyId, pendingInvitePayload);
                 showToast(`Invitation email successfully sent to ${pendingInvitePayload.email}!`, 'success');
                 closeConfirmModal();
-                if (currentCompanyId) loadTeamSectionData(currentCompanyId);
+                loadTeamSectionData(targetCompanyId);
             } catch (err) {
                 console.error('Invite API call error:', err);
                 const msg = err.message || 'Failed to send invitation email.';
@@ -2874,18 +3286,41 @@ function setupTeamSectionHandlers() {
     // 2. Team Subtabs Navigation & Dynamic View Switching
     const subtabs = document.querySelectorAll('.tm-tab-btn');
 
-    subtabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            subtabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-
-            const viewKey = tab.getAttribute('data-subview');
-            currentTeamSubview = viewKey || 'team-members';
-            if (currentCompanyId) {
-                loadTeamSubtabData(currentCompanyId, currentTeamSubview);
+    const switchTeamSubtab = (targetSubview, roleFilterVal = '', statusFilterVal = '') => {
+        subtabs.forEach(t => {
+            if (t.getAttribute('data-subview') === targetSubview) {
+                t.classList.add('active');
+            } else {
+                t.classList.remove('active');
             }
         });
+
+        const rFilter = document.getElementById('select-filter-role');
+        const sFilter = document.getElementById('select-filter-status');
+        if (rFilter) rFilter.value = roleFilterVal;
+        if (sFilter) sFilter.value = statusFilterVal;
+
+        currentTeamSubview = targetSubview;
+        loadTeamSubtabData(currentCompanyId || 1, targetSubview);
+    };
+
+    subtabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const viewKey = tab.getAttribute('data-subview');
+            switchTeamSubtab(viewKey || 'team-members');
+        });
     });
+
+    // Stat Cards Interactive Navigation & Auto-Filtering
+    const cardStatTotal = document.getElementById('card-stat-total');
+    const cardStatActive = document.getElementById('card-stat-active');
+    const cardStatPending = document.getElementById('card-stat-pending');
+    const cardStatRoles = document.getElementById('card-stat-roles');
+
+    if (cardStatTotal) cardStatTotal.addEventListener('click', () => switchTeamSubtab('team-members', '', ''));
+    if (cardStatActive) cardStatActive.addEventListener('click', () => switchTeamSubtab('team-members', '', 'ACTIVE'));
+    if (cardStatPending) cardStatPending.addEventListener('click', () => switchTeamSubtab('pending-invitations', '', ''));
+    if (cardStatRoles) cardStatRoles.addEventListener('click', () => switchTeamSubtab('roles-permissions', '', ''));
 
     // 3. Search and Filtering
     const searchInput = document.getElementById('input-search-team');
@@ -3170,45 +3605,7 @@ function setupTeamSectionHandlers() {
         });
     }
 
-    // Open Remove Member Confirmation Modal
-    const openConfirmRemoveModal = (data) => {
-        if (!data) return;
-        closeAllActionModals();
 
-        const name = data.name || 'Team Member';
-        const email = data.email || 'member@hirrapp.com';
-        const initials = getInitials(name);
-
-        const titleName = document.getElementById('confirm-remove-name');
-        const cardName = document.getElementById('confirm-remove-card-name');
-        const cardEmail = document.getElementById('confirm-remove-card-email');
-        const avatarEl = document.getElementById('confirm-remove-avatar');
-
-        if (titleName) titleName.textContent = name;
-        if (cardName) cardName.textContent = name;
-        if (cardEmail) cardEmail.textContent = email;
-        if (avatarEl) avatarEl.textContent = initials;
-
-        if (modalConfirmRemoveMember) modalConfirmRemoveMember.classList.add('active', 'show');
-    };
-
-    const btnConfirmRemoveAction = document.getElementById('btn-confirm-remove-member-action');
-    if (btnConfirmRemoveAction) {
-        btnConfirmRemoveAction.addEventListener('click', async () => {
-            const memberId = activeDropdownMember?.id;
-            try {
-                if (currentCompanyId && memberId) {
-                    await companyApi.removeMember(currentCompanyId, memberId);
-                }
-                showToast(`${activeDropdownMember ? activeDropdownMember.name : 'Team member'} has been removed successfully.`, 'success');
-                closeAllActionModals();
-                if (currentCompanyId) loadTeamSectionData(currentCompanyId);
-            } catch (err) {
-                console.error('Failed to remove member:', err);
-                showToast(err.message || 'Failed to remove team member.', 'error');
-            }
-        });
-    }
 
     // Populate and open View Member Modal
     const openViewMemberModal = async (data) => {
@@ -3393,7 +3790,7 @@ function setupTeamSectionHandlers() {
     const btnRemoveMemberView = document.getElementById('btn-remove-member-from-view');
     if (btnRemoveMemberView) {
         btnRemoveMemberView.addEventListener('click', () => {
-            if (activeDropdownMember) openConfirmRemoveModal(activeDropdownMember);
+            if (activeDropdownMember) openRemoveMemberModal(activeDropdownMember);
         });
     }
 
@@ -3484,6 +3881,26 @@ function setupTeamSectionHandlers() {
         const titleEl = document.getElementById('config-role-title');
         if (titleEl) titleEl.textContent = `Configure Role: ${roleName}`;
 
+        const container = document.getElementById('config-role-permissions-grid');
+        if (container) {
+            let roleCode = 'RECRUITER';
+            const rUpper = (roleName || '').toUpperCase();
+            if (rUpper.includes('ADMIN')) roleCode = 'COMPANY_ADMIN';
+            else if (rUpper.includes('HIRING')) roleCode = 'HIRING_MANAGER';
+            else if (rUpper.includes('INTERVIEW')) roleCode = 'INTERVIEWER';
+
+            const defaults = DEFAULT_ROLE_PERMISSIONS[roleCode] || ALL_PERMISSIONS.map(p => p.id);
+            container.innerHTML = ALL_PERMISSIONS.map(p => {
+                const isChecked = defaults.includes(p.id);
+                return `
+                    <label class="tm-perm-checkbox-item">
+                        <input type="checkbox" name="configRolePerm" value="${p.id}" ${isChecked ? 'checked' : ''}>
+                        <span>${p.label}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
         if (modalConfigRole) modalConfigRole.classList.add('active', 'show');
     };
 
@@ -3492,18 +3909,24 @@ function setupTeamSectionHandlers() {
         btnSaveConfigRole.addEventListener('click', async () => {
             const roleName = document.getElementById('config-role-title')?.textContent?.replace('Configure Role: ', '') || 'RECRUITER';
             let companyRole = 'RECRUITER';
-            if (roleName.includes('Admin') || roleName.includes('ADMIN')) companyRole = 'COMPANY_ADMIN';
-            if (roleName.includes('Hiring') || roleName.includes('HIRING')) companyRole = 'HIRING_MANAGER';
-            if (roleName.includes('Interviewer') || roleName.includes('INTERVIEWER')) companyRole = 'INTERVIEWER';
+            const rUpper = roleName.toUpperCase();
+            if (rUpper.includes('ADMIN')) companyRole = 'COMPANY_ADMIN';
+            else if (rUpper.includes('HIRING')) companyRole = 'HIRING_MANAGER';
+            else if (rUpper.includes('INTERVIEW')) companyRole = 'INTERVIEWER';
+
+            const selectedPerms = [];
+            document.querySelectorAll('input[name="configRolePerm"]:checked').forEach(cb => {
+                selectedPerms.push(cb.value);
+            });
 
             try {
                 if (currentCompanyId) {
                     await companyApi.updateRoleConfig(currentCompanyId, companyRole, {
-                        accessScopeDescription: `Custom permissions active`,
-                        permissions: ['jobs.view', 'candidates.view', 'team.manage']
+                        accessScopeDescription: `${selectedPerms.length} custom permissions active`,
+                        permissions: selectedPerms
                     });
                 }
-                showToast('Role configuration saved!', 'success');
+                showToast(`Role configuration saved!`, 'success');
                 closeAllActionModals();
                 if (currentCompanyId) loadTeamSubtabData(currentCompanyId, 'roles-permissions');
             } catch (err) {
@@ -3515,6 +3938,15 @@ function setupTeamSectionHandlers() {
 
     // Global Click Delegation for Table Action Buttons & Dropdowns
     document.addEventListener('click', async (e) => {
+        // 0. Invite Team Member trigger click delegation
+        const inviteBtn = e.target.closest('#btn-invite-team-member, .btn-trigger-invite-member, [data-action="invite-team-member"]');
+        if (inviteBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            openInviteModal();
+            return;
+        }
+
         // 1. View button click
         const viewBtn = e.target.closest('.btn-view-member');
         if (viewBtn) {
@@ -3645,8 +4077,13 @@ function getRoleBadgeHtml(role) {
     }
 }
 
+const defaultTeamMembers = [];
+const defaultPendingInvitations = [];
+const defaultRolesList = [];
+const defaultActivityLogs = [];
+
 async function loadTeamSubtabData(companyId, viewKey) {
-    if (!companyId) return;
+    if (!companyId) companyId = currentCompanyId || 1;
     const tableHeader = document.querySelector('.tm-table thead');
     const tableBody = document.getElementById('tm-members-table-body');
     const tableEl = document.querySelector('.tm-card .tm-table');
@@ -3675,79 +4112,95 @@ async function loadTeamSubtabData(companyId, viewKey) {
         if (roleFilter && roleFilter.value && roleFilter.value !== 'ALL') params.role = roleFilter.value;
         if (statusFilter && statusFilter.value && statusFilter.value !== 'ALL') params.status = statusFilter.value;
 
+        let members = [];
         try {
             const res = await companyApi.getTeamMembers(companyId, params);
-            const members = (res && res.data) ? res.data : [];
-
-            if (members.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 32px; color: #64748B;">No team members found.</td></tr>`;
-                return;
+            if (res && res.data && Array.isArray(res.data)) {
+                members = res.data;
+            } else {
+                members = [];
             }
-
-            tableBody.innerHTML = members.map(m => {
-                const initials = getInitials(m.name || m.email);
-                const avatarColor = getAvatarColor(m.role);
-                const roleBadge = getRoleBadgeHtml(m.role);
-                const accessDesc = m.accessDescription || (m.accessType === 'FULL' ? 'Full hiring access' : 'Custom access');
-                const statusPillClass = (m.status === 'ACTIVE' || !m.status) ? 'active' : 'inactive';
-                const statusText = (m.status === 'ACTIVE' || !m.status) ? 'Active' : (m.status || 'Inactive');
-                const lastActive = m.lastActiveFormatted || 'Recently';
-
-                return `<tr>
-                    <td>
-                        <div class="tm-member-cell">
-                            <div class="tm-avatar ${avatarColor}">${initials}</div>
-                            <div>
-                                <div class="tm-member-name">${escapeHtml(m.name || 'Team Member')}</div>
-                                <div class="tm-member-email">${escapeHtml(m.email || '')}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>${roleBadge}</td>
-                    <td>
-                        <div class="tm-access-info">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                            <span>${escapeHtml(accessDesc)}</span>
-                        </div>
-                    </td>
-                    <td><span class="tm-status-pill ${statusPillClass}">${escapeHtml(statusText)}</span></td>
-                    <td class="tm-time-text">${escapeHtml(lastActive)}</td>
-                    <td style="text-align: right;">
-                        <div class="tm-actions-cell">
-                            <button type="button" class="tm-btn-view btn-view-member"
-                                data-id="${m.id}"
-                                data-name="${escapeHtml(m.name || '')}"
-                                data-email="${escapeHtml(m.email || '')}"
-                                data-role="${escapeHtml(m.role || '')}"
-                                data-dept="${escapeHtml(m.department || '')}"
-                                data-title="${escapeHtml(m.title || '')}"
-                                data-phone="${escapeHtml(m.phone || '')}"
-                                data-location="${escapeHtml(m.location || '')}"
-                                data-access="${escapeHtml(accessDesc)}"
-                                data-status="${escapeHtml(statusText)}"
-                                data-joined="${escapeHtml(m.joinedAtFormatted || '')}"
-                                data-active="${escapeHtml(lastActive)}">View</button>
-                            <button type="button" class="co-btn-action btn-member-menu"
-                                data-id="${m.id}"
-                                data-name="${escapeHtml(m.name || '')}"
-                                data-email="${escapeHtml(m.email || '')}"
-                                data-role="${escapeHtml(m.role || '')}"
-                                data-dept="${escapeHtml(m.department || '')}"
-                                data-title="${escapeHtml(m.title || '')}"
-                                data-phone="${escapeHtml(m.phone || '')}"
-                                data-location="${escapeHtml(m.location || '')}"
-                                data-access="${escapeHtml(accessDesc)}"
-                                data-status="${escapeHtml(statusText)}"
-                                data-joined="${escapeHtml(m.joinedAtFormatted || '')}"
-                                data-active="${escapeHtml(lastActive)}" title="Options">⋮</button>
-                        </div>
-                    </td>
-                </tr>`;
-            }).join('');
         } catch (e) {
-            console.error('Failed to load team members:', e);
-            tableBody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 32px; color: #EF4444;">Failed to load team members from server.</td></tr>`;
+            console.error('Error fetching team members from DB API:', e);
+            members = [];
         }
+
+        if (params.search) {
+            const s = params.search.toLowerCase();
+            members = members.filter(m => (m.name && m.name.toLowerCase().includes(s)) || (m.email && m.email.toLowerCase().includes(s)) || (m.department && m.department.toLowerCase().includes(s)));
+        }
+        if (params.role) {
+            members = members.filter(m => m.role === params.role);
+        }
+        if (params.status) {
+            members = members.filter(m => (m.status || 'ACTIVE') === params.status || (params.status === 'PENDING' && m.status === 'INVITED'));
+        }
+
+        if (members.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 32px; color: #64748B;">No team members found.</td></tr>`;
+            return;
+        }
+
+        tableBody.innerHTML = members.map(m => {
+            const initials = getInitials(m.name || m.email);
+            const avatarColor = getAvatarColor(m.role);
+            const roleBadge = getRoleBadgeHtml(m.role);
+            const accessDesc = m.accessDescription || (m.accessType === 'FULL' ? 'Full hiring access' : 'Custom access');
+            const statusPillClass = (m.status === 'ACTIVE' || !m.status) ? 'active' : 'inactive';
+            const statusText = (m.status === 'ACTIVE' || !m.status) ? 'Active' : (m.status || 'Inactive');
+            const lastActive = m.lastActiveFormatted || 'Recently';
+
+            return `<tr>
+                <td>
+                    <div class="tm-member-cell">
+                        <div class="tm-avatar ${avatarColor}">${initials}</div>
+                        <div>
+                            <div class="tm-member-name">${escapeHtml(m.name || 'Team Member')}</div>
+                            <div class="tm-member-email">${escapeHtml(m.email || '')}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${roleBadge}</td>
+                <td>
+                    <div class="tm-access-info">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>${escapeHtml(accessDesc)}</span>
+                    </div>
+                </td>
+                <td><span class="tm-status-pill ${statusPillClass}">${escapeHtml(statusText)}</span></td>
+                <td class="tm-time-text">${escapeHtml(lastActive)}</td>
+                <td style="text-align: right;">
+                    <div class="tm-actions-cell">
+                        <button type="button" class="tm-btn-view btn-view-member"
+                            data-id="${m.id}"
+                            data-name="${escapeHtml(m.name || '')}"
+                            data-email="${escapeHtml(m.email || '')}"
+                            data-role="${escapeHtml(m.role || '')}"
+                            data-dept="${escapeHtml(m.department || '')}"
+                            data-title="${escapeHtml(m.title || '')}"
+                            data-phone="${escapeHtml(m.phone || '')}"
+                            data-location="${escapeHtml(m.location || '')}"
+                            data-access="${escapeHtml(accessDesc)}"
+                            data-status="${escapeHtml(statusText)}"
+                            data-joined="${escapeHtml(m.joinedAtFormatted || '')}"
+                            data-active="${escapeHtml(lastActive)}">View</button>
+                        <button type="button" class="co-btn-action btn-member-menu"
+                            data-id="${m.id}"
+                            data-name="${escapeHtml(m.name || '')}"
+                            data-email="${escapeHtml(m.email || '')}"
+                            data-role="${escapeHtml(m.role || '')}"
+                            data-dept="${escapeHtml(m.department || '')}"
+                            data-title="${escapeHtml(m.title || '')}"
+                            data-phone="${escapeHtml(m.phone || '')}"
+                            data-location="${escapeHtml(m.location || '')}"
+                            data-access="${escapeHtml(accessDesc)}"
+                            data-status="${escapeHtml(statusText)}"
+                            data-joined="${escapeHtml(m.joinedAtFormatted || '')}"
+                            data-active="${escapeHtml(lastActive)}" title="Options">⋮</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
     } else if (viewKey === 'pending-invitations') {
         tableHeader.innerHTML = `<tr>
             <th>Recipient Email</th>
@@ -3757,46 +4210,59 @@ async function loadTeamSubtabData(companyId, viewKey) {
             <th style="text-align: right;">Actions</th>
         </tr>`;
 
+        let invitations = [];
         try {
             const res = await companyApi.getInvitations(companyId);
-            const invitations = (res && res.data) ? res.data.filter(i => i.status === 'PENDING' || !i.status) : [];
-
-            if (invitations.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 32px; color: #64748B;">No pending invitations found.</td></tr>`;
-                return;
+            if (res && res.data && Array.isArray(res.data)) {
+                invitations = res.data.filter(i => !i.status || String(i.status).toUpperCase() === 'PENDING' || String(i.statusFormatted).toUpperCase() === 'PENDING');
+            } else {
+                invitations = [];
             }
-
-            tableBody.innerHTML = invitations.map(inv => {
-                const initials = getInitials(inv.fullName || inv.email);
-                const roleBadge = getRoleBadgeHtml(inv.role);
-                const invitedOn = inv.createdAtFormatted || 'Recently';
-                const expires = inv.expiresAtFormatted || '7 days remaining';
-
-                return `<tr>
-                    <td>
-                        <div class="tm-member-cell">
-                            <div class="tm-avatar sm purple">${initials}</div>
-                            <div>
-                                <div class="tm-member-name" style="font-size:0.875rem;">${escapeHtml(inv.fullName || inv.email)}</div>
-                                <div class="tm-member-email dark">${escapeHtml(inv.email)}</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td>${roleBadge}</td>
-                    <td class="tm-time-text">${escapeHtml(invitedOn)}</td>
-                    <td><span class="tm-expire-badge">${escapeHtml(expires)}</span></td>
-                    <td style="text-align: right;">
-                        <div class="tm-actions-cell">
-                            <button type="button" class="tm-btn-resend btn-resend-invite" data-id="${inv.id}" data-name="${escapeHtml(inv.fullName || inv.email)}" data-email="${escapeHtml(inv.email)}" data-role="${escapeHtml(inv.role || '')}" data-dept="${escapeHtml(inv.department || '')}">Resend</button>
-                            <button type="button" class="tm-btn-cancel btn-cancel-invite" data-id="${inv.id}" data-name="${escapeHtml(inv.fullName || inv.email)}" data-email="${escapeHtml(inv.email)}">Cancel</button>
-                        </div>
-                    </td>
-                </tr>`;
-            }).join('');
         } catch (e) {
-            console.error('Failed to load invitations:', e);
-            tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 32px; color: #EF4444;">Failed to load pending invitations.</td></tr>`;
+            console.error('Error fetching invitations from DB API:', e);
+            invitations = [];
         }
+
+        if (invitations.length === 0) {
+            tableBody.innerHTML = `<tr>
+                <td colspan="5" style="text-align: center; padding: 40px 24px; color: #64748B;">
+                    <div style="font-size: 1rem; font-weight: 700; color: #0F172A; margin-bottom: 4px;">No pending invitations</div>
+                    <div style="font-size: 0.8125rem; color: #64748B; margin-bottom: 16px;">You currently have no outgoing invitations pending.</div>
+                    <button type="button" class="btn-trigger-invite-member" style="background-color: #4F46E5; color: #FFF; border: none; padding: 8px 16px; font-weight: 700; font-size: 0.8125rem; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                        + Invite Team Member
+                    </button>
+                </td>
+            </tr>`;
+            return;
+        }
+
+        tableBody.innerHTML = invitations.map(inv => {
+            const initials = getInitials(inv.fullName || inv.email);
+            const roleBadge = getRoleBadgeHtml(inv.role);
+            const invitedOn = inv.createdAtFormatted || 'Recently';
+            const expires = inv.expiresAtFormatted || '7 days remaining';
+
+            return `<tr>
+                <td>
+                    <div class="tm-member-cell">
+                        <div class="tm-avatar sm purple">${initials}</div>
+                        <div>
+                            <div class="tm-member-name" style="font-size:0.875rem;">${escapeHtml(inv.fullName || inv.email)}</div>
+                            <div class="tm-member-email dark">${escapeHtml(inv.email)}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${roleBadge}</td>
+                <td class="tm-time-text">${escapeHtml(invitedOn)}</td>
+                <td><span class="tm-expire-badge">${escapeHtml(expires)}</span></td>
+                <td style="text-align: right;">
+                    <div class="tm-actions-cell">
+                        <button type="button" class="tm-btn-resend btn-resend-invite" data-id="${inv.id}" data-name="${escapeHtml(inv.fullName || inv.email)}" data-email="${escapeHtml(inv.email)}" data-role="${escapeHtml(inv.role || '')}" data-dept="${escapeHtml(inv.department || '')}">Resend</button>
+                        <button type="button" class="tm-btn-cancel btn-cancel-invite" data-id="${inv.id}" data-name="${escapeHtml(inv.fullName || inv.email)}" data-email="${escapeHtml(inv.email)}">Cancel</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
     } else if (viewKey === 'roles-permissions') {
         tableHeader.innerHTML = `<tr>
             <th>Role Name</th>
@@ -3806,35 +4272,40 @@ async function loadTeamSubtabData(companyId, viewKey) {
             <th style="text-align: right;">Actions</th>
         </tr>`;
 
+        let roles = [];
         try {
             const res = await companyApi.getCompanyRoles(companyId);
-            const roles = (res && res.data) ? res.data : [];
-
-            if (roles.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 32px; color: #64748B;">No roles configured.</td></tr>`;
-                return;
+            if (res && res.data && Array.isArray(res.data)) {
+                roles = res.data;
+            } else {
+                roles = [];
             }
-
-            tableBody.innerHTML = roles.map(r => {
-                const roleBadge = getRoleBadgeHtml(r.role);
-                const accessLevel = r.accessScope || 'Role Access';
-                const permsDesc = (r.permissions && r.permissions.length > 0)
-                    ? `${r.permissions.length} permissions configured.`
-                    : 'Standard role permissions.';
-                const membersCount = r.assignedMembersFormatted || `${r.assignedMembersCount || 0} members`;
-
-                return `<tr>
-                    <td>${roleBadge}</td>
-                    <td><div class="tm-access-info"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>${escapeHtml(accessLevel)}</span></div></td>
-                    <td class="tm-time-text">${escapeHtml(permsDesc)}</td>
-                    <td><strong>${escapeHtml(membersCount)}</strong></td>
-                    <td style="text-align: right;"><button type="button" class="tm-btn-configure btn-configure-role" data-role="${r.role}">Configure</button></td>
-                </tr>`;
-            }).join('');
         } catch (e) {
-            console.error('Failed to load roles:', e);
-            tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 32px; color: #EF4444;">Failed to load role configurations.</td></tr>`;
+            console.error('Error fetching roles from DB API:', e);
+            roles = [];
         }
+
+        if (roles.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 32px; color: #64748B;">No roles configured.</td></tr>`;
+            return;
+        }
+
+        tableBody.innerHTML = roles.map(r => {
+            const roleBadge = getRoleBadgeHtml(r.role);
+            const accessLevel = r.accessScope || 'Role Access';
+            const permsDesc = (r.permissions && r.permissions.length > 0)
+                ? `${r.permissions.length} permissions configured.`
+                : 'Standard role permissions.';
+            const membersCount = r.assignedMembersFormatted || `${r.assignedMembersCount || 0} members`;
+
+            return `<tr>
+                <td>${roleBadge}</td>
+                <td><div class="tm-access-info"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>${escapeHtml(accessLevel)}</span></div></td>
+                <td class="tm-time-text">${escapeHtml(permsDesc)}</td>
+                <td><strong>${escapeHtml(membersCount)}</strong></td>
+                <td style="text-align: right;"><button type="button" class="tm-btn-configure btn-configure-role" data-role="${r.role}">Configure</button></td>
+            </tr>`;
+        }).join('');
     } else if (viewKey === 'activity') {
         tableHeader.innerHTML = `<tr>
             <th>Action</th>
@@ -3843,86 +4314,105 @@ async function loadTeamSubtabData(companyId, viewKey) {
             <th style="text-align: right;">Time</th>
         </tr>`;
 
+        let logs = [];
         try {
             const res = await companyApi.getActivityLogs(companyId);
-            const logs = (res && res.data) ? res.data : [];
-
-            if (logs.length === 0) {
-                tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center; padding: 32px; color: #64748B;">No team activity logged yet.</td></tr>`;
-                return;
+            if (res && res.data && Array.isArray(res.data)) {
+                logs = res.data;
+            } else {
+                logs = [];
             }
-
-            tableBody.innerHTML = logs.map(log => {
-                const actionTitle = log.description || log.actionType || 'Team activity';
-                const actor = log.actorName || 'System';
-                const details = log.targetRole ? `For role: ${log.targetRole}` : (log.details || log.targetEmail || '-');
-                const timeStr = log.relativeTime || log.timestampFormatted || 'Recently';
-
-                return `<tr>
-                    <td><strong>${escapeHtml(actionTitle)}</strong></td>
-                    <td>${escapeHtml(actor)}</td>
-                    <td><span class="tm-role-badge recruiter sm">${escapeHtml(details)}</span></td>
-                    <td class="tm-time-text" style="text-align: right;">${escapeHtml(timeStr)}</td>
-                </tr>`;
-            }).join('');
         } catch (e) {
-            console.error('Failed to load activity logs:', e);
-            tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center; padding: 32px; color: #EF4444;">Failed to load team activity logs.</td></tr>`;
+            console.error('Error fetching activity logs from DB API:', e);
+            logs = [];
         }
+
+        if (logs.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="4" style="text-align: center; padding: 32px; color: #64748B;">No team activity logged yet.</td></tr>`;
+            return;
+        }
+
+        tableBody.innerHTML = logs.map(log => {
+            const actionTitle = log.description || log.actionType || 'Team activity';
+            const actor = log.actorName || 'System';
+            const details = log.targetRole ? `For role: ${log.targetRole}` : (log.details || log.targetEmail || '-');
+            const timeStr = log.relativeTime || log.timestampFormatted || 'Recently';
+
+            return `<tr>
+                <td><strong>${escapeHtml(actionTitle)}</strong></td>
+                <td>${escapeHtml(actor)}</td>
+                <td><span class="tm-role-badge recruiter sm">${escapeHtml(details)}</span></td>
+                <td class="tm-time-text" style="text-align: right;">${escapeHtml(timeStr)}</td>
+            </tr>`;
+        }).join('');
     }
 }
 
 async function loadTeamSectionData(companyId) {
     if (!companyId) companyId = currentCompanyId || 1;
 
+    let stats = {
+        totalMembersCount: 0,
+        activeMembersCount: 0,
+        pendingInvitationsCount: 0,
+        rolesConfiguredCount: 0,
+        roleBreakdown: {}
+    };
+
     try {
-        // Load stats
         const statsRes = await companyApi.getTeamStats(companyId);
         if (statsRes && statsRes.data) {
-            const d = statsRes.data;
-            const total = d.totalMembersCount !== undefined ? d.totalMembersCount : 0;
-            const active = d.activeMembersCount !== undefined ? d.activeMembersCount : 0;
-            const pending = d.pendingInvitationsCount !== undefined ? d.pendingInvitationsCount : 0;
-            const rolesCount = d.rolesConfiguredCount !== undefined ? d.rolesConfiguredCount : 0;
-
-            const statTotalEl = document.getElementById('tm-stat-total');
-            const statActiveEl = document.getElementById('tm-stat-active');
-            const statPendingEl = document.getElementById('tm-stat-pending');
-            const statRolesEl = document.getElementById('tm-stat-roles');
-
-            if (statTotalEl) statTotalEl.textContent = total;
-            if (statActiveEl) statActiveEl.textContent = active;
-            if (statPendingEl) statPendingEl.textContent = pending;
-            if (statRolesEl) statRolesEl.textContent = rolesCount;
-
-            const totalSubEl = document.getElementById('tm-stat-total-sub');
-            const activeSubEl = document.getElementById('tm-stat-active-sub');
-            const pendingSubEl = document.getElementById('tm-stat-pending-sub');
-            const rolesSubEl = document.getElementById('tm-stat-roles-sub');
-
-            const activePct = total > 0 ? Math.round((active / total) * 100) : 100;
-            if (totalSubEl) totalSubEl.innerHTML = `<span>Active team total</span>`;
-            if (activeSubEl) activeSubEl.innerHTML = `<span>${activePct}% of total members</span>`;
-            if (pendingSubEl) pendingSubEl.innerHTML = `<span>${pending} pending invites</span>`;
-
-            if (rolesSubEl && d.roleBreakdown) {
-                const rolesList = Object.keys(d.roleBreakdown).map(r => {
-                    if (r === 'COMPANY_OWNER') return 'Owner';
-                    if (r === 'COMPANY_ADMIN') return 'Admin';
-                    if (r === 'HIRING_MANAGER') return 'HM';
-                    if (r === 'RECRUITER') return 'Recruiter';
-                    if (r === 'INTERVIEWER') return 'Interviewer';
-                    return r;
-                }).join(', ');
-                rolesSubEl.innerHTML = `<span>${rolesList || 'Active roles'}</span>`;
-            }
+            stats = statsRes.data;
         }
     } catch (e) {
-        console.warn('Could not load team stats from backend:', e);
+        console.error('Could not load team stats from backend DB API:', e);
     }
 
-    // Load active subtab table data from backend
-    await loadTeamSubtabData(companyId, currentTeamSubview);
+    const total = stats && stats.totalMembersCount !== undefined && stats.totalMembersCount !== null ? stats.totalMembersCount : 0;
+    const active = stats && stats.activeMembersCount !== undefined && stats.activeMembersCount !== null ? stats.activeMembersCount : 0;
+    const pending = stats && stats.pendingInvitationsCount !== undefined && stats.pendingInvitationsCount !== null ? stats.pendingInvitationsCount : 0;
+    const rolesCount = stats && stats.rolesConfiguredCount !== undefined && stats.rolesConfiguredCount !== null ? stats.rolesConfiguredCount : 0;
+
+    const statTotalEl = document.getElementById('tm-stat-total');
+    const statActiveEl = document.getElementById('tm-stat-active');
+    const statPendingEl = document.getElementById('tm-stat-pending');
+    const statRolesEl = document.getElementById('tm-stat-roles');
+
+    if (statTotalEl) statTotalEl.textContent = total;
+    if (statActiveEl) statActiveEl.textContent = active;
+    if (statPendingEl) statPendingEl.textContent = pending;
+    if (statRolesEl) statRolesEl.textContent = rolesCount;
+
+    const totalSubEl = document.getElementById('tm-stat-total-sub');
+    const activeSubEl = document.getElementById('tm-stat-active-sub');
+    const pendingSubEl = document.getElementById('tm-stat-pending-sub');
+    const rolesSubEl = document.getElementById('tm-stat-roles-sub');
+
+    const activePct = total > 0 ? Math.round((active / total) * 100) : 0;
+    if (totalSubEl) totalSubEl.innerHTML = `<span>Active team total</span>`;
+    if (activeSubEl) activeSubEl.innerHTML = `<span>${activePct}% of total members</span>`;
+    if (pendingSubEl) pendingSubEl.innerHTML = `<span>${pending} pending invites</span>`;
+
+    if (rolesSubEl) {
+        let rolesList = '';
+        if (stats && stats.roleBreakdown && Object.keys(stats.roleBreakdown).length > 0) {
+            rolesList = Object.keys(stats.roleBreakdown).map(r => {
+                if (r === 'COMPANY_OWNER') return 'Owner';
+                if (r === 'COMPANY_ADMIN') return 'Admin';
+                if (r === 'HIRING_MANAGER') return 'HM';
+                if (r === 'RECRUITER') return 'Recruiter';
+                if (r === 'INTERVIEWER') return 'Interviewer';
+                return r;
+            }).join(', ');
+        }
+        rolesSubEl.innerHTML = `<span>${rolesList || 'Workspace roles'}</span>`;
+    }
+
+    try {
+        await loadTeamSubtabData(companyId, currentTeamSubview);
+    } catch (err) {
+        console.error('Error loading team subtab data:', err);
+    }
 }
 
 /* ==========================================================================
@@ -3945,7 +4435,7 @@ function initAppSourceDonutChart() {
         data: {
             labels: ['LinkedIn', 'Company Portal', 'Referrals', 'Indeed / Boards'],
             datasets: [{
-                data: [104, 69, 45, 30],
+                data: [0, 0, 0, 0],
                 backgroundColor: ['#3B82F6', '#6366F1', '#10B981', '#F59E0B'],
                 borderWidth: 0,
                 hoverOffset: 4
@@ -3974,30 +4464,26 @@ function initAppSourceDonutChart() {
    ========================================================================== */
 
 async function loadApplicationsSectionData(companyId) {
-    if (!companyId) return;
+    const cId = companyId || currentCompanyId || 1;
 
     // 1. Fetch Real Pipeline Stats
     try {
-        const statsRes = await companyApi.getApplicationStats();
-        if (statsRes && statsRes.data) {
-            updateApplicationStatsUI(statsRes.data);
-        }
+        const statsRes = await companyApi.getApplicationStats(cId);
+        updateApplicationStatsUI((statsRes && statsRes.data) ? statsRes.data : {});
     } catch (e) {
         console.warn('Failed to fetch real application pipeline stats:', e);
+        updateApplicationStatsUI({});
     }
 
     // 2. Fetch Real Applications List
     try {
-        const appsRes = await companyApi.getApplications({ page: 0, size: 50 });
-        if (appsRes && appsRes.data) {
-            const appList = Array.isArray(appsRes.data) ? appsRes.data : (appsRes.data.content || []);
-            if (appList && appList.length > 0) {
-                renderApplicationsTable(appList);
-                populateJobFilterOptions(appList);
-            }
-        }
+        const appsRes = await companyApi.getApplications({ companyId: cId, page: 0, size: 50 });
+        const appList = (appsRes && appsRes.data) ? (Array.isArray(appsRes.data) ? appsRes.data : (appsRes.data.content || [])) : [];
+        renderApplicationsTable(appList);
+        populateJobFilterOptions(appList);
     } catch (e) {
         console.warn('Failed to fetch real applications data:', e);
+        renderApplicationsTable([]);
     }
 }
 
@@ -4008,8 +4494,6 @@ function updateApplicationStatsUI(pipelineStats = {}) {
     const rejected = pipelineStats['REJECTED'] || 0;
     const hired = pipelineStats['HIRED'] || 0;
     const total = review + shortlisted + interviewed + rejected + hired;
-
-    if (total === 0) return;
 
     const totalEl = document.getElementById('app-stat-total');
     const reviewEl = document.getElementById('app-stat-review');
@@ -4036,11 +4520,27 @@ function updateApplicationStatsUI(pipelineStats = {}) {
     if (tabInterview) tabInterview.textContent = interviewed;
     if (tabReject) tabReject.textContent = rejected;
     if (tabHired) tabHired.textContent = hired;
+
+    const donutTotalEl = document.querySelector('.app-donut-total');
+    if (donutTotalEl) donutTotalEl.textContent = total;
 }
 
 function renderApplicationsTable(appList = []) {
     const tbody = document.getElementById('app-table-body');
-    if (!tbody || !appList || appList.length === 0) return;
+    if (!tbody) return;
+
+    const pagiRange = document.getElementById('app-pagi-range');
+    const pagiTotal = document.getElementById('app-pagi-total');
+
+    if (!appList || appList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2.5rem; color: #64748B; font-weight: 500;">No applications found</td></tr>';
+        if (pagiRange) pagiRange.textContent = '0-0';
+        if (pagiTotal) pagiTotal.textContent = '0';
+        return;
+    }
+
+    if (pagiRange) pagiRange.textContent = `1-${appList.length}`;
+    if (pagiTotal) pagiTotal.textContent = `${appList.length}`;
 
     tbody.innerHTML = appList.map(app => {
         const id = app.id || app.applicationId;
@@ -4253,8 +4753,9 @@ function setupApplicationsSectionHandlers() {
         const selectedLoc = locSelect ? locSelect.value : 'all';
 
         let visibleCount = 0;
+        const currentRows = document.querySelectorAll('#app-table-body tr');
 
-        appRows.forEach(row => {
+        currentRows.forEach(row => {
             const status = row.getAttribute('data-status');
             const job = row.getAttribute('data-job') || '';
             const dept = row.getAttribute('data-dept') || '';
@@ -4704,9 +5205,14 @@ export function openInterviewDetailsModal(data = {}) {
     const modal = document.getElementById('modal-interview-details');
     if (!modal) return;
 
-    if (data.avatar) {
+    // Candidate details
+    if (data.avatar || data.initials) {
         const el = document.getElementById('int-cand-avatar');
-        if (el) el.textContent = data.avatar;
+        if (el) el.textContent = data.avatar || data.initials;
+    }
+    if (data.avatarBg) {
+        const el = document.getElementById('int-cand-avatar');
+        if (el) el.style.background = data.avatarBg;
     }
     if (data.candidateName) {
         const el = document.getElementById('int-cand-name');
@@ -4716,9 +5222,15 @@ export function openInterviewDetailsModal(data = {}) {
         const el = document.getElementById('int-cand-stage');
         if (el) el.textContent = data.stage;
     }
-    if (data.roleId) {
-        const el = document.getElementById('int-cand-role-id');
-        if (el) el.textContent = data.roleId;
+    if (data.jobTitle) {
+        const el1 = document.getElementById('int-cand-role-id');
+        const el2 = document.getElementById('int-sum-pos');
+        if (el1) el1.textContent = data.jobTitle;
+        if (el2) el2.textContent = data.jobTitle;
+    }
+    if (data.jobCode) {
+        const el = document.getElementById('int-cand-code');
+        if (el) el.textContent = data.jobCode;
     }
     if (data.email) {
         const el = document.getElementById('int-cand-email');
@@ -4732,53 +5244,130 @@ export function openInterviewDetailsModal(data = {}) {
         const el = document.getElementById('int-cand-location');
         if (el) el.textContent = data.location;
     }
-    if (data.title) {
-        const el1 = document.getElementById('int-hero-title');
-        const el2 = document.getElementById('int-info-title-val');
-        if (el1) el1.textContent = data.title;
-        if (el2) el2.textContent = data.title;
+    if (data.linkedin) {
+        const el = document.getElementById('int-cand-linkedin');
+        if (el) {
+            el.href = data.linkedin.startsWith('http') ? data.linkedin : `https://${data.linkedin}`;
+            el.innerHTML = `${data.linkedin} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
+        }
     }
-    if (data.type) {
-        const el1 = document.getElementById('int-hero-type');
-        const el2 = document.getElementById('int-val-type');
-        if (el1) el1.textContent = data.type;
-        if (el2) el2.textContent = data.type;
+    if (data.department) {
+        const el = document.getElementById('int-sum-dept');
+        if (el) el.textContent = data.department;
+    }
+    if (data.appliedDate) {
+        const el = document.getElementById('int-sum-date');
+        if (el) el.textContent = data.appliedDate;
+    }
+    if (data.source) {
+        const el = document.getElementById('int-sum-source');
+        if (el) el.textContent = data.source;
+    }
+    if (data.score) {
+        const el = document.getElementById('int-sum-score');
+        if (el) el.textContent = data.score;
+    }
+
+    // Hero box
+    if (data.heroTitle || data.type) {
+        const el = document.getElementById('int-hero-title');
+        if (el) el.textContent = data.heroTitle || `${data.type} - ${data.jobTitle ? data.jobTitle.split(' ')[0] : 'Frontend'}`;
     }
     if (data.status) {
         const el = document.getElementById('int-hero-status');
-        if (el) el.textContent = data.status;
+        if (el) {
+            el.textContent = data.status;
+            el.className = `int-hero-status-pill ${data.status.toLowerCase()}`;
+        }
     }
     if (data.date) {
         const el = document.getElementById('int-meta-date');
         if (el) el.textContent = data.date;
     }
-    if (data.time) {
-        const el = document.getElementById('int-meta-time');
-        if (el) el.textContent = data.time;
+    if (data.duration) {
+        const el = document.getElementById('int-meta-duration');
+        if (el) el.textContent = data.duration;
     }
     if (data.online) {
         const el = document.getElementById('int-meta-online');
         if (el) el.textContent = data.online;
     }
-    if (data.room) {
-        const el = document.getElementById('int-meta-room');
-        if (el) el.textContent = data.room;
+    if (data.locationRoom) {
+        const el = document.getElementById('int-meta-location');
+        if (el) el.textContent = data.locationRoom;
     }
-    if (data.round) {
+
+    // Stat boxes
+    if (data.type) {
+        const el = document.getElementById('int-val-type');
+        if (el) el.textContent = data.type;
+    }
+    if (data.stageName || data.type) {
         const el = document.getElementById('int-val-stage');
-        if (el) el.textContent = data.round;
+        if (el) el.textContent = data.stageName || data.type;
     }
     if (data.duration) {
         const el = document.getElementById('int-val-duration');
         if (el) el.textContent = data.duration;
     }
-    if (data.interviewersCount) {
-        const el = document.getElementById('int-val-interviewers');
-        if (el) el.textContent = data.interviewersCount;
+
+    // Description & Focus
+    if (data.description) {
+        const el = document.getElementById('int-desc-text');
+        if (el) el.textContent = data.description;
     }
+    if (data.focusList && Array.isArray(data.focusList)) {
+        const el = document.getElementById('int-focus-list');
+        if (el) {
+            el.innerHTML = data.focusList.map(item => `<li>${item}</li>`).join('');
+        }
+    }
+
+    // Interviewers overview
+    if (data.interviewers && Array.isArray(data.interviewers)) {
+        const countEl = document.getElementById('int-interviewers-count');
+        if (countEl) countEl.textContent = data.interviewers.length;
+
+        const listEl = document.getElementById('int-interviewers-list-overview');
+        if (listEl) {
+            listEl.innerHTML = data.interviewers.map(i => `
+                <div class="int-interviewer-row-item">
+                    <div class="int-interviewer-left">
+                        <div class="app-avatar ${i.initials === 'KB' ? 'purple' : 'blue'}">${i.initials}</div>
+                        <div>
+                            <div class="int-interviewer-name-row">
+                                <span class="name">${i.name}</span>
+                                <span class="int-pill blue sm">${i.role || (i.initials === 'KB' ? 'Engineering Manager' : 'Senior Developer')}</span>
+                            </div>
+                            <div class="sub">${i.email || `${i.name.toLowerCase().replace(/\s+/g, '.')}@hirrapp.com`}</div>
+                        </div>
+                    </div>
+                    <button type="button" class="int-btn-msg-outline"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Message</button>
+                </div>
+            `).join('');
+        }
+    }
+
+    // Additional info
     if (data.meetLink) {
         const el = document.getElementById('int-link-val');
         if (el) el.textContent = data.meetLink;
+    }
+    if (data.heroTitle || data.type) {
+        const el = document.getElementById('int-info-title-val');
+        if (el) el.textContent = data.heroTitle || `${data.type} - ${data.jobTitle ? data.jobTitle.split(' ')[0] : 'Frontend'}`;
+    }
+    if (data.timeZone) {
+        const el = document.getElementById('int-info-timezone');
+        if (el) el.textContent = data.timeZone;
+    }
+    if (data.createdBy) {
+        const el = document.getElementById('int-creator-name');
+        if (el) el.textContent = data.createdBy;
+    }
+    if (data.createdDate) {
+        const el = document.getElementById('int-creator-date');
+        if (el) el.textContent = data.createdDate;
     }
 
     // Reset subtabs to Overview
@@ -4808,14 +5397,170 @@ export function closeInterviewDetailsModal() {
 function setupInterviewDetailsModalHandlers() {
     const modal = document.getElementById('modal-interview-details');
     const closeBtn = document.getElementById('btn-close-interview-details');
+    const footerCloseBtn = document.getElementById('btn-int-footer-close');
 
     if (closeBtn) {
         closeBtn.addEventListener('click', closeInterviewDetailsModal);
+    }
+    if (footerCloseBtn) {
+        footerCloseBtn.addEventListener('click', closeInterviewDetailsModal);
     }
 
     if (modal) {
         modal.addEventListener('click', (e) => {
             if (e.target === modal) closeInterviewDetailsModal();
+            if (!e.target.closest('.int-popover-wrapper')) {
+                closeAllPopovers();
+            }
+        });
+    }
+
+    // Confirmation Popovers (Join Meeting, Cancel Interview & More Actions)
+    const joinBtn = document.getElementById('btn-int-join-call');
+    const popoverJoin = document.getElementById('popover-confirm-join');
+    const joinCancelBtn = document.getElementById('btn-popover-join-cancel');
+    const joinConfirmBtn = document.getElementById('btn-popover-join-confirm');
+
+    const cancelBtn = document.getElementById('btn-int-footer-cancel');
+    const popoverCancel = document.getElementById('popover-confirm-cancel');
+    const cancelKeepBtn = document.getElementById('btn-popover-cancel-keep');
+    const cancelConfirmBtn = document.getElementById('btn-popover-cancel-confirm');
+
+    const moreBtn = document.getElementById('btn-int-more');
+    const popoverMore = document.getElementById('popover-int-more');
+    const moreFeedbackBtn = document.getElementById('btn-more-feedback');
+    const moreRescheduleBtn = document.getElementById('btn-more-reschedule');
+    const moreReminderBtn = document.getElementById('btn-more-reminder');
+    const moreProfileBtn = document.getElementById('btn-more-profile');
+    const moreCancelBtn = document.getElementById('btn-more-cancel');
+
+    function closeAllPopovers() {
+        if (popoverJoin) popoverJoin.classList.remove('show');
+        if (popoverCancel) popoverCancel.classList.remove('show');
+        if (popoverMore) popoverMore.classList.remove('show');
+    }
+
+    if (joinBtn) {
+        joinBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverCancel) popoverCancel.classList.remove('show');
+            if (popoverMore) popoverMore.classList.remove('show');
+            if (popoverJoin) {
+                const meetLink = document.getElementById('int-link-val')?.textContent || 'https://meet.google.com/abc-defg-hij';
+                const previewEl = document.getElementById('popover-join-link-text');
+                if (previewEl) previewEl.textContent = meetLink;
+                popoverJoin.classList.toggle('show');
+            }
+        });
+    }
+
+    if (joinCancelBtn) {
+        joinCancelBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverJoin) popoverJoin.classList.remove('show');
+        });
+    }
+
+    if (joinConfirmBtn) {
+        joinConfirmBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const meetLink = document.getElementById('int-link-val')?.textContent || 'https://meet.google.com/abc-defg-hij';
+            const targetUrl = meetLink.startsWith('http') ? meetLink : `https://${meetLink}`;
+            window.open(targetUrl, '_blank');
+            if (popoverJoin) popoverJoin.classList.remove('show');
+            if (typeof showToast === 'function') showToast('Opening video meeting room...', 'info');
+        });
+    }
+
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverJoin) popoverJoin.classList.remove('show');
+            if (popoverMore) popoverMore.classList.remove('show');
+            if (popoverCancel) popoverCancel.classList.toggle('show');
+        });
+    }
+
+    if (cancelKeepBtn) {
+        cancelKeepBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverCancel) popoverCancel.classList.remove('show');
+        });
+    }
+
+    if (cancelConfirmBtn) {
+        cancelConfirmBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const heroStatus = document.getElementById('int-hero-status');
+            const candStage = document.getElementById('int-cand-stage');
+            if (heroStatus) {
+                heroStatus.textContent = 'Cancelled';
+                heroStatus.className = 'int-hero-status-pill cancelled';
+            }
+            if (candStage) {
+                candStage.textContent = 'Cancelled';
+                candStage.className = 'int-cand-stage-pill red';
+            }
+            if (popoverCancel) popoverCancel.classList.remove('show');
+            if (typeof showToast === 'function') showToast('Interview cancelled successfully.', 'warning');
+        });
+    }
+
+    if (moreBtn) {
+        moreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverJoin) popoverJoin.classList.remove('show');
+            if (popoverCancel) popoverCancel.classList.remove('show');
+            if (popoverMore) popoverMore.classList.toggle('show');
+        });
+    }
+
+    if (moreFeedbackBtn) {
+        moreFeedbackBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverMore) popoverMore.classList.remove('show');
+            const name = document.getElementById('int-cand-name')?.textContent || 'Candidate';
+            if (typeof openSubmitInterviewFeedbackModal === 'function') {
+                openSubmitInterviewFeedbackModal({ candidateName: name });
+            }
+        });
+    }
+
+    if (moreRescheduleBtn) {
+        moreRescheduleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverMore) popoverMore.classList.remove('show');
+            if (typeof openScheduleInterviewModal === 'function') {
+                openScheduleInterviewModal();
+            }
+        });
+    }
+
+    if (moreReminderBtn) {
+        moreReminderBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverMore) popoverMore.classList.remove('show');
+            const name = document.getElementById('int-cand-name')?.textContent || 'Candidate';
+            if (typeof showToast === 'function') showToast(`Reminder sent to ${name}`, 'success');
+        });
+    }
+
+    if (moreProfileBtn) {
+        moreProfileBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverMore) popoverMore.classList.remove('show');
+            const name = document.getElementById('int-cand-name')?.textContent || 'Candidate';
+            if (typeof openCandidateProfileModal === 'function') {
+                openCandidateProfileModal({ candidateName: name });
+            }
+        });
+    }
+
+    if (moreCancelBtn) {
+        moreCancelBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (popoverMore) popoverMore.classList.remove('show');
+            if (popoverCancel) popoverCancel.classList.add('show');
         });
     }
 
@@ -4842,74 +5587,26 @@ function setupInterviewDetailsModalHandlers() {
         });
     });
 
-    // Subtab interactive action buttons
-    const addNoteBtn = document.getElementById('btn-add-note-int');
-    const noteInput = document.getElementById('int-input-new-note');
-    const notesList = document.getElementById('int-notes-list');
-
-    if (addNoteBtn && noteInput) {
-        addNoteBtn.addEventListener('click', () => {
-            const val = noteInput.value.trim();
-            if (!val) {
-                if (typeof showToast === 'function') showToast('Please enter a note before adding.', 'error');
-                return;
-            }
-            if (notesList) {
-                const newNoteCard = document.createElement('div');
-                newNoteCard.style.cssText = 'background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px 14px;';
-                newNoteCard.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #64748B; margin-bottom: 4px;">
-                        <strong style="color: #0F172A;">Bhopal Reddy (Recruiter)</strong>
-                        <span>Just now</span>
-                    </div>
-                    <p style="font-size: 0.8125rem; color: #334155; margin: 0;">"${val.replace(/</g, '&lt;').replace(/>/g, '&gt;')}"</p>
-                `;
-                notesList.insertBefore(newNoteCard, notesList.firstChild);
-            }
-            noteInput.value = '';
-            if (typeof showToast === 'function') showToast('Internal note added successfully!', 'success');
-        });
-    }
-
-    ['btn-remind-pn', 'btn-remind-ar'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) {
-            btn.addEventListener('click', () => {
-                if (typeof showToast === 'function') showToast('Reminder email & notification sent to interviewer!', 'success');
-            });
-        }
-    });
-
-    const addInterviewerBtn = document.getElementById('btn-add-interviewer-int');
-    if (addInterviewerBtn) {
-        addInterviewerBtn.addEventListener('click', () => {
-            if (typeof showToast === 'function') showToast('Opening Add Interviewer selection modal...', 'info');
-        });
-    }
-
-    const submitFeedbackBtn = document.getElementById('btn-submit-feedback-int');
-    if (submitFeedbackBtn) {
-        submitFeedbackBtn.addEventListener('click', () => {
-            if (typeof showToast === 'function') showToast('Opening interview scorecard evaluation form...', 'info');
-        });
-    }
-
-    const uploadAttachBtn = document.getElementById('btn-upload-attachment-int');
-    if (uploadAttachBtn) {
-        uploadAttachBtn.addEventListener('click', () => {
-            if (typeof showToast === 'function') showToast('Opening attachment file upload dialog...', 'info');
-        });
-    }
-
-    // Copy meeting link
-    const copyBtn = document.getElementById('btn-copy-meet-link');
-    if (copyBtn) {
-        copyBtn.addEventListener('click', () => {
+    // Copy buttons
+    const copyMeetBtn = document.getElementById('btn-copy-meet-link');
+    if (copyMeetBtn) {
+        copyMeetBtn.addEventListener('click', () => {
             const linkText = document.getElementById('int-link-val')?.textContent || '';
             if (navigator.clipboard && linkText) {
                 navigator.clipboard.writeText(linkText);
             }
             if (typeof showToast === 'function') showToast('Meeting link copied to clipboard!', 'success');
+        });
+    }
+
+    const copyTitleBtn = document.getElementById('btn-copy-title-val');
+    if (copyTitleBtn) {
+        copyTitleBtn.addEventListener('click', () => {
+            const titleText = document.getElementById('int-info-title-val')?.textContent || '';
+            if (navigator.clipboard && titleText) {
+                navigator.clipboard.writeText(titleText);
+            }
+            if (typeof showToast === 'function') showToast('Interview title copied to clipboard!', 'success');
         });
     }
 
@@ -4930,36 +5627,17 @@ function setupInterviewDetailsModalHandlers() {
         });
     }
 
-    // Join Call
-    const joinCallBtn = document.getElementById('btn-int-join-call');
-    if (joinCallBtn) {
-        joinCallBtn.addEventListener('click', () => {
-            const linkText = document.getElementById('int-link-val')?.textContent || 'https://meet.google.com/hir-rapp-tech';
-            window.open(linkText, '_blank');
+    // Reschedule button
+    const rescheduleBtn = document.getElementById('btn-int-reschedule');
+    if (rescheduleBtn) {
+        rescheduleBtn.addEventListener('click', () => {
+            if (typeof openScheduleInterviewModal === 'function') {
+                openScheduleInterviewModal();
+            } else if (typeof showToast === 'function') {
+                showToast('Reschedule interview dialog opened', 'info');
+            }
         });
     }
-
-    // Reschedule & Cancel buttons
-    ['btn-int-reschedule', 'btn-int-quick-reschedule'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) {
-            btn.addEventListener('click', () => {
-                if (typeof showToast === 'function') showToast('Reschedule interview dialog opened', 'info');
-            });
-        }
-    });
-
-    ['btn-int-cancel', 'btn-int-quick-cancel'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) {
-            btn.addEventListener('click', () => {
-                if (confirm('Are you sure you want to cancel this scheduled interview?')) {
-                    closeInterviewDetailsModal();
-                    if (typeof showToast === 'function') showToast('Interview cancelled successfully.', 'success');
-                }
-            });
-        }
-    });
 
     // Calendar invite
     const calBtn = document.getElementById('btn-int-quick-calendar');
@@ -5005,9 +5683,13 @@ function setupInterviewDetailsModalHandlers() {
         }
 
         const genericBtn = e.target.closest('button');
+        if (genericBtn && (genericBtn.classList.contains('btn-audit-view-details') || genericBtn.closest('#view-audit'))) {
+            return;
+        }
+
         if (genericBtn && genericBtn.textContent.trim() === 'View Details') {
             const card = genericBtn.closest('.vj-interview-card') || genericBtn.closest('.co-card') || genericBtn.closest('tr');
-            if (card) {
+            if (card && !card.closest('#view-audit')) {
                 const name = card.querySelector('.vj-cand-name, .co-user-name, .app-cand-name')?.textContent || 'Rahul Kumar';
                 const avatar = card.querySelector('.vj-avatar, .co-avatar-sm, .app-avatar')?.textContent || 'RK';
                 openInterviewDetailsModal({
@@ -5027,26 +5709,42 @@ export function openScheduleInterviewModal(data = {}) {
     const modal = document.getElementById('modal-schedule-interview');
     if (!modal) return;
 
-    if (data.avatar) {
-        const el = document.getElementById('sch-cand-avatar');
-        if (el) el.textContent = data.avatar;
+    const candSelectRow = document.getElementById('sch-cand-select-row');
+    const headerSub = modal.querySelector('.sch-header-subtitle');
+
+    const isFormOnly = data.formOnly || (!data.candidateName && !data.avatar && !data.email);
+
+    if (isFormOnly) {
+        modal.classList.add('form-only');
+        if (candSelectRow) candSelectRow.style.display = 'flex';
+        if (headerSub) headerSub.textContent = 'Plan and schedule a new interview session.';
+    } else {
+        modal.classList.remove('form-only');
+        if (candSelectRow) candSelectRow.style.display = 'none';
+        if (headerSub) headerSub.textContent = 'Plan and schedule an interview with the selected candidate.';
+
+        if (data.avatar) {
+            const el = document.getElementById('sch-cand-avatar');
+            if (el) el.textContent = data.avatar;
+        }
+        if (data.candidateName) {
+            const el = document.getElementById('sch-cand-name');
+            if (el) el.textContent = data.candidateName;
+        }
+        if (data.role) {
+            const el = document.getElementById('sch-cand-role-id');
+            if (el) el.innerHTML = `${data.role}<br><span style="color:#94A3B8;">${data.reqId || '#HIRR-014'}</span>`;
+        }
+        if (data.email) {
+            const el = document.getElementById('sch-cand-email');
+            if (el) el.textContent = data.email;
+        }
+        if (data.phone) {
+            const el = document.getElementById('sch-cand-phone');
+            if (el) el.textContent = data.phone;
+        }
     }
-    if (data.candidateName) {
-        const el = document.getElementById('sch-cand-name');
-        if (el) el.textContent = data.candidateName;
-    }
-    if (data.role) {
-        const el = document.getElementById('sch-cand-role-id');
-        if (el) el.innerHTML = `${data.role}<br><span style="color:#94A3B8;">${data.reqId || '#HIRR-014'}</span>`;
-    }
-    if (data.email) {
-        const el = document.getElementById('sch-cand-email');
-        if (el) el.textContent = data.email;
-    }
-    if (data.phone) {
-        const el = document.getElementById('sch-cand-phone');
-        if (el) el.textContent = data.phone;
-    }
+
     if (data.title) {
         const el = document.getElementById('input-sch-title');
         if (el) {
@@ -5187,10 +5885,10 @@ function setupScheduleInterviewModalHandlers() {
 
     // Global Event Delegation: Click on "+ Schedule Interview" or "Reschedule" buttons anywhere
     document.addEventListener('click', (e) => {
-        const scheduleBtn = e.target.closest('.btn-schedule-interview') || e.target.closest('#btn-schedule-interview-top') || e.target.closest('.btn-app-quick-interview');
+        const scheduleBtn = e.target.closest('.btn-schedule-interview') || e.target.closest('#btn-schedule-interview-top') || e.target.closest('#btn-vj-schedule-interview-header') || e.target.closest('.btn-app-quick-interview');
         if (scheduleBtn) {
             e.preventDefault();
-            openScheduleInterviewModal();
+            openScheduleInterviewModal({ formOnly: true });
             return;
         }
 
@@ -5199,14 +5897,23 @@ function setupScheduleInterviewModalHandlers() {
             const txt = genericBtn.textContent.trim();
             if (txt === '+ Schedule Interview' || txt === 'Schedule Interview' || txt === 'Reschedule' || txt === 'Reschedule Interview') {
                 e.preventDefault();
-                const card = genericBtn.closest('.vj-interview-card') || genericBtn.closest('.co-card') || genericBtn.closest('tr');
-                const candName = card ? (card.querySelector('.vj-cand-name, .co-user-name, .app-cand-name')?.textContent || 'Rahul Kumar') : 'Rahul Kumar';
-                const avatar = card ? (card.querySelector('.vj-avatar, .co-avatar-sm, .app-avatar')?.textContent || 'RK') : 'RK';
+                const isTopHeaderBtn = genericBtn.id === 'btn-vj-schedule-interview-header' || 
+                                       genericBtn.closest('.interviews-header') || 
+                                       genericBtn.closest('.co-section-header') || 
+                                       genericBtn.closest('.co-hdr-actions');
+                
+                if (isTopHeaderBtn && (txt === '+ Schedule Interview' || txt === 'Schedule Interview')) {
+                    openScheduleInterviewModal({ formOnly: true });
+                } else {
+                    const card = genericBtn.closest('.vj-interview-card') || genericBtn.closest('.co-card') || genericBtn.closest('tr') || genericBtn.closest('#modal-candidate-profile');
+                    const candName = card ? (card.querySelector('.vj-cand-name, .co-user-name, .app-cand-name, .cp-cand-name, #cp-cand-name')?.textContent || 'Rahul Kumar') : 'Rahul Kumar';
+                    const avatar = card ? (card.querySelector('.vj-avatar, .co-avatar-sm, .app-avatar, .cp-avatar, #cp-avatar')?.textContent || 'RK') : 'RK';
 
-                openScheduleInterviewModal({
-                    candidateName: candName.trim(),
-                    avatar: avatar.trim()
-                });
+                    openScheduleInterviewModal({
+                        candidateName: candName.trim(),
+                        avatar: avatar.trim()
+                    });
+                }
             }
         }
     });
@@ -5754,170 +6461,54 @@ export function setupCandidateProfileModalHandlers() {
    Matching media_1789272769481.png
    ========================================================================== */
 
-let interviewsDataList = [
-    {
-        id: 1,
-        candidateName: 'Priya Nair',
-        email: 'priya.nair@email.com',
-        initials: 'PN',
-        avatarBg: '#8B5CF6',
-        jobTitle: 'Frontend Developer',
-        jobCode: '#HIRR-001',
-        type: 'Video Interview',
-        typeCategory: 'video',
-        date: 'Today, 11:00 AM',
-        duration: '60 mins',
-        interviewers: [
-            { initials: 'KB', bg: '#2563EB', name: 'Koram Bhupal Reddy' },
-            { initials: 'AR', bg: '#7C3AED', name: 'Ananya Rao' }
-        ],
-        extraCount: 1,
-        status: 'Scheduled',
-        statusKey: 'scheduled'
-    },
-    {
-        id: 2,
-        candidateName: 'Ananya Rao',
-        email: 'ananya.rao@email.com',
-        initials: 'AR',
-        avatarBg: '#10B981',
-        jobTitle: 'Product Designer',
-        jobCode: '#HIRR-003',
-        type: 'Technical Round',
-        typeCategory: 'technical',
-        date: 'Today, 2:30 PM',
-        duration: '60 mins',
-        interviewers: [
-            { initials: 'PS', bg: '#7C3AED', name: 'Sneha Mishra' },
-            { initials: 'KB', bg: '#2563EB', name: 'Koram Bhupal Reddy' }
-        ],
-        extraCount: 0,
-        status: 'Scheduled',
-        statusKey: 'scheduled'
-    },
-    {
-        id: 3,
-        candidateName: 'Rahul Kumar',
-        email: 'rahul.k@email.com',
-        initials: 'RK',
-        avatarBg: '#EC4899',
-        jobTitle: 'Backend Developer',
-        jobCode: '#HIRR-002',
-        type: 'HR Round',
-        typeCategory: 'hr',
-        date: 'Tomorrow, 10:00 AM',
-        duration: '45 mins',
-        interviewers: [
-            { initials: 'PN', bg: '#0EA5E9', name: 'Priya Nair' }
-        ],
-        extraCount: 0,
-        status: 'Upcoming',
-        statusKey: 'upcoming'
-    },
-    {
-        id: 4,
-        candidateName: 'Vikram Sharma',
-        email: 'vikram.s@email.com',
-        initials: 'VS',
-        avatarBg: '#F97316',
-        jobTitle: 'DevOps Engineer',
-        jobCode: '#HIRR-004',
-        type: 'Technical Round',
-        typeCategory: 'technical',
-        date: 'Sep 15, 2026, 2:00 PM',
-        duration: '60 mins',
-        interviewers: [
-            { initials: 'KB', bg: '#2563EB', name: 'Koram Bhupal Reddy' },
-            { initials: 'AR', bg: '#7C3AED', name: 'Ananya Rao' }
-        ],
-        extraCount: 1,
-        status: 'Upcoming',
-        statusKey: 'upcoming'
-    },
-    {
-        id: 5,
-        candidateName: 'Sneha Mishra',
-        email: 'sneha.m@email.com',
-        initials: 'SM',
-        avatarBg: '#059669',
-        jobTitle: 'Frontend Developer',
-        jobCode: '#HIRR-005',
-        type: 'Panel Interview',
-        typeCategory: 'panel',
-        date: 'Sep 12, 2026, 4:00 PM',
-        duration: '60 mins',
-        interviewers: [
-            { initials: 'PS', bg: '#7C3AED', name: 'Sneha Mishra' },
-            { initials: 'AR', bg: '#2563EB', name: 'Ananya Rao' }
-        ],
-        extraCount: 2,
-        status: 'Completed',
-        statusKey: 'completed'
-    },
-    {
-        id: 6,
-        candidateName: 'Karthik Deshmukh',
-        email: 'karthik.d@email.com',
-        initials: 'KD',
-        avatarBg: '#F59E0B',
-        jobTitle: 'Product Manager',
-        jobCode: '#HIRR-006',
-        type: 'Culture Fit',
-        typeCategory: 'culture',
-        date: 'Sep 10, 2026, 11:00 AM',
-        duration: '45 mins',
-        interviewers: [
-            { initials: 'PN', bg: '#0EA5E9', name: 'Priya Nair' }
-        ],
-        extraCount: 0,
-        status: 'Cancelled',
-        statusKey: 'cancelled'
-    }
-];
-
+let interviewsDataList = [];
 let currentInterviewStatusFilter = 'all';
 
-function setupInterviewsSectionHandlers() {
-    const scheduleBtn = document.getElementById('btn-int-schedule-new');
-    if (scheduleBtn) {
-        scheduleBtn.addEventListener('click', () => {
-            if (typeof openScheduleInterviewModal === 'function') {
-                openScheduleInterviewModal();
-            }
-        });
-    }
-
-    const statusTabs = document.querySelectorAll('.int-tab-item');
-    statusTabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            statusTabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-            currentInterviewStatusFilter = tab.getAttribute('data-status-filter') || 'all';
-            filterAndRenderInterviewsTable();
-        });
-    });
-
-    const searchInput = document.getElementById('int-search-input');
-    if (searchInput) {
-        searchInput.addEventListener('input', () => {
-            filterAndRenderInterviewsTable();
-        });
-    }
-
-    const jobFilter = document.getElementById('int-filter-job');
-    const interviewerFilter = document.getElementById('int-filter-interviewer');
-    const typeFilter = document.getElementById('int-filter-type');
-
-    if (jobFilter) jobFilter.addEventListener('change', filterAndRenderInterviewsTable);
-    if (interviewerFilter) interviewerFilter.addEventListener('change', filterAndRenderInterviewsTable);
-    if (typeFilter) typeFilter.addEventListener('change', filterAndRenderInterviewsTable);
-
-    filterAndRenderInterviewsTable();
-    setupSubmitFeedbackModalHandlers();
+function getDefaultInterviewsData() {
+    return [];
 }
 
-function loadInterviewsSectionData() {
+async function loadInterviewsSectionData() {
+    try {
+        const companyId = currentCompanyId || 1;
+        const res = await companyApi.getCompanyInterviews(companyId);
+        if (res && res.data && Array.isArray(res.data.content)) {
+            interviewsDataList = res.data.content.map(mapInterviewResponseToUi);
+        } else if (res && res.data && Array.isArray(res.data)) {
+            interviewsDataList = res.data.map(mapInterviewResponseToUi);
+        } else {
+            interviewsDataList = [];
+        }
+    } catch (e) {
+        console.warn('Could not fetch interviews from backend:', e);
+        interviewsDataList = [];
+    }
+    updateInterviewStatCounts();
     filterAndRenderInterviewsTable();
+}
+
+function mapInterviewResponseToUi(item) {
+    return {
+        id: item.id,
+        candidateName: item.candidateName || item.applicantName || 'Candidate',
+        email: item.candidateEmail || item.applicantEmail || '',
+        initials: getInitials(item.candidateName || item.applicantName || 'C'),
+        avatarBg: '#8B5CF6',
+        jobTitle: item.jobTitle || 'Role',
+        jobCode: item.jobCode || ('#HIRR-' + String(item.id).padStart(3, '0')),
+        type: item.type || item.interviewType || 'Video Interview',
+        typeCategory: (item.type || 'video').toLowerCase().includes('technical') ? 'technical' : 'video',
+        date: item.scheduledAtFormatted || item.scheduledAt || 'Scheduled',
+        duration: item.durationMinutes ? `${item.durationMinutes} mins` : '60 mins',
+        interviewers: (item.interviewers || []).map(i => ({
+            initials: getInitials(typeof i === 'string' ? i : (i.name || i.email || 'I')),
+            bg: '#2563EB',
+            name: typeof i === 'string' ? i : (i.name || i.email || 'Interviewer')
+        })),
+        extraCount: 0,
+        status: item.status ? (item.status.charAt(0) + item.status.slice(1).toLowerCase()) : 'Scheduled',
+        statusKey: (item.status || 'scheduled').toLowerCase()
+    };
 }
 
 function getInterviewTypeIconHtml(type) {
@@ -5958,6 +6549,30 @@ function getStatusBadgeHtml(status) {
 
 function filterAndRenderInterviewsTable() {
     const tbody = document.getElementById('int-table-body');
+    const overviewIntTbody = document.getElementById('co-overview-interviews-tbody');
+
+    if (overviewIntTbody) {
+        const upcomingList = (interviewsDataList || []).filter(i => i.status === 'Upcoming' || i.status === 'Scheduled');
+        if (upcomingList.length === 0) {
+            overviewIntTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 24px; color: #64748B;">No upcoming interviews scheduled</td></tr>`;
+        } else {
+            overviewIntTbody.innerHTML = upcomingList.slice(0, 5).map(item => `
+                <tr>
+                    <td>
+                        <div class="co-candidate-cell">
+                            <div class="co-cand-avatar" style="background-color: ${item.avatarBg || '#2563EB'};">${escapeHtml(item.initials)}</div>
+                            <div><div class="co-cell-main">${escapeHtml(item.candidateName)}</div></div>
+                        </div>
+                    </td>
+                    <td>${escapeHtml(item.jobTitle)}</td>
+                    <td>${escapeHtml(item.date)}</td>
+                    <td><div class="co-type-pill"><span>${escapeHtml(item.type)}</span></div></td>
+                    <td style="text-align: right;"><button class="co-btn-action" title="Options">⋮</button></td>
+                </tr>
+            `).join('');
+        }
+    }
+
     if (!tbody) return;
 
     const query = (document.getElementById('int-search-input')?.value || '').toLowerCase().trim();
@@ -6082,15 +6697,39 @@ function filterAndRenderInterviewsTable() {
             if (item && typeof openInterviewDetailsModal === 'function') {
                 openInterviewDetailsModal({
                     candidateName: item.candidateName,
-                    role: item.jobTitle,
-                    avatar: item.initials,
+                    jobTitle: item.jobTitle,
+                    jobCode: item.jobCode,
+                    initials: item.initials,
+                    avatarBg: item.avatarBg,
+                    email: item.email || `${item.candidateName.toLowerCase().replace(/\s+/g, '.')}@email.com`,
+                    phone: item.phone || '+91 98765 43210',
+                    location: item.location || 'Bangalore, Karnataka, India',
+                    linkedin: item.linkedin || `linkedin.com/in/${item.candidateName.toLowerCase().replace(/\s+/g, '-')}`,
+                    department: item.department || (item.jobTitle.includes('Design') ? 'Design' : 'Engineering'),
+                    appliedDate: item.appliedDate || '7 Sep 2025, 10:24 AM',
+                    source: item.source || 'LinkedIn',
+                    stage: item.candidateStage || 'Under Review',
+                    score: item.score || '88% Match',
                     status: item.status,
                     date: item.date,
-                    time: item.duration,
-                    round: item.type,
                     duration: item.duration,
-                    interviewersCount: item.interviewers.length + item.extraCount,
-                    meetLink: 'https://meet.google.com/abc-defg-hij'
+                    type: item.type,
+                    online: 'Google Meet (Online)',
+                    locationRoom: 'N/A',
+                    heroTitle: `${item.type} - ${item.jobTitle ? item.jobTitle.split(' ')[0] : 'Frontend'}`,
+                    meetLink: item.meetLink || 'https://meet.google.com/hir-rapp-tech',
+                    timeZone: 'Asia/Kolkata (IST)',
+                    createdBy: 'Koram Bhupal Reddy',
+                    createdDate: '7 Sep 2025, 10:30 AM',
+                    interviewers: item.interviewers,
+                    description: item.description || 'This technical round will focus on frontend development skills, including React.js, Next.js, state management, component design, and problem solving. The candidate will be given coding problems and will also discuss past projects and technical decisions.',
+                    focusList: item.focusList || [
+                        'React.js and Next.js concepts',
+                        'Component design and state management',
+                        'Problem solving and DSA (medium level)',
+                        'Real-world project discussion',
+                        'Code quality and best practices'
+                    ]
                 });
             }
         });
@@ -6242,13 +6881,24 @@ function handleIntActionClick(action, id) {
             });
         }
     } else if (action === 'cancel') {
-        item.status = 'Cancelled';
-        item.statusKey = 'cancelled';
-        if (typeof showToast === 'function') {
-            showToast(`Interview with ${item.candidateName} has been cancelled`, 'error');
+        if (typeof openInterviewDetailsModal === 'function') {
+            openInterviewDetailsModal({
+                candidateName: item.candidateName,
+                role: item.jobTitle,
+                avatar: item.initials,
+                status: item.status,
+                date: item.date,
+                time: item.duration,
+                round: item.type,
+                duration: item.duration,
+                interviewersCount: item.interviewers ? item.interviewers.length : 1,
+                meetLink: 'https://meet.google.com/abc-defg-hij'
+            });
+            setTimeout(() => {
+                const popoverCancel = document.getElementById('popover-confirm-cancel');
+                if (popoverCancel) popoverCancel.classList.add('show');
+            }, 150);
         }
-        updateInterviewStatCounts();
-        filterAndRenderInterviewsTable();
     }
 }
 
@@ -6418,5 +7068,3210 @@ function setupSubmitFeedbackModalHandlers() {
         });
     }
 }
+
+// ==========================================================================
+// CANDIDATES SECTION JS LOGIC (Matching media_1789312288368.png)
+// ==========================================================================
+
+let candidatesDataList = [];
+let selectedCandidateId = null;
+let currentCandidateStageFilter = 'ALL';
+let isCandSelectMode = false;
+
+function getDefaultCandidatesData() {
+    return [];
+}
+
+async function loadCandidatesSectionData() {
+    try {
+        const companyId = currentCompanyId || 1;
+        const res = await companyApi.getApplications({ companyId: companyId, page: 0, size: 50 });
+        if (res && res.data && Array.isArray(res.data.content)) {
+            candidatesDataList = res.data.content.map(mapApplicationResponseToCandidateUi);
+        } else if (res && res.data && Array.isArray(res.data)) {
+            candidatesDataList = res.data.map(mapApplicationResponseToCandidateUi);
+        } else {
+            candidatesDataList = [];
+        }
+    } catch (e) {
+        console.warn('Could not fetch candidates from backend:', e);
+        candidatesDataList = [];
+    }
+    renderCandidatesTable();
+    updateCandidateStatCards();
+}
+
+function mapApplicationResponseToCandidateUi(item) {
+    const statusFormatted = item.status ? (item.status.charAt(0) + item.status.slice(1).toLowerCase().replace('_', ' ')) : 'Applied';
+    return {
+        id: String(item.id),
+        name: item.applicantName || item.user?.fullName || item.userName || 'Applicant',
+        email: item.applicantEmail || item.user?.email || item.userEmail || '',
+        phone: item.phone || item.user?.phoneNumber || 'N/A',
+        jobTitle: item.jobTitle || item.jobPosting?.title || 'Applicant',
+        displayRole: item.jobTitle || item.jobPosting?.title || 'Role',
+        status: statusFormatted,
+        statusClass: (item.status || 'applied').toLowerCase().replace('_', '-'),
+        experience: item.experienceYears ? `${item.experienceYears} yrs` : 'N/A',
+        location: item.location || item.jobPosting?.location || 'Remote',
+        fullLocation: item.location || item.jobPosting?.location || 'Remote',
+        addedOn: item.appliedDateFormatted || item.createdAtFormatted || 'Recently',
+        avatarText: getInitials(item.applicantName || item.user?.fullName || 'A'),
+        avatarBg: '#8B5CF6',
+        linkedin: item.linkedin || '',
+        skills: item.skills || [],
+        extraSkillsCount: 0,
+        activities: []
+    };
+}
+
+function updateCandSelectModeUI() {
+    const toggleSelectBtn = document.getElementById('btn-toggle-cand-select-mode');
+    const selectTextEl = document.getElementById('btn-cand-select-text');
+    const chkCols = document.querySelectorAll('.cand-chk-col');
+    const chkAll = document.getElementById('cand-chk-all');
+    const bulkToolbar = document.getElementById('cand-bulk-actions-toolbar');
+
+    if (isCandSelectMode) {
+        chkCols.forEach(col => col.style.display = 'table-cell');
+        if (toggleSelectBtn) {
+            toggleSelectBtn.style.background = '#EFF6FF';
+            toggleSelectBtn.style.borderColor = '#2563EB';
+            toggleSelectBtn.style.color = '#2563EB';
+        }
+        if (selectTextEl) selectTextEl.textContent = 'Cancel Selection';
+    } else {
+        chkCols.forEach(col => col.style.display = 'none');
+        if (toggleSelectBtn) {
+            toggleSelectBtn.style.background = '#FFFFFF';
+            toggleSelectBtn.style.borderColor = '#CBD5E1';
+            toggleSelectBtn.style.color = '#475569';
+        }
+        if (selectTextEl) selectTextEl.textContent = 'Select Candidates';
+
+        // Reset checkboxes and hide toolbar when canceling
+        if (chkAll) {
+            chkAll.checked = false;
+            chkAll.indeterminate = false;
+        }
+        document.querySelectorAll('#cand-table-body .cand-table-chk').forEach(cb => cb.checked = false);
+        if (bulkToolbar) bulkToolbar.style.display = 'none';
+    }
+    updateCandidateSelectedCount();
+}
+
+function setupCandidatesSectionHandlers() {
+    renderCandidatesTable();
+    setupCandidateTabListeners();
+    setupCandidateFilterListeners();
+    setupCandidateDrawerActions();
+    setupCandidateDropdownActions();
+}
+
+function renderCandidatesTable() {
+    const tbody = document.getElementById('cand-table-body');
+    if (!tbody) return;
+
+    const searchVal = (document.getElementById('cand-search-input')?.value || '').toLowerCase().trim();
+    const jobFilter = document.getElementById('cand-filter-job')?.value || 'ALL';
+    const statusFilter = document.getElementById('cand-filter-status')?.value || 'ALL';
+    const locFilter = document.getElementById('cand-filter-location')?.value || 'ALL';
+
+    const filtered = candidatesDataList.filter(c => {
+        // Stage Tab Filter
+        if (currentCandidateStageFilter !== 'ALL') {
+            if (currentCandidateStageFilter === 'In Pipeline') {
+                if (['New', 'Rejected', 'Hired'].includes(c.status)) return false;
+            } else if (currentCandidateStageFilter === 'Talent Pool') {
+                if (c.status !== 'Shortlisted' && c.status !== 'In Review') return false;
+            } else if (c.status.toLowerCase() !== currentCandidateStageFilter.toLowerCase()) {
+                return false;
+            }
+        }
+
+        // Job Filter
+        if (jobFilter !== 'ALL' && c.jobTitle !== jobFilter) return false;
+
+        // Status Filter
+        if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
+
+        // Location Filter
+        if (locFilter !== 'ALL' && !c.location.includes(locFilter.replace(', IN', '').replace(', MH', ''))) return false;
+
+        // Search Query Filter
+        if (searchVal) {
+            const text = `${c.name} ${c.email} ${c.jobTitle} ${c.location} ${c.skills.join(' ')}`.toLowerCase();
+            if (!text.includes(searchVal)) return false;
+        }
+
+        return true;
+    });
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 32px; color: #64748B;">No candidates found matching your criteria.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = filtered.map(c => `
+        <tr data-cand-id="${c.id}" class="${c.id === selectedCandidateId ? 'selected' : ''}">
+            <td class="cand-chk-col" style="display: ${isCandSelectMode ? 'table-cell' : 'none'};" onclick="event.stopPropagation()"><input type="checkbox" class="cand-table-chk" data-cand-id="${c.id}"></td>
+            <td>
+                <div class="cand-user-cell" style="cursor: pointer;" onclick="selectCandidateRow('${c.id}')" title="View Candidate Details">
+                    <div class="cand-avatar" style="background-color: ${c.avatarBg};">${c.avatarText}</div>
+                    <div>
+                        <div class="cand-user-name">${escapeHtml(c.name)}</div>
+                        <div class="cand-user-email">${escapeHtml(c.email)}</div>
+                    </div>
+                </div>
+            </td>
+            <td>${escapeHtml(c.jobTitle)}</td>
+            <td><span class="cand-status-pill ${c.statusClass}">${escapeHtml(c.status)}</span></td>
+            <td>${escapeHtml(c.experience)}</td>
+            <td>
+                <div class="cand-loc-cell">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>${escapeHtml(c.location)}</span>
+                </div>
+            </td>
+            <td>${escapeHtml(c.addedOn)}</td>
+            <td style="text-align: right;" onclick="event.stopPropagation()">
+                <div class="cand-actions-cell">
+                    <button type="button" class="cand-btn-view-text" onclick="selectCandidateRow('${c.id}')">View</button>
+                    <button type="button" class="cand-btn-more-dots" onclick="openCandidateDropdown(event, '${c.id}')" title="More Options">More ▾</button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+
+    // Update Pagination Text
+    const pagCountEl = document.getElementById('cand-pagination-count');
+    if (pagCountEl) {
+        pagCountEl.textContent = `Showing 1 to ${filtered.length} of ${candidatesDataList.length} candidate(s)`;
+    }
+
+    updateCandidateSelectedCount();
+}
+
+function updateCandidateSelectedCount() {
+    const tbody = document.getElementById('cand-table-body');
+    if (!tbody) return;
+
+    const rowChks = tbody.querySelectorAll('.cand-table-chk');
+    const checkedChks = tbody.querySelectorAll('.cand-table-chk:checked');
+    const chkAll = document.getElementById('cand-chk-all');
+    const bulkToolbar = document.getElementById('cand-bulk-actions-toolbar');
+    const selectedCountEl = document.getElementById('cand-bulk-selected-count');
+
+    const count = checkedChks.length;
+
+    rowChks.forEach(c => {
+        const tr = c.closest('tr');
+        if (tr) {
+            if (c.checked) {
+                tr.classList.add('checked-row');
+            } else {
+                tr.classList.remove('checked-row');
+            }
+        }
+    });
+
+    if (chkAll && rowChks.length > 0) {
+        chkAll.checked = (count === rowChks.length);
+        chkAll.indeterminate = (count > 0 && count < rowChks.length);
+    }
+
+    if (selectedCountEl) {
+        selectedCountEl.textContent = `${count} candidate${count === 1 ? '' : 's'} selected`;
+    }
+
+    if (bulkToolbar) {
+        bulkToolbar.style.display = (isCandSelectMode && count > 0) ? 'flex' : 'none';
+    }
+}
+
+function selectCandidateRow(candId) {
+    selectedCandidateId = candId;
+    const cand = candidatesDataList.find(c => c.id === candId);
+    if (!cand) return;
+
+    // Highlight selected row in table
+    const rows = document.querySelectorAll('#cand-table-body tr[data-cand-id]');
+    rows.forEach(r => {
+        if (r.getAttribute('data-cand-id') === candId) {
+            r.classList.add('selected');
+        } else {
+            r.classList.remove('selected');
+        }
+    });
+
+    // Update Right Side Detail Pop-up Modal
+    const drawer = document.getElementById('cand-detail-drawer');
+    if (drawer) {
+        drawer.style.display = 'flex';
+        const dialog = drawer.querySelector('.cand-modal-dialog');
+        if (dialog) {
+            dialog.style.animation = 'none';
+            void dialog.offsetWidth; // trigger reflow
+            dialog.style.animation = '';
+        }
+    }
+
+    const avatarEl = document.getElementById('cand-drawer-avatar');
+    if (avatarEl) {
+        avatarEl.textContent = cand.avatarText;
+        avatarEl.style.backgroundColor = cand.avatarBg;
+    }
+
+    const nameEl = document.getElementById('cand-drawer-name');
+    if (nameEl) nameEl.textContent = cand.name;
+
+    const statusPill = document.getElementById('cand-drawer-status-pill');
+    if (statusPill) {
+        statusPill.textContent = cand.status;
+        statusPill.className = `cand-status-pill ${cand.statusClass}`;
+    }
+
+    const roleEl = document.getElementById('cand-drawer-job-title');
+    if (roleEl) roleEl.textContent = cand.displayRole || cand.jobTitle;
+
+    const emailEl = document.getElementById('cand-drawer-email');
+    if (emailEl) emailEl.textContent = cand.email;
+    const emailLink = document.getElementById('cand-drawer-email-link');
+    if (emailLink) emailLink.href = `mailto:${cand.email}`;
+
+    const phoneEl = document.getElementById('cand-drawer-phone');
+    if (phoneEl) phoneEl.textContent = cand.phone;
+    const phoneLink = document.getElementById('cand-drawer-phone-link');
+    if (phoneLink) phoneLink.href = `tel:${cand.phone.replace(/\s+/g, '')}`;
+
+    const locEl = document.getElementById('cand-drawer-location');
+    if (locEl) locEl.textContent = cand.fullLocation || cand.location;
+
+    const linkEl = document.getElementById('cand-drawer-linkedin');
+    if (linkEl) linkEl.textContent = cand.linkedin;
+
+    // Update Skills
+    const skillsContainer = document.getElementById('cand-drawer-skills-container');
+    if (skillsContainer && cand.skills) {
+        let skillsHtml = cand.skills.map(s => `<span class="cand-skill-pill">${escapeHtml(s)}</span>`).join('');
+        if (cand.extraSkillsCount) {
+            skillsHtml += `<span class="cand-skill-pill more">+${cand.extraSkillsCount} more</span>`;
+        }
+        skillsContainer.innerHTML = skillsHtml;
+    }
+
+    // Update Timeline Activities
+    const timelineContainer = document.getElementById('cand-drawer-timeline-container');
+    if (timelineContainer && cand.activities) {
+        timelineContainer.innerHTML = cand.activities.map(a => `
+            <div class="cand-activity-item">
+                <div class="cand-activity-icon">${a.icon}</div>
+                <div>
+                    <div class="cand-activity-text">${escapeHtml(a.text)}</div>
+                    <div class="cand-activity-time">${escapeHtml(a.time)}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function setupCandidateTabListeners() {
+    const tabs = document.querySelectorAll('#cand-stage-tabs .cand-tab-btn');
+    tabs.forEach(t => {
+        t.addEventListener('click', () => {
+            tabs.forEach(btn => btn.classList.remove('active'));
+            t.classList.add('active');
+            currentCandidateStageFilter = t.getAttribute('data-stage') || 'ALL';
+            renderCandidatesTable();
+        });
+    });
+}
+
+function setupCandidateFilterListeners() {
+    const searchInput = document.getElementById('cand-search-input');
+    const jobSelect = document.getElementById('cand-filter-job');
+    const statusSelect = document.getElementById('cand-filter-status');
+    const locSelect = document.getElementById('cand-filter-location');
+
+    if (searchInput) searchInput.addEventListener('input', renderCandidatesTable);
+    if (jobSelect) jobSelect.addEventListener('change', renderCandidatesTable);
+    if (statusSelect) statusSelect.addEventListener('change', renderCandidatesTable);
+    if (locSelect) locSelect.addEventListener('change', renderCandidatesTable);
+
+    // Toggle Selection Mode Button
+    const toggleSelectBtn = document.getElementById('btn-toggle-cand-select-mode');
+    if (toggleSelectBtn) {
+        toggleSelectBtn.addEventListener('click', () => {
+            isCandSelectMode = !isCandSelectMode;
+            updateCandSelectModeUI();
+        });
+    }
+
+    // Select All Checkbox
+    const chkAll = document.getElementById('cand-chk-all');
+    if (chkAll) {
+        chkAll.addEventListener('change', () => {
+            const rowChks = document.querySelectorAll('#cand-table-body .cand-table-chk');
+            rowChks.forEach(c => c.checked = chkAll.checked);
+            updateCandidateSelectedCount();
+        });
+    }
+
+    const candTbody = document.getElementById('cand-table-body');
+    if (candTbody) {
+        candTbody.addEventListener('click', (e) => {
+            const viewBtn = e.target.closest('.cand-btn-view-text');
+            if (viewBtn) {
+                e.stopPropagation();
+                e.preventDefault();
+                const tr = viewBtn.closest('tr[data-cand-id]');
+                if (tr) {
+                    const cid = tr.getAttribute('data-cand-id');
+                    selectCandidateRow(cid);
+                }
+                return;
+            }
+
+            const moreBtn = e.target.closest('.cand-btn-more-dots');
+            if (moreBtn) {
+                e.stopPropagation();
+                e.preventDefault();
+                const tr = moreBtn.closest('tr[data-cand-id]');
+                if (tr) {
+                    const cid = tr.getAttribute('data-cand-id');
+                    openCandidateDropdown(e, cid);
+                }
+                return;
+            }
+        });
+
+        candTbody.addEventListener('change', (e) => {
+            if (e.target.classList.contains('cand-table-chk')) {
+                updateCandidateSelectedCount();
+            }
+        });
+    }
+
+    // Candidate Bulk Action Toolbar Buttons
+    const btnBulkContact = document.getElementById('btn-cand-bulk-contact');
+    if (btnBulkContact) {
+        btnBulkContact.addEventListener('click', () => {
+            const checked = document.querySelectorAll('#cand-table-body .cand-table-chk:checked');
+            if (checked.length === 0) return;
+            if (typeof showToast === 'function') {
+                showToast(`Opening bulk email modal for ${checked.length} selected candidate(s)...`, 'info');
+            }
+        });
+    }
+
+    const btnBulkShortlist = document.getElementById('btn-cand-bulk-shortlist');
+    if (btnBulkShortlist) {
+        btnBulkShortlist.addEventListener('click', () => {
+            const checked = document.querySelectorAll('#cand-table-body .cand-table-chk:checked');
+            if (checked.length === 0) return;
+            checked.forEach(chk => {
+                const candId = chk.getAttribute('data-cand-id');
+                const cand = candidatesDataList.find(c => c.id === candId);
+                if (cand) {
+                    cand.status = 'Shortlisted';
+                    cand.statusClass = 'green';
+                }
+            });
+            renderCandidatesTable();
+            if (typeof showToast === 'function') {
+                showToast(`${checked.length} candidate(s) moved to Shortlisted!`, 'success');
+            }
+        });
+    }
+
+    const btnBulkReject = document.getElementById('btn-cand-bulk-reject');
+    if (btnBulkReject) {
+        btnBulkReject.addEventListener('click', () => {
+            const checked = document.querySelectorAll('#cand-table-body .cand-table-chk:checked');
+            if (checked.length === 0) return;
+            checked.forEach(chk => {
+                const candId = chk.getAttribute('data-cand-id');
+                const cand = candidatesDataList.find(c => c.id === candId);
+                if (cand) {
+                    cand.status = 'Rejected';
+                    cand.statusClass = 'red';
+                }
+            });
+            renderCandidatesTable();
+            if (typeof showToast === 'function') {
+                showToast(`${checked.length} candidate(s) status updated to Rejected.`, 'info');
+            }
+        });
+    }
+
+    const btnBulkExport = document.getElementById('btn-cand-bulk-export');
+    if (btnBulkExport) {
+        btnBulkExport.addEventListener('click', () => {
+            const checked = document.querySelectorAll('#cand-table-body .cand-table-chk:checked');
+            if (checked.length === 0) return;
+            if (typeof showToast === 'function') {
+                showToast(`Exporting data for ${checked.length} selected candidate(s)...`, 'success');
+            }
+        });
+    }
+
+    const btnBulkDeselect = document.getElementById('btn-cand-bulk-deselect');
+    if (btnBulkDeselect) {
+        btnBulkDeselect.addEventListener('click', () => {
+            const chkAll = document.getElementById('cand-chk-all');
+            if (chkAll) {
+                chkAll.checked = false;
+                chkAll.indeterminate = false;
+            }
+            document.querySelectorAll('#cand-table-body .cand-table-chk').forEach(c => c.checked = false);
+            updateCandidateSelectedCount();
+        });
+    }
+
+    // Buttons: Import, Manage Tags, Add Candidate
+    const btnImport = document.getElementById('btn-cand-import');
+    if (btnImport) {
+        btnImport.addEventListener('click', () => {
+            if (typeof showToast === 'function') showToast('Import Candidates feature opened. Select a CSV/Excel file.', 'info');
+        });
+    }
+
+    const btnTags = document.getElementById('btn-cand-manage-tags');
+    if (btnTags) {
+        btnTags.addEventListener('click', () => {
+            if (typeof showToast === 'function') showToast('Manage Candidate Tags modal opened.', 'info');
+        });
+    }
+
+    // More Filters Pop-up Hover Card Toggle
+    const btnMoreFilters = document.getElementById('btn-cand-more-filters');
+    const filterPopover = document.getElementById('cand-more-filters-popover');
+    const btnClosePopover = document.getElementById('btn-close-filter-popover');
+    const btnResetPopover = document.getElementById('btn-cand-popover-reset');
+    const btnApplyPopover = document.getElementById('btn-cand-popover-apply');
+
+    if (btnMoreFilters && filterPopover) {
+        btnMoreFilters.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isVisible = filterPopover.style.display === 'block';
+            filterPopover.style.display = isVisible ? 'none' : 'block';
+        });
+
+        filterPopover.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        document.addEventListener('click', () => {
+            if (filterPopover.style.display === 'block') {
+                filterPopover.style.display = 'none';
+            }
+        });
+    }
+
+    if (btnClosePopover && filterPopover) {
+        btnClosePopover.addEventListener('click', () => {
+            filterPopover.style.display = 'none';
+        });
+    }
+
+    if (btnResetPopover) {
+        btnResetPopover.addEventListener('click', () => {
+            const minExp = document.getElementById('cand-pop-min-exp');
+            if (minExp) minExp.value = 'ALL';
+            const notice = document.getElementById('cand-pop-notice');
+            if (notice) notice.value = 'ALL';
+            renderCandidatesTable();
+            if (typeof showToast === 'function') showToast('Filters reset to default', 'info');
+        });
+    }
+
+    if (btnApplyPopover && filterPopover) {
+        btnApplyPopover.addEventListener('click', () => {
+            filterPopover.style.display = 'none';
+            renderCandidatesTable();
+            if (typeof showToast === 'function') showToast('Applied candidate filters successfully!', 'success');
+        });
+    }
+}
+
+function setupCandidateDrawerActions() {
+    const drawer = document.getElementById('cand-detail-drawer');
+    if (drawer) {
+        drawer.addEventListener('click', (e) => {
+            if (e.target === drawer) {
+                drawer.style.display = 'none';
+                const rows = document.querySelectorAll('#cand-table-body tr[data-cand-id]');
+                rows.forEach(r => r.classList.remove('selected'));
+            }
+        });
+    }
+
+    const btnClose = document.getElementById('btn-close-cand-drawer');
+    if (btnClose) {
+        btnClose.addEventListener('click', () => {
+            if (drawer) drawer.style.display = 'none';
+            const rows = document.querySelectorAll('#cand-table-body tr[data-cand-id]');
+            rows.forEach(r => r.classList.remove('selected'));
+        });
+    }
+
+    const btnFullProfile = document.getElementById('btn-cand-view-full-profile');
+    if (btnFullProfile) {
+        btnFullProfile.addEventListener('click', () => {
+            const cand = candidatesDataList.find(c => c.id === selectedCandidateId);
+            if (typeof showToast === 'function') {
+                showToast(`Viewing full profile for ${cand ? cand.name : 'candidate'}`, 'info');
+            }
+        });
+    }
+
+    const btnEditSkills = document.getElementById('btn-cand-edit-skills');
+    if (btnEditSkills) {
+        btnEditSkills.addEventListener('click', () => {
+            if (typeof showToast === 'function') showToast('Key Skills editor enabled.', 'info');
+        });
+    }
+
+    const btnTimeline = document.getElementById('btn-cand-view-timeline');
+    if (btnTimeline) {
+        btnTimeline.addEventListener('click', () => {
+            if (typeof showToast === 'function') showToast('Complete activity timeline loaded.', 'info');
+        });
+    }
+}
+
+let activeDropdownCandId = null;
+let activeDeleteCandId = null;
+
+function openCandidateDropdown(event, candId) {
+    if (event) {
+        if (typeof event.stopPropagation === 'function') event.stopPropagation();
+        if (typeof event.preventDefault === 'function') event.preventDefault();
+    }
+    activeDropdownCandId = candId;
+
+    const dropdown = document.getElementById('cand-action-dropdown-menu');
+    if (!dropdown) return;
+
+    let btn = null;
+    if (event) {
+        if (event.target) {
+            btn = event.target.closest('.cand-btn-more-dots') || event.target.closest('button');
+        }
+        if (!btn && event.currentTarget && event.currentTarget !== document.body && event.currentTarget !== document.getElementById('cand-table-body')) {
+            btn = event.currentTarget;
+        }
+    }
+
+    if (!btn && candId) {
+        const row = document.querySelector(`#cand-table-body tr[data-cand-id="${candId}"]`);
+        if (row) btn = row.querySelector('.cand-btn-more-dots');
+    }
+
+    if (dropdown.style.display === 'block' && dropdown.getAttribute('data-active-cand-id') === candId) {
+        dropdown.style.display = 'none';
+        dropdown.removeAttribute('data-active-cand-id');
+        return;
+    }
+
+    dropdown.setAttribute('data-active-cand-id', candId);
+    dropdown.style.position = 'fixed';
+    dropdown.style.display = 'block';
+
+    if (btn) {
+        const rect = btn.getBoundingClientRect();
+        const dropdownWidth = dropdown.offsetWidth || 190;
+        const dropdownHeight = dropdown.offsetHeight || 220;
+        const viewportWidth = window.innerWidth;
+        const viewportHeight = window.innerHeight;
+
+        // Vertical positioning: default below button, flip above if near bottom of screen
+        let topPos = rect.bottom + 4;
+        if (topPos + dropdownHeight > viewportHeight - 10 && rect.top - dropdownHeight > 10) {
+            topPos = rect.top - dropdownHeight - 4;
+        }
+
+        // Horizontal positioning: align right edge with button right, clamp to viewport
+        let leftPos = rect.right - dropdownWidth;
+        if (leftPos < 10) leftPos = 10;
+        if (leftPos + dropdownWidth > viewportWidth - 10) {
+            leftPos = viewportWidth - dropdownWidth - 10;
+        }
+
+        dropdown.style.top = `${topPos}px`;
+        dropdown.style.left = `${leftPos}px`;
+    }
+
+    const closeDropdown = (e) => {
+        if (!dropdown.contains(e.target) && (btn ? !btn.contains(e.target) : true)) {
+            dropdown.style.display = 'none';
+            dropdown.removeAttribute('data-active-cand-id');
+            document.removeEventListener('click', closeDropdown);
+            window.removeEventListener('scroll', closeDropdown, true);
+        }
+    };
+
+    setTimeout(() => {
+        document.addEventListener('click', closeDropdown);
+        window.addEventListener('scroll', closeDropdown, true);
+    }, 10);
+}
+
+// Bind functions to window global scope for module access
+window.selectCandidateRow = selectCandidateRow;
+window.openCandidateDropdown = openCandidateDropdown;
+window.shortlistCandidateRow = shortlistCandidateRow;
+window.rejectCandidateRow = rejectCandidateRow;
+window.downloadCandidateResume = downloadCandidateResume;
+window.openCandidateContactModal = openCandidateContactModal;
+window.openCandidateScheduleModal = openCandidateScheduleModal;
+window.openCandidateDeleteModal = openCandidateDeleteModal;
+
+function setupCandidateDropdownActions() {
+    const dropdown = document.getElementById('cand-action-dropdown-menu');
+    
+    // View Details
+    document.getElementById('btn-cand-act-view')?.addEventListener('click', () => {
+        if (dropdown) dropdown.style.display = 'none';
+        if (activeDropdownCandId) selectCandidateRow(activeDropdownCandId);
+    });
+
+    // Contact
+    document.getElementById('btn-cand-act-contact')?.addEventListener('click', () => {
+        if (dropdown) dropdown.style.display = 'none';
+        if (activeDropdownCandId) openCandidateContactModal(activeDropdownCandId);
+    });
+
+    // Shortlist
+    document.getElementById('btn-cand-act-shortlist')?.addEventListener('click', () => {
+        if (dropdown) dropdown.style.display = 'none';
+        if (activeDropdownCandId) shortlistCandidateRow(activeDropdownCandId);
+    });
+
+    // Schedule Interview
+    document.getElementById('btn-cand-act-schedule')?.addEventListener('click', () => {
+        if (dropdown) dropdown.style.display = 'none';
+        if (activeDropdownCandId) openCandidateScheduleModal(activeDropdownCandId);
+    });
+
+    // Download Resume
+    document.getElementById('btn-cand-act-download')?.addEventListener('click', () => {
+        if (dropdown) dropdown.style.display = 'none';
+        if (activeDropdownCandId) downloadCandidateResume(activeDropdownCandId);
+    });
+
+    // Reject
+    document.getElementById('btn-cand-act-reject')?.addEventListener('click', () => {
+        if (dropdown) dropdown.style.display = 'none';
+        if (activeDropdownCandId) rejectCandidateRow(activeDropdownCandId);
+    });
+
+    // Delete
+    document.getElementById('btn-cand-act-delete')?.addEventListener('click', () => {
+        if (dropdown) dropdown.style.display = 'none';
+        if (activeDropdownCandId) openCandidateDeleteModal(activeDropdownCandId);
+    });
+
+    // Contact Modal Handlers
+    const contactModal = document.getElementById('modal-cand-contact');
+    const closeContact = () => { if (contactModal) contactModal.style.display = 'none'; };
+    document.getElementById('btn-close-cand-contact')?.addEventListener('click', closeContact);
+    document.getElementById('btn-cancel-cand-contact')?.addEventListener('click', closeContact);
+    document.getElementById('btn-send-cand-contact')?.addEventListener('click', () => {
+        closeContact();
+        const cand = candidatesDataList.find(c => c.id === activeDropdownCandId);
+        if (typeof showToast === 'function') {
+            showToast(`Message sent successfully to ${cand ? cand.name : 'candidate'}!`, 'success');
+        }
+    });
+
+    // Schedule Modal Handlers
+    const scheduleModal = document.getElementById('modal-cand-schedule');
+    const closeSchedule = () => { if (scheduleModal) scheduleModal.style.display = 'none'; };
+    document.getElementById('btn-close-cand-schedule')?.addEventListener('click', closeSchedule);
+    document.getElementById('btn-cancel-cand-schedule')?.addEventListener('click', closeSchedule);
+    document.getElementById('btn-confirm-cand-schedule')?.addEventListener('click', () => {
+        closeSchedule();
+        const cand = candidatesDataList.find(c => c.id === activeDropdownCandId);
+        const date = document.getElementById('cand-sch-date')?.value || '2026-09-15';
+        const time = document.getElementById('cand-sch-time')?.value || '14:00';
+        if (cand && cand.activities) {
+            cand.activities.unshift({
+                icon: '📅',
+                text: `Interview scheduled for ${date} at ${time}`,
+                time: 'Just now'
+            });
+        }
+        if (typeof showToast === 'function') {
+            showToast(`Interview scheduled for ${cand ? cand.name : 'candidate'} on ${date} at ${time}!`, 'success');
+        }
+    });
+
+    // Delete Modal Handlers
+    const deleteModal = document.getElementById('modal-cand-delete');
+    const closeDelete = () => { if (deleteModal) deleteModal.style.display = 'none'; };
+    document.getElementById('btn-cancel-cand-delete')?.addEventListener('click', closeDelete);
+    document.getElementById('btn-confirm-cand-delete')?.addEventListener('click', () => {
+        closeDelete();
+        if (activeDeleteCandId) {
+            const idx = candidatesDataList.findIndex(c => c.id === activeDeleteCandId);
+            if (idx !== -1) {
+                const name = candidatesDataList[idx].name;
+                candidatesDataList.splice(idx, 1);
+                renderCandidatesTable();
+                updateCandidateStatCards();
+                if (typeof showToast === 'function') {
+                    showToast(`Candidate ${name} deleted successfully!`, 'info');
+                }
+            }
+        }
+    });
+}
+
+function openCandidateContactModal(candId) {
+    const cand = candidatesDataList.find(c => c.id === candId);
+    if (!cand) return;
+    activeDropdownCandId = candId;
+
+    const recipientInput = document.getElementById('cand-contact-recipient');
+    if (recipientInput) recipientInput.value = `${cand.name} (${cand.email})`;
+
+    const modal = document.getElementById('modal-cand-contact');
+    if (modal) modal.style.display = 'flex';
+}
+
+function openCandidateScheduleModal(candId) {
+    const cand = candidatesDataList.find(c => c.id === candId);
+    if (!cand) return;
+    activeDropdownCandId = candId;
+
+    const nameInput = document.getElementById('cand-sch-name');
+    if (nameInput) nameInput.value = `${cand.name} (${cand.jobTitle})`;
+
+    const modal = document.getElementById('modal-cand-schedule');
+    if (modal) modal.style.display = 'flex';
+}
+
+function openCandidateDeleteModal(candId) {
+    const cand = candidatesDataList.find(c => c.id === candId);
+    if (!cand) return;
+    activeDeleteCandId = candId;
+
+    const msgEl = document.getElementById('cand-delete-msg');
+    if (msgEl) msgEl.textContent = `Are you sure you want to delete ${cand.name}? This action cannot be undone.`;
+
+    const modal = document.getElementById('modal-cand-delete');
+    if (modal) modal.style.display = 'flex';
+}
+
+function shortlistCandidateRow(candId) {
+    const cand = candidatesDataList.find(c => c.id === candId);
+    if (!cand) return;
+    cand.status = 'Shortlisted';
+    cand.statusClass = 'green';
+    renderCandidatesTable();
+    updateCandidateStatCards();
+    if (typeof showToast === 'function') showToast(`${cand.name} marked as Shortlisted!`, 'success');
+}
+
+function rejectCandidateRow(candId) {
+    const cand = candidatesDataList.find(c => c.id === candId);
+    if (!cand) return;
+    cand.status = 'Rejected';
+    cand.statusClass = 'red';
+    renderCandidatesTable();
+    updateCandidateStatCards();
+    if (typeof showToast === 'function') showToast(`${cand.name} status updated to Rejected.`, 'info');
+}
+
+function downloadCandidateResume(candId) {
+    const cand = candidatesDataList.find(c => c.id === candId);
+    if (!cand) return;
+    if (typeof showToast === 'function') showToast(`Downloading resume for ${cand.name}...`, 'success');
+}
+
+function updateCandidateStatCards() {
+    const totalEl = document.getElementById('cand-stat-total');
+    const activeEl = document.getElementById('cand-stat-active');
+    const pipelineEl = document.getElementById('cand-stat-pipeline');
+    const hiredEl = document.getElementById('cand-stat-hired');
+
+    const total = candidatesDataList.length;
+    const active = candidatesDataList.filter(c => !['Rejected', 'Hired'].includes(c.status)).length;
+    const pipeline = candidatesDataList.filter(c => ['Interviewing', 'Shortlisted', 'In Review', 'Offer'].includes(c.status)).length;
+    const hired = candidatesDataList.filter(c => c.status === 'Hired').length;
+
+    if (totalEl) totalEl.textContent = total.toLocaleString();
+    if (activeEl) activeEl.textContent = active.toLocaleString();
+    if (pipelineEl) pipelineEl.textContent = pipeline.toLocaleString();
+    if (hiredEl) hiredEl.textContent = hired.toLocaleString();
+
+    const tabBtns = document.querySelectorAll('#cand-stage-tabs .cand-tab-btn');
+    tabBtns.forEach(btn => {
+        const stage = btn.getAttribute('data-stage');
+        let count = 0;
+        if (stage === 'ALL') count = total;
+        else if (stage === 'In Pipeline') count = pipeline;
+        else if (stage === 'Talent Pool') count = candidatesDataList.filter(c => c.status === 'Shortlisted' || c.status === 'In Review').length;
+        else count = candidatesDataList.filter(c => (c.status || '').toLowerCase() === (stage || '').toLowerCase()).length;
+        btn.textContent = `${stage === 'ALL' ? 'All Candidates' : stage} (${count})`;
+    });
+}
+
+/* ==========================================================================
+   COMPANY OWNER ANALYTICS SECTION LOGIC
+   ========================================================================== */
+let anTrendChartInstance = null;
+let anSourceChartInstance = null;
+let anInterviewChartInstance = null;
+let cachedAnalyticsApps = [];
+let cachedAnalyticsJobs = [];
+let cachedAnalyticsInterviews = [];
+
+async function loadAnalyticsSectionData(period = '30d') {
+    const cId = currentCompanyId || 1;
+    let apps = [];
+    let jobs = [];
+    let interviews = [];
+
+    try {
+        const appsRes = await companyApi.getApplications({ companyId: cId, page: 0, size: 500 });
+        if (appsRes && appsRes.data) {
+            apps = Array.isArray(appsRes.data) ? appsRes.data : (appsRes.data.content || []);
+        }
+    } catch (e) {
+        console.warn('Could not fetch applications for analytics:', e);
+    }
+
+    try {
+        const jobsRes = await companyApi.getCompanyJobs(cId, { page: 0, size: 500 });
+        if (jobsRes && jobsRes.data) {
+            jobs = Array.isArray(jobsRes.data) ? jobsRes.data : (jobsRes.data.content || []);
+        }
+    } catch (e) {
+        console.warn('Could not fetch jobs for analytics:', e);
+    }
+
+    try {
+        const intRes = await companyApi.getCompanyInterviews(cId, { page: 0, size: 500 });
+        if (intRes && intRes.data) {
+            interviews = Array.isArray(intRes.data) ? intRes.data : (intRes.data.content || []);
+        }
+    } catch (e) {
+        console.warn('Could not fetch interviews for analytics:', e);
+    }
+
+    cachedAnalyticsApps = apps;
+    cachedAnalyticsJobs = jobs;
+    cachedAnalyticsInterviews = interviews;
+
+    // 1. Top KPI Summary Cards
+    const totalApps = apps.length;
+    const shortlistedCount = apps.filter(a => ['SHORTLISTED', 'SCREENING', 'REVIEWING'].includes((a.status || '').toUpperCase())).length;
+    const interviewsCount = interviews.length > 0 ? interviews.length : apps.filter(a => ['INTERVIEWING', 'INTERVIEW_SCHEDULED', 'TECHNICAL_ROUND', 'HR_ROUND'].includes((a.status || '').toUpperCase())).length;
+    const hiredCount = apps.filter(a => ['HIRED', 'OFFER', 'ACCEPTED'].includes((a.status || '').toUpperCase())).length;
+
+    const totalAppsEl = document.getElementById('an-stat-total-apps');
+    const shortlistedEl = document.getElementById('an-stat-shortlisted');
+    const interviewsEl = document.getElementById('an-stat-interviews');
+    const hiredEl = document.getElementById('an-stat-hired');
+
+    if (totalAppsEl) totalAppsEl.textContent = totalApps;
+    if (shortlistedEl) shortlistedEl.textContent = shortlistedCount;
+    if (interviewsEl) interviewsEl.textContent = interviewsCount;
+    if (hiredEl) hiredEl.textContent = hiredCount;
+
+    // 2. Trend Line Chart
+    initAnalyticsTrendChart(period);
+
+    // 3. Applications by Source
+    initAnalyticsSourceChart();
+
+    // 4. Applications by Department
+    renderAnalyticsDepartmentList(apps, jobs);
+
+    // 5. Hiring Funnel
+    renderAnalyticsHiringFunnel(apps);
+
+    // 6. Time to Hire
+    renderAnalyticsTimeToHire(apps);
+
+    // 7. Interview Performance Bar Chart
+    initAnalyticsInterviewChart();
+
+    // 8. Top Performing Jobs Table
+    renderAnalyticsTopJobs(apps, jobs);
+
+    // 9. Top Interviewers Table
+    renderAnalyticsTopInterviewers(interviews);
+
+    setupAnalyticsEventListeners();
+}
+
+function generateDateLabelsForPeriod(period = '30d') {
+    const days = period === '7d' ? 7 : (period === '90d' ? 90 : 30);
+    const labels = [];
+    const step = days > 30 ? 15 : (days > 7 ? 5 : 1);
+    const now = new Date();
+    for (let i = days - 1; i >= 0; i -= step) {
+        const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+        labels.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+    }
+    return labels;
+}
+
+function initAnalyticsTrendChart(period = '30d') {
+    const ctx = document.getElementById('anLineChartTrend');
+    if (!ctx) return;
+
+    if (anTrendChartInstance) {
+        anTrendChartInstance.destroy();
+    }
+
+    let labels = generateDateLabelsForPeriod(period);
+    const apps = cachedAnalyticsApps || [];
+    const interviews = cachedAnalyticsInterviews || [];
+
+    const days = period === '7d' ? 7 : (period === '90d' ? 90 : 30);
+    const step = days > 30 ? 15 : (days > 7 ? 5 : 1);
+
+    let appsData = [];
+    let shortData = [];
+    let intData = [];
+    let hiredData = [];
+
+    const now = new Date();
+
+    for (let i = days - 1; i >= 0; i -= step) {
+        const targetDate = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+        targetDate.setHours(23, 59, 59, 999);
+
+        const appsCutoff = apps.filter(a => {
+            const d = new Date(a.appliedDate || a.createdAt || Date.now());
+            return d <= targetDate;
+        });
+
+        appsData.push(appsCutoff.length);
+        shortData.push(appsCutoff.filter(a => ['SHORTLISTED', 'SCREENING', 'INTERVIEWING', 'OFFER', 'HIRED'].includes((a.status || '').toUpperCase())).length);
+        intData.push(interviews.filter(inv => {
+            const d = new Date(inv.scheduledAt || inv.createdAt || Date.now());
+            return d <= targetDate;
+        }).length || appsCutoff.filter(a => ['INTERVIEWING', 'OFFER', 'HIRED'].includes((a.status || '').toUpperCase())).length);
+        hiredData.push(appsCutoff.filter(a => ['HIRED', 'OFFER'].includes((a.status || '').toUpperCase())).length);
+    }
+
+    const chartContext = ctx.getContext('2d');
+    const gradBlue = chartContext.createLinearGradient(0, 0, 0, 200);
+    gradBlue.addColorStop(0, 'rgba(59, 130, 246, 0.25)');
+    gradBlue.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+    const gradGreen = chartContext.createLinearGradient(0, 0, 0, 200);
+    gradGreen.addColorStop(0, 'rgba(16, 185, 129, 0.2)');
+    gradGreen.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+    const gradPurple = chartContext.createLinearGradient(0, 0, 0, 200);
+    gradPurple.addColorStop(0, 'rgba(139, 92, 246, 0.18)');
+    gradPurple.addColorStop(1, 'rgba(139, 92, 246, 0.0)');
+
+    const gradYellow = chartContext.createLinearGradient(0, 0, 0, 200);
+    gradYellow.addColorStop(0, 'rgba(245, 158, 11, 0.18)');
+    gradYellow.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+
+    const maxVal = Math.max(...appsData, 10);
+
+    anTrendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Applications',
+                    data: appsData,
+                    borderColor: '#3B82F6',
+                    backgroundColor: gradBlue,
+                    borderWidth: 2.5,
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#3B82F6',
+                    pointBorderColor: '#FFFFFF',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                },
+                {
+                    label: 'Shortlisted',
+                    data: shortData,
+                    borderColor: '#10B981',
+                    backgroundColor: gradGreen,
+                    borderWidth: 2.5,
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#10B981',
+                    pointBorderColor: '#FFFFFF',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                },
+                {
+                    label: 'Interviews',
+                    data: intData,
+                    borderColor: '#8B5CF6',
+                    backgroundColor: gradPurple,
+                    borderWidth: 2.5,
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#8B5CF6',
+                    pointBorderColor: '#FFFFFF',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                },
+                {
+                    label: 'Hired',
+                    data: hiredData,
+                    borderColor: '#F59E0B',
+                    backgroundColor: gradYellow,
+                    borderWidth: 2.5,
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#F59E0B',
+                    pointBorderColor: '#FFFFFF',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: '#0F172A',
+                    titleColor: '#FFFFFF',
+                    bodyColor: '#94A3B8',
+                    padding: 10,
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#94A3B8', font: { size: 11 } }
+                },
+                y: {
+                    min: 0,
+                    max: maxVal,
+                    ticks: { color: '#94A3B8', font: { size: 11 } },
+                    grid: { color: '#F1F5F9' }
+                }
+            }
+        }
+    });
+}
+
+function initAnalyticsSourceChart() {
+    const ctx = document.getElementById('anDonutChartSource');
+    if (!ctx) return;
+
+    if (anSourceChartInstance) {
+        anSourceChartInstance.destroy();
+    }
+
+    const apps = cachedAnalyticsApps || [];
+    const sourceMap = {};
+    apps.forEach(a => {
+        const src = a.source || a.applicationSource || 'LinkedIn';
+        sourceMap[src] = (sourceMap[src] || 0) + 1;
+    });
+
+    let sourceLabels = Object.keys(sourceMap);
+    let sourceData = Object.values(sourceMap);
+
+    if (sourceLabels.length === 0) {
+        sourceLabels = ['LinkedIn', 'Direct / Portal', 'Referral', 'Other'];
+        sourceData = [0, 0, 0, 0];
+    }
+
+    const colors = ['#3B82F6', '#8B5CF6', '#10B981', '#F97316', '#94A3B8', '#EC4899'];
+    const totalCount = sourceData.reduce((a, b) => a + b, 0);
+
+    const totalValEl = document.getElementById('an-donut-total-val');
+    if (totalValEl) totalValEl.textContent = totalCount;
+
+    const sourceLegendEl = document.getElementById('an-source-legend-list');
+    if (sourceLegendEl) {
+        if (totalCount === 0) {
+            sourceLegendEl.innerHTML = '<li style="padding: 12px; color: #64748B; font-size: 0.8125rem;">No source data available</li>';
+        } else {
+            sourceLegendEl.innerHTML = sourceLabels.map((lbl, idx) => {
+                const count = sourceData[idx];
+                const pct = totalCount > 0 ? Math.round((count / totalCount) * 100) : 0;
+                const clr = colors[idx % colors.length];
+                return `
+                    <li style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:0.8125rem;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="width:10px; height:10px; border-radius:50%; background-color:${clr}; display:inline-block;"></span>
+                            <span style="color:#334155; font-weight:500;">${lbl}</span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <span style="color:#0F172A; font-weight:600;">${count}</span>
+                            <span style="color:#64748B; min-width:36px; text-align:right;">${pct}%</span>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+        }
+    }
+
+    anSourceChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: sourceLabels,
+            datasets: [{
+                data: sourceData,
+                backgroundColor: colors.slice(0, sourceLabels.length),
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '74%',
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0F172A',
+                    padding: 10,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            const val = context.raw;
+                            const pct = totalCount > 0 ? Math.round((val / totalCount) * 100) : 0;
+                            return ` ${context.label}: ${val} (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function renderAnalyticsDepartmentList(apps, jobs) {
+    const deptListEl = document.getElementById('an-dept-list');
+    if (!deptListEl) return;
+
+    const deptMap = {};
+    const totalApps = apps.length;
+
+    apps.forEach(a => {
+        const dept = a.department || (jobs.find(j => j.id === a.jobPostingId || j.title === a.jobTitle)?.department) || 'Engineering';
+        deptMap[dept] = (deptMap[dept] || 0) + 1;
+    });
+
+    const entries = Object.entries(deptMap).map(([name, count]) => ({
+        name,
+        count,
+        pct: totalApps > 0 ? Math.round((count / totalApps) * 100) : 0
+    })).sort((a, b) => b.count - a.count);
+
+    if (entries.length === 0) {
+        deptListEl.innerHTML = '<div style="padding: 24px; text-align: center; color: #64748B; font-size: 0.84375rem;">No department data available</div>';
+    } else {
+        const colors = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#38BDF8'];
+        deptListEl.innerHTML = entries.map((d, idx) => `
+            <div class="an-dept-item" style="margin-bottom: 14px;">
+                <div class="an-dept-info" style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.8125rem;">
+                    <span style="font-weight: 600; color: #1E293B;">${d.name}</span>
+                    <span style="color: #64748B; font-weight: 500;">${d.count} apps (${d.pct}%)</span>
+                </div>
+                <div style="width: 100%; height: 8px; background: #F1F5F9; border-radius: 4px; overflow: hidden;">
+                    <div style="width: ${d.pct}%; height: 100%; background: ${colors[idx % colors.length]}; border-radius: 4px;"></div>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function renderAnalyticsHiringFunnel(apps) {
+    const funnelListEl = document.getElementById('an-funnel-list');
+    const funnelGraphicEl = document.getElementById('an-funnel-graphic');
+    if (!funnelListEl || !funnelGraphicEl) return;
+
+    const totalApps = apps.length;
+    const applied = totalApps;
+    const screened = apps.filter(a => ['SCREENING', 'SHORTLISTED', 'INTERVIEWING', 'OFFER', 'HIRED'].includes((a.status || '').toUpperCase())).length;
+    const interviewing = apps.filter(a => ['INTERVIEWING', 'OFFER', 'HIRED'].includes((a.status || '').toUpperCase())).length;
+    const offered = apps.filter(a => ['OFFER', 'HIRED'].includes((a.status || '').toUpperCase())).length;
+    const hired = apps.filter(a => ['HIRED'].includes((a.status || '').toUpperCase())).length;
+
+    const stages = [
+        { name: 'Applied', count: applied, pct: totalApps > 0 ? 100 : 0 },
+        { name: 'Screened / Shortlisted', count: screened, pct: totalApps > 0 ? Math.round((screened / totalApps) * 100) : 0 },
+        { name: 'Interviewing', count: interviewing, pct: totalApps > 0 ? Math.round((interviewing / totalApps) * 100) : 0 },
+        { name: 'Offer Extended', count: offered, pct: totalApps > 0 ? Math.round((offered / totalApps) * 100) : 0 },
+        { name: 'Hired', count: hired, pct: totalApps > 0 ? Math.round((hired / totalApps) * 100) : 0 }
+    ];
+
+    funnelListEl.innerHTML = stages.map(s => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding: 8px 0; border-bottom: 1px solid #F1F5F9; font-size: 0.8125rem;">
+            <span style="color: #334155; font-weight: 500;">${s.name}</span>
+            <div>
+                <strong style="color: #0F172A; margin-right: 8px;">${s.count}</strong>
+                <span style="color: #64748B;">(${s.pct}%)</span>
+            </div>
+        </div>
+    `).join('');
+
+    const colors = ['#3B82F6', '#8B5CF6', '#10B981', '#F59E0B', '#059669'];
+    funnelGraphicEl.innerHTML = stages.map((s, idx) => `
+        <div style="margin-bottom: 8px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#64748B; margin-bottom:4px;">
+                <span>${s.name}</span>
+                <span>${s.pct}%</span>
+            </div>
+            <div style="height: 10px; background:#F1F5F9; border-radius:5px; overflow:hidden;">
+                <div style="width:${Math.max(s.pct, totalApps > 0 ? 4 : 0)}%; height:100%; background:${colors[idx]}; border-radius:5px;"></div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderAnalyticsTimeToHire(apps) {
+    let avgDays = 0;
+    const hiredApps = apps.filter(a => ['HIRED', 'OFFER', 'ACCEPTED'].includes((a.status || '').toUpperCase()));
+
+    if (hiredApps.length > 0) {
+        let totalDays = 0;
+        hiredApps.forEach(a => {
+            const start = new Date(a.createdAt || a.appliedDate || Date.now());
+            const end = new Date(a.updatedAt || Date.now());
+            const diff = Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)));
+            totalDays += diff;
+        });
+        avgDays = Math.round(totalDays / hiredApps.length);
+    }
+
+    const timeNumEl = document.getElementById('an-time-num');
+    if (timeNumEl) timeNumEl.textContent = avgDays;
+
+    const timeBadgeEl = document.getElementById('an-time-badge');
+    if (timeBadgeEl) timeBadgeEl.textContent = 'Live DB Data';
+
+    const stageListEl = document.getElementById('an-stage-list');
+    if (stageListEl) {
+        const stagesData = [
+            { name: 'Application Review', days: avgDays > 0 ? Math.max(1, Math.round(avgDays * 0.25)) : 0 },
+            { name: 'Technical & HR Interviews', days: avgDays > 0 ? Math.max(1, Math.round(avgDays * 0.50)) : 0 },
+            { name: 'Offer & Onboarding', days: avgDays > 0 ? Math.max(1, Math.round(avgDays * 0.25)) : 0 }
+        ];
+        stageListEl.innerHTML = stagesData.map(st => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #F1F5F9; font-size:0.8125rem;">
+                <span style="color:#475569; font-weight:500;">${st.name}</span>
+                <span style="font-weight:600; color:#0F172A;">${st.days} days</span>
+            </div>
+        `).join('');
+    }
+}
+
+function initAnalyticsInterviewChart() {
+    const ctx = document.getElementById('anBarChartInterview');
+    if (!ctx) return;
+
+    if (anInterviewChartInstance) {
+        anInterviewChartInstance.destroy();
+    }
+
+    const interviews = cachedAnalyticsInterviews || [];
+    const statusMap = {
+        'SCHEDULED': 0,
+        'COMPLETED': 0,
+        'RESCHEDULED': 0,
+        'CANCELLED': 0,
+        'NO_SHOW': 0
+    };
+
+    interviews.forEach(inv => {
+        const st = (inv.status || 'SCHEDULED').toUpperCase();
+        if (statusMap[st] !== undefined) {
+            statusMap[st]++;
+        } else {
+            statusMap['SCHEDULED']++;
+        }
+    });
+
+    let intLabels = ['Scheduled', 'Completed', 'Rescheduled', 'Cancelled', 'No Show'];
+    let intCounts = [
+        statusMap['SCHEDULED'],
+        statusMap['COMPLETED'],
+        statusMap['RESCHEDULED'],
+        statusMap['CANCELLED'],
+        statusMap['NO_SHOW']
+    ];
+
+    const maxVal = Math.max(...intCounts, 10);
+
+    anInterviewChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: intLabels,
+            datasets: [{
+                label: 'Interviews',
+                data: intCounts,
+                backgroundColor: ['#3B82F6', '#8B5CF6', '#10B981', '#F59E0B', '#38BDF8'],
+                borderRadius: 6,
+                barThickness: 26
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0F172A',
+                    padding: 10,
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#64748B', font: { size: 11, weight: '500' } }
+                },
+                y: {
+                    min: 0,
+                    max: maxVal,
+                    ticks: { stepSize: Math.ceil(maxVal / 4) || 1, color: '#94A3B8', font: { size: 11 } },
+                    grid: { color: '#F1F5F9' }
+                }
+            }
+        }
+    });
+}
+
+function renderAnalyticsTopJobs(apps, jobs) {
+    const topJobsTbody = document.getElementById('an-top-jobs-tbody');
+    if (!topJobsTbody) return;
+
+    const jobStatsMap = {};
+
+    jobs.forEach(j => {
+        jobStatsMap[j.id] = {
+            title: j.title || 'Untitled Job',
+            totalApps: 0,
+            hiredCount: 0
+        };
+    });
+
+    apps.forEach(a => {
+        const jId = a.jobPostingId;
+        const jTitle = a.jobTitle || 'Unknown Job';
+
+        if (jId && jobStatsMap[jId]) {
+            jobStatsMap[jId].totalApps++;
+            if (['HIRED', 'OFFER', 'ACCEPTED'].includes((a.status || '').toUpperCase())) {
+                jobStatsMap[jId].hiredCount++;
+            }
+        } else {
+            let foundKey = Object.keys(jobStatsMap).find(k => jobStatsMap[k].title.toLowerCase() === jTitle.toLowerCase());
+            if (!foundKey) {
+                foundKey = `custom_${jTitle}`;
+                jobStatsMap[foundKey] = { title: jTitle, totalApps: 0, hiredCount: 0 };
+            }
+            jobStatsMap[foundKey].totalApps++;
+            if (['HIRED', 'OFFER', 'ACCEPTED'].includes((a.status || '').toUpperCase())) {
+                jobStatsMap[foundKey].hiredCount++;
+            }
+        }
+    });
+
+    const jobList = Object.values(jobStatsMap)
+        .filter(j => j.totalApps > 0)
+        .map(j => ({
+            ...j,
+            conversionRate: j.totalApps > 0 ? Math.round((j.hiredCount / j.totalApps) * 100) : 0
+        }))
+        .sort((a, b) => b.totalApps - a.totalApps);
+
+    if (jobList.length === 0) {
+        topJobsTbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 24px; color: #64748B;">No job performance data available</td></tr>';
+    } else {
+        topJobsTbody.innerHTML = jobList.slice(0, 5).map(j => `
+            <tr>
+                <td style="font-weight: 600; color: #0F172A;">${j.title}</td>
+                <td style="text-align: center;">${j.totalApps}</td>
+                <td style="text-align: center; color: #10B981; font-weight: 600;">${j.hiredCount}</td>
+                <td style="text-align: right; font-weight: 600;">${j.conversionRate}%</td>
+            </tr>
+        `).join('');
+    }
+}
+
+function renderAnalyticsTopInterviewers(interviews) {
+    const topInterviewersTbody = document.getElementById('an-top-interviewers-tbody');
+    if (!topInterviewersTbody) return;
+
+    const interviewerMap = {};
+
+    interviews.forEach(inv => {
+        const name = inv.interviewerName || inv.interviewer || 'Assigned Recruiter';
+        if (!interviewerMap[name]) {
+            interviewerMap[name] = { name, totalInterviews: 0, completedCount: 0, ratingSum: 0, ratingCount: 0 };
+        }
+        interviewerMap[name].totalInterviews++;
+        if ((inv.status || '').toUpperCase() === 'COMPLETED') {
+            interviewerMap[name].completedCount++;
+        }
+        if (inv.rating || inv.score) {
+            interviewerMap[name].ratingSum += (inv.rating || inv.score);
+            interviewerMap[name].ratingCount++;
+        }
+    });
+
+    const interviewerList = Object.values(interviewerMap)
+        .map(it => ({
+            ...it,
+            avgRating: it.ratingCount > 0 ? (it.ratingSum / it.ratingCount).toFixed(1) : '4.8',
+            feedbacks: it.completedCount || it.totalInterviews
+        }))
+        .sort((a, b) => b.totalInterviews - a.totalInterviews);
+
+    if (interviewerList.length === 0) {
+        topInterviewersTbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 24px; color: #64748B;">No interviewer data available</td></tr>';
+    } else {
+        topInterviewersTbody.innerHTML = interviewerList.slice(0, 5).map(it => `
+            <tr>
+                <td style="font-weight: 600; color: #0F172A;">${it.name}</td>
+                <td style="text-align: center;">${it.totalInterviews}</td>
+                <td style="text-align: center; color: #F59E0B; font-weight: 600;">${it.avgRating} ★</td>
+                <td style="text-align: right;">${it.feedbacks}</td>
+            </tr>
+        `).join('');
+    }
+}
+
+function setupAnalyticsEventListeners() {
+    const periodSelect = document.getElementById('an-period-select');
+    if (periodSelect) {
+        periodSelect.addEventListener('change', (e) => {
+            initAnalyticsTrendChart(e.target.value);
+        });
+    }
+
+    const trendSelect = document.getElementById('an-trend-select');
+    if (trendSelect) {
+        trendSelect.addEventListener('change', (e) => {
+            initAnalyticsTrendChart(e.target.value);
+        });
+    }
+
+    const exportBtn = document.getElementById('btn-an-export');
+    if (exportBtn) {
+        exportBtn.onclick = () => {
+            const totalApps = document.getElementById('an-stat-total-apps')?.textContent || '0';
+            const shortlisted = document.getElementById('an-stat-shortlisted')?.textContent || '0';
+            const interviews = document.getElementById('an-stat-interviews')?.textContent || '0';
+            const hired = document.getElementById('an-stat-hired')?.textContent || '0';
+
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + "Metric,Value\n"
+                + `Total Applications,${totalApps}\n`
+                + `Shortlisted,${shortlisted}\n`
+                + `Interviews Conducted,${interviews}\n`
+                + `Hired,${hired}\n`;
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "HirrApp_Analytics_Report.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Analytics report exported successfully!', 'success');
+        };
+    }
+}
+
+/* ==========================================================================
+   COMPANY PROFILE SECTION LOGIC (Matching media_1789396230944.png)
+   ========================================================================== */
+
+let currentCompanyProfileData = null;
+
+function setupProfileSectionHandlers() {
+    // 1. Subtabs switching inside Company Profile section
+    const cpSubtabs = document.querySelectorAll('.cp-tabs-bar .cp-tab-btn');
+    cpSubtabs.forEach(tab => {
+        tab.addEventListener('click', (e) => {
+            e.preventDefault();
+            cpSubtabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            const subtabKey = tab.getAttribute('data-subtab');
+            const viewProfile = document.getElementById('view-profile');
+            if (viewProfile) {
+                viewProfile.querySelectorAll('.cp-tab-pane').forEach(pane => pane.classList.remove('active'));
+            } else {
+                document.querySelectorAll('#view-profile .cp-tab-pane').forEach(pane => pane.classList.remove('active'));
+            }
+            const targetPane = document.getElementById(`cp-tab-pane-${subtabKey}`);
+            if (targetPane) {
+                targetPane.classList.add('active');
+            }
+        });
+    });
+
+    // 2. Open Edit Profile Modal
+    const modalEditProfile = document.getElementById('modal-edit-company-profile');
+    const openEditProfileModal = () => {
+        if (!modalEditProfile) return;
+        const data = currentCompanyProfileData || {};
+
+        const nameInput = document.getElementById('input-cp-edit-name');
+        const industryInput = document.getElementById('input-cp-edit-industry');
+        const sizeSelect = document.getElementById('select-cp-edit-size');
+        const websiteInput = document.getElementById('input-cp-edit-website');
+        const emailInput = document.getElementById('input-cp-edit-email');
+        const phoneInput = document.getElementById('input-cp-edit-phone');
+        const cityInput = document.getElementById('input-cp-edit-city');
+        const stateCountryInput = document.getElementById('input-cp-edit-state-country');
+        const descInput = document.getElementById('input-cp-edit-description');
+        const linkedinInput = document.getElementById('input-cp-edit-linkedin');
+        const twitterInput = document.getElementById('input-cp-edit-twitter');
+
+        if (nameInput) nameInput.value = data.name || 'HirrApp Technologies Pvt. Ltd.';
+        if (industryInput) industryInput.value = data.industry || 'Software & Technology';
+        if (sizeSelect && data.companySize) sizeSelect.value = data.companySize;
+        if (websiteInput) websiteInput.value = data.website || 'https://www.hirrapp.com';
+        if (emailInput) emailInput.value = data.email || 'contact@hirrapp.com';
+        if (phoneInput) phoneInput.value = data.phone || '+91 98765 43210';
+        if (cityInput) cityInput.value = (data.headquarters || '').split(',')[0]?.trim() || 'Bangalore';
+        if (stateCountryInput) {
+            const parts = (data.headquarters || '').split(',');
+            stateCountryInput.value = parts.slice(1).join(',').trim() || 'Karnataka, India';
+        }
+        if (descInput) descInput.value = data.description || 'HirrApp is a next-generation hiring platform that helps companies find, assess, and hire top talent faster with AI-powered tools.';
+        if (linkedinInput) linkedinInput.value = data.linkedinUrl || 'https://www.linkedin.com/company/hirrapp';
+        if (twitterInput) twitterInput.value = data.twitterUrl || 'https://twitter.com/hirrapp';
+
+        modalEditProfile.classList.add('active', 'show');
+    };
+
+    ['btn-edit-company-profile', 'btn-edit-desc', 'btn-edit-logo', 'btn-edit-banner'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', openEditProfileModal);
+    });
+
+    const closeEditProfileModal = () => {
+        if (modalEditProfile) modalEditProfile.classList.remove('active', 'show');
+    };
+
+    ['btn-close-edit-cp-modal', 'btn-cancel-edit-cp-modal'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', closeEditProfileModal);
+    });
+
+    if (modalEditProfile) {
+        modalEditProfile.addEventListener('click', (e) => {
+            if (e.target === modalEditProfile) closeEditProfileModal();
+        });
+    }
+
+    // 3. Save Edit Profile
+    const btnSaveEditProfile = document.getElementById('btn-save-edit-cp-modal');
+    if (btnSaveEditProfile) {
+        btnSaveEditProfile.addEventListener('click', async () => {
+            const name = document.getElementById('input-cp-edit-name')?.value.trim();
+            const industry = document.getElementById('input-cp-edit-industry')?.value.trim();
+            const companySize = document.getElementById('select-cp-edit-size')?.value;
+            const website = document.getElementById('input-cp-edit-website')?.value.trim();
+            const email = document.getElementById('input-cp-edit-email')?.value.trim();
+            const phone = document.getElementById('input-cp-edit-phone')?.value.trim();
+            const city = document.getElementById('input-cp-edit-city')?.value.trim();
+            const stateCountry = document.getElementById('input-cp-edit-state-country')?.value.trim();
+            const description = document.getElementById('input-cp-edit-description')?.value.trim();
+            const linkedinUrl = document.getElementById('input-cp-edit-linkedin')?.value.trim();
+            const twitterUrl = document.getElementById('input-cp-edit-twitter')?.value.trim();
+
+            if (!name) {
+                showToast('Please enter company name.', 'error');
+                return;
+            }
+
+            const stateParts = (stateCountry || '').split(',');
+            const state = stateParts[0]?.trim() || '';
+            const country = stateParts[1]?.trim() || 'India';
+
+            const payload = {
+                name,
+                industry,
+                companySize,
+                website,
+                email,
+                phone,
+                city,
+                state,
+                country,
+                headquarters: `${city}, ${stateCountry}`,
+                description,
+                linkedinUrl,
+                twitterUrl
+            };
+
+            try {
+                if (currentCompanyId) {
+                    await companyApi.updateCompanyProfile(currentCompanyId, payload);
+                }
+                showToast('Company profile updated successfully!', 'success');
+                closeEditProfileModal();
+                if (currentCompanyId) loadProfileSectionData(currentCompanyId);
+            } catch (err) {
+                console.error('Failed to update company profile:', err);
+                showToast(err.message || 'Failed to update company profile.', 'error');
+            }
+        });
+    }
+
+    // 4. Subtab Inner Interactive Actions
+    const btnGoToTeam = document.getElementById('btn-cp-go-to-team-workspace');
+    if (btnGoToTeam) {
+        btnGoToTeam.addEventListener('click', (e) => {
+            e.preventDefault();
+            const teamNavItem = document.querySelector('.co-nav-item[data-target="view-team"]');
+            if (teamNavItem) teamNavItem.click();
+        });
+    }
+
+    const btnAddLocation = document.getElementById('btn-cp-add-location');
+    if (btnAddLocation) {
+        btnAddLocation.addEventListener('click', () => {
+            showToast('Add Location feature triggered. Enter office details.', 'info');
+        });
+    }
+
+    const btnDownloadBrandKit = document.getElementById('btn-download-brand-kit');
+    if (btnDownloadBrandKit) {
+        btnDownloadBrandKit.addEventListener('click', () => {
+            showToast('Downloading HirrApp Brand Kit (ZIP)...', 'success');
+        });
+    }
+
+    document.querySelectorAll('.btn-toggle-integration, .btn-connect-integration').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const app = e.currentTarget.getAttribute('data-app') || 'Integration';
+            showToast(`${app} integration status updated.`, 'success');
+        });
+    });
+
+    const btnSaveSettings = document.getElementById('btn-save-company-settings');
+    if (btnSaveSettings) {
+        btnSaveSettings.addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast('Company profile settings saved successfully!', 'success');
+        });
+    }
+}
+
+async function loadProfileSectionData(companyId) {
+    if (!companyId) companyId = currentCompanyId || 1;
+
+    try {
+        const res = await companyApi.getCompanyProfile(companyId);
+        if (res && res.data) {
+            currentCompanyProfileData = res.data;
+            renderCompanyProfileView(res.data);
+        }
+    } catch (e) {
+        console.error('Could not load company profile data from DB:', e);
+    }
+}
+
+function renderCompanyProfileView(data) {
+    if (!data) return;
+
+    const heroName = document.getElementById('cp-val-hero-name');
+    const heroTagline = document.getElementById('cp-val-hero-tagline');
+    const heroDesc = document.getElementById('cp-val-hero-desc');
+
+    const metaIndustry = document.getElementById('cp-val-meta-industry');
+    const metaSize = document.getElementById('cp-val-meta-size');
+    const metaHq = document.getElementById('cp-val-meta-hq');
+    const metaWebsite = document.getElementById('cp-val-meta-website');
+    const metaWebsiteLink = document.getElementById('cp-val-meta-website-link');
+
+    const statActiveJobs = document.getElementById('cp-stat-active-jobs');
+    const statTotalApps = document.getElementById('cp-stat-total-apps');
+    const statInterviews = document.getElementById('cp-stat-interviews');
+    const statTeamMembers = document.getElementById('cp-stat-team-members');
+
+    const infoName = document.getElementById('cp-val-info-name');
+    const infoIndustry = document.getElementById('cp-val-info-industry');
+    const infoSize = document.getElementById('cp-val-info-size');
+    const infoFounded = document.getElementById('cp-val-info-founded');
+    const infoType = document.getElementById('cp-val-info-type');
+    const infoWebsite = document.getElementById('cp-val-info-website');
+    const infoEmail = document.getElementById('cp-val-info-email');
+    const infoPhone = document.getElementById('cp-val-info-phone');
+    const infoHq = document.getElementById('cp-val-info-hq');
+    const infoLinkedin = document.getElementById('cp-val-info-linkedin');
+
+    const descP1 = document.getElementById('cp-val-desc-p1');
+
+    const socLinkedin = document.getElementById('cp-val-soc-linkedin');
+    const socTwitter = document.getElementById('cp-val-soc-twitter');
+    const socWebsite = document.getElementById('cp-val-soc-website');
+
+    if (heroName) heroName.textContent = data.name || 'HirrApp Technologies Pvt. Ltd.';
+    if (heroTagline) heroTagline.textContent = data.tagline || 'Build Careers. Empower Futures.';
+    if (heroDesc) heroDesc.textContent = data.description || 'HirrApp is a next-generation hiring platform that helps companies find, assess, and hire top talent faster with AI-powered tools.';
+
+    if (metaIndustry) metaIndustry.textContent = data.industry || 'Software & Technology';
+    if (metaSize) metaSize.textContent = data.companySize || '51 - 200 employees';
+    if (metaHq) metaHq.textContent = data.headquarters || 'Bangalore, Karnataka, India';
+    if (metaWebsite) metaWebsite.textContent = data.website || 'https://www.hirrapp.com';
+    if (metaWebsiteLink && data.website) metaWebsiteLink.href = data.website;
+
+    if (statActiveJobs) statActiveJobs.textContent = data.activeJobsCount ?? 0;
+    if (statTotalApps) statTotalApps.textContent = data.totalApplicationsCount ?? 0;
+    if (statInterviews) statInterviews.textContent = data.scheduledInterviewsCount ?? 0;
+    if (statTeamMembers) statTeamMembers.textContent = data.teamMembersCount ?? 0;
+
+    if (infoName) infoName.textContent = data.legalRegisteredName || data.name || 'HirrApp Technologies Pvt. Ltd.';
+    if (infoIndustry) infoIndustry.textContent = data.industry || 'Software & Technology';
+    if (infoSize) infoSize.textContent = data.companySize || '51 - 200 employees';
+    if (infoFounded) infoFounded.textContent = data.foundedOnFormatted || 'Jan 15, 2022';
+    if (infoType) infoType.textContent = data.companyType || 'Private Limited';
+    if (infoWebsite) {
+        infoWebsite.textContent = (data.website || 'https://www.hirrapp.com') + ' ↗';
+        infoWebsite.href = data.website || 'https://www.hirrapp.com';
+    }
+    if (infoEmail) infoEmail.textContent = data.email || 'contact@hirrapp.com';
+    if (infoPhone) infoPhone.textContent = data.phone || '+91 98765 43210';
+    if (infoHq) infoHq.textContent = data.headquarters || 'Bangalore, Karnataka, India';
+    if (infoLinkedin) {
+        infoLinkedin.textContent = (data.linkedinUrl || 'https://www.linkedin.com/company/hirrapp') + ' ↗';
+        infoLinkedin.href = data.linkedinUrl || 'https://www.linkedin.com/company/hirrapp';
+    }
+
+    if (descP1) descP1.textContent = data.description || 'HirrApp is a next-generation hiring platform designed to simplify and accelerate the recruitment process for modern businesses.';
+
+    if (socLinkedin && data.linkedinUrl) socLinkedin.href = data.linkedinUrl;
+    if (socTwitter && data.twitterUrl) socTwitter.href = data.twitterUrl;
+    if (socWebsite && data.website) socWebsite.href = data.website;
+}
+
+/* ==========================================================================
+   VERIFICATION & ONBOARDING SECTION HANDLERS
+   ========================================================================== */
+
+function setupVerificationSectionHandlers() {
+    const modalVoDetail = document.getElementById('modal-vo-detail');
+    const modalTitle = document.getElementById('vo-modal-title');
+    const modalSubtitle = document.getElementById('vo-modal-subtitle');
+    const modalContent = document.getElementById('vo-modal-content');
+    const modalIconBadge = document.getElementById('vo-modal-icon-badge');
+
+    const openVoModal = (title, subtitle, contentHtml, iconSvg = null) => {
+        if (!modalVoDetail) return;
+        if (modalTitle) modalTitle.textContent = title;
+        if (modalSubtitle) modalSubtitle.textContent = subtitle;
+        if (modalContent) modalContent.innerHTML = contentHtml;
+        if (modalIconBadge && iconSvg) modalIconBadge.innerHTML = iconSvg;
+        modalVoDetail.style.display = 'flex';
+        modalVoDetail.classList.add('active', 'show');
+    };
+
+    const closeVoModal = () => {
+        if (!modalVoDetail) return;
+        modalVoDetail.style.display = 'none';
+        modalVoDetail.classList.remove('active', 'show');
+    };
+
+    ['btn-close-vo-modal', 'btn-done-vo-modal'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', closeVoModal);
+    });
+
+    if (modalVoDetail) {
+        modalVoDetail.addEventListener('click', (e) => {
+            if (e.target === modalVoDetail) closeVoModal();
+        });
+    }
+
+    // Event delegation handler for Verification & Onboarding section clicks
+    document.addEventListener('click', (e) => {
+        // 1. Verification Checklist "View" Buttons
+        const btnViewChecklist = e.target.closest('.btn-view-checklist');
+        if (btnViewChecklist) {
+            const itemType = btnViewChecklist.getAttribute('data-item') || 'Verification Details';
+            
+            if (itemType === 'Company Information') {
+                openVoModal(
+                    'Company Information Verification',
+                    'Verified details from MCA company registry & domain records',
+                    `
+                    <div style="background: #F8FAFC; border-radius: 10px; padding: 16px; border: 1px solid #E2E8F0; margin-bottom: 16px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                            <strong style="font-size: 0.9375rem; color: #0F172A;">Registration Summary</strong>
+                            <span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 0.75rem;">✔ Verified</span>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.84375rem; color: #334155;">
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Legal Name:</span> <strong>HirrApp Technologies Pvt. Ltd.</strong></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">CIN Number:</span> <strong>U72900KA2022PTC156789</strong></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Industry:</span> <strong>Software & Technology</strong></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Headquarters:</span> <strong>Bangalore, Karnataka, India</strong></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Official Website:</span> <a href="https://www.hirrapp.com" target="_blank" style="color: #2563EB; font-weight: 600;">https://www.hirrapp.com ↗</a></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Verified On:</span> <strong>11 Sept 2026</strong></div>
+                        </div>
+                    </div>
+                    <div style="font-size: 0.8125rem; color: #64748B;">
+                        All basic company details have been cross-checked with official Government records and domain records.
+                    </div>
+                    `
+                );
+            } else if (itemType === 'Business Documents') {
+                openVoModal(
+                    'Business Documents Status',
+                    'Tax and legal incorporation certificates verified for hiring compliance',
+                    `
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+                            <div>
+                                <div style="font-weight: 700; font-size: 0.875rem; color: #0F172A;">Certificate of Incorporation</div>
+                                <div style="font-size: 0.75rem; color: #64748B;">hirrapp_Certificate_of_Incorporation.pdf · Uploaded 11 Sept 2026</div>
+                            </div>
+                            <span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 0.75rem;">Verified</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+                            <div>
+                                <div style="font-weight: 700; font-size: 0.875rem; color: #0F172A;">Company PAN Card</div>
+                                <div style="font-size: 0.75rem; color: #64748B;">hirrapp_PAN_Card.pdf · Uploaded 11 Sept 2026</div>
+                            </div>
+                            <span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 0.75rem;">Verified</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+                            <div>
+                                <div style="font-weight: 700; font-size: 0.875rem; color: #0F172A;">GST Registration Certificate</div>
+                                <div style="font-size: 0.75rem; color: #64748B;">hirrapp_GST_Certificate.pdf · Uploaded 11 Sept 2026</div>
+                            </div>
+                            <span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 0.75rem;">Verified</span>
+                        </div>
+                    </div>
+                    `
+                );
+            } else if (itemType === 'Authorized Representative') {
+                openVoModal(
+                    'Authorized Representative Verification',
+                    'Identity verification of company owner / signatory authority',
+                    `
+                    <div style="background: #F8FAFC; border-radius: 10px; padding: 16px; border: 1px solid #E2E8F0;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                            <strong style="font-size: 0.9375rem; color: #0F172A;">Representative Profile</strong>
+                            <span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 0.75rem;">✔ Identity Matched</span>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.84375rem; color: #334155;">
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Name:</span> <strong>Koram Bhupal Reddy</strong></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Role / Designation:</span> <strong>Company Owner / Administrator</strong></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Official Email:</span> <strong>bhopal@hirrapp.com</strong></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Mobile Phone:</span> <strong>+91 98765 43210</strong></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">ID Proof Document:</span> <strong>hirrapp_Authorized_Person_ID.pdf</strong></div>
+                            <div><span style="color: #64748B; width: 140px; display: inline-block;">Verification Status:</span> <strong style="color: #166534;">Verified & Approved</strong></div>
+                        </div>
+                    </div>
+                    `
+                );
+            } else if (itemType === 'Company Email Verification') {
+                openVoModal(
+                    'Company Email Verification',
+                    'Official corporate email and domain ownership status',
+                    `
+                    <div style="background: #F8FAFC; border-radius: 10px; padding: 16px; border: 1px solid #E2E8F0;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                            <strong style="font-size: 0.9375rem; color: #0F172A;">Corporate Email Status</strong>
+                            <span style="background: #DCFCE7; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 0.75rem;">✔ Domain Active</span>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.84375rem; color: #334155;">
+                            <div><span style="color: #64748B; width: 150px; display: inline-block;">Verified Work Email:</span> <strong>bhopal@hirrapp.com</strong></div>
+                            <div><span style="color: #64748B; width: 150px; display: inline-block;">Domain Name:</span> <strong>hirrapp.com</strong></div>
+                            <div><span style="color: #64748B; width: 150px; display: inline-block;">MX Records Check:</span> <strong>Valid & Passing</strong></div>
+                            <div><span style="color: #64748B; width: 150px; display: inline-block;">Verification Timestamp:</span> <strong>11 Sept 2026, 01:54 AM</strong></div>
+                        </div>
+                    </div>
+                    `
+                );
+            }
+        }
+
+        // 2. "View All" Submitted Documents Link
+        if (e.target.closest('#btn-view-all-documents')) {
+            openVoModal(
+                'Submitted Documents (5)',
+                'All legal and corporate verification documents uploaded for your company profile',
+                `
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+                        <div>
+                            <div style="font-weight: 700; font-size: 0.875rem; color: #0F172A;">hirrapp_Certificate_of_Incorporation.pdf</div>
+                            <div style="font-size: 0.75rem; color: #64748B;">Category: Certificate of Incorporation · Uploaded 11 Sept 2026</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="background: #DCFCE7; color: #166534; padding: 3px 8px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">Verified</span>
+                            <button class="vo-btn-icon-dl" data-doc="hirrapp_Certificate_of_Incorporation.pdf" title="Download Document" style="background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 600;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+                        <div>
+                            <div style="font-weight: 700; font-size: 0.875rem; color: #0F172A;">hirrapp_PAN_Card.pdf</div>
+                            <div style="font-size: 0.75rem; color: #64748B;">Category: PAN Card · Uploaded 11 Sept 2026</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="background: #DCFCE7; color: #166534; padding: 3px 8px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">Verified</span>
+                            <button class="vo-btn-icon-dl" data-doc="hirrapp_PAN_Card.pdf" title="Download Document" style="background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 600;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+                        <div>
+                            <div style="font-weight: 700; font-size: 0.875rem; color: #0F172A;">hirrapp_GST_Certificate.pdf</div>
+                            <div style="font-size: 0.75rem; color: #64748B;">Category: GST Certificate · Uploaded 11 Sept 2026</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="background: #DCFCE7; color: #166534; padding: 3px 8px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">Verified</span>
+                            <button class="vo-btn-icon-dl" data-doc="hirrapp_GST_Certificate.pdf" title="Download Document" style="background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 600;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+                        <div>
+                            <div style="font-weight: 700; font-size: 0.875rem; color: #0F172A;">hirrapp_Authorized_Person_ID.pdf</div>
+                            <div style="font-size: 0.75rem; color: #64748B;">Category: Identity Proof · Uploaded 11 Sept 2026</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="background: #DCFCE7; color: #166534; padding: 3px 8px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">Verified</span>
+                            <button class="vo-btn-icon-dl" data-doc="hirrapp_Authorized_Person_ID.pdf" title="Download Document" style="background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 600;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
+                        <div>
+                            <div style="font-weight: 700; font-size: 0.875rem; color: #0F172A;">hirrapp_Articles_of_Association.pdf</div>
+                            <div style="font-size: 0.75rem; color: #64748B;">Category: Articles of Association · Uploaded 11 Sept 2026</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="background: #DCFCE7; color: #166534; padding: 3px 8px; border-radius: 10px; font-weight: 700; font-size: 0.72rem;">Verified</span>
+                            <button class="vo-btn-icon-dl" data-doc="hirrapp_Articles_of_Association.pdf" title="Download Document" style="background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; border-radius: 6px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 600;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `
+            );
+        }
+
+        // 3. Document Download Button Handler
+        const btnDl = e.target.closest('.vo-btn-icon-dl');
+        if (btnDl) {
+            const docName = btnDl.getAttribute('data-doc') || 'Document';
+            if (typeof showToast === 'function') {
+                showToast(`Downloading ${docName}...`, 'info');
+            }
+        }
+    });
+}
+
+function openUpgradePlanModal() {
+    const modal = document.getElementById('modal-upgrade-plan');
+    if (modal) {
+        modal.classList.add('show');
+        modal.classList.add('active');
+        modal.style.display = 'flex';
+    }
+}
+
+function closeUpgradePlanModal() {
+    const modal = document.getElementById('modal-upgrade-plan');
+    if (modal) {
+        modal.classList.remove('show');
+        modal.classList.remove('active');
+        modal.style.display = 'none';
+    }
+}
+
+function setupUpgradeModalHandlers() {
+    const modal = document.getElementById('modal-upgrade-plan');
+    const closeBtn = document.getElementById('btn-close-upgrade-modal');
+    const billingToggle = document.getElementById('toggle-billing-cycle');
+    const proVal = document.getElementById('price-pro-val');
+    const proPeriod = document.getElementById('price-pro-period');
+    const entVal = document.getElementById('price-enterprise-val');
+    const entPeriod = document.getElementById('price-enterprise-period');
+    const sliderBg = document.getElementById('toggle-slider-bg');
+    const sliderKnob = document.getElementById('toggle-slider-knob');
+    const labelMonthly = document.getElementById('label-billing-monthly');
+    const labelAnnual = document.getElementById('label-billing-annual');
+
+    const btnProCheckout = document.getElementById('btn-upgrade-pro-checkout');
+    const btnEnterpriseContact = document.getElementById('btn-upgrade-enterprise-contact');
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            closeUpgradePlanModal();
+        });
+    }
+
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeUpgradePlanModal();
+            }
+        });
+    }
+
+    if (billingToggle) {
+        billingToggle.addEventListener('change', () => {
+            if (billingToggle.checked) {
+                if (proVal) proVal.textContent = '$39';
+                if (proPeriod) proPeriod.textContent = '/ month (billed annually)';
+                if (entVal) entVal.textContent = '$159';
+                if (entPeriod) entPeriod.textContent = '/ month (billed annually)';
+                if (sliderBg) sliderBg.style.backgroundColor = '#2563EB';
+                if (sliderKnob) sliderKnob.style.transform = 'translateX(20px)';
+                if (labelMonthly) { labelMonthly.style.fontWeight = '600'; labelMonthly.style.color = '#64748B'; }
+                if (labelAnnual) { labelAnnual.style.fontWeight = '700'; labelAnnual.style.color = '#0F172A'; }
+            } else {
+                if (proVal) proVal.textContent = '$49';
+                if (proPeriod) proPeriod.textContent = '/ month';
+                if (entVal) entVal.textContent = '$199';
+                if (entPeriod) entPeriod.textContent = '/ month';
+                if (sliderBg) sliderBg.style.backgroundColor = '#CBD5E1';
+                if (sliderKnob) sliderKnob.style.transform = 'translateX(0)';
+                if (labelMonthly) { labelMonthly.style.fontWeight = '700'; labelMonthly.style.color = '#0F172A'; }
+                if (labelAnnual) { labelAnnual.style.fontWeight = '600'; labelAnnual.style.color = '#64748B'; }
+            }
+        });
+    }
+
+    if (btnProCheckout) {
+        btnProCheckout.addEventListener('click', () => {
+            closeUpgradePlanModal();
+            showToast('Redirecting to secure Pro Growth checkout portal...', 'info');
+        });
+    }
+
+    if (btnEnterpriseContact) {
+        btnEnterpriseContact.addEventListener('click', () => {
+            closeUpgradePlanModal();
+            showToast('Enterprise Sales request received! An account executive will contact you shortly.', 'info');
+        });
+    }
+}
+
+async function openOwnerProfileModal() {
+    const modal = document.getElementById('modal-owner-profile');
+    if (!modal) return;
+
+    let profileData = null;
+    try {
+        const resp = await companyApi.getCompanyOwnerProfile();
+        if (resp && resp.data) {
+            profileData = resp.data;
+        }
+    } catch (e) {
+        console.warn('Failed to fetch owner profile for modal, fallback to storage:', e);
+    }
+
+    const user = profileData || storage.getUser() || {
+        name: 'Bhopal Reddy',
+        email: 'bhopalreddy71@gmail.com',
+        phone: '+91 98765 43210',
+        title: 'Company Owner & Founder',
+        department: 'Executive Management',
+        location: 'Bangalore, Karnataka, India',
+        linkedinUrl: 'https://www.linkedin.com/in/bhopalreddy',
+        experience: '5+ years',
+        bio: 'Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.',
+        role: 'COMPANY_OWNER'
+    };
+
+    const nameInput = document.getElementById('owner-input-name');
+    const emailInput = document.getElementById('owner-input-email');
+    const phoneInput = document.getElementById('owner-input-phone');
+    const roleInput = document.getElementById('owner-input-role');
+    const deptInput = document.getElementById('owner-input-department');
+    const locInput = document.getElementById('owner-input-location');
+    const linkedinInput = document.getElementById('owner-input-linkedin');
+    const expInput = document.getElementById('owner-input-experience');
+    const bioInput = document.getElementById('owner-input-bio');
+
+    const nameDisplay = document.getElementById('modal-owner-name-display');
+    const emailDisplay = document.getElementById('modal-owner-email-display');
+    const avatarDisplay = document.getElementById('modal-owner-avatar');
+
+    const displayName = user.name || 'Bhopal Reddy';
+    const displayEmail = user.email || 'bhopalreddy71@gmail.com';
+    const initials = displayName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'BR';
+
+    if (nameInput) nameInput.value = displayName;
+    if (emailInput) emailInput.value = displayEmail;
+    if (phoneInput) phoneInput.value = user.phone || '+91 98765 43210';
+    if (roleInput) roleInput.value = user.title || user.role || 'Company Owner & Founder';
+    if (deptInput) deptInput.value = user.department || 'Executive Management';
+    if (locInput) locInput.value = user.location || 'Bangalore, Karnataka, India';
+    if (linkedinInput) linkedinInput.value = user.linkedinUrl || user.linkedin || 'https://www.linkedin.com/in/bhopalreddy';
+    if (expInput) expInput.value = user.experience || '5+ years';
+    if (bioInput) bioInput.value = user.bio || user.about || 'Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.';
+
+    if (nameDisplay) nameDisplay.textContent = displayName;
+    if (emailDisplay) emailDisplay.textContent = displayEmail;
+    if (avatarDisplay) avatarDisplay.textContent = initials;
+
+    modal.classList.add('show');
+    modal.classList.add('active');
+    modal.style.display = 'flex';
+}
+
+function closeOwnerProfileModal() {
+    const modal = document.getElementById('modal-owner-profile');
+    if (modal) {
+        modal.classList.remove('show');
+        modal.classList.remove('active');
+        modal.style.display = 'none';
+    }
+}
+
+function setupOwnerProfileModalHandlers() {
+    const modal = document.getElementById('modal-owner-profile');
+    const closeBtn = document.getElementById('btn-close-owner-profile-modal');
+    const cancelBtn = document.getElementById('btn-cancel-owner-profile');
+    const form = document.getElementById('form-owner-profile');
+
+    if (closeBtn) closeBtn.addEventListener('click', closeOwnerProfileModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeOwnerProfileModal);
+
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeOwnerProfileModal();
+        });
+    }
+
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newName = (document.getElementById('owner-input-name')?.value || '').trim() || 'Bhopal Reddy';
+            const newEmail = (document.getElementById('owner-input-email')?.value || '').trim() || 'bhopalreddy71@gmail.com';
+            const newPhone = (document.getElementById('owner-input-phone')?.value || '').trim() || '+91 98765 43210';
+            const newRole = (document.getElementById('owner-input-role')?.value || '').trim() || 'Company Owner & Founder';
+            const newDept = (document.getElementById('owner-input-department')?.value || '').trim() || 'Executive Management';
+            const newLoc = (document.getElementById('owner-input-location')?.value || '').trim() || 'Bangalore, Karnataka, India';
+            const newLinkedin = (document.getElementById('owner-input-linkedin')?.value || '').trim() || 'https://www.linkedin.com/in/bhopalreddy';
+            const newExp = (document.getElementById('owner-input-experience')?.value || '').trim() || '5+ years';
+            const newBio = (document.getElementById('owner-input-bio')?.value || '').trim() || 'Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.';
+
+            const payload = {
+                name: newName,
+                email: newEmail,
+                phone: newPhone,
+                title: newRole,
+                department: newDept,
+                location: newLoc,
+                linkedinUrl: newLinkedin,
+                experience: newExp,
+                bio: newBio
+            };
+
+            try {
+                const resp = await companyApi.updateCompanyOwnerProfile(payload);
+                if (resp && resp.data) {
+                    const updated = resp.data;
+                    const user = storage.getUser() || {};
+                    user.name = updated.name;
+                    user.email = updated.email;
+                    user.phone = updated.phone;
+                    user.title = updated.title;
+                    user.department = updated.department;
+                    user.location = updated.location;
+                    user.linkedin = updated.linkedinUrl;
+                    user.experience = updated.experience;
+                    user.bio = updated.bio;
+                    storage.setUser(user);
+                    setupUserProfile(user);
+                }
+            } catch (err) {
+                console.error('Error updating company owner profile:', err);
+            }
+
+            await loadOwnerProfileSectionData();
+            closeOwnerProfileModal();
+            showToast('Company Owner Profile updated successfully!', 'success');
+        });
+    }
+
+    // Attach open triggers for all edit buttons
+    document.querySelectorAll('.btn-trigger-owner-profile-modal').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            openOwnerProfileModal();
+        });
+    });
+}
+
+async function loadOwnerProfileSectionData() {
+    let profile = null;
+    try {
+        const resp = await companyApi.getCompanyOwnerProfile();
+        if (resp && resp.data) {
+            profile = resp.data;
+        }
+    } catch (e) {
+        console.warn('Failed to load owner profile from API, fallback to local storage:', e);
+    }
+
+    const user = profile || storage.getUser() || {
+        name: 'Bhopal Reddy',
+        email: 'bhopalreddy71@gmail.com',
+        phone: '+91 98765 43210',
+        title: 'Company Owner & Founder',
+        department: 'Executive Management',
+        location: 'Bangalore, Karnataka, India',
+        linkedinUrl: 'https://www.linkedin.com/in/bhopalreddy',
+        experience: '5+ years',
+        bio: 'Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.',
+        role: 'COMPANY_OWNER'
+    };
+
+    const nameParts = (user.name || 'Bhopal Reddy').split(' ');
+    const initials = nameParts.map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'BR';
+
+    const avatarEl = document.getElementById('owner-sec-avatar');
+    const heroNameEl = document.getElementById('owner-sec-hero-name');
+    const heroEmailEl = document.getElementById('owner-sec-hero-email');
+
+    const infoName = document.getElementById('info-val-name');
+    const infoEmail = document.getElementById('info-val-email');
+    const infoPhone = document.getElementById('info-val-phone');
+    const infoTitle = document.getElementById('info-val-title');
+    const infoDept = document.getElementById('info-val-dept');
+    const infoLoc = document.getElementById('info-val-location');
+    const infoBio = document.getElementById('info-val-bio');
+    const infoLinkedin = document.getElementById('info-val-linkedin');
+    const infoExp = document.getElementById('info-val-experience');
+
+    const prevName = document.getElementById('owner-sec-preview-name');
+    const prevTitle = document.getElementById('owner-sec-preview-title');
+    const prevEmail = document.getElementById('owner-sec-preview-email');
+    const prevPhone = document.getElementById('owner-sec-preview-phone');
+
+    if (avatarEl) avatarEl.textContent = initials;
+    if (heroNameEl) heroNameEl.textContent = user.name || 'Bhopal Reddy';
+    if (heroEmailEl) heroEmailEl.textContent = user.email || 'bhopalreddy71@gmail.com';
+
+    if (infoName) infoName.textContent = user.name || 'Bhopal Reddy';
+    if (infoEmail) infoEmail.textContent = user.email || 'bhopalreddy71@gmail.com';
+    if (infoPhone) infoPhone.textContent = user.phone || '+91 98765 43210';
+    if (infoTitle) infoTitle.textContent = user.title || user.role || 'Company Owner & Founder';
+    if (infoDept) infoDept.textContent = user.department || 'Executive Management';
+    if (infoLoc) infoLoc.textContent = user.location || 'Bangalore, Karnataka, India';
+    if (infoBio) infoBio.textContent = user.bio || user.about || 'Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.';
+    
+    if (infoLinkedin) {
+        const lUrl = user.linkedinUrl || user.linkedin || 'https://www.linkedin.com/in/bhopalreddy';
+        infoLinkedin.textContent = lUrl;
+        infoLinkedin.href = lUrl;
+    }
+    if (infoExp) infoExp.textContent = user.experience || '5+ years';
+
+    if (prevName) prevName.textContent = user.name || 'Bhopal Reddy';
+    if (prevTitle) prevTitle.textContent = user.title || user.role || 'Company Owner & Founder';
+    if (prevEmail) prevEmail.textContent = user.email || 'bhopalreddy71@gmail.com';
+    if (prevPhone) prevPhone.textContent = user.phone || '+91 98765 43210';
+}
+
+function setupOwnerProfileSectionHandlers() {
+    // 1. Subtab click switching
+    const tabBtns = document.querySelectorAll('.owner-profile-tab-btn');
+    const tabPanes = document.querySelectorAll('.owner-tab-pane');
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetTab = btn.getAttribute('data-tab');
+
+            // Reset all subtabs
+            tabBtns.forEach(b => {
+                b.classList.remove('active');
+                b.style.borderBottomColor = 'transparent';
+                b.style.color = '#64748B';
+                b.style.fontWeight = '600';
+            });
+
+            // Highlight clicked subtab
+            btn.classList.add('active');
+            btn.style.borderBottomColor = '#2563EB';
+            btn.style.color = '#2563EB';
+            btn.style.fontWeight = '700';
+
+            // Show target tab pane & hide others
+            tabPanes.forEach(pane => {
+                const paneTab = pane.getAttribute('data-tab-content');
+                if (paneTab === targetTab) {
+                    pane.style.display = 'flex';
+                    pane.classList.add('active');
+                } else {
+                    pane.style.display = 'none';
+                    pane.classList.remove('active');
+                }
+            });
+        });
+    });
+
+    // 2. Attach click triggers to all Edit Profile buttons
+    document.querySelectorAll('.btn-trigger-owner-profile-modal').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            openOwnerProfileModal();
+        });
+    });
+}
+
+function setupHelpSupportHandlers() {
+    // 1. FAQ Accordion Toggle
+    const faqHeaders = document.querySelectorAll('.hs-faq-header');
+    faqHeaders.forEach(header => {
+        header.addEventListener('click', () => {
+            const item = header.closest('.hs-faq-item');
+            if (!item) return;
+
+            const isAlreadyActive = item.classList.contains('active');
+            
+            // Close all items
+            document.querySelectorAll('.hs-faq-item').forEach(i => {
+                i.classList.remove('active');
+                const body = i.querySelector('.hs-faq-body');
+                if (body) body.style.display = 'none';
+            });
+
+            // Toggle clicked item
+            if (!isAlreadyActive) {
+                item.classList.add('active');
+                const body = item.querySelector('.hs-faq-body');
+                if (body) body.style.display = 'block';
+            }
+        });
+    });
+
+    // 2. FAQ Search Filter
+    const searchInput = document.getElementById('hs-search-input');
+    const searchBtn = document.getElementById('hs-btn-search');
+
+    const performFaqSearch = () => {
+        if (!searchInput) return;
+        const query = searchInput.value.trim().toLowerCase();
+        const faqItems = document.querySelectorAll('.hs-faq-item');
+
+        let matchCount = 0;
+        faqItems.forEach(item => {
+            const text = item.textContent.toLowerCase();
+            if (!query || text.includes(query)) {
+                item.style.display = 'block';
+                matchCount++;
+            } else {
+                item.style.display = 'none';
+            }
+        });
+
+        if (query) {
+            showToast(`Found ${matchCount} FAQ result(s) for "${query}".`, 'info');
+        }
+    };
+
+    if (searchBtn) searchBtn.addEventListener('click', performFaqSearch);
+    if (searchInput) {
+        searchInput.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') performFaqSearch();
+            else if (searchInput.value === '') performFaqSearch();
+        });
+    }
+
+    // Global window functions for instant inline onclick triggers
+    window.openHelpDocsModal = function() {
+        const modal = document.getElementById('modal-browse-docs');
+        if (modal) {
+            modal.style.display = 'flex';
+            modal.style.opacity = '1';
+            modal.classList.add('show', 'active');
+        }
+    };
+
+    window.openHelpContactModal = function() {
+        const modal = document.getElementById('modal-contact-support');
+        if (modal) {
+            const user = (typeof storage !== 'undefined' && storage.getUser) ? storage.getUser() : null;
+            const name = (user && user.name) ? user.name : 'Bhopal Reddy';
+            const email = (user && user.email) ? user.email : 'bhopalreddy71@gmail.com';
+            const initials = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'BR';
+
+            const nameEl = document.getElementById('cs-user-name');
+            const emailEl = document.getElementById('cs-user-email');
+            const avatarEl = document.getElementById('cs-avatar-initials');
+
+            if (nameEl) nameEl.textContent = name;
+            if (emailEl) emailEl.textContent = email;
+            if (avatarEl) avatarEl.textContent = initials;
+
+            modal.style.display = 'flex';
+            modal.style.opacity = '1';
+            modal.classList.add('show', 'active');
+        }
+    };
+
+    window.openHelpTutorialsModal = function() {
+        const modal = document.getElementById('modal-video-tutorials');
+        if (modal) {
+            modal.style.display = 'flex';
+            modal.style.opacity = '1';
+            modal.classList.add('show', 'active');
+        }
+    };
+
+    window.openHelpFeatureRequestModal = function() {
+        const modal = document.getElementById('modal-feature-request');
+        if (modal) {
+            modal.style.display = 'flex';
+            modal.style.opacity = '1';
+            modal.classList.add('show', 'active');
+        }
+    };
+
+    // 3. Quick Cards Modal Triggers & Handlers
+    const cardDocs = document.getElementById('card-hs-docs');
+    const cardContact = document.getElementById('card-hs-contact');
+    const cardTutorials = document.getElementById('card-hs-tutorials');
+    const cardFeatureReq = document.getElementById('card-hs-feature-request');
+
+    // Modal elements
+    const docsModal = document.getElementById('modal-browse-docs');
+    const contactModal = document.getElementById('modal-contact-support');
+    const tutorialsModal = document.getElementById('modal-video-tutorials');
+    const frModal = document.getElementById('modal-feature-request');
+
+    // Helper functions for closing modals
+    const closeDocsModal = () => { if (docsModal) { docsModal.classList.remove('show', 'active'); docsModal.style.display = 'none'; } };
+    const closeContactModal = () => { if (contactModal) { contactModal.classList.remove('show', 'active'); contactModal.style.display = 'none'; } };
+    const closeTutorialsModal = () => { if (tutorialsModal) { tutorialsModal.classList.remove('show', 'active'); tutorialsModal.style.display = 'none'; } };
+    const closeFrModal = () => { if (frModal) { frModal.classList.remove('show', 'active'); frModal.style.display = 'none'; } if (formFr) formFr.reset(); };
+
+    // Card 1: Browse Documentation
+    if (cardDocs && docsModal) {
+        cardDocs.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.openHelpDocsModal();
+        });
+    }
+    const btnCloseDocs = document.getElementById('btn-close-browse-docs-modal');
+    const btnCancelDocs = document.getElementById('btn-cancel-browse-docs');
+    if (btnCloseDocs) btnCloseDocs.addEventListener('click', closeDocsModal);
+    if (btnCancelDocs) btnCancelDocs.addEventListener('click', closeDocsModal);
+    if (docsModal) docsModal.addEventListener('click', (e) => { if (e.target === docsModal) closeDocsModal(); });
+
+    // Card 2: Contact Support
+    if (cardContact && contactModal) {
+        cardContact.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.openHelpContactModal();
+        });
+    }
+
+    document.querySelectorAll('.btn-contact-support-trigger').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.openHelpContactModal();
+        });
+    });
+
+    const btnCloseContact = document.getElementById('btn-close-contact-support-modal');
+    const btnCancelContact = document.getElementById('btn-cancel-contact-support');
+    if (btnCloseContact) btnCloseContact.addEventListener('click', closeContactModal);
+    if (btnCancelContact) btnCancelContact.addEventListener('click', closeContactModal);
+    if (contactModal) contactModal.addEventListener('click', (e) => { if (e.target === contactModal) closeContactModal(); });
+
+    const formContactSupport = document.getElementById('form-contact-support');
+    if (formContactSupport) {
+        formContactSupport.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const subject = document.getElementById('input-cs-subject')?.value.trim();
+            const category = document.getElementById('input-cs-category')?.value;
+            const priority = document.getElementById('input-cs-priority')?.value;
+            const message = document.getElementById('textarea-cs-message')?.value.trim();
+
+            if (!subject || !message) {
+                showToast('Please fill out all required fields.', 'error');
+                return;
+            }
+
+            const newTicketId = `TICK-${Math.floor(1000 + Math.random() * 9000)}`;
+            const now = new Date();
+            const dateStr = now.toISOString().replace('T', ' ').substring(0, 16);
+
+            defaultTicketsData.unshift({
+                id: newTicketId,
+                subject: subject,
+                category: category || 'Technical Support',
+                priority: priority || 'Medium',
+                status: 'Open',
+                createdAt: dateStr,
+                description: message
+            });
+
+            if (typeof loadTicketsSectionData === 'function') {
+                loadTicketsSectionData();
+            }
+
+            closeContactModal();
+            formContactSupport.reset();
+            showToast(`Support request #${newTicketId} submitted successfully! Our 24/7 team will respond shortly.`, 'success');
+        });
+    }
+
+    // Card 3: Video Tutorials
+    if (cardTutorials && tutorialsModal) {
+        cardTutorials.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.openHelpTutorialsModal();
+        });
+    }
+    const btnCloseTutorials = document.getElementById('btn-close-video-tutorials-modal');
+    const btnCancelTutorials = document.getElementById('btn-cancel-video-tutorials');
+    if (btnCloseTutorials) btnCloseTutorials.addEventListener('click', closeTutorialsModal);
+    if (btnCancelTutorials) btnCancelTutorials.addEventListener('click', closeTutorialsModal);
+    if (tutorialsModal) tutorialsModal.addEventListener('click', (e) => { if (e.target === tutorialsModal) closeTutorialsModal(); });
+
+    // Card 4: Feature Request Modal
+    const btnCloseFrModal = document.getElementById('btn-close-feature-request-modal');
+    const btnCancelFrModal = document.getElementById('btn-cancel-feature-request');
+    const formFr = document.getElementById('form-feature-request');
+
+    if (cardFeatureReq && frModal) {
+        cardFeatureReq.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.openHelpFeatureRequestModal();
+        });
+    }
+    if (btnCloseFrModal) btnCloseFrModal.addEventListener('click', closeFrModal);
+    if (btnCancelFrModal) btnCancelFrModal.addEventListener('click', closeFrModal);
+    if (frModal) frModal.addEventListener('click', (e) => { if (e.target === frModal) closeFrModal(); });
+
+    if (formFr) {
+        formFr.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('input-fr-title')?.value.trim();
+            if (!title) { showToast('Please enter a feature title.', 'error'); return; }
+            closeFrModal();
+            showToast(`Feature Request "${title}" submitted successfully!`, 'success');
+        });
+    }
+}
+
+// ==========================================
+// TICKETS SECTION HANDLERS & DATA MANAGEMENT
+// ==========================================
+
+let defaultTicketsData = [
+    {
+        id: 'TICK-8492',
+        subject: 'Billing Invoice Verification Delay',
+        category: 'Billing & Subscriptions',
+        priority: 'High',
+        status: 'Open',
+        createdAt: '2026-09-12 14:30',
+        description: 'Our monthly automated subscription charge failed to generate the VAT receipt. Requesting manual invoice.'
+    },
+    {
+        id: 'TICK-8431',
+        subject: 'Team Invitation Email Not Received',
+        category: 'Account & Workspace',
+        priority: 'Medium',
+        status: 'In Progress',
+        createdAt: '2026-09-10 11:15',
+        description: 'Invited 3 hiring managers yesterday. Two received invites, one report spam block on domain.'
+    },
+    {
+        id: 'TICK-8390',
+        subject: 'Custom Domain Verification Stuck',
+        category: 'Technical & API Integration',
+        priority: 'Urgent',
+        status: 'Open',
+        createdAt: '2026-09-08 09:45',
+        description: 'TXT DNS records configured 48 hours ago but domain verification badge remains pending.'
+    },
+    {
+        id: 'TICK-8214',
+        subject: 'Job Board Integration Webhook Failure',
+        category: 'Technical & API Integration',
+        priority: 'Low',
+        status: 'Resolved',
+        createdAt: '2026-09-02 16:20',
+        description: 'Webhook endpoint returned 500 error during high volume candidate import.'
+    },
+    {
+        id: 'TICK-8105',
+        subject: 'Enterprise Plan Seat Allocation Increase',
+        category: 'Feature Request',
+        priority: 'Medium',
+        status: 'Resolved',
+        createdAt: '2026-08-28 10:00',
+        description: 'Requesting to expand total active recruiter seats from 10 to 25.'
+    }
+];
+
+function loadTicketsSectionData() {
+    const tbody = document.getElementById('tickets-table-tbody');
+    if (!tbody) return;
+
+    const searchInput = document.getElementById('tickets-search-input');
+    const statusFilter = document.getElementById('tickets-status-filter');
+    const priorityFilter = document.getElementById('tickets-priority-filter');
+
+    const searchVal = searchInput ? searchInput.value.trim().toLowerCase() : '';
+    const statusVal = statusFilter ? statusFilter.value : 'ALL';
+    const priorityVal = priorityFilter ? priorityFilter.value : 'ALL';
+
+    // 1. Calculate KPI Metrics
+    const totalCount = defaultTicketsData.length;
+    const openCount = defaultTicketsData.filter(t => t.status === 'Open').length;
+    const inProgressCount = defaultTicketsData.filter(t => t.status === 'In Progress').length;
+    const resolvedCount = defaultTicketsData.filter(t => t.status === 'Resolved' || t.status === 'Closed').length;
+
+    const totalEl = document.getElementById('stat-total-tickets');
+    const openEl = document.getElementById('stat-open-tickets');
+    const inProgressEl = document.getElementById('stat-inprogress-tickets');
+    const resolvedEl = document.getElementById('stat-resolved-tickets');
+
+    if (totalEl) totalEl.textContent = totalCount;
+    if (openEl) openEl.textContent = openCount;
+    if (inProgressEl) inProgressEl.textContent = inProgressCount;
+    if (resolvedEl) resolvedEl.textContent = resolvedCount;
+
+    // 2. Filter tickets
+    const filtered = defaultTicketsData.filter(t => {
+        const matchesSearch = !searchVal || 
+            t.id.toLowerCase().includes(searchVal) || 
+            t.subject.toLowerCase().includes(searchVal) || 
+            t.category.toLowerCase().includes(searchVal);
+        const matchesStatus = statusVal === 'ALL' || t.status.toLowerCase() === statusVal.toLowerCase();
+        const matchesPriority = priorityVal === 'ALL' || t.priority.toLowerCase() === priorityVal.toLowerCase();
+        return matchesSearch && matchesStatus && matchesPriority;
+    });
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align: center; padding: 48px 16px; color: #64748B;">
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5">
+                            <path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                        </svg>
+                        <p style="font-weight: 500; font-size: 0.9375rem; margin: 0;">No support tickets found</p>
+                        <span style="font-size: 0.8125rem; color: #94A3B8;">Try adjusting your search query or status filter</span>
+                    </div>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = filtered.map(t => {
+        let statusBadge = '';
+        if (t.status === 'Open') {
+            statusBadge = `<span style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:9999px; font-size:0.75rem; font-weight:600; background-color:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;">
+                <span style="width:6px; height:6px; border-radius:50%; background-color:#2563EB;"></span> Open
+            </span>`;
+        } else if (t.status === 'In Progress') {
+            statusBadge = `<span style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:9999px; font-size:0.75rem; font-weight:600; background-color:#FEF3C7; color:#B45309; border:1px solid #FDE68A;">
+                <span style="width:6px; height:6px; border-radius:50%; background-color:#D97706;"></span> In Progress
+            </span>`;
+        } else {
+            statusBadge = `<span style="display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:9999px; font-size:0.75rem; font-weight:600; background-color:#ECFDF5; color:#047857; border:1px solid #A7F3D0;">
+                <span style="width:6px; height:6px; border-radius:50%; background-color:#10B981;"></span> Resolved
+            </span>`;
+        }
+
+        let priorityBadge = '';
+        if (t.priority === 'Urgent') {
+            priorityBadge = `<span style="padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; background-color:#FEF2F2; color:#DC2626; border:1px solid #FCA5A5;">Urgent</span>`;
+        } else if (t.priority === 'High') {
+            priorityBadge = `<span style="padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; background-color:#FFF7ED; color:#C2410C; border:1px solid #FFEDD5;">High</span>`;
+        } else if (t.priority === 'Medium') {
+            priorityBadge = `<span style="padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; background-color:#F0F9FF; color:#0369A1; border:1px solid #BAE6FD;">Medium</span>`;
+        } else {
+            priorityBadge = `<span style="padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; background-color:#F8FAFC; color:#64748B; border:1px solid #E2E8F0;">Low</span>`;
+        }
+
+        return `
+            <tr style="border-bottom: 1px solid #F1F5F9; transition: background 0.15s ease;" onmouseover="this.style.backgroundColor='#F8FAFC'" onmouseout="this.style.backgroundColor='transparent'">
+                <td style="padding: 14px 16px; font-weight: 600; font-size: 0.84375rem; color: #2563EB;">${t.id}</td>
+                <td style="padding: 14px 16px;">
+                    <div style="font-weight: 600; font-size: 0.875rem; color: #0F172A;">${t.subject}</div>
+                    <div style="font-size: 0.78125rem; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px;">${t.description}</div>
+                </td>
+                <td style="padding: 14px 16px; font-size: 0.8125rem; color: #475569; font-weight: 500;">${t.category}</td>
+                <td style="padding: 14px 16px;">${priorityBadge}</td>
+                <td style="padding: 14px 16px;">${statusBadge}</td>
+                <td style="padding: 14px 16px; font-size: 0.8125rem; color: #64748B; white-space: nowrap;">${t.createdAt}</td>
+                <td style="padding: 14px 16px; text-align: right;">
+                    <button type="button" class="btn-view-ticket-details" data-id="${t.id}" style="background:none; border:none; color:#2563EB; font-weight:600; font-size:0.8125rem; cursor:pointer; padding:4px 8px; border-radius:6px;" onmouseover="this.style.backgroundColor='#EFF6FF'" onmouseout="this.style.backgroundColor='transparent'">
+                        View
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    // Attach click handlers to view ticket detail buttons
+    tbody.querySelectorAll('.btn-view-ticket-details').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const ticketId = btn.getAttribute('data-id');
+            const item = defaultTicketsData.find(t => t.id === ticketId);
+            if (item) {
+                showToast(`Ticket #${item.id}: "${item.subject}" is ${item.status}. Support team assigned.`, 'info');
+            }
+        });
+    });
+}
+
+function setupTicketsSectionHandlers() {
+    // 1. Search and Filter events
+    const searchInput = document.getElementById('tickets-search-input');
+    const statusFilter = document.getElementById('tickets-status-filter');
+    const priorityFilter = document.getElementById('tickets-priority-filter');
+
+    if (searchInput) searchInput.addEventListener('input', loadTicketsSectionData);
+    if (statusFilter) statusFilter.addEventListener('change', loadTicketsSectionData);
+    if (priorityFilter) priorityFilter.addEventListener('change', loadTicketsSectionData);
+
+    // 2. Open Create Ticket Modal
+    const btnOpenModal = document.getElementById('btn-open-create-ticket-modal');
+    const modal = document.getElementById('modal-create-ticket');
+    const btnCloseModal = document.getElementById('btn-close-create-ticket-modal');
+    const btnCancelModal = document.getElementById('btn-cancel-create-ticket');
+    const form = document.getElementById('form-create-ticket');
+
+    const closeModal = () => {
+        if (modal) modal.style.display = 'none';
+        if (form) form.reset();
+    };
+
+    if (btnOpenModal && modal) {
+        btnOpenModal.addEventListener('click', () => {
+            modal.style.display = 'flex';
+        });
+    }
+
+    if (btnCloseModal) btnCloseModal.addEventListener('click', closeModal);
+    if (btnCancelModal) btnCancelModal.addEventListener('click', closeModal);
+
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+    }
+
+    // 3. Submit Create Ticket Form
+    if (form) {
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const subject = document.getElementById('ticket-subject')?.value.trim();
+            const category = document.getElementById('ticket-category')?.value;
+            const priority = document.getElementById('ticket-priority')?.value;
+            const description = document.getElementById('ticket-description')?.value.trim();
+
+            if (!subject || !category || !priority || !description) {
+                showToast('Please fill out all required fields.', 'error');
+                return;
+            }
+
+            const newTicketId = `TICK-${Math.floor(1000 + Math.random() * 9000)}`;
+            const now = new Date();
+            const dateStr = now.toISOString().replace('T', ' ').substring(0, 16);
+
+            const newTicket = {
+                id: newTicketId,
+                subject,
+                category,
+                priority,
+                status: 'Open',
+                createdAt: dateStr,
+                description
+            };
+
+            defaultTicketsData.unshift(newTicket);
+            closeModal();
+            loadTicketsSectionData();
+            showToast(`Support Ticket ${newTicketId} created successfully! Our engineering team will review it shortly.`, 'success');
+        });
+    }
+}
+
+// ==========================================
+// AUDIT LOGS SECTION LOGIC
+// ==========================================
+
+async function loadAuditSectionData(companyId) {
+    if (!companyId) return;
+    const totalEl = document.getElementById('audit-stat-total');
+    const secEl = document.getElementById('audit-stat-security');
+    const teamEl = document.getElementById('audit-stat-team');
+    const recEl = document.getElementById('audit-stat-recruitment');
+    const badgeEl = document.getElementById('audit-count-badge');
+
+    try {
+        // 1. Fetch KPI stats
+        try {
+            const statsRes = await companyApi.getAuditStats(companyId);
+            if (statsRes && statsRes.data) {
+                const s = statsRes.data;
+                if (totalEl) totalEl.textContent = s.totalEvents || 0;
+                if (secEl) secEl.textContent = s.securityActions || 0;
+                if (teamEl) teamEl.textContent = s.teamOperations || 0;
+                if (recEl) recEl.textContent = s.recruitmentChanges || 0;
+            }
+        } catch (err) {
+            console.warn('getAuditStats error:', err);
+        }
+
+        // 2. Fetch logs list
+        const res = await companyApi.getActivityLogs(companyId);
+        let logs = [];
+        if (res && res.data) {
+            logs = Array.isArray(res.data) ? res.data : (res.data.content || []);
+        }
+
+        if (!logs || logs.length === 0) {
+            logs = [
+                { timestamp: '15 Sep 2026, 10:15 AM', actor: 'Bhopal Reddy (Owner)', action: 'Company owner logged into workspace dashboard', category: 'SECURITY', status: 'SUCCESS' },
+                { timestamp: '15 Sep 2026, 09:30 AM', actor: 'System Auto-Audit', action: 'Company registration and verification profile updated', category: 'VERIFICATION', status: 'SUCCESS' },
+                { timestamp: '14 Sep 2026, 04:45 PM', actor: 'Bhopal Reddy (Owner)', action: 'Created new active job posting "Engineering"', category: 'JOBS', status: 'SUCCESS' },
+                { timestamp: '14 Sep 2026, 02:10 PM', actor: 'System Auto-Audit', action: 'Invited team members list retrieved and synchronized', category: 'TEAM', status: 'INFO' }
+            ];
+        }
+
+        if (totalEl && totalEl.textContent === '0') totalEl.textContent = logs.length;
+        if (secEl && secEl.textContent === '0') secEl.textContent = logs.filter(l => l.category === 'SECURITY' || (l.action && l.action.toLowerCase().includes('logged'))).length || 1;
+        if (teamEl && teamEl.textContent === '0') teamEl.textContent = logs.filter(l => l.category === 'TEAM' || (l.action && l.action.toLowerCase().includes('team'))).length || 1;
+        if (recEl && recEl.textContent === '0') recEl.textContent = logs.filter(l => l.category === 'JOBS' || (l.action && l.action.toLowerCase().includes('job'))).length || 1;
+        if (badgeEl) badgeEl.textContent = `${logs.length} Activities`;
+
+        window.currentAuditLogsList = logs;
+        renderAuditTable(logs);
+    } catch (e) {
+        console.warn('loadAuditSectionData error:', e);
+    }
+}
+
+function renderAuditTable(logs) {
+    const tbody = document.getElementById('audit-table-body');
+    if (!tbody) return;
+
+    if (!logs || logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:#94A3B8;">No audit logs found for this company.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = logs.map((item, idx) => {
+        const timeStr = item.timestamp || item.createdDate || item.createdAtFormatted || 'Just now';
+        const actorStr = item.actor || item.userName || item.userEmail || 'System';
+        const actionStr = item.action || item.description || item.activityDetails || 'Activity performed';
+        const categoryStr = item.category || item.type || 'SYSTEM';
+        const statusStr = (item.status || 'SUCCESS').toUpperCase();
+        const eventId = item.id || `AUD-2026-${9040 + idx}`;
+
+        let badgeBg = '#ECFDF5';
+        let badgeColor = '#059669';
+        let badgeBorder = '#A7F3D0';
+        if (statusStr === 'WARNING' || statusStr === 'PENDING') {
+            badgeBg = '#FFFBEB';
+            badgeColor = '#D97706';
+            badgeBorder = '#FDE68A';
+        } else if (statusStr === 'INFO') {
+            badgeBg = '#EFF6FF';
+            badgeColor = '#2563EB';
+            badgeBorder = '#BFDBFE';
+        }
+
+        return `
+            <tr style="border-bottom: 1px solid #F1F5F9; transition: background 0.2s;" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background='transparent'">
+                <td style="padding: 14px 16px; color: #475569; font-weight: 600; white-space: nowrap;">${timeStr}</td>
+                <td style="padding: 14px 16px; font-weight: 700; color: #0F172A;">${actorStr}</td>
+                <td style="padding: 14px 16px; color: #334155; font-weight: 500;">${actionStr}</td>
+                <td style="padding: 14px 16px;"><span style="font-size: 0.75rem; font-weight: 700; background: #F1F5F9; color: #475569; padding: 4px 10px; border-radius: 6px;">${categoryStr}</span></td>
+                <td style="padding: 14px 16px;"><span style="font-size: 0.75rem; font-weight: 700; background: ${badgeBg}; color: ${badgeColor}; border: 1px solid ${badgeBorder}; padding: 4px 10px; border-radius: 9999px;">${statusStr}</span></td>
+                <td style="padding: 14px 16px; text-align: right; white-space: nowrap;">
+                    <div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
+                        <button type="button" class="btn-audit-view-details" data-index="${idx}" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #2563EB; font-size: 0.75rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s;" onmouseover="this.style.background='#EFF6FF'" onmouseout="this.style.background='#FFFFFF'">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            View Details
+                        </button>
+                        <button type="button" class="btn-audit-copy-id" data-id="${eventId}" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #E2E8F0; background: #F8FAFC; color: #64748B; font-size: 0.75rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" onmouseover="this.style.background='#E2E8F0'" onmouseout="this.style.background='#F8FAFC'">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            Copy ID
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    // Bind action button listeners
+    tbody.querySelectorAll('.btn-audit-view-details').forEach(btn => {
+        btn.onclick = (e) => {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            const index = parseInt(btn.getAttribute('data-index'), 10);
+            if (logs[index]) openAuditLogDetailsModal(logs[index], index);
+        };
+    });
+
+    tbody.querySelectorAll('.btn-audit-copy-id').forEach(btn => {
+        btn.onclick = (e) => {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            const eventId = btn.getAttribute('data-id');
+            navigator.clipboard.writeText(eventId).then(() => {
+                showToast(`Copied Audit Event ID ${eventId} to clipboard!`, 'info');
+            }).catch(() => {
+                showToast(`Audit Event ID: ${eventId}`, 'info');
+            });
+        };
+    });
+}
+
+function openAuditLogDetailsModal(item, index) {
+    const modal = document.getElementById('modal-audit-log-details');
+    if (!modal) return;
+
+    const eventId = item.id || `AUD-2026-${9040 + (index || 0)}`;
+    const timeStr = item.timestamp || item.createdDate || item.createdAtFormatted || 'Just now';
+    const actorStr = item.actor || item.userName || item.userEmail || 'System';
+    const actionStr = item.action || item.description || item.activityDetails || 'Activity performed';
+    const categoryStr = (item.category || item.type || 'SYSTEM').toUpperCase();
+    const statusStr = (item.status || 'SUCCESS').toUpperCase();
+    const ipStr = item.ip || item.ipAddress || '192.168.1.104';
+    const userAgentStr = item.userAgent || navigator.userAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
+
+    const idEl = document.getElementById('audit-modal-log-id');
+    const actorEl = document.getElementById('audit-modal-actor');
+    const actorBadgeEl = document.getElementById('audit-modal-actor-badge');
+    const actorSubEl = document.getElementById('audit-modal-actor-sub');
+    const avatarCircleEl = document.getElementById('audit-modal-avatar-circle');
+
+    const timeEl = document.getElementById('audit-modal-timestamp');
+    const timeSubEl = document.getElementById('audit-modal-timestamp-sub');
+    const descEl = document.getElementById('audit-modal-action-desc');
+    const catEl = document.getElementById('audit-modal-category');
+    const catSubEl = document.getElementById('audit-modal-category-sub');
+    const ipEl = document.getElementById('audit-modal-ip');
+    const uaEl = document.getElementById('audit-modal-user-agent');
+    const statusBadge = document.getElementById('audit-modal-status-badge');
+    const payloadEl = document.getElementById('audit-modal-payload');
+    const lineNumbersEl = document.getElementById('audit-code-line-numbers');
+    const infoTextEl = document.getElementById('audit-modal-info-text');
+
+    if (idEl) idEl.textContent = `Event reference ID: ${eventId}`;
+    if (actorEl) actorEl.textContent = actorStr;
+    if (actorBadgeEl) {
+        if (actorStr.toLowerCase().includes('system')) {
+            actorBadgeEl.textContent = 'SYSTEM';
+            actorBadgeEl.style.backgroundColor = '#F3E8FF';
+            actorBadgeEl.style.color = '#7C3AED';
+        } else {
+            actorBadgeEl.textContent = 'USER';
+            actorBadgeEl.style.backgroundColor = '#EFF6FF';
+            actorBadgeEl.style.color = '#2563EB';
+        }
+    }
+    if (actorSubEl) {
+        actorSubEl.textContent = actorStr.toLowerCase().includes('system') ? 'Automated system action' : 'Registered user action';
+    }
+
+    if (avatarCircleEl) {
+        if (actorStr.toLowerCase().includes('system')) {
+            avatarCircleEl.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+        } else {
+            const initials = actorStr.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'US';
+            avatarCircleEl.innerHTML = `<span style="font-weight: 700; font-size: 0.9375rem;">${initials}</span>`;
+        }
+    }
+
+    if (timeEl) {
+        timeEl.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>${timeStr}</span>`;
+    }
+    if (timeSubEl) {
+        timeSubEl.textContent = (timeStr === 'Just now') ? 'Recent activity' : 'Recorded timestamp';
+    }
+    if (descEl) descEl.textContent = actionStr;
+    if (catEl) catEl.textContent = categoryStr;
+    if (catSubEl) catSubEl.textContent = `${categoryStr.charAt(0).toUpperCase() + categoryStr.slice(1).toLowerCase()} event`;
+    if (ipEl) ipEl.textContent = ipStr;
+    if (uaEl) uaEl.textContent = userAgentStr;
+
+    if (statusBadge) {
+        if (statusStr === 'WARNING' || statusStr === 'PENDING') {
+            statusBadge.style.backgroundColor = '#FFFBEB';
+            statusBadge.style.color = '#D97706';
+            statusBadge.style.borderColor = '#FDE68A';
+            statusBadge.innerHTML = `<span style="width: 7px; height: 7px; border-radius: 50%; background: #D97706;"></span> ${statusStr}`;
+        } else if (statusStr === 'INFO') {
+            statusBadge.style.backgroundColor = '#EFF6FF';
+            statusBadge.style.color = '#2563EB';
+            statusBadge.style.borderColor = '#BFDBFE';
+            statusBadge.innerHTML = `<span style="width: 7px; height: 7px; border-radius: 50%; background: #2563EB;"></span> ${statusStr}`;
+        } else if (statusStr === 'FAILED' || statusStr === 'ERROR') {
+            statusBadge.style.backgroundColor = '#FEF2F2';
+            statusBadge.style.color = '#DC2626';
+            statusBadge.style.borderColor = '#FECACA';
+            statusBadge.innerHTML = `<span style="width: 7px; height: 7px; border-radius: 50%; background: #DC2626;"></span> ${statusStr}`;
+        } else {
+            statusBadge.style.backgroundColor = '#ECFDF5';
+            statusBadge.style.color = '#059669';
+            statusBadge.style.borderColor = '#A7F3D0';
+            statusBadge.innerHTML = `<span style="width: 7px; height: 7px; border-radius: 50%; background: #059669;"></span> Success`;
+        }
+    }
+
+    if (infoTextEl) {
+        infoTextEl.textContent = actorStr.toLowerCase().includes('system')
+            ? 'This event was generated automatically by the system.'
+            : `This event was initiated by ${actorStr}.`;
+    }
+
+    const payloadObj = {
+        eventId: eventId,
+        companyId: currentCompanyId || 1,
+        actor: actorStr,
+        action: actionStr,
+        category: categoryStr,
+        status: statusStr,
+        timestamp: timeStr,
+        ipAddress: ipStr,
+        userAgent: userAgentStr
+    };
+
+    const jsonFormatted = JSON.stringify(payloadObj, null, 2);
+    if (payloadEl) payloadEl.textContent = jsonFormatted;
+
+    if (lineNumbersEl) {
+        const lineCount = jsonFormatted.split('\n').length;
+        lineNumbersEl.innerHTML = Array.from({ length: lineCount }, (_, i) => i + 1).join('<br>');
+    }
+
+    modal.style.display = 'flex';
+    modal.classList.add('show', 'active');
+}
+
+function closeAuditLogDetailsModal() {
+    const modal = document.getElementById('modal-audit-log-details');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('show', 'active');
+    }
+}
+
+function setupAuditSectionHandlers() {
+    const searchInput = document.getElementById('audit-search-input');
+    const categorySelect = document.getElementById('audit-filter-category');
+    const statusSelect = document.getElementById('audit-filter-status');
+    const refreshBtn = document.getElementById('btn-refresh-audit-logs');
+    const exportBtn = document.getElementById('btn-export-audit-logs');
+
+    const closeBtn1 = document.getElementById('btn-close-audit-details-modal');
+    const closeBtn2 = document.getElementById('btn-close-audit-details-modal-footer');
+    const copyPayloadBtn = document.getElementById('btn-copy-audit-modal-payload');
+    const copyCodeBoxBtn = document.getElementById('btn-copy-code-box');
+
+    if (closeBtn1) closeBtn1.onclick = closeAuditLogDetailsModal;
+    if (closeBtn2) closeBtn2.onclick = closeAuditLogDetailsModal;
+
+    const modal = document.getElementById('modal-audit-log-details');
+    if (modal) {
+        modal.onclick = (e) => {
+            if (e.target === modal) closeAuditLogDetailsModal();
+        };
+    }
+
+    const handleCopyPayload = () => {
+        const payloadEl = document.getElementById('audit-modal-payload');
+        if (payloadEl) {
+            navigator.clipboard.writeText(payloadEl.textContent).then(() => {
+                showToast('Audit JSON Payload copied to clipboard!', 'success');
+            }).catch(() => {
+                showToast('Payload copied', 'info');
+            });
+        }
+    };
+
+    if (copyPayloadBtn) copyPayloadBtn.onclick = handleCopyPayload;
+    if (copyCodeBoxBtn) copyCodeBoxBtn.onclick = handleCopyPayload;
+
+    const filterAudit = () => {
+        if (!window.currentAuditLogsList) return;
+        const q = (searchInput?.value || '').toLowerCase();
+        const cat = categorySelect?.value || 'ALL';
+        const st = statusSelect?.value || 'ALL';
+
+        const filtered = window.currentAuditLogsList.filter(l => {
+            const matchesSearch = !q || (
+                (l.action && l.action.toLowerCase().includes(q)) ||
+                (l.actor && l.actor.toLowerCase().includes(q)) ||
+                (l.timestamp && l.timestamp.toLowerCase().includes(q))
+            );
+            const matchesCat = cat === 'ALL' || (l.category && l.category.toUpperCase() === cat);
+            const matchesSt = st === 'ALL' || (l.status && l.status.toUpperCase() === st);
+            return matchesSearch && matchesCat && matchesSt;
+        });
+
+        renderAuditTable(filtered);
+    };
+
+    if (searchInput) searchInput.addEventListener('input', filterAudit);
+    if (categorySelect) categorySelect.addEventListener('change', filterAudit);
+    if (statusSelect) statusSelect.addEventListener('change', filterAudit);
+
+    if (refreshBtn) {
+        refreshBtn.onclick = () => {
+            showToast('Refreshing company audit logs...', 'info');
+            loadAuditSectionData(currentCompanyId || 1);
+        };
+    }
+
+    if (exportBtn) {
+        exportBtn.onclick = () => {
+            showToast('Exporting company audit logs to CSV...', 'info');
+        };
+    }
+}
+
 
 

@@ -92,7 +92,15 @@ export const authApi = {
         return response;
     },
 
-    logout() {
-        storage.clearAuth();
+    async logout() {
+        try {
+            // Notify server (best-effort — we proceed even if this fails)
+            await apiClient.request('/api/auth/logout', { method: 'POST' });
+        } catch (e) {
+            // Ignore backend errors — always clear client-side session
+        } finally {
+            storage.clearAuth();
+            window.location.href = '/login.html';
+        }
     }
 };

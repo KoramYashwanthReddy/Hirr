@@ -1,6 +1,11 @@
 import { apiClient } from '../core/api-client.js';
 
 export const adminApi = {
+    // Dashboard Stats Aggregator
+    async getDashboardStats() {
+        return await apiClient.request('/api/admin/dashboard/stats', { method: 'GET' });
+    },
+
     // User Management
     async getUsers(page = 0, size = 10, query = '') {
         let url = `/api/admin/users?page=${page}&size=${size}`;

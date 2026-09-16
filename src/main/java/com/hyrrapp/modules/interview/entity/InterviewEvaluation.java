@@ -46,6 +46,9 @@ public class InterviewEvaluation {
     @Column(name = "problem_solving_score", nullable = false)
     private Integer problemSolvingScore;
 
+    @Column(name = "system_design_score")
+    private Integer systemDesignScore;
+
     @Column(name = "overall_score", nullable = false, precision = 3, scale = 1)
     private BigDecimal overallScore;
 

@@ -21,6 +21,7 @@ public class InterviewEvaluationResponse {
     private Integer technicalScore;
     private Integer communicationScore;
     private Integer problemSolvingScore;
+    private Integer systemDesignScore;
     private BigDecimal overallScore;
     private EvaluationRecommendation recommendation;
     private String feedback;

@@ -30,6 +30,10 @@ public class InterviewEvaluationRequest {
     @Max(value = 5, message = "Problem solving score must be at most 5")
     private Integer problemSolvingScore;
 
+    @Min(value = 1, message = "System design score must be at least 1")
+    @Max(value = 5, message = "System design score must be at most 5")
+    private Integer systemDesignScore;
+
     @NotNull(message = "Recommendation is required")
     private EvaluationRecommendation recommendation;
 

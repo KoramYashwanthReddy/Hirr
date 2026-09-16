@@ -79,6 +79,24 @@ public class Interview {
     @Column(name = "notes", length = 2000)
     private String notes;
 
+    @Column(name = "interview_title", length = 200)
+    private String interviewTitle;
+
+    @Column(name = "stage", length = 100)
+    private String stage;
+
+    @Column(name = "meeting_platform", length = 100)
+    private String meetingPlatform;
+
+    @Column(name = "description", length = 2000)
+    private String description;
+
+    @Column(name = "key_focus_areas", length = 2000)
+    private String keyFocusAreas;
+
+    @Column(name = "additional_interviewers_json", length = 2000)
+    private String additionalInterviewersJson;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
