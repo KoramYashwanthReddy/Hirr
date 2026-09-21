@@ -1,0 +1,1867 @@
+                    <div class="sh-header-row">
+                        <div>
+                            <div class="sh-category-tag">SYSTEM HEALTH</div>
+                            <h1 class="sh-title">System Health</h1>
+                            <p class="sh-subtitle">Monitor system performance, service status, and infrastructure health in real-time.</p>
+                        </div>
+                        <div class="sh-header-actions">
+                            <button type="button" class="sh-date-badge sh-date-picker-trigger" id="sh-header-date-btn" onclick="window.openShCustomDateModal()" title="Click to select custom date range">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span id="sh-header-date-text">Last 30 Minutes (Real-Time)</span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                            <div class="sh-status-banner-pill">
+                                <span class="dot-green"></span>
+                                <span>System Operational • All Services Running</span>
+                            </div>
+                            <button type="button" class="sh-btn-refresh-pill" onclick="window.refreshSystemHealthView()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                <span>Refresh Now</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 5 KPI STAT CARDS GRID -->
+                    <div class="sh-kpi-grid">
+                        <!-- System Uptime -->
+                        <div class="sh-kpi-card">
+                            <div class="sh-kpi-top">
+                                <div class="sh-kpi-icon-box green">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                </div>
+                                <div class="sh-kpi-content">
+                                    <span class="sh-kpi-label">System Uptime</span>
+                                    <span class="sh-kpi-num" id="sh-stat-uptime">99.98%</span>
+                                </div>
+                            </div>
+                            <div class="sh-kpi-bottom">
+                                <span class="sh-trend-up">↑ +0.02% <span class="sh-trend-sub">from last month</span></span>
+                                <svg class="sh-sparkline" viewBox="0 0 100 25"><path d="M0,20 Q30,18 60,10 T100,2" fill="none" stroke="#16A34A" stroke-width="2"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Avg. Response Time -->
+                        <div class="sh-kpi-card">
+                            <div class="sh-kpi-top">
+                                <div class="sh-kpi-icon-box blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                </div>
+                                <div class="sh-kpi-content">
+                                    <span class="sh-kpi-label">Avg. Response Time</span>
+                                    <span class="sh-kpi-num" id="sh-stat-latency">118 ms</span>
+                                </div>
+                            </div>
+                            <div class="sh-kpi-bottom">
+                                <span class="sh-trend-up">↓ -18% <span class="sh-trend-sub">from last month</span></span>
+                                <svg class="sh-sparkline" viewBox="0 0 100 25"><path d="M0,18 Q40,16 70,12 T100,5" fill="none" stroke="#2563EB" stroke-width="2"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Total Requests (24h) -->
+                        <div class="sh-kpi-card">
+                            <div class="sh-kpi-top">
+                                <div class="sh-kpi-icon-box blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M21 19c0 1.66-4 3-9 3s-9-1.34-9-3"/></svg>
+                                </div>
+                                <div class="sh-kpi-content">
+                                    <span class="sh-kpi-label">Total Requests</span>
+                                    <span class="sh-kpi-num" id="sh-stat-requests">12,430</span>
+                                </div>
+                            </div>
+                            <div class="sh-kpi-bottom">
+                                <span class="sh-trend-up">↑ +24% <span class="sh-trend-sub">from last month</span></span>
+                                <div class="sh-bars-mini">
+                                    <span style="height:40%;"></span><span style="height:60%;"></span><span style="height:50%;"></span><span style="height:80%;"></span><span style="height:100%;"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Error Rate -->
+                        <div class="sh-kpi-card">
+                            <div class="sh-kpi-top">
+                                <div class="sh-kpi-icon-box red">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                </div>
+                                <div class="sh-kpi-content">
+                                    <span class="sh-kpi-label">Error Rate</span>
+                                    <span class="sh-kpi-num" id="sh-stat-error">0.08%</span>
+                                </div>
+                            </div>
+                            <div class="sh-kpi-bottom">
+                                <span class="sh-trend-up">↓ -36% <span class="sh-trend-sub">from last month</span></span>
+                                <svg class="sh-sparkline" viewBox="0 0 100 25"><path d="M0,10 Q30,12 60,18 T100,22" fill="none" stroke="#EF4444" stroke-width="2"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Active Services -->
+                        <div class="sh-kpi-card">
+                            <div class="sh-kpi-top">
+                                <div class="sh-kpi-icon-box green">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                                </div>
+                                <div class="sh-kpi-content">
+                                    <span class="sh-kpi-label">Active Services</span>
+                                    <span class="sh-kpi-num" id="sh-stat-services">8 / 8</span>
+                                </div>
+                            </div>
+                            <div class="sh-kpi-bottom flex-column">
+                                <div class="sh-progress-label"><span>100% healthy</span></div>
+                                <div class="sh-progress-bar"><div class="fill" style="width:100%;"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TABS ROW & FILTERS -->
+                    <div class="sh-tabs-bar">
+                        <div class="sh-tabs-group">
+                            <button type="button" class="sh-tab-btn active" data-tab="services" onclick="window.switchShTab(this, 'services')">Services</button>
+                            <button type="button" class="sh-tab-btn" data-tab="infra" onclick="window.switchShTab(this, 'infra')">Infrastructure</button>
+                            <button type="button" class="sh-tab-btn" data-tab="db" onclick="window.switchShTab(this, 'db')">Database</button>
+                            <button type="button" class="sh-tab-btn" data-tab="workers" onclick="window.switchShTab(this, 'workers')">Queues & Workers</button>
+                            <button type="button" class="sh-tab-btn" data-tab="thirdparty" onclick="window.switchShTab(this, 'thirdparty')">Third Party Services</button>
+                            <button type="button" class="sh-tab-btn" data-tab="alerts" onclick="window.switchShTab(this, 'alerts')">Logs & Alerts</button>
+                        </div>
+                        <div class="sh-controls-group">
+                            <div class="sh-date-select-box">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <select id="sh-time-window" class="sh-select" onchange="window.handleShDateRangeChange(this.value)">
+                                    <option value="30m" selected>Last 30 Minutes</option>
+                                    <option value="1h">Last 1 Hour</option>
+                                    <option value="24h">Last 24 Hours</option>
+                                    <option value="7d">Last 7 Days</option>
+                                    <option value="30d">Last 30 Days</option>
+                                    <option value="custom">Custom Date Range...</option>
+                                </select>
+                            </div>
+                            <button type="button" class="sh-btn-outline icon-only" onclick="window.refreshSystemHealthView()" title="Refresh metrics">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                <span>Refresh</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- CUSTOM DATE RANGE POPUP MODAL (SYSTEM HEALTH ONLY) -->
+                    <div id="sh-custom-date-modal" class="sh-modal-overlay" style="display:none;">
+                        <div class="sh-modal-card">
+                            <div class="sh-modal-header">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <div class="sh-card-icon blue" style="width:28px; height:28px; font-size:0.8rem;">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    </div>
+                                    <h3 style="font-size:0.95rem; font-weight:700; color:#0F172A; margin:0;">Select Custom Date Range</h3>
+                                </div>
+                                <button type="button" class="sh-modal-close-btn" onclick="window.closeShCustomDateModal()">&times;</button>
+                            </div>
+                            <div class="sh-modal-body" style="padding:16px;">
+                                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
+                                    <button type="button" class="sh-preset-chip" onclick="window.applyShPresetDate('today')">Today</button>
+                                    <button type="button" class="sh-preset-chip" onclick="window.applyShPresetDate('yesterday')">Yesterday</button>
+                                    <button type="button" class="sh-preset-chip" onclick="window.applyShPresetDate('7d')">Last 7 Days</button>
+                                    <button type="button" class="sh-preset-chip" onclick="window.applyShPresetDate('30d')">Last 30 Days</button>
+                                </div>
+                                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                                    <div>
+                                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; display:block; margin-bottom:4px;">FROM DATE</label>
+                                        <input type="date" id="sh-custom-date-from" class="sh-date-input-field" />
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; display:block; margin-bottom:4px;">TO DATE</label>
+                                        <input type="date" id="sh-custom-date-to" class="sh-date-input-field" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="sh-modal-footer" style="display:flex; justify-content:flex-end; gap:8px; padding:12px 16px; background:#F8FAFC; border-top:1px solid #E2E8F0; border-radius:0 0 12px 12px;">
+                                <button type="button" class="sh-btn-outline" onclick="window.closeShCustomDateModal()">Cancel</button>
+                                <button type="button" class="sh-btn-refresh-pill" onclick="window.applyShCustomDateRange()">Apply Range</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LOGS STREAM MODAL -->
+                    <div id="sh-logs-modal" class="sh-modal-overlay" style="display:none;">
+                        <div class="sh-modal-card sh-modal-lg">
+                            <div class="sh-modal-header">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <div class="sh-card-icon blue">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    </div>
+                                    <div>
+                                        <h3 id="sh-logs-modal-title" style="font-size:0.95rem; font-weight:700; color:#0F172A; margin:0;">System Log Console Stream</h3>
+                                        <p style="font-size:0.72rem; color:#64748B; margin:0;">Live stdout / stderr logs stream.</p>
+                                    </div>
+                                </div>
+                                <button type="button" class="sh-modal-close-btn" onclick="window.closeShLogsModal()">&times;</button>
+                            </div>
+                            <div class="sh-modal-body" style="padding:14px 16px;">
+                                <div class="sh-logs-toolbar">
+                                    <div style="display:flex; gap:8px; align-items:center;">
+                                        <span style="font-size:0.75rem; font-weight:700; color:#475569;">Level:</span>
+                                        <select id="sh-logs-level-filter" class="sh-page-select" onchange="window.filterShLogConsole()">
+                                            <option value="ALL">ALL LEVELS</option>
+                                            <option value="INFO">INFO</option>
+                                            <option value="WARN">WARN</option>
+                                            <option value="ERROR">ERROR</option>
+                                        </select>
+                                        <input type="text" id="sh-logs-search-input" class="sh-date-input-field" placeholder="Search logs..." style="width:160px; padding:4px 8px;" onkeyup="window.filterShLogConsole()" />
+                                    </div>
+                                    <div style="display:flex; gap:8px; align-items:center;">
+                                        <label style="font-size:0.72rem; color:#64748B; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                                            <input type="checkbox" id="sh-logs-autoscroll" checked /> Auto-scroll
+                                        </label>
+                                        <button type="button" class="sh-btn-xs" onclick="window.clearShLogConsole()">Clear Console</button>
+                                    </div>
+                                </div>
+                                <div id="sh-log-console-screen" class="sh-console-window">
+                                    <!-- Dynamic Log Lines -->
+                                </div>
+                            </div>
+                            <div class="sh-modal-footer" style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:#F8FAFC; border-top:1px solid #E2E8F0;">
+                                <div style="font-size:0.72rem; color:#64748B; display:flex; align-items:center; gap:6px;">
+                                    <span class="dot-green" style="width:6px; height:6px;"></span>
+                                    <span>Live Socket Connected • Stream Active</span>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="button" class="sh-btn-outline" onclick="window.downloadShLogFile()">Download Log File</button>
+                                    <button type="button" class="sh-btn-refresh-pill" onclick="window.closeShLogsModal()">Close Console</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SSH WEB TERMINAL MODAL -->
+                    <div id="sh-ssh-modal" class="sh-modal-overlay" style="display:none;">
+                        <div class="sh-modal-card sh-modal-lg">
+                            <div class="sh-modal-header" style="background:#0F172A; color:#FFFFFF; border-bottom:1px solid #1E293B;">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <div style="width:28px; height:28px; border-radius:6px; background:#1E293B; color:#38BDF8; display:flex; align-items:center; justify-content:center;">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                                    </div>
+                                    <div>
+                                        <h3 id="sh-ssh-modal-title" style="font-size:0.95rem; font-weight:700; color:#F8FAFC; margin:0;">SSH Remote Shell Terminal</h3>
+                                        <p id="sh-ssh-modal-sub" style="font-size:0.72rem; color:#94A3B8; margin:0;">Encrypted SSHv2 Connection</p>
+                                    </div>
+                                </div>
+                                <button type="button" class="sh-modal-close-btn" style="color:#94A3B8;" onclick="window.closeShSshModal()">&times;</button>
+                            </div>
+                            <div class="sh-modal-body" style="padding:0; background:#020617;">
+                                <div id="sh-ssh-terminal-screen" class="sh-ssh-terminal">
+                                    <!-- SSH Shell Output -->
+                                </div>
+                            </div>
+                            <div class="sh-modal-footer" style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#0F172A; border-top:1px solid #1E293B;">
+                                <div style="font-size:0.72rem; color:#38BDF8; display:flex; align-items:center; gap:6px;">
+                                    <span class="dot-green" style="width:6px; height:6px;"></span>
+                                    <span>Session Active (256-bit AES-GCM Encryption)</span>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="button" class="sh-btn-xs" style="background:#1E293B; border-color:#334155; color:#F1F5F9;" onclick="window.clearShSshScreen()">Clear Screen</button>
+                                    <button type="button" class="sh-btn-xs" style="background:#DC2626; border:none; color:#FFFFFF;" onclick="window.closeShSshModal()">Terminate Session</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RESTART CONFIRMATION & EXECUTION MODAL -->
+                    <div id="sh-restart-modal" class="sh-modal-overlay" style="display:none;">
+                        <div class="sh-modal-card">
+                            <div class="sh-modal-header">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <div class="sh-card-icon" style="background:#FEF3C7; color:#D97706; width:30px; height:30px;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    </div>
+                                    <h3 id="sh-restart-modal-title" style="font-size:0.95rem; font-weight:700; color:#0F172A; margin:0;">Initiate Service Restart</h3>
+                                </div>
+                                <button type="button" class="sh-modal-close-btn" onclick="window.closeShRestartModal()">&times;</button>
+                            </div>
+                            <div class="sh-modal-body" style="padding:16px;">
+                                <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:0.75rem; color:#B45309; display:flex; gap:8px;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                    <span>High-availability failover proxy will maintain active user sessions during reload.</span>
+                                </div>
+                                <p id="sh-restart-modal-desc" style="font-size:0.8125rem; color:#334155; margin:0 0 14px 0;">Are you sure you want to perform a graceful restart for <strong id="sh-restart-target-name">Authentication Service</strong>?</p>
+                                
+                                <div id="sh-restart-progress-box" style="display:none; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:12px;">
+                                    <div style="display:flex; justify-content:space-between; font-size:0.72rem; font-weight:700; color:#475569; margin-bottom:6px;">
+                                        <span id="sh-restart-status-text">Gracefully stopping worker threads...</span>
+                                        <span id="sh-restart-pct">35%</span>
+                                    </div>
+                                    <div class="sh-progress-bar"><div id="sh-restart-bar-fill" class="fill" style="width:35%; transition:width 0.3s ease;"></div></div>
+                                </div>
+                            </div>
+                            <div class="sh-modal-footer" style="display:flex; justify-content:flex-end; gap:8px; padding:12px 16px; background:#F8FAFC; border-top:1px solid #E2E8F0;">
+                                <button type="button" class="sh-btn-outline" id="sh-restart-cancel-btn" onclick="window.closeShRestartModal()">Cancel</button>
+                                <button type="button" class="sh-btn-refresh-pill" id="sh-restart-confirm-btn" onclick="window.confirmShServiceRestart()">Confirm & Restart</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DATABASE ENGINE MANAGEMENT MODAL -->
+                    <div id="sh-manage-db-modal" class="sh-modal-overlay" style="display:none;">
+                        <div class="sh-modal-card">
+                            <div class="sh-modal-header">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <div class="sh-card-icon blue" style="width:30px; height:30px;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                    </div>
+                                    <h3 id="sh-managedb-title" style="font-size:0.95rem; font-weight:700; color:#0F172A; margin:0;">Database Engine Management</h3>
+                                </div>
+                                <button type="button" class="sh-modal-close-btn" onclick="window.closeShManageDbModal()">&times;</button>
+                            </div>
+                            <div class="sh-modal-body" style="padding:16px;">
+                                <div style="display:flex; flex-direction:column; gap:12px;">
+                                    <div>
+                                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; display:block; margin-bottom:4px;">MAX CONNECTION POOL SIZE</label>
+                                        <div style="display:flex; align-items:center; gap:10px;">
+                                            <input type="range" id="sh-db-conn-slider" min="20" max="200" value="80" style="flex:1;" oninput="document.getElementById('sh-db-conn-val').textContent = this.value" />
+                                            <span id="sh-db-conn-val" style="font-size:0.8125rem; font-weight:800; color:#2563EB; min-width:32px;">80</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; display:block; margin-bottom:4px;">REPLICATION ROLE MODE</label>
+                                        <select id="sh-db-role-select" class="sh-date-input-field">
+                                            <option value="PRIMARY">Primary Master (Read/Write)</option>
+                                            <option value="REPLICA">Read Replica (Read Only)</option>
+                                            <option value="STANDBY">Hot Standby (Failover Passive)</option>
+                                        </select>
+                                    </div>
+                                    <div style="display:flex; gap:8px; margin-top:6px;">
+                                        <button type="button" class="sh-btn-xs sh-btn-test" style="flex:1; justify-content:center;" onclick="window.flushShDbPool()">Flush Pool</button>
+                                        <button type="button" class="sh-btn-xs sh-btn-restart" style="flex:1; justify-content:center;" onclick="window.runShDbVacuum()">Vacuum DB</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="sh-modal-footer" style="display:flex; justify-content:flex-end; gap:8px; padding:12px 16px; background:#F8FAFC; border-top:1px solid #E2E8F0;">
+                                <button type="button" class="sh-btn-outline" onclick="window.closeShManageDbModal()">Cancel</button>
+                                <button type="button" class="sh-btn-refresh-pill" onclick="window.saveShDbConfig()">Save Config</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- EDIT ALERT RULE MODAL -->
+                    <div id="sh-edit-rule-modal" class="sh-modal-overlay" style="display:none;">
+                        <div class="sh-modal-card">
+                            <div class="sh-modal-header">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <div class="sh-card-icon blue" style="width:30px; height:30px;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    </div>
+                                    <h3 style="font-size:0.95rem; font-weight:700; color:#0F172A; margin:0;">Edit Alert Threshold Rule</h3>
+                                </div>
+                                <button type="button" class="sh-modal-close-btn" onclick="window.closeShEditRuleModal()">&times;</button>
+                            </div>
+                            <div class="sh-modal-body" style="padding:16px;">
+                                <div style="display:flex; flex-direction:column; gap:12px;">
+                                    <div>
+                                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; display:block; margin-bottom:4px;">RULE NAME</label>
+                                        <input type="text" id="sh-rule-name-input" class="sh-date-input-field" placeholder="Enter rule name" />
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; display:block; margin-bottom:4px;">TRIGGER THRESHOLD CONDITION</label>
+                                        <input type="text" id="sh-rule-threshold-input" class="sh-date-input-field" placeholder="e.g. Triggers when CPU > 85%" />
+                                    </div>
+                                    <div>
+                                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; display:block; margin-bottom:4px;">NOTIFICATION CHANNEL</label>
+                                        <select id="sh-rule-channel-input" class="sh-date-input-field">
+                                            <option value="Slack #dev-alerts">Slack #dev-alerts</option>
+                                            <option value="PagerDuty + SMS">PagerDuty + SMS</option>
+                                            <option value="Email Admin">Email Admin</option>
+                                            <option value="PagerDuty + Email">PagerDuty + Email</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="sh-modal-footer" style="display:flex; justify-content:flex-end; gap:8px; padding:12px 16px; background:#F8FAFC; border-top:1px solid #E2E8F0;">
+                                <button type="button" class="sh-btn-outline" onclick="window.closeShEditRuleModal()">Cancel</button>
+                                <button type="button" class="sh-btn-refresh-pill" onclick="window.saveShEditRule()">Save Changes</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GENERIC ACTION CONFIRMATION MODAL -->
+                    <div id="sh-confirm-modal" class="sh-modal-overlay" style="display:none;">
+                        <div class="sh-modal-card">
+                            <div class="sh-modal-header">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <div id="sh-confirm-modal-icon" class="sh-card-icon" style="background:#FEE2E2; color:#DC2626; width:30px; height:30px;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                    </div>
+                                    <h3 id="sh-confirm-modal-title" style="font-size:0.95rem; font-weight:700; color:#0F172A; margin:0;">Confirm Action</h3>
+                                </div>
+                                <button type="button" class="sh-modal-close-btn" onclick="window.closeShConfirmModal()">&times;</button>
+                            </div>
+                            <div class="sh-modal-body" style="padding:16px;">
+                                <p id="sh-confirm-modal-msg" style="font-size:0.8125rem; color:#334155; margin:0;">Are you sure you want to proceed?</p>
+                            </div>
+                            <div class="sh-modal-footer" style="display:flex; justify-content:flex-end; gap:8px; padding:12px 16px; background:#F8FAFC; border-top:1px solid #E2E8F0;">
+                                <button type="button" class="sh-btn-outline" onclick="window.closeShConfirmModal()">Cancel</button>
+                                <button type="button" class="sh-btn-refresh-pill" id="sh-confirm-modal-btn" style="background:#DC2626;" onclick="window.executeShConfirmedAction()">Confirm</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB PANES CONTAINER FOR SYSTEM HEALTH -->
+                    <div class="sh-tab-panes-body">
+                        
+                        <!-- TAB PANE 1: SERVICES (ACTIVE) -->
+                        <div class="sh-tab-pane active" id="sh-pane-services">
+                            <!-- FULL-WIDTH HORIZONTAL SERVICE STATUS TABLE -->
+                            <div class="sh-card sh-full-width-card" style="margin-bottom:20px;">
+                                <div class="sh-card-header">
+                                    <div class="sh-card-header-left">
+                                        <div class="sh-card-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sh-card-title">Service Status</h3>
+                                            <p class="sh-card-sub">Real-time status of all system services.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="sh-table-wrapper">
+                                    <table class="sh-table">
+                                        <thead>
+                                            <tr>
+                                                <th>SERVICE</th>
+                                                <th>STATUS</th>
+                                                <th>RESPONSE TIME</th>
+                                                <th>UPTIME</th>
+                                                <th style="text-align:right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbl-sh-services">
+                                            <!-- Dynamically Rendered Services List -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sh-pagination-bar">
+                                    <div class="sh-pagination-info">
+                                        Showing <span id="sh-services-start-idx">1</span> to <span id="sh-services-end-idx">5</span> of <span id="sh-services-total-count">8</span> entries
+                                    </div>
+                                    <div class="sh-pagination-controls">
+                                        <div class="sh-pagination-per-page">
+                                            <span>Rows per page:</span>
+                                            <select id="sh-services-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-services', this.value)">
+                                                <option value="5" selected>5</option>
+                                                <option value="10">10</option>
+                                                <option value="20">20</option>
+                                            </select>
+                                        </div>
+                                        <div class="sh-pagination-nav">
+                                            <button type="button" class="sh-page-btn" id="sh-services-prev-btn" onclick="window.changeShTablePage('sh-services', -1)">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                <span>Prev</span>
+                                            </button>
+                                            <div id="sh-services-page-numbers" class="sh-page-numbers">
+                                                <!-- Page numbers rendered dynamically -->
+                                            </div>
+                                            <button type="button" class="sh-page-btn" id="sh-services-next-btn" onclick="window.changeShTablePage('sh-services', 1)">
+                                                <span>Next</span>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- LOWER 2-COLUMN GRID (RESOURCES & INCIDENTS BELOW SERVICES) -->
+                            <div class="sh-lower-grid-2col">
+                                <!-- LEFT COLUMN: SYSTEM RESOURCE USAGE CHART -->
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">System Resource Usage</h3>
+                                                <p class="sh-card-sub">Current infrastructure resource utilization.</p>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="sh-btn-xs" onclick="alert('Opening detailed metrics...')">View Details</button>
+                                    </div>
+
+                                    <div class="sh-metrics-4grid">
+                                        <div class="sh-metric-box">
+                                            <div class="m-top">
+                                                <div class="m-icon green">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+                                                </div>
+                                                <span class="m-lbl">CPU Usage</span>
+                                            </div>
+                                            <div class="m-val" id="sh-val-cpu">28%</div>
+                                            <div class="m-bar"><div class="fill green" style="width:28%;"></div></div>
+                                        </div>
+
+                                        <div class="sh-metric-box">
+                                            <div class="m-top">
+                                                <div class="m-icon blue">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="10" y1="12" x2="10.01" y2="12"/></svg>
+                                                </div>
+                                                <span class="m-lbl">Memory Usage</span>
+                                            </div>
+                                            <div class="m-val" id="sh-val-memory">62%</div>
+                                            <div class="m-bar"><div class="fill blue" style="width:62%;"></div></div>
+                                        </div>
+
+                                        <div class="sh-metric-box">
+                                            <div class="m-top">
+                                                <div class="m-icon purple">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M21 19c0 1.66-4 3-9 3s-9-1.34-9-3"/></svg>
+                                                </div>
+                                                <span class="m-lbl">Disk Usage</span>
+                                            </div>
+                                            <div class="m-val" id="sh-val-disk">45%</div>
+                                            <div class="m-bar"><div class="fill purple" style="width:45%;"></div></div>
+                                        </div>
+
+                                        <div class="sh-metric-box">
+                                            <div class="m-top">
+                                                <div class="m-icon orange">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><line x1="3" y1="5" x2="21" y2="5"/><polyline points="7 23 3 19 7 15"/><line x1="21" y1="19" x2="3" y2="19"/></svg>
+                                                </div>
+                                                <span class="m-lbl">Network I/O</span>
+                                            </div>
+                                            <div class="m-val" id="sh-val-network">18%</div>
+                                            <div class="m-bar"><div class="fill orange" style="width:18%;"></div></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- REAL-TIME TIMELINE GRAPH -->
+                                    <div class="sh-chart-box" style="padding: 16px 12px;">
+                                        <canvas id="sys-resource-chart" height="180" style="max-height: 200px; width: 100%;"></canvas>
+                                    </div>
+                                </div>
+
+                                <!-- RIGHT COLUMN: RECENT INCIDENTS CARD -->
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">Recent Incidents</h3>
+                                                <p class="sh-card-sub">Latest system events, alerts, and incidents.</p>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="sh-btn-xs" onclick="window.switchAdminView('audit-logs')">View All</button>
+                                    </div>
+
+                                    <div class="sh-table-wrapper">
+                                        <table class="sh-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>TIME</th>
+                                                    <th>SEVERITY</th>
+                                                    <th>EVENT</th>
+                                                    <th>SERVICE</th>
+                                                    <th>STATUS</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="tbl-sh-incidents">
+                                                <!-- Dynamically Rendered Incidents -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="sh-pagination-bar">
+                                        <div class="sh-pagination-info">
+                                            Showing <span id="sh-incidents-start-idx">1</span> to <span id="sh-incidents-end-idx">5</span> of <span id="sh-incidents-total-count">5</span> entries
+                                        </div>
+                                        <div class="sh-pagination-controls">
+                                            <div class="sh-pagination-per-page">
+                                                <span>Rows:</span>
+                                                <select id="sh-incidents-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-incidents', this.value)">
+                                                    <option value="5" selected>5</option>
+                                                    <option value="10">10</option>
+                                                </select>
+                                            </div>
+                                            <div class="sh-pagination-nav">
+                                                <button type="button" class="sh-page-btn" id="sh-incidents-prev-btn" onclick="window.changeShTablePage('sh-incidents', -1)">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                    <span>Prev</span>
+                                                </button>
+                                                <div id="sh-incidents-page-numbers" class="sh-page-numbers"></div>
+                                                <button type="button" class="sh-page-btn" id="sh-incidents-next-btn" onclick="window.changeShTablePage('sh-incidents', 1)">
+                                                    <span>Next</span>
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- FULL-WIDTH BOTTOM ACTION CARDS -->
+                            <div class="sh-bottom-cards-grid">
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon purple">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">System Logs</div>
+                                            <div class="sh-bottom-card-desc">View and search system logs for debugging and analysis.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="window.switchAdminView('audit-logs')">View Logs →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon red">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Health Check</div>
+                                            <div class="sh-bottom-card-desc">Run a complete system health check.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="window.runSystemHealthCheck()">Run Check →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon orange">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Alert Settings</div>
+                                            <div class="sh-bottom-card-desc">Configure alerts and notifications.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Alert settings configuration opening...')">Manage Alerts →</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB PANE 2: INFRASTRUCTURE -->
+                        <div class="sh-tab-pane" id="sh-pane-infra">
+                            <!-- TOP INFRASTRUCTURE KPI GRID -->
+                            <div class="sh-metrics-4grid" style="margin-bottom:20px;">
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon green">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Active Server Nodes</span>
+                                    </div>
+                                    <div class="m-val">4 / 4 Active</div>
+                                    <div class="m-bar"><div class="fill green" style="width:100%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon blue">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Cluster CPU Load</span>
+                                    </div>
+                                    <div class="m-val">28.5% Avg</div>
+                                    <div class="m-bar"><div class="fill blue" style="width:28.5%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon purple">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="10" y1="12" x2="10.01" y2="12"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Cluster RAM Allocated</span>
+                                    </div>
+                                    <div class="m-val">25.2 / 72.0 GB</div>
+                                    <div class="m-bar"><div class="fill purple" style="width:35%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon orange">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M21 19c0 1.66-4 3-9 3s-9-1.34-9-3"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Total Storage Volume</span>
+                                    </div>
+                                    <div class="m-val">412 GB / 1.2 TB</div>
+                                    <div class="m-bar"><div class="fill orange" style="width:34%;"></div></div>
+                                </div>
+                            </div>
+
+                            <!-- FULL-WIDTH NODE DETAILS TABLE CARD -->
+                            <div class="sh-card sh-full-width-card" style="margin-bottom:20px;">
+                                <div class="sh-card-header flex-between">
+                                    <div class="sh-card-header-left">
+                                        <div class="sh-card-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sh-card-title">Infrastructure Nodes & Cluster Topology</h3>
+                                            <p class="sh-card-sub">Real-time node status, OS specifications, IP mapping, and CPU/RAM load.</p>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-btn-xs" onclick="alert('Initiating cluster refresh...')">Refresh Topology</button>
+                                </div>
+                                <div class="sh-table-wrapper">
+                                    <table class="sh-table">
+                                        <thead>
+                                            <tr>
+                                                <th>NODE HOSTNAME</th>
+                                                <th>ROLE / OS</th>
+                                                <th>INTERNAL IP</th>
+                                                <th>STATUS</th>
+                                                <th>CPU LOAD</th>
+                                                <th>MEMORY USAGE</th>
+                                                <th>UPTIME</th>
+                                                <th style="text-align:right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbl-sh-infra-nodes">
+                                            <!-- Dynamically Rendered Infrastructure Nodes -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sh-pagination-bar">
+                                    <div class="sh-pagination-info">
+                                        Showing <span id="sh-infra-nodes-start-idx">1</span> to <span id="sh-infra-nodes-end-idx">5</span> of <span id="sh-infra-nodes-total-count">7</span> entries
+                                    </div>
+                                    <div class="sh-pagination-controls">
+                                        <div class="sh-pagination-per-page">
+                                            <span>Rows:</span>
+                                            <select id="sh-infra-nodes-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-infra-nodes', this.value)">
+                                                <option value="5" selected>5</option>
+                                                <option value="10">10</option>
+                                            </select>
+                                        </div>
+                                        <div class="sh-pagination-nav">
+                                            <button type="button" class="sh-page-btn" id="sh-infra-nodes-prev-btn" onclick="window.changeShTablePage('sh-infra-nodes', -1)">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                <span>Prev</span>
+                                            </button>
+                                            <div id="sh-infra-nodes-page-numbers" class="sh-page-numbers"></div>
+                                            <button type="button" class="sh-page-btn" id="sh-infra-nodes-next-btn" onclick="window.changeShTablePage('sh-infra-nodes', 1)">
+                                                <span>Next</span>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- LOWER 2-COLUMN GRID (DISKS & NETWORK) -->
+                            <div class="sh-lower-grid-2col">
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M21 19c0 1.66-4 3-9 3s-9-1.34-9-3"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">Disk Mount Volumes</h3>
+                                                <p class="sh-card-sub">Storage utilization across node volumes.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; flex-direction:column; gap:12px;">
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>/ (Root System Volume)</span>
+                                                <span style="color:#2563EB;">32% Used (64 GB / 200 GB)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill blue" style="width:32%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>/var/log (System & App Logs)</span>
+                                                <span style="color:#D97706;">45% Used (45 GB / 100 GB)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill orange" style="width:45%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>/data/pgdata (PostgreSQL Tablespace)</span>
+                                                <span style="color:#7C3AED;">58% Used (290 GB / 500 GB)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill purple" style="width:58%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>/cache/redis (In-Memory Snapshot)</span>
+                                                <span style="color:#16A34A;">22% Used (11 GB / 50 GB)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill green" style="width:22%;"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><line x1="3" y1="5" x2="21" y2="5"/><polyline points="7 23 3 19 7 15"/><line x1="21" y1="19" x2="3" y2="19"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">Network Interfaces & VPC Traffic</h3>
+                                                <p class="sh-card-sub">Bandwidth throughput & active connections.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="sh-table-wrapper">
+                                        <table class="sh-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>INTERFACE</th>
+                                                    <th>TYPE</th>
+                                                    <th>INGRESS</th>
+                                                    <th>EGRESS</th>
+                                                    <th>STATUS</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="tbl-sh-infra-network">
+                                                <!-- Dynamically Rendered Network Interfaces -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="sh-pagination-bar">
+                                        <div class="sh-pagination-info">
+                                            Showing <span id="sh-infra-network-start-idx">1</span> to <span id="sh-infra-network-end-idx">5</span> of <span id="sh-infra-network-total-count">5</span> entries
+                                        </div>
+                                        <div class="sh-pagination-controls">
+                                            <div class="sh-pagination-per-page">
+                                                <span>Rows:</span>
+                                                <select id="sh-infra-network-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-infra-network', this.value)">
+                                                    <option value="5" selected>5</option>
+                                                    <option value="10">10</option>
+                                                </select>
+                                            </div>
+                                            <div class="sh-pagination-nav">
+                                                <button type="button" class="sh-page-btn" id="sh-infra-network-prev-btn" onclick="window.changeShTablePage('sh-infra-network', -1)">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                    <span>Prev</span>
+                                                </button>
+                                                <div id="sh-infra-network-page-numbers" class="sh-page-numbers"></div>
+                                                <button type="button" class="sh-page-btn" id="sh-infra-network-next-btn" onclick="window.changeShTablePage('sh-infra-network', 1)">
+                                                    <span>Next</span>
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- BOTTOM INFRASTRUCTURE ACTION CARDS -->
+                            <div class="sh-bottom-cards-grid">
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon purple">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Auto-Scaling Rules</div>
+                                            <div class="sh-bottom-card-desc">Configure node provisioning & horizontal pod scaling thresholds.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Opening Auto-Scaling Policy settings...')">Manage Rules →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon blue">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">VPC Firewall & Security</div>
+                                            <div class="sh-bottom-card-desc">Review open ports, inbound rules, and VPC security groups.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Running VPC Security Group Audit...')">Audit Firewall →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon orange">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Node Health Diagnostic</div>
+                                            <div class="sh-bottom-card-desc">Execute hardware ping, kernel checks, and disk I/O benchmarks.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Initiating Cluster Node Diagnostic Benchmark...')">Run Diagnostic →</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB PANE 3: DATABASE -->
+                        <div class="sh-tab-pane" id="sh-pane-db">
+                            <!-- DATABASE KPI METRICS GRID -->
+                            <div class="sh-metrics-4grid" style="margin-bottom:20px;">
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon blue">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M21 19c0 1.66-4 3-9 3s-9-1.34-9-3"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Active Connection Pool</span>
+                                    </div>
+                                    <div class="m-val">42 / 100</div>
+                                    <div class="m-bar"><div class="fill blue" style="width:42%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon green">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Query Response Time</span>
+                                    </div>
+                                    <div class="m-val">2.4 ms</div>
+                                    <div class="m-bar"><div class="fill green" style="width:18%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon purple">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Cache Hit Ratio</span>
+                                    </div>
+                                    <div class="m-val">98.6%</div>
+                                    <div class="m-bar"><div class="fill purple" style="width:98.6%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon orange">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Storage Volume Used</span>
+                                    </div>
+                                    <div class="m-val">14.2 GB / 250 GB</div>
+                                    <div class="m-bar"><div class="fill orange" style="width:12%;"></div></div>
+                                </div>
+                            </div>
+
+                            <!-- FULL-WIDTH DATABASE CLUSTER INSTANCES TABLE -->
+                            <div class="sh-card sh-full-width-card" style="margin-bottom:20px;">
+                                <div class="sh-card-header flex-between">
+                                    <div class="sh-card-header-left">
+                                        <div class="sh-card-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M21 19c0 1.66-4 3-9 3s-9-1.34-9-3"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sh-card-title">Database Engine & Replica Instances</h3>
+                                            <p class="sh-card-sub">PostgreSQL primary master, read-replicas, and Redis caching instances status.</p>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-btn-xs" onclick="alert('Checking DB replication status...')">Check Replicas</button>
+                                </div>
+                                <div class="sh-table-wrapper">
+                                    <table class="sh-table">
+                                        <thead>
+                                            <tr>
+                                                <th>INSTANCE NAME</th>
+                                                <th>ENGINE / ROLE</th>
+                                                <th>ACTIVE CONNS</th>
+                                                <th>AVG LATENCY</th>
+                                                <th>REPLICATION LAG</th>
+                                                <th>STATUS</th>
+                                                <th style="text-align:right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbl-sh-db-instances">
+                                            <!-- Dynamically Rendered Database Instances -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sh-pagination-bar">
+                                    <div class="sh-pagination-info">
+                                        Showing <span id="sh-db-instances-start-idx">1</span> to <span id="sh-db-instances-end-idx">5</span> of <span id="sh-db-instances-total-count">6</span> entries
+                                    </div>
+                                    <div class="sh-pagination-controls">
+                                        <div class="sh-pagination-per-page">
+                                            <span>Rows:</span>
+                                            <select id="sh-db-instances-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-db-instances', this.value)">
+                                                <option value="5" selected>5</option>
+                                                <option value="10">10</option>
+                                            </select>
+                                        </div>
+                                        <div class="sh-pagination-nav">
+                                            <button type="button" class="sh-page-btn" id="sh-db-instances-prev-btn" onclick="window.changeShTablePage('sh-db-instances', -1)">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                <span>Prev</span>
+                                            </button>
+                                            <div id="sh-db-instances-page-numbers" class="sh-page-numbers"></div>
+                                            <button type="button" class="sh-page-btn" id="sh-db-instances-next-btn" onclick="window.changeShTablePage('sh-db-instances', 1)">
+                                                <span>Next</span>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- LOWER 2-COLUMN GRID (SLOW QUERIES & TABLE STORAGE) -->
+                            <div class="sh-lower-grid-2col">
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">Recent Query Performance Log</h3>
+                                                <p class="sh-card-sub">Monitored database query durations and execution stats.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="sh-table-wrapper">
+                                        <table class="sh-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>LATENCY</th>
+                                                    <th>QUERY PATTERN</th>
+                                                    <th>EXEC / MIN</th>
+                                                    <th>STATUS</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="tbl-sh-db-queries">
+                                                <!-- Dynamically Rendered Query Log -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="sh-pagination-bar">
+                                        <div class="sh-pagination-info">
+                                            Showing <span id="sh-db-queries-start-idx">1</span> to <span id="sh-db-queries-end-idx">5</span> of <span id="sh-db-queries-total-count">6</span> entries
+                                        </div>
+                                        <div class="sh-pagination-controls">
+                                            <div class="sh-pagination-per-page">
+                                                <span>Rows:</span>
+                                                <select id="sh-db-queries-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-db-queries', this.value)">
+                                                    <option value="5" selected>5</option>
+                                                    <option value="10">10</option>
+                                                </select>
+                                            </div>
+                                            <div class="sh-pagination-nav">
+                                                <button type="button" class="sh-page-btn" id="sh-db-queries-prev-btn" onclick="window.changeShTablePage('sh-db-queries', -1)">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                    <span>Prev</span>
+                                                </button>
+                                                <div id="sh-db-queries-page-numbers" class="sh-page-numbers"></div>
+                                                <button type="button" class="sh-page-btn" id="sh-db-queries-next-btn" onclick="window.changeShTablePage('sh-db-queries', 1)">
+                                                    <span>Next</span>
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">Database Storage Breakdown</h3>
+                                                <p class="sh-card-sub">Space consumption per core schema table.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; flex-direction:column; gap:12px;">
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>careertrack_db (Main Tables)</span>
+                                                <span style="color:#2563EB;">8.4 GB</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill blue" style="width:60%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>audit_logs (Audit Trail Events)</span>
+                                                <span style="color:#7C3AED;">3.8 GB</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill purple" style="width:28%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>sessions (Active User Sessions)</span>
+                                                <span style="color:#16A34A;">1.2 GB</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill green" style="width:8%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>system_indexes (B-Tree Indexes)</span>
+                                                <span style="color:#D97706;">800 MB</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill orange" style="width:4%;"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- BOTTOM DATABASE ACTION CARDS -->
+                            <div class="sh-bottom-cards-grid">
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon purple">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Automated Backup & Snapshots</div>
+                                            <div class="sh-bottom-card-desc">Nightly WAL archiving, point-in-time recovery, and S3 snapshot dumps.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Opening DB Backup Manager...')">View Backups →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon green">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Vacuum & Re-Index Optimization</div>
+                                            <div class="sh-bottom-card-desc">Clean up dead rows, reclaim disk space, and rebuild table indexes.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Running VACUUM ANALYZE optimization...')">Run Vacuum →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon blue">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Redis Cache Memory Control</div>
+                                            <div class="sh-bottom-card-desc">Inspect key expiration policies, eviction strategy, and volatile cache storage.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Opening Redis Cache Management Dashboard...')">Manage Cache →</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB PANE 4: QUEUES & WORKERS -->
+                        <div class="sh-tab-pane" id="sh-pane-workers">
+                            <!-- QUEUES & WORKERS KPI GRID -->
+                            <div class="sh-metrics-4grid" style="margin-bottom:20px;">
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon green">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Active Worker Threads</span>
+                                    </div>
+                                    <div class="m-val">16 / 16 Active</div>
+                                    <div class="m-bar"><div class="fill green" style="width:100%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon blue">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Pending Queued Jobs</span>
+                                    </div>
+                                    <div class="m-val">12 Enqueued</div>
+                                    <div class="m-bar"><div class="fill blue" style="width:25%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon purple">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Completed (24h)</span>
+                                    </div>
+                                    <div class="m-val">45,210 Tasks</div>
+                                    <div class="m-bar"><div class="fill purple" style="width:95%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon red">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Dead Letter Queue (DLQ)</span>
+                                    </div>
+                                    <div class="m-val" style="color:#DC2626;">3 Failed Jobs</div>
+                                    <div class="m-bar"><div class="fill red" style="width:15%;"></div></div>
+                                </div>
+                            </div>
+
+                            <!-- FULL-WIDTH QUEUE DISPATCHER TABLE CARD -->
+                            <div class="sh-card sh-full-width-card" style="margin-bottom:20px;">
+                                <div class="sh-card-header flex-between">
+                                    <div class="sh-card-header-left">
+                                        <div class="sh-card-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sh-card-title">Asynchronous Task Queues</h3>
+                                            <p class="sh-card-sub">Active thread pools, job queues, processing latency, and execution status.</p>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-btn-xs" onclick="alert('Refreshing Queue Workers...')">Refresh Queues</button>
+                                </div>
+                                <div class="sh-table-wrapper">
+                                    <table class="sh-table">
+                                        <thead>
+                                            <tr>
+                                                <th>QUEUE NAME</th>
+                                                <th>DISPATCHER SERVICE</th>
+                                                <th>WORKER THREADS</th>
+                                                <th>PENDING JOBS</th>
+                                                <th>AVG EXEC TIME</th>
+                                                <th>STATUS</th>
+                                                <th style="text-align:right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbl-sh-workers-queues">
+                                            <!-- Dynamically Rendered Queues -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sh-pagination-bar">
+                                    <div class="sh-pagination-info">
+                                        Showing <span id="sh-workers-queues-start-idx">1</span> to <span id="sh-workers-queues-end-idx">5</span> of <span id="sh-workers-queues-total-count">6</span> entries
+                                    </div>
+                                    <div class="sh-pagination-controls">
+                                        <div class="sh-pagination-per-page">
+                                            <span>Rows:</span>
+                                            <select id="sh-workers-queues-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-workers-queues', this.value)">
+                                                <option value="5" selected>5</option>
+                                                <option value="10">10</option>
+                                            </select>
+                                        </div>
+                                        <div class="sh-pagination-nav">
+                                            <button type="button" class="sh-page-btn" id="sh-workers-queues-prev-btn" onclick="window.changeShTablePage('sh-workers-queues', -1)">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                <span>Prev</span>
+                                            </button>
+                                            <div id="sh-workers-queues-page-numbers" class="sh-page-numbers"></div>
+                                            <button type="button" class="sh-page-btn" id="sh-workers-queues-next-btn" onclick="window.changeShTablePage('sh-workers-queues', 1)">
+                                                <span>Next</span>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- LOWER 2-COLUMN GRID (DLQ & THROUGHPUT) -->
+                            <div class="sh-lower-grid-2col">
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">Dead Letter Queue (DLQ) Exceptions</h3>
+                                                <p class="sh-card-sub">Failed background tasks requiring manual review.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="sh-table-wrapper">
+                                        <table class="sh-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>JOB ID</th>
+                                                    <th>TARGET QUEUE</th>
+                                                    <th>EXCEPTION REASON</th>
+                                                    <th>RETRIES</th>
+                                                    <th style="text-align:right;">ACTIONS</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="tbl-sh-workers-dlq">
+                                                <!-- Dynamically Rendered DLQ Exceptions -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="sh-pagination-bar">
+                                        <div class="sh-pagination-info">
+                                            Showing <span id="sh-workers-dlq-start-idx">1</span> to <span id="sh-workers-dlq-end-idx">4</span> of <span id="sh-workers-dlq-total-count">4</span> entries
+                                        </div>
+                                        <div class="sh-pagination-controls">
+                                            <div class="sh-pagination-per-page">
+                                                <span>Rows:</span>
+                                                <select id="sh-workers-dlq-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-workers-dlq', this.value)">
+                                                    <option value="5" selected>5</option>
+                                                    <option value="10">10</option>
+                                                </select>
+                                            </div>
+                                            <div class="sh-pagination-nav">
+                                                <button type="button" class="sh-page-btn" id="sh-workers-dlq-prev-btn" onclick="window.changeShTablePage('sh-workers-dlq', -1)">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                    <span>Prev</span>
+                                                </button>
+                                                <div id="sh-workers-dlq-page-numbers" class="sh-page-numbers"></div>
+                                                <button type="button" class="sh-page-btn" id="sh-workers-dlq-next-btn" onclick="window.changeShTablePage('sh-workers-dlq', 1)">
+                                                    <span>Next</span>
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">Job Execution Category Distribution</h3>
+                                                <p class="sh-card-sub">Percentage of background tasks processed today.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; flex-direction:column; gap:12px;">
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>Transactional Email Jobs (SendGrid)</span>
+                                                <span style="color:#2563EB;">52% (23,509 tasks)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill blue" style="width:52%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>PDF Generation & Export (Resume)</span>
+                                                <span style="color:#7C3AED;">28% (12,658 tasks)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill purple" style="width:28%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>AI Resume Screening (OpenAI)</span>
+                                                <span style="color:#D97706;">14% (6,329 tasks)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill orange" style="width:14%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>SMS & Mobile Push Notifications</span>
+                                                <span style="color:#16A34A;">6% (2,714 tasks)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill green" style="width:6%;"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- BOTTOM QUEUE ACTION CARDS -->
+                            <div class="sh-bottom-cards-grid">
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon blue">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Scale Worker Thread Pool</div>
+                                            <div class="sh-bottom-card-desc">Adjust concurrency limits and allocated Java worker thread pools dynamically.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Opening Thread Pool Concurrency settings...')">Scale Threads →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon red">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Flush & Retry All DLQ Jobs</div>
+                                            <div class="sh-bottom-card-desc">Re-enqueue all 3 failed Dead-Letter Queue tasks back to main workers.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Re-enqueueing all DLQ failed jobs...')">Retry All →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon purple">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Queue Backpressure Policy</div>
+                                            <div class="sh-bottom-card-desc">Configure rate limiting and queue overflow backpressure strategies.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Opening Queue Rate Limiting & Policy Manager...')">Configure →</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB PANE 5: THIRD PARTY SERVICES -->
+                        <div class="sh-tab-pane" id="sh-pane-thirdparty">
+                            <!-- THIRD PARTY KPI GRID -->
+                            <div class="sh-metrics-4grid" style="margin-bottom:20px;">
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon green">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Active Integrations</span>
+                                    </div>
+                                    <div class="m-val">6 Providers</div>
+                                    <div class="m-bar"><div class="fill green" style="width:100%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon blue">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Avg Response Time</span>
+                                    </div>
+                                    <div class="m-val">148 ms</div>
+                                    <div class="m-bar"><div class="fill blue" style="width:30%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon purple">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Integrations SLA (30d)</span>
+                                    </div>
+                                    <div class="m-val">99.94%</div>
+                                    <div class="m-bar"><div class="fill purple" style="width:99.9%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon orange">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Monthly API Quota</span>
+                                    </div>
+                                    <div class="m-val">42.8% Consumed</div>
+                                    <div class="m-bar"><div class="fill orange" style="width:42.8%;"></div></div>
+                                </div>
+                            </div>
+
+                            <!-- FULL-WIDTH PROVIDER HEALTH TABLE -->
+                            <div class="sh-card sh-full-width-card" style="margin-bottom:20px;">
+                                <div class="sh-card-header flex-between">
+                                    <div class="sh-card-header-left">
+                                        <div class="sh-card-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sh-card-title">External Providers & API Integrations</h3>
+                                            <p class="sh-card-sub">Real-time health, latency, uptime SLA, and monthly API rate limits across external vendors.</p>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-btn-xs" onclick="alert('Testing connections to all 6 external APIs...')">Test All Connections</button>
+                                </div>
+                                <div class="sh-table-wrapper">
+                                    <table class="sh-table">
+                                        <thead>
+                                            <tr>
+                                                <th>PROVIDER / SERVICE</th>
+                                                <th>INTEGRATION TYPE</th>
+                                                <th>LATENCY</th>
+                                                <th>UPTIME (30d)</th>
+                                                <th>MONTHLY QUOTA</th>
+                                                <th>STATUS</th>
+                                                <th style="text-align:right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbl-sh-thirdparty-providers">
+                                            <!-- Dynamically Rendered Providers -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sh-pagination-bar">
+                                    <div class="sh-pagination-info">
+                                        Showing <span id="sh-thirdparty-providers-start-idx">1</span> to <span id="sh-thirdparty-providers-end-idx">5</span> of <span id="sh-thirdparty-providers-total-count">7</span> entries
+                                    </div>
+                                    <div class="sh-pagination-controls">
+                                        <div class="sh-pagination-per-page">
+                                            <span>Rows:</span>
+                                            <select id="sh-thirdparty-providers-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-thirdparty-providers', this.value)">
+                                                <option value="5" selected>5</option>
+                                                <option value="10">10</option>
+                                            </select>
+                                        </div>
+                                        <div class="sh-pagination-nav">
+                                            <button type="button" class="sh-page-btn" id="sh-thirdparty-providers-prev-btn" onclick="window.changeShTablePage('sh-thirdparty-providers', -1)">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                <span>Prev</span>
+                                            </button>
+                                            <div id="sh-thirdparty-providers-page-numbers" class="sh-page-numbers"></div>
+                                            <button type="button" class="sh-page-btn" id="sh-thirdparty-providers-next-btn" onclick="window.changeShTablePage('sh-thirdparty-providers', 1)">
+                                                <span>Next</span>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- LOWER 2-COLUMN GRID (WEBHOOKS & QUOTA CONSUMPTION) -->
+                            <div class="sh-lower-grid-2col">
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">Real-Time Webhook Delivery Log</h3>
+                                                <p class="sh-card-sub">Inbound and outbound webhook event payloads.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="sh-table-wrapper">
+                                        <table class="sh-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>TIME</th>
+                                                    <th>EVENT</th>
+                                                    <th>PROVIDER</th>
+                                                    <th>HTTP RESP</th>
+                                                    <th>STATUS</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="tbl-sh-thirdparty-webhooks">
+                                                <!-- Dynamically Rendered Webhooks -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="sh-pagination-bar">
+                                        <div class="sh-pagination-info">
+                                            Showing <span id="sh-thirdparty-webhooks-start-idx">1</span> to <span id="sh-thirdparty-webhooks-end-idx">5</span> of <span id="sh-thirdparty-webhooks-total-count">5</span> entries
+                                        </div>
+                                        <div class="sh-pagination-controls">
+                                            <div class="sh-pagination-per-page">
+                                                <span>Rows:</span>
+                                                <select id="sh-thirdparty-webhooks-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-thirdparty-webhooks', this.value)">
+                                                    <option value="5" selected>5</option>
+                                                    <option value="10">10</option>
+                                                </select>
+                                            </div>
+                                            <div class="sh-pagination-nav">
+                                                <button type="button" class="sh-page-btn" id="sh-thirdparty-webhooks-prev-btn" onclick="window.changeShTablePage('sh-thirdparty-webhooks', -1)">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                    <span>Prev</span>
+                                                </button>
+                                                <div id="sh-thirdparty-webhooks-page-numbers" class="sh-page-numbers"></div>
+                                                <button type="button" class="sh-page-btn" id="sh-thirdparty-webhooks-next-btn" onclick="window.changeShTablePage('sh-thirdparty-webhooks', 1)">
+                                                    <span>Next</span>
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">API Quota Utilization Bar</h3>
+                                                <p class="sh-card-sub">Vendor quota usage limits against monthly allocation.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; flex-direction:column; gap:12px;">
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>GitHub API Rate Limit (4.2k / 5k)</span>
+                                                <span style="color:#D97706;">84% Used</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill orange" style="width:84%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>OpenAI Token Usage (412k / 1M)</span>
+                                                <span style="color:#2563EB;">41% Used</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill blue" style="width:41%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>SendGrid Emails Sent (18.4k / 50k)</span>
+                                                <span style="color:#7C3AED;">36% Used</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill purple" style="width:36%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>Twilio SMS Sent (2.1k / 10k)</span>
+                                                <span style="color:#16A34A;">21% Used</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill green" style="width:21%;"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- BOTTOM THIRD PARTY ACTION CARDS -->
+                            <div class="sh-bottom-cards-grid">
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon blue">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Ping & Test All APIs</div>
+                                            <div class="sh-bottom-card-desc">Execute an immediate health ping test across all 6 connected third-party integrations.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Pinging all 6 external vendor APIs...')">Test Connections →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon purple">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">API Credentials & Secrets</div>
+                                            <div class="sh-bottom-card-desc">Manage API keys, OAuth client credentials, and secret token rotation.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Opening Secret Key Management Vault...')">Manage Secrets →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon orange">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Vendor SLA Alerts</div>
+                                            <div class="sh-bottom-card-desc">Configure automated latency and downtime notification triggers for third-party outages.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Opening Integration SLA Alert Manager...')">Configure SLA →</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB PANE 6: LOGS & ALERTS -->
+                        <div class="sh-tab-pane" id="sh-pane-alerts">
+                            <!-- LOGS & ALERTS KPI GRID -->
+                            <div class="sh-metrics-4grid" style="margin-bottom:20px;">
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon green">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Active Alert Rules</span>
+                                    </div>
+                                    <div class="m-val">8 Active</div>
+                                    <div class="m-bar"><div class="fill green" style="width:100%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon blue">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                        </div>
+                                        <span class="m-lbl">24h System Events</span>
+                                    </div>
+                                    <div class="m-val">1,420 Logged</div>
+                                    <div class="m-bar"><div class="fill blue" style="width:65%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon purple">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Unresolved Incidents</span>
+                                    </div>
+                                    <div class="m-val">0 Active</div>
+                                    <div class="m-bar"><div class="fill purple" style="width:0%;"></div></div>
+                                </div>
+
+                                <div class="sh-metric-box">
+                                    <div class="m-top">
+                                        <div class="m-icon orange">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        </div>
+                                        <span class="m-lbl">Alert Dispatch SLA</span>
+                                    </div>
+                                    <div class="m-val">&lt; 5 seconds</div>
+                                    <div class="m-bar"><div class="fill orange" style="width:10%;"></div></div>
+                                </div>
+                            </div>
+
+                            <!-- FULL-WIDTH ALERT RULES TABLE CARD -->
+                            <div class="sh-card sh-full-width-card" style="margin-bottom:20px;">
+                                <div class="sh-card-header flex-between">
+                                    <div class="sh-card-header-left">
+                                        <div class="sh-card-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sh-card-title">Automated System Monitoring & Alert Rules</h3>
+                                            <p class="sh-card-sub">Configured metric thresholds, notification channels, and trigger actions.</p>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-btn-xs" onclick="alert('Creating new alert rule...')">+ Add Rule</button>
+                                </div>
+                                <div class="sh-table-wrapper">
+                                    <table class="sh-table">
+                                        <thead>
+                                            <tr>
+                                                <th>RULE NAME</th>
+                                                <th>CONDITION THRESHOLD</th>
+                                                <th>TARGET SCOPE</th>
+                                                <th>NOTIFICATION CHANNEL</th>
+                                                <th>STATUS</th>
+                                                <th style="text-align:right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbl-sh-alerts-rules">
+                                            <!-- Dynamically Rendered Alert Rules -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sh-pagination-bar">
+                                    <div class="sh-pagination-info">
+                                        Showing <span id="sh-alerts-rules-start-idx">1</span> to <span id="sh-alerts-rules-end-idx">5</span> of <span id="sh-alerts-rules-total-count">6</span> entries
+                                    </div>
+                                    <div class="sh-pagination-controls">
+                                        <div class="sh-pagination-per-page">
+                                            <span>Rows:</span>
+                                            <select id="sh-alerts-rules-page-size" class="sh-page-select" onchange="window.changeShTablePageSize('sh-alerts-rules', this.value)">
+                                                <option value="5" selected>5</option>
+                                                <option value="10">10</option>
+                                            </select>
+                                        </div>
+                                        <div class="sh-pagination-nav">
+                                            <button type="button" class="sh-page-btn" id="sh-alerts-rules-prev-btn" onclick="window.changeShTablePage('sh-alerts-rules', -1)">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                                                <span>Prev</span>
+                                            </button>
+                                            <div id="sh-alerts-rules-page-numbers" class="sh-page-numbers"></div>
+                                            <button type="button" class="sh-page-btn" id="sh-alerts-rules-next-btn" onclick="window.changeShTablePage('sh-alerts-rules', 1)">
+                                                <span>Next</span>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- LOWER 2-COLUMN GRID (LOG TERMINAL & SEVERITY DISTRIBUTION) -->
+                            <div class="sh-lower-grid-2col">
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">Live Terminal Stream</h3>
+                                                <p class="sh-card-sub">Real-time console stdout stream for backend microservices.</p>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="sh-btn-xs" onclick="window.switchAdminView('audit-logs')">Full Screen</button>
+                                    </div>
+                                    <div style="background:#0F172A; border-radius:8px; padding:12px; font-family:monospace; font-size:0.72rem; color:#94A3B8; height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+                                        <div><span style="color:#64748B;">[10:24:12]</span> <span style="color:#38BDF8;">[INFO]</span> c.hyrrapp.config.SecurityConfig - Initialized Spring Security JWT Filter Chain.</div>
+                                        <div><span style="color:#64748B;">[10:23:45]</span> <span style="color:#FBBF24;">[WARN]</span> c.hyrrapp.service.S3StorageService - High response latency (342ms) from ap-south-1.</div>
+                                        <div><span style="color:#64748B;">[10:22:10]</span> <span style="color:#38BDF8;">[INFO]</span> com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Pool stats (total=42, active=12, idle=30, waiting=0).</div>
+                                        <div><span style="color:#64748B;">[10:20:01]</span> <span style="color:#38BDF8;">[INFO]</span> c.hyrrapp.worker.EmailWorker - Dispatched 14 queued emails via SendGrid REST API.</div>
+                                        <div><span style="color:#64748B;">[10:18:22]</span> <span style="color:#4ADE80;">[SUCCESS]</span> c.hyrrapp.health.HealthChecker - Full 8/8 microservices health check passed.</div>
+                                    </div>
+                                </div>
+
+                                <div class="sh-card">
+                                    <div class="sh-card-header flex-between">
+                                        <div class="sh-card-header-left">
+                                            <div class="sh-card-icon blue">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sh-card-title">System Log Severity Distribution</h3>
+                                                <p class="sh-card-sub">24-hour log classification breakdown.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; flex-direction:column; gap:12px;">
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>INFO Level Events</span>
+                                                <span style="color:#2563EB;">85% (1,207 events)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill blue" style="width:85%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>WARN Level Warnings</span>
+                                                <span style="color:#D97706;">12% (170 events)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill orange" style="width:12%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>ERROR Level Exceptions</span>
+                                                <span style="color:#DC2626;">2.8% (40 events)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill red" style="width:2.8%;"></div></div>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:600; margin-bottom:4px;">
+                                                <span>CRITICAL Outages</span>
+                                                <span style="color:#7C3AED;">0.2% (3 events)</span>
+                                            </div>
+                                            <div class="m-bar"><div class="fill purple" style="width:0.2%;"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- BOTTOM LOGS & ALERTS ACTION CARDS -->
+                            <div class="sh-bottom-cards-grid">
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon green">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Trigger Manual Test Alert</div>
+                                            <div class="sh-bottom-card-desc">Send a sample test notification payload to Slack, PagerDuty, and email channels.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Sending test notification to Slack & Email channels...')">Send Test Alert →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon blue">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Manage Alert Channels</div>
+                                            <div class="sh-bottom-card-desc">Configure Slack webhooks, PagerDuty integration key, and email recipients.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Opening Alert Notification Channels Config...')">Manage Channels →</button>
+                                </div>
+
+                                <div class="sh-bottom-card">
+                                    <div class="sh-bottom-card-top">
+                                        <div class="sh-bottom-card-icon purple">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                        </div>
+                                        <div>
+                                            <div class="sh-bottom-card-title">Export Log Archives</div>
+                                            <div class="sh-bottom-card-desc">Download gzipped log archives for offline security compliance and auditing.</div>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="sh-bottom-card-link" onclick="alert('Generating gzipped system log archive...')">Export Logs →</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div><!-- /.sh-tab-panes-body -->

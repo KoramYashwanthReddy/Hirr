@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/super-admin")
-@PreAuthorize("hasRole('SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminController {
 
@@ -147,12 +147,24 @@ public class SuperAdminController {
         return ResponseEntity.ok(ApiResponse.success("Job deleted successfully", null));
     }
 
-    @PostMapping("/companies")
+    @PostMapping(value = "/companies", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminCompanyResponse>> createCompany(
             @Valid @RequestBody com.hyrrapp.modules.superadmin.dto.CreateCompanyRequest request,
             @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
         String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
         com.hyrrapp.modules.superadmin.dto.SuperAdminCompanyResponse response = superAdminCompanyService.createCompany(request, actor);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Company created successfully", response));
+    }
+
+    @PostMapping(value = "/companies", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminCompanyResponse>> createCompanyWithFiles(
+            @ModelAttribute com.hyrrapp.modules.superadmin.dto.CreateCompanyRequest request,
+            @RequestParam(value = "files", required = false) org.springframework.web.multipart.MultipartFile[] files,
+            @RequestParam(value = "docTypes", required = false) String[] docTypes,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminCompanyResponse response = superAdminCompanyService.createCompany(request, files, docTypes, actor);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Company created successfully", response));
     }

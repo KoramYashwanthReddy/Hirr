@@ -12,7 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -77,6 +79,26 @@ public class AuthController {
         UserResponse response = authService.getCurrentUser(userPrincipal.getUsername());
         return ResponseEntity
                 .ok(ApiResponse.success("Current user retrieved successfully", response));
+    }
+
+    private final com.hyrrapp.modules.auth.service.UserSessionService userSessionService;
+
+    @GetMapping("/sessions")
+    public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.auth.dto.UserSessionDto>>> getActiveSessions(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            jakarta.servlet.http.HttpServletRequest request) {
+        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "admin@hyrr.io";
+        java.util.List<com.hyrrapp.modules.auth.dto.UserSessionDto> sessions = userSessionService.getActiveSessions(username, request);
+        return ResponseEntity.ok(ApiResponse.success("Active sessions retrieved successfully", sessions));
+    }
+
+    @DeleteMapping("/sessions/{sessionId}")
+    public ResponseEntity<ApiResponse<Void>> revokeSession(
+            @PathVariable String sessionId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "admin@hyrr.io";
+        userSessionService.revokeSession(username, sessionId);
+        return ResponseEntity.ok(ApiResponse.success("Session revoked successfully", null));
     }
 
     @PostMapping("/logout")

@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class JobApplicationServiceImpl implements JobApplicationService {
 
-    private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_PAGE_SIZE = 5000;
 
     private final JobApplicationRepository jobApplicationRepository;
     private final com.hyrrapp.modules.application.repository.ApplicationStatusHistoryRepository statusHistoryRepository;
@@ -161,7 +161,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
 
         Sort sort = pageable.getSort();
         if (sort.isUnsorted()) {
-            sort = Sort.by(Sort.Direction.DESC, "createdAt");
+            sort = Sort.by(Sort.Direction.DESC, "id");
         }
 
         return PageRequest.of(pageable.getPageNumber(), pageSize, sort);
@@ -200,15 +200,19 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         // 1. Dynamic Status Distribution
         java.util.List<com.hyrrapp.modules.application.dto.ApplicationsAuditAnalyticsResponse.StatusCount> statusDist = new java.util.ArrayList<>();
         if (total > 0) {
-            long screening = jobApplicationRepository.countByStatus(ApplicationStatus.SCREENING) + jobApplicationRepository.countByStatus(ApplicationStatus.APPLIED);
+            long screening = jobApplicationRepository.countByStatus(ApplicationStatus.SCREENING);
+            long applied = jobApplicationRepository.countByStatus(ApplicationStatus.APPLIED);
             long interview = jobApplicationRepository.countByStatus(ApplicationStatus.INTERVIEW);
             long offer = jobApplicationRepository.countByStatus(ApplicationStatus.OFFER);
             long rejected = jobApplicationRepository.countByStatus(ApplicationStatus.REJECTED);
+            long withdrawn = jobApplicationRepository.countByStatus(ApplicationStatus.WITHDRAWN);
 
-            statusDist.add(buildStatusCount("Screening", (int) screening, total, "#2563EB"));
-            statusDist.add(buildStatusCount("Technical Round", (int) interview, total, "#9333EA"));
-            statusDist.add(buildStatusCount("Offer", (int) offer, total, "#16A34A"));
-            statusDist.add(buildStatusCount("Rejected", (int) rejected, total, "#EF4444"));
+            if (screening > 0) statusDist.add(buildStatusCount("Screening", (int) screening, total, "#2563EB"));
+            if (applied > 0) statusDist.add(buildStatusCount("Applied", (int) applied, total, "#3B82F6"));
+            if (interview > 0) statusDist.add(buildStatusCount("Interview", (int) interview, total, "#8B5CF6"));
+            if (offer > 0) statusDist.add(buildStatusCount("Offer", (int) offer, total, "#10B981"));
+            if (rejected > 0) statusDist.add(buildStatusCount("Rejected", (int) rejected, total, "#EF4444"));
+            if (withdrawn > 0) statusDist.add(buildStatusCount("Withdrawn", (int) withdrawn, total, "#64748B"));
         } else {
             statusDist.add(buildStatusCount("Screening", 0, 1, "#2563EB"));
         }
@@ -374,9 +378,10 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         switch (status) {
             case APPLIED: return "Applied";
             case SCREENING: return "Screening";
-            case INTERVIEW: return "Technical Round";
+            case INTERVIEW: return "Interview";
             case OFFER: return "Offer";
             case REJECTED: return "Rejected";
+            case WITHDRAWN: return "Withdrawn";
             default: return status.name();
         }
     }

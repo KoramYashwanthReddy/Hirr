@@ -16,4 +16,5 @@ public class CompanyStatsResponse {
     private long pendingVerification;
     private long suspendedCompanies;
     private long activeCompanies;
+    private long deletedCompanies;
 }

@@ -705,47 +705,16 @@ export const superAdminApi = {
     // ==========================================
     async getApplications(page = 0, size = 20, query = '', status = 'ALL', job = 'ALL', company = 'ALL', location = 'ALL') {
         try {
-            // First check if existing admin applications API is available
             let url = `/api/admin/applications?page=${page}&size=${size}`;
+            if (query) url += `&query=${encodeURIComponent(query)}`;
+            if (status && status !== 'ALL') url += `&status=${encodeURIComponent(status)}`;
             const res = await apiClient.request(url, { method: 'GET' });
-            if (res && res.success && res.data) return res;
+            if (res && (res.success || res.data || Array.isArray(res))) return res;
         } catch (e) {
-            console.warn('Backend /api/admin/applications endpoint not reached, falling back to data layer abstraction.');
+            console.warn('Backend /api/admin/applications request failed:', e.message);
         }
 
-        const mockApps = [
-            { id: 1001, candidateName: 'Rahul Sharma', candidateEmail: 'rahul.sharma@example.com', candidateInitials: 'RS', avatarBg: '#EFF6FF', avatarColor: '#2563EB', jobTitle: 'Senior Full Stack Engineer (Java + React)', jobId: '#JB-106', company: 'TechStax Inc', companyBadge: 'T', companyBadgeBg: '#2563EB', location: 'Remote', status: 'INTERVIEWED', appliedDate: '2025-04-02T10:30:00', updatedAt: '2025-04-14T16:00:00' },
-            { id: 1002, candidateName: 'Priya Patel', candidateEmail: 'priya.patel@example.com', candidateInitials: 'PP', avatarBg: '#FCE7F3', avatarColor: '#DB2777', jobTitle: 'Staff DevOps & Cloud Infrastructure Lead', jobId: '#JB-203', company: 'Apex Financial', companyBadge: 'A', companyBadgeBg: '#0284C7', location: 'San Francisco, CA', status: 'SHORTLISTED', appliedDate: '2025-04-06T14:10:00', updatedAt: '2025-04-12T11:20:00' },
-            { id: 1003, candidateName: 'Amit Verma', candidateEmail: 'amit.verma@example.com', candidateInitials: 'AV', avatarBg: '#FEE2E2', avatarColor: '#E11D48', jobTitle: 'Principal Data Scientist & ML Engineer', jobId: '#JB-312', company: 'Global Logistics', companyBadge: 'G', companyBadgeBg: '#2563EB', location: 'Chicago, IL', status: 'OFFERED', appliedDate: '2025-04-11T09:00:00', updatedAt: '2025-04-15T10:45:00' },
-            { id: 1004, candidateName: 'Ananya Roy', candidateEmail: 'ananya.roy@example.com', candidateInitials: 'AR', avatarBg: '#DCFCE7', avatarColor: '#16A34A', jobTitle: 'Senior Full Stack Engineer (Java + React)', jobId: '#JB-106', company: 'TechStax Inc', companyBadge: 'T', companyBadgeBg: '#2563EB', location: 'Remote', status: 'APPLIED', appliedDate: '2025-04-13T17:40:00', updatedAt: '2025-04-13T17:40:00' },
-            { id: 1005, candidateName: 'Vikram Singh', candidateEmail: 'vikram.singh@example.com', candidateInitials: 'VS', avatarBg: '#E0F2FE', avatarColor: '#0284C7', jobTitle: 'Junior Software Quality Assurance Tester', jobId: '#JB-405', company: 'Global Logistics', companyBadge: 'G', companyBadgeBg: '#2563EB', location: 'Chicago, IL', status: 'REJECTED', appliedDate: '2025-03-22T11:15:00', updatedAt: '2025-03-28T15:30:00' },
-            { id: 1006, candidateName: 'Neha Gupta', candidateEmail: 'neha.gupta@example.com', candidateInitials: 'NG', avatarBg: '#F3E8FF', avatarColor: '#9333EA', jobTitle: 'Staff DevOps & Cloud Infrastructure Lead', jobId: '#JB-203', company: 'NexGen Cloud', companyBadge: 'N', companyBadgeBg: '#9333EA', location: 'Remote', status: 'IN_REVIEW', appliedDate: '2025-04-08T12:00:00', updatedAt: '2025-04-10T09:15:00' },
-            { id: 1007, candidateName: 'Karan Thakur', candidateEmail: 'karan.thakur@example.com', candidateInitials: 'KT', avatarBg: '#CCFBF1', avatarColor: '#0D9488', jobTitle: 'Cryptocurrency Trading Specialist', jobId: '#JB-501', company: 'Shadow Web Labs', companyBadge: 'S', companyBadgeBg: '#9333EA', location: 'Remote', status: 'INTERVIEWED', appliedDate: '2025-04-05T15:20:00', updatedAt: '2025-04-11T14:00:00' },
-            { id: 1008, candidateName: 'Sneha Mehta', candidateEmail: 'sneha.mehta@example.com', candidateInitials: 'SM', avatarBg: '#F3E8FF', avatarColor: '#9333EA', jobTitle: 'Product UI/UX Designer', jobId: '#JB-108', company: 'NexGen Cloud', companyBadge: 'N', companyBadgeBg: '#9333EA', location: 'Remote', status: 'HIRED', appliedDate: '2025-03-15T09:30:00', updatedAt: '2025-04-01T17:00:00' },
-            { id: 1009, candidateName: 'Dhruv Lodha', candidateEmail: 'dhruv.lodha@example.com', candidateInitials: 'DL', avatarBg: '#F3E8FF', avatarColor: '#9333EA', jobTitle: 'Senior Full Stack Engineer (Java + React)', jobId: '#JB-106', company: 'TechStax Inc', companyBadge: 'T', companyBadgeBg: '#2563EB', location: 'Remote', status: 'SHORTLISTED', appliedDate: '2025-04-09T11:00:00', updatedAt: '2025-04-13T13:15:00' },
-            { id: 1010, candidateName: 'Isha Pandey', candidateEmail: 'isha.pandey@example.com', candidateInitials: 'IP', avatarBg: '#FEF9C3', avatarColor: '#CA8A04', jobTitle: 'Principal Data Scientist & ML Engineer', jobId: '#JB-312', company: 'Apex Financial', companyBadge: 'A', companyBadgeBg: '#0284C7', location: 'San Francisco, CA', status: 'OFFERED', appliedDate: '2025-04-04T08:45:00', updatedAt: '2025-04-14T11:30:00' }
-        ];
-
-        let filtered = mockApps;
-        if (query) {
-            const q = query.toLowerCase();
-            filtered = filtered.filter(a => a.candidateName.toLowerCase().includes(q) || a.candidateEmail.toLowerCase().includes(q) || a.jobTitle.toLowerCase().includes(q) || a.company.toLowerCase().includes(q) || (a.jobId && a.jobId.toLowerCase().includes(q)));
-        }
-        if (status && status !== 'ALL') filtered = filtered.filter(a => a.status === status);
-        if (job && job !== 'ALL') filtered = filtered.filter(a => a.jobTitle.toLowerCase().includes(job.toLowerCase()));
-        if (company && company !== 'ALL') filtered = filtered.filter(a => a.company.toLowerCase().includes(company.toLowerCase()));
-        if (location && location !== 'ALL') filtered = filtered.filter(a => a.location.toLowerCase().includes(location.toLowerCase()));
-
-        return {
-            success: true,
-            data: {
-                content: filtered,
-                totalElements: filtered.length,
-                totalPages: 1,
-                number: page,
-                size: size
-            }
-        };
+        return null;
     },
 
     // ==========================================

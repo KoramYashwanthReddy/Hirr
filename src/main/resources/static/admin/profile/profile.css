@@ -1,0 +1,512 @@
+/* ==========================================================================
+   ADMIN PROFILE VIEW SECTION (#view-profile)
+   ========================================================================== */
+#view-profile {
+    display: none;
+    padding-bottom: 40px;
+}
+#view-profile.active {
+    display: block !important;
+}
+
+.ap-hero-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    margin-bottom: 24px;
+}
+
+.ap-hero-cover {
+    height: 135px;
+    background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #3B82F6 100%);
+    position: relative;
+}
+
+.ap-hero-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 0 28px 24px 28px;
+    position: relative;
+    flex-wrap: wrap;
+}
+
+.ap-avatar-wrapper {
+    position: relative;
+    flex-shrink: 0;
+    margin-top: -48px;
+    z-index: 5;
+}
+
+.ap-avatar-circle {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    color: #FFFFFF;
+    font-size: 2.3rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 4px solid #FFFFFF;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.15);
+}
+
+.ap-avatar-edit-btn {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #0F172A;
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.ap-avatar-edit-btn:hover {
+    background: #2563EB;
+    transform: scale(1.1);
+}
+
+.ap-user-meta {
+    flex: 1;
+    min-width: 300px;
+    padding-top: 16px;
+}
+
+.ap-name-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.ap-user-name {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.ap-role-pill {
+    background: #EFF6FF;
+    color: #2563EB;
+    border: 1px solid #BFDBFE;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.ap-status-badge {
+    font-size: 0.75rem;
+    color: #16A34A;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #F0FDF4;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid #BBF7D0;
+}
+
+.ap-status-badge .dot-green {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16A34A;
+    display: inline-block;
+}
+
+.ap-user-sub {
+    font-size: 0.8125rem;
+    color: #64748B;
+    margin: 4px 0 12px 0;
+    font-weight: 500;
+}
+
+.ap-meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.ap-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #475569;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    padding: 4px 10px;
+    border-radius: 8px;
+}
+
+.ap-chip svg {
+    color: #64748B;
+    flex-shrink: 0;
+}
+
+.ap-hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 16px;
+    margin-left: auto;
+    max-width: 580px;
+}
+
+.ap-btn-primary {
+    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 9px;
+    padding: 8px 16px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    white-space: nowrap;
+}
+
+.ap-btn-primary:hover {
+    background: linear-gradient(135deg, #1D4ED8 0%, #1E40AF 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+}
+
+.ap-btn-primary.sm {
+    padding: 7px 13px;
+    font-size: 0.78rem;
+}
+
+.ap-btn-outline {
+    background: #FFFFFF;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+    border-radius: 9px;
+    padding: 8px 14px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.ap-btn-outline:hover {
+    background: #F8FAFC;
+    border-color: #94A3B8;
+    color: #0F172A;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.ap-btn-outline.sm {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+}
+
+/* TABS CONTAINER & NAVIGATION BAR */
+.ap-tabs-wrapper {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.02);
+}
+
+.ap-tabs-bar {
+    display: flex;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+    padding: 8px 12px 0 12px;
+    gap: 4px;
+    overflow-x: auto;
+}
+
+.ap-tab-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: 2px solid transparent;
+    padding: 11px 18px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #64748B;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    border-radius: 8px 8px 0 0;
+    transition: all 0.15s ease;
+}
+
+.ap-tab-btn:hover {
+    color: #0F172A;
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.ap-tab-btn.active {
+    color: #2563EB;
+    border-color: #E2E8F0 #E2E8F0 #FFFFFF #E2E8F0;
+    border-bottom-color: #2563EB;
+    font-weight: 700;
+    background: #FFFFFF;
+    box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.ap-tab-content {
+    padding: 24px;
+}
+
+.ap-card-header {
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.ap-card-header h3 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0 0 4px 0;
+}
+
+.ap-card-header p {
+    font-size: 0.8125rem;
+    color: #64748B;
+    margin: 0;
+}
+
+/* READ-ONLY INFO DISPLAY GRID & NORMAL FIELDS */
+.ap-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px 32px;
+    padding-top: 8px;
+}
+
+@media (max-width: 768px) {
+    .ap-info-grid { grid-template-columns: 1fr; gap: 12px; }
+}
+
+.ap-info-item {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #F1F5F9;
+    border-radius: 0;
+    padding: 10px 0 14px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: none;
+}
+
+.ap-info-item:hover {
+    background: transparent;
+    border-color: #F1F5F9;
+    box-shadow: none;
+}
+
+.ap-info-item.full-width {
+    grid-column: 1 / -1;
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.ap-info-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ap-info-val {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #0F172A;
+    word-break: break-word;
+}
+
+.ap-info-val.highlight {
+    color: #2563EB;
+    font-weight: 700;
+}
+
+.ap-info-val.green {
+    color: #16A34A;
+    font-weight: 700;
+}
+
+.ap-info-val.blue {
+    color: #2563EB;
+    font-weight: 700;
+}
+
+.ap-info-val.bio-text {
+    line-height: 1.5;
+    color: #334155;
+    font-weight: 500;
+}
+
+/* MODAL FORM GRID & INPUTS */
+.ap-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+@media (max-width: 768px) {
+    .ap-form-grid { grid-template-columns: 1fr; }
+}
+
+.ap-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ap-form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.ap-form-group label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #334155;
+}
+
+.ap-form-group label .req {
+    color: #EF4444;
+}
+
+.ap-input, .ap-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.8125rem;
+    color: #0F172A;
+    outline: none;
+    background: #FFFFFF;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-sizing: border-box;
+}
+
+.ap-input:focus, .ap-textarea:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* GOVERNANCE PERMISSION CARDS */
+.ap-perm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+@media (max-width: 768px) {
+    .ap-perm-grid { grid-template-columns: 1fr; }
+}
+
+.ap-perm-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    transition: border-color 0.15s ease;
+}
+
+.ap-perm-card:hover {
+    border-color: #CBD5E1;
+}
+
+.ap-perm-icon.green {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #DCFCE7;
+    color: #16A34A;
+    font-weight: 800;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.ap-perm-card h4 {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 2px 0;
+}
+
+.ap-perm-card p {
+    font-size: 0.75rem;
+    color: #64748B;
+    margin: 0;
+}
+
+/* NOTIFICATION PREFERENCES TOGGLE LIST */
+.ap-toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.ap-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+}
+
+.ap-toggle-row strong {
+    font-size: 0.84rem;
+    color: #0F172A;
+    display: block;
+}
+
+.ap-toggle-row p {
+    font-size: 0.75rem;
+    color: #64748B;
+    margin: 2px 0 0 0;
+}
+/* System Settings styles moved to admin/settings/settings.css */

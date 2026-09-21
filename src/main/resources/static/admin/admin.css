@@ -1,0 +1,120 @@
+/* ==========================================================================
+   HYRR ADMIN CONSOLE - MNC ENTERPRISE TIER ULTRA-PREMIUM CORE LAYOUT
+   ========================================================================== */
+
+:root {
+    --admin-sidebar-width: 255px;
+    --admin-sidebar-collapsed-width: 72px;
+    --admin-bg: #F8FAFC;
+    --admin-card-bg: #FFFFFF;
+    --admin-border: #E2E8F0;
+    --admin-border-subtle: #F1F5F9;
+    --admin-text-main: #0F172A;
+    --admin-text-subtle: #475569;
+    --admin-text-muted: #64748B;
+    --admin-primary: #2563EB;
+    --admin-primary-hover: #1D4ED8;
+    --admin-primary-gradient: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    max-width: 100vw;
+    overflow-x: hidden;
+}
+
+body.admin-body {
+    margin: 0;
+    padding: 0;
+    background-color: #F8FAFC;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    color: var(--admin-text-main);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* LAYOUT CONTAINER */
+.admin-container {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    position: relative;
+}
+
+/* PAGE CONTENT & VIEWS RAIL */
+.admin-content {
+    padding: 36px 32px 48px 32px;
+    flex: 1;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
+}
+
+.admin-view {
+    display: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    scroll-margin-top: 80px;
+}
+
+.admin-late-view {
+    padding-inline: 32px !important;
+}
+
+.admin-view.active {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    min-height: calc(100vh - 100px) !important;
+    animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+#view-dashboard.active,
+#view-users.active,
+#view-companies.active,
+#view-applications.active,
+#view-interviews.active,
+#view-automations.active,
+#view-reports.active,
+#view-billing.active,
+#view-roles-permissions.active,
+#view-features.active,
+#view-system-health.active,
+#view-security.active,
+#view-settings.active,
+#view-audit-logs.active,
+#view-api-docs.active,
+#view-integrations.active,
+#view-support.active,
+#view-communications.active,
+#view-profile.active {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+#view-audit-logs,
+#view-api-docs,
+#view-support,
+#view-profile,
+#view-reports {
+    min-width: 0;
+    overflow-x: clip;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

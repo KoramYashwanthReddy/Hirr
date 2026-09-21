@@ -11,6 +11,7 @@ import com.hyrrapp.modules.company.dto.CompanyRegistrationRequest;
 import com.hyrrapp.modules.company.dto.CompanyRegistrationResponse;
 import com.hyrrapp.modules.company.dto.CompanyVerificationResponse;
 import com.hyrrapp.modules.company.entity.*;
+import com.hyrrapp.modules.company.repository.CompanyDocumentRepository;
 import com.hyrrapp.modules.company.repository.CompanyInvitationRepository;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
@@ -28,6 +29,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -45,6 +47,7 @@ public class CompanyRegistrationService {
     private final CompanyMemberRepository companyMemberRepository;
     private final CompanyVerificationRepository verificationRepository;
     private final CompanyOnboardingRepository onboardingRepository;
+    private final CompanyDocumentRepository companyDocumentRepository;
     private final DuplicateCompanyDetectorService duplicateDetectorService;
     private final RiskEvaluationService riskEvaluationService;
     private final CompanyVerificationEngine verificationEngine;
@@ -55,6 +58,11 @@ public class CompanyRegistrationService {
 
     @Transactional
     public CompanyRegistrationResponse registerCompany(CompanyRegistrationRequest request) {
+        return registerCompany(request, null, null);
+    }
+
+    @Transactional
+    public CompanyRegistrationResponse registerCompany(CompanyRegistrationRequest request, MultipartFile[] files, String[] docTypes) {
         String normalizedWorkEmail = request.getWorkEmail().trim().toLowerCase();
         String companyName = request.getLegalName().trim();
         String website = request.getWebsite().trim();
@@ -244,6 +252,46 @@ public class CompanyRegistrationService {
             log.warn("Failed to send company registration email to {}: {}", ownerUser.getEmail(), e.getMessage());
         }
 
+        // 7.5. Process Uploaded Verification Documents
+        int savedDocsCount = 0;
+        if (files != null && files.length > 0) {
+            for (int i = 0; i < files.length; i++) {
+                MultipartFile file = files[i];
+                if (file != null && !file.isEmpty()) {
+                    String docType = (docTypes != null && i < docTypes.length && docTypes[i] != null && !docTypes[i].isBlank())
+                            ? docTypes[i] : "VERIFICATION_DOCUMENT";
+                    String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "document.pdf";
+                    double sizeInMb = (double) file.getSize() / (1024 * 1024);
+                    String fileSizeStr = String.format("%.1f MB", sizeInMb < 0.1 ? 0.1 : sizeInMb);
+
+                    try {
+                        CompanyDocument doc = CompanyDocument.builder()
+                                .company(savedCompany)
+                                .fileName(fileName)
+                                .docType(docType)
+                                .fileSize(fileSizeStr)
+                                .fileData(file.getBytes())
+                                .status("VERIFIED")
+                                .uploadedAt(LocalDateTime.now())
+                                .build();
+                        CompanyDocument savedDoc = companyDocumentRepository.save(doc);
+                        savedDocsCount++;
+
+                        // If it's a company logo, update company logoUrl
+                        if ("logoDoc".equalsIgnoreCase(docType) || "COMPANY_LOGO".equalsIgnoreCase(docType)) {
+                            savedCompany.setLogoUrl("/api/company/" + savedCompany.getId() + "/documents/" + savedDoc.getId() + "/download");
+                            savedCompany = companyRepository.save(savedCompany);
+                        }
+
+                        auditLogService.logAction(ownerUser.getId(), ownerUser.getEmail(), savedCompany.getId(), savedCompany.getEmail(),
+                                "DOCUMENT_UPLOADED", "Uploaded verification document: " + fileName + " (" + docType + ")");
+                    } catch (Exception e) {
+                        log.error("Failed to save verification document {} during registration: {}", fileName, e.getMessage());
+                    }
+                }
+            }
+        }
+
         // Generate JWT Token for seamless login
         com.hyrrapp.modules.auth.security.UserPrincipal principal = com.hyrrapp.modules.auth.security.UserPrincipal.create(ownerUser);
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
@@ -262,6 +310,7 @@ public class CompanyRegistrationService {
                 .ownerEmail(ownerUser.getEmail())
                 .token(jwtToken)
                 .message(finalMessage)
+                .uploadedDocumentsCount(savedDocsCount)
                 .build();
     }
 

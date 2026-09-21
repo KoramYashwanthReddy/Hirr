@@ -1,0 +1,291 @@
+<!-- PAGE HEADER -->
+                    <div class="hs-header-section">
+                        <span class="hs-header-sub">HELP & SUPPORT</span>
+                        <h1 class="hs-header-title">Help & Support</h1>
+                        <p class="hs-header-desc">Get help, find answers, or reach out to our support team.</p>
+                    </div>
+
+                    <!-- TOP 3 CARDS GRID -->
+                    <div class="hs-top-grid">
+                        <!-- Card 1: Search Knowledge Base -->
+                        <div class="hs-card hs-card-kb">
+                            <div>
+                                <div class="hs-card-top-icon blue">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                                </div>
+                                <h3 class="hs-card-title">Search Knowledge Base</h3>
+                                <p class="hs-card-desc">Find answers to common questions, guides, and tutorials.</p>
+                            </div>
+                            <div class="hs-search-box">
+                                <svg class="hs-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" id="hs-kb-search-input" placeholder="Search articles, topics, or keywords..." oninput="window.filterHsKnowledgeBase()">
+                            </div>
+                        </div>
+
+                        <!-- Card 2: Contact Support -->
+                        <div class="hs-card hs-card-contact">
+                            <div>
+                                <div class="hs-card-top-icon green">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                </div>
+                                <h3 class="hs-card-title">Contact Support</h3>
+                                <p class="hs-card-desc">Need more help? Create a support ticket and our team will assist you.</p>
+                            </div>
+                            <div>
+                                <button type="button" class="hs-btn-primary" onclick="window.openHsCreateTicketModal()">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    <span>Create Support Ticket</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Card 3: Live Support -->
+                        <div class="hs-card hs-card-live">
+                            <div>
+                                <div class="hs-card-top-icon purple">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                                </div>
+                                <h3 class="hs-card-title">Live Support</h3>
+                                <p class="hs-card-desc">Chat with our support team during business hours.</p>
+                            </div>
+                            <div>
+                                <button type="button" class="hs-btn-live-chat" onclick="window.startHsLiveChat()">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Start Live Chat</span>
+                                </button>
+                                <div class="hs-live-status">
+                                    <span class="hs-live-dot"></span>
+                                    <span><strong>Available:</strong> Mon - Sat, 9:00 AM - 6:00 PM (IST)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- POPULAR HELP TOPICS -->
+                    <div class="hs-topics-section">
+                        <div class="hs-section-header">
+                            <h2 class="hs-section-title">Popular Help Topics</h2>
+                            <button type="button" class="hs-link-all" onclick="window.openHsAllTopicsModal()">
+                                <span>View All Articles</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                            </button>
+                        </div>
+                        <div class="hs-topics-grid">
+                            <!-- 1. Getting Started -->
+                            <div class="hs-topic-card" onclick="window.openHsTopicCategory('Getting Started')">
+                                <div class="hs-topic-icon blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.71 1.26-1.55 1.6-2.48M16 11l4 4M21.5 2.5l-7 7M15.5 8.5L7 17M12.5 5.5c-2 0-3.5 1.5-3.5 3.5 0 2 1.5 4 3.5 4s4-2 4-4c0-2-1.5-3.5-4-3.5z"/></svg>
+                                </div>
+                                <div class="hs-topic-name">Getting Started</div>
+                                <div class="hs-topic-count">5 articles</div>
+                            </div>
+
+                            <!-- 2. Account & Settings -->
+                            <div class="hs-topic-card" onclick="window.openHsTopicCategory('Account & Settings')">
+                                <div class="hs-topic-icon blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                </div>
+                                <div class="hs-topic-name">Account & Settings</div>
+                                <div class="hs-topic-count">8 articles</div>
+                            </div>
+
+                            <!-- 3. User Management -->
+                            <div class="hs-topic-card" onclick="window.openHsTopicCategory('User Management')">
+                                <div class="hs-topic-icon blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                </div>
+                                <div class="hs-topic-name">User Management</div>
+                                <div class="hs-topic-count">6 articles</div>
+                            </div>
+
+                            <!-- 4. Applications -->
+                            <div class="hs-topic-card" onclick="window.openHsTopicCategory('Applications')">
+                                <div class="hs-topic-icon purple">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </div>
+                                <div class="hs-topic-name">Applications</div>
+                                <div class="hs-topic-count">10 articles</div>
+                            </div>
+
+                            <!-- 5. Interviews -->
+                            <div class="hs-topic-card" onclick="window.openHsTopicCategory('Interviews')">
+                                <div class="hs-topic-icon blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </div>
+                                <div class="hs-topic-name">Interviews</div>
+                                <div class="hs-topic-count">7 articles</div>
+                            </div>
+
+                            <!-- 6. Automation -->
+                            <div class="hs-topic-card" onclick="window.openHsTopicCategory('Automation')">
+                                <div class="hs-topic-icon orange">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                </div>
+                                <div class="hs-topic-name">Automation</div>
+                                <div class="hs-topic-count">6 articles</div>
+                            </div>
+
+                            <!-- 7. Security & Roles -->
+                            <div class="hs-topic-card" onclick="window.openHsTopicCategory('Security & Roles')">
+                                <div class="hs-topic-icon green">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                </div>
+                                <div class="hs-topic-name">Security & Roles</div>
+                                <div class="hs-topic-count">5 articles</div>
+                            </div>
+
+                            <!-- 8. API & Integration -->
+                            <div class="hs-topic-card" onclick="window.openHsTopicCategory('API & Integration')">
+                                <div class="hs-topic-icon blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                </div>
+                                <div class="hs-topic-name">API & Integration</div>
+                                <div class="hs-topic-count">8 articles</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BOTTOM SPLIT SECTION -->
+                    <div class="hs-bottom-layout">
+                        <!-- LEFT: RECENT SUPPORT TICKETS TABLE CARD -->
+                        <div class="hs-card hs-tickets-card">
+                            <div class="hs-section-header">
+                                <div class="hs-tickets-title-group">
+                                    <div class="hs-tickets-icon">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                    </div>
+                                    <div>
+                                        <h3 class="hs-card-title">Recent Support Tickets</h3>
+                                        <p class="hs-card-desc">Track the status of your support requests.</p>
+                                    </div>
+                                </div>
+                                <button type="button" class="hs-link-all" onclick="window.openHsAllTicketsModal()">
+                                    <span>View All Tickets</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                                </button>
+                            </div>
+
+                            <div class="hs-table-wrapper">
+                                <table class="hs-tickets-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:75px;">#</th>
+                                            <th>Subject</th>
+                                            <th>Category</th>
+                                            <th style="width:90px;">Priority</th>
+                                            <th style="width:110px;">Status</th>
+                                            <th style="width:145px;">Created On</th>
+                                            <th style="width:90px; text-align:right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="hs-tickets-table-body">
+                                        <!-- Dynamic Tickets Loaded Here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT: SUPPORT RESOURCES & NEED IMMEDIATE HELP -->
+                        <div class="hs-right-col">
+                            <!-- Support Resources Card -->
+                            <div class="hs-card hs-resources-card">
+                                <div class="hs-resources-header">
+                                    <div class="hs-res-icon orange">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/><line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/><line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/></svg>
+                                    </div>
+                                    <h3 class="hs-card-title">Support Resources</h3>
+                                </div>
+
+                                <div class="hs-resources-list">
+                                    <!-- 1. Documentation -->
+                                    <div class="hs-resource-item" onclick="window.openHsResource('Documentation')">
+                                        <div class="hs-res-item-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                                        </div>
+                                        <div class="hs-res-item-info">
+                                            <div class="hs-res-item-title">Documentation</div>
+                                            <div class="hs-res-item-desc">Browse detailed product documentation</div>
+                                        </div>
+                                        <svg class="hs-res-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+
+                                    <!-- 2. Video Tutorials -->
+                                    <div class="hs-resource-item" onclick="window.openHsResource('Video Tutorials')">
+                                        <div class="hs-res-item-icon purple">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                        </div>
+                                        <div class="hs-res-item-info">
+                                            <div class="hs-res-item-title">Video Tutorials</div>
+                                            <div class="hs-res-item-desc">Watch step-by-step guides</div>
+                                        </div>
+                                        <svg class="hs-res-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+
+                                    <!-- 3. FAQs -->
+                                    <div class="hs-resource-item" onclick="window.openHsResource('FAQs')">
+                                        <div class="hs-res-item-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                        </div>
+                                        <div class="hs-res-item-info">
+                                            <div class="hs-res-item-title">FAQs</div>
+                                            <div class="hs-res-item-desc">Find answers to common questions</div>
+                                        </div>
+                                        <svg class="hs-res-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+
+                                    <!-- 4. System Status -->
+                                    <div class="hs-resource-item" onclick="window.openHsResource('System Status')">
+                                        <div class="hs-res-item-icon green">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                        </div>
+                                        <div class="hs-res-item-info">
+                                            <div class="hs-res-item-title">System Status</div>
+                                            <div class="hs-res-item-desc">Check current system health</div>
+                                        </div>
+                                        <svg class="hs-res-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+
+                                    <!-- 5. Feature Requests -->
+                                    <div class="hs-resource-item" onclick="window.openHsResource('Feature Requests')">
+                                        <div class="hs-res-item-icon orange">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v8"/><path d="M12 18v4"/><path d="M4.93 4.93l5.66 5.66"/><path d="M13.41 13.41l5.66 5.66"/><path d="M2 12h8"/><path d="M18 12h4"/><path d="M4.93 19.07l5.66-5.66"/><path d="M13.41 10.59l5.66-5.66"/></svg>
+                                        </div>
+                                        <div class="hs-res-item-info">
+                                            <div class="hs-res-item-title">Feature Requests</div>
+                                            <div class="hs-res-item-desc">Suggest new features</div>
+                                        </div>
+                                        <svg class="hs-res-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+
+                                    <!-- 6. Report an Issue -->
+                                    <div class="hs-resource-item" onclick="window.openHsResource('Report an Issue')">
+                                        <div class="hs-res-item-icon red">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                        </div>
+                                        <div class="hs-res-item-info">
+                                            <div class="hs-res-item-title">Report an Issue</div>
+                                            <div class="hs-res-item-desc">Let us know about a problem</div>
+                                        </div>
+                                        <svg class="hs-res-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Need Immediate Help Card -->
+                            <div class="hs-card hs-help-now-card">
+                                <div class="hs-help-now-top">
+                                    <div class="hs-help-icon blue">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    </div>
+                                    <div>
+                                        <h3 class="hs-card-title">Need Immediate Help?</h3>
+                                        <p class="hs-card-desc">Can't find what you're looking for? Our support team is here to help.</p>
+                                    </div>
+                                </div>
+                                <button type="button" class="hs-btn-full-contact" onclick="window.openHsCreateTicketModal()">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                                    <span>Contact Support</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>

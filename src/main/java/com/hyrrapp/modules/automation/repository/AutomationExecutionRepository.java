@@ -24,4 +24,6 @@ public interface AutomationExecutionRepository extends JpaRepository<AutomationE
     Page<AutomationExecution> findByStatusOrderByCreatedAtDesc(ExecutionStatus status, Pageable pageable);
 
     Page<AutomationExecution> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    long countByStatus(ExecutionStatus status);
 }

@@ -22,6 +22,8 @@ public class SuperAdminUserResponse {
     private String email;
     private Role role;
     private boolean active;
+    private boolean deleted;
+    private LocalDateTime deletedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -37,6 +39,8 @@ public class SuperAdminUserResponse {
                 .email(user.getEmail())
                 .role(user.getRole())
                 .active(user.isActive())
+                .deleted(user.isDeleted())
+                .deletedAt(user.getDeletedAt())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .build();

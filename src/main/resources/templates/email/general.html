@@ -3,39 +3,331 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{subject}} — HirrApp</title>
+    <title>{{subject != null ? subject : 'System Announcement & General Notification — HirrApp'}}</title>
 </head>
-<body style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 620px; margin: 0 auto; padding: 24px 16px; background-color: #f8fafc;">
-    <!-- Main Card Container -->
-    <div style="background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05);">
-        
-        <!-- Header Banner -->
-        <div style="background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #4f46e5 100%); color: #ffffff; padding: 32px 28px; text-align: center;">
-            <div style="display: inline-block; width: 48px; height: 48px; background: rgba(255, 255, 255, 0.2); border-radius: 12px; margin-bottom: 12px; text-align: center; line-height: 48px;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="16" y1="13" x2="8" y2="13"></line>
-                    <line x1="16" y1="17" x2="8" y2="17"></line>
-                </svg>
-            </div>
-            <h1 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; color: #ffffff; line-height: 1.4;">{{subject}}</h1>
-        </div>
+<body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+    <!-- Top Metadata Bar -->
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f6f8; padding: 20px 10px 0 10px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="640" border="0" cellspacing="0" cellpadding="0" style="max-width: 640px; width: 100%;">
+                    <tr>
+                        <td style="padding: 0 0 12px 0; font-size: 12px; color: #64748b;">
+                            <span style="display: inline-block; background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 12px; font-weight: 600; margin-right: 8px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%; margin-right: 4px;"></span> Verified Delivery
+                            </span>
+                            <span style="color: #475569;">From: <strong>HirrApp System Updates</strong> &lt;notifications@hirrapp.com&gt;</span>
+                            <span style="float: right; color: #64748b;">To: {{toEmail != null ? toEmail : 'alex.chen@workmail.com'}}</span>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 
-        <!-- Body Content -->
-        <div style="padding: 32px;">
-            <p style="font-size: 15px; font-weight: 600; color: #0f172a; margin-top: 0; margin-bottom: 16px;">Hi <strong style="color: #0f172a;">{{name}}</strong>,</p>
-            
-            <div style="font-size: 14px; color: #334155; line-height: 1.7; margin-bottom: 24px; word-break: break-word;">{{htmlMessage}}{{message}}</div>
+    <!-- Main Container Outer -->
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f6f8; padding: 0 10px 40px 10px;">
+        <tr>
+            <td align="center">
+                <!-- Main Card -->
+                <table role="presentation" width="640" border="0" cellspacing="0" cellpadding="0" style="max-width: 640px; width: 100%; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.01); overflow: hidden;">
+                    
+                    <!-- Header Section: Logo + System Notice Badge -->
+                    <tr>
+                        <td style="padding: 32px 36px 20px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td valign="middle">
+                                        <table role="presentation" border="0" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td style="width: 40px; height: 40px; background-color: #0f172a; border-radius: 10px; text-align: center; color: #ffffff; font-weight: 900; font-size: 20px; line-height: 40px; font-family: Arial, sans-serif;">
+                                                    H
+                                                </td>
+                                                <td style="padding-left: 12px;">
+                                                    <div style="font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; line-height: 1.2;">HirrApp</div>
+                                                    <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.08em; text-transform: uppercase;">SYSTEM ANNOUNCEMENT & GENERAL NOTIFICATION</div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                    <td align="right" valign="middle">
+                                        <span style="display: inline-block; background-color: #e0e7ff; border: 1px solid #c7d2fe; color: #3730a3; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: 0.04em;">
+                                            SYSTEM NOTICE
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
 
-            <!-- Footer Sign-off -->
-            <div style="border-top: 1px solid #f1f5f9; padding-top: 20px; margin-top: 28px;">
-                <p style="font-size: 13px; color: #0f172a; margin: 0; font-weight: 700;">
-                    Best regards,<br>
-                    <span style="color: #475569; font-weight: 500;">The HirrApp Team</span>
-                </p>
-            </div>
-        </div>
-    </div>
+                    <!-- Notice Summary Banner Box -->
+                    <tr>
+                        <td style="padding: 0 36px 28px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #eff6ff; border: 1px solid #dbeafe; border-radius: 12px; padding: 18px 20px;">
+                                <tr>
+                                    <td valign="top" style="width: 36px;">
+                                        <div style="width: 32px; height: 32px; background-color: #2563eb; border-radius: 50%; text-align: center; line-height: 32px; color: #ffffff; font-size: 15px; font-weight: bold;">
+                                            ⓘ
+                                        </div>
+                                    </td>
+                                    <td valign="top" style="padding-left: 12px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td>
+                                                    <span style="font-size: 15px; font-weight: 800; color: #1e3a8a; letter-spacing: -0.01em;">
+                                                        {{noticeTitle != null ? noticeTitle : 'Scheduled Maintenance & Platform Upgrades'}}
+                                                    </span>
+                                                </td>
+                                                <td align="right" valign="top">
+                                                    <span style="background-color: #ffffff; border: 1px solid #cbd5e1; color: #475569; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px;">
+                                                        Notice Level: Standard
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <div style="font-size: 12px; color: #3b82f6; margin-top: 4px; line-height: 1.4;">
+                                            Ref: <strong style="color: #1d4ed8;">{{noticeRef != null ? noticeRef : '#HIRR-GEN-774029'}}</strong> • Priority: {{noticePriority != null ? noticePriority : 'Standard Maintenance'}}
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Main Headline & Message Body -->
+                    <tr>
+                        <td style="padding: 0 36px 24px 36px;">
+                            <h1 style="margin: 0 0 16px 0; font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.25; letter-spacing: -0.02em;">
+                                {{title != null ? title : 'Scheduled Maintenance & New Workflow Enhancements Coming to HirrApp.'}}
+                            </h1>
+                            <p style="margin: 0 0 14px 0; font-size: 14px; color: #475569; line-height: 1.6;">
+                                Hi {{name != null ? name : 'Alex'}}, {{htmlMessage != null ? htmlMessage : 'we\'re rolling out planned infrastructure upgrades along with new candidate evaluation workflows this weekend to enhance platform speed, security, and global reliability.'}}
+                            </p>
+                            <p style="margin: 0 0 24px 0; font-size: 14px; color: #475569; line-height: 1.6;">
+                                During this brief maintenance window, HirrApp core services will enter an optimized read-only mode. All upcoming interview schedules, existing candidate communications, and workspace configurations will remain intact.
+                            </p>
+
+                            <!-- CTA Buttons (Side-by-side table) -->
+                            <table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 12px;">
+                                <tr>
+                                    <td style="padding-right: 12px;">
+                                        <a href="{{releaseNotesUrl != null ? releaseNotesUrl : '#'}}" style="background-color: #0f172a; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);">
+                                            View Full Release Notes &rarr;
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <a href="{{statusPageUrl != null ? statusPageUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block;">
+                                            <span style="display: inline-block; width: 8px; height: 8px; background-color: #10b981; border-radius: 50%; margin-right: 6px;"></span> System Status Page
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <div style="font-size: 11px; color: #94a3b8; display: flex; align-items: center;">
+                                <span style="font-size: 12px; margin-right: 4px;">🔒</span> All active interview schedules and candidate pipelines will remain fully protected.
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Maintenance Window & Operational Impact Box -->
+                    <tr>
+                        <td style="padding: 0 36px 32px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px;">
+                                <tr>
+                                    <td style="padding-bottom: 16px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td>
+                                                    <span style="font-size: 12px; font-weight: 800; color: #334155; letter-spacing: 0.05em; text-transform: uppercase;">
+                                                        📅 MAINTENANCE WINDOW & OPERATIONAL IMPACT
+                                                    </span>
+                                                </td>
+                                                <td align="right">
+                                                    <span style="font-size: 11px; color: #94a3b8;">
+                                                        Duration: ~2 hours
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td>
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td valign="top" width="49%" style="padding-right: 8px;">
+                                                    <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;">
+                                                        <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">SCHEDULED DATE & TIME</div>
+                                                        <div style="font-size: 13px; font-weight: 800; color: #0f172a;">Saturday, July 11, 2026</div>
+                                                        <div style="font-size: 11px; color: #64748b; margin-top: 2px;">02:00 AM – 04:00 AM UTC</div>
+                                                    </div>
+                                                </td>
+                                                <td valign="top" width="49%" style="padding-left: 8px;">
+                                                    <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;">
+                                                        <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">SERVICE STATUS DURING UPDATE</div>
+                                                        <div style="font-size: 13px; font-weight: 800; color: #0f172a;">Read-Only Mode</div>
+                                                        <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Calendar & sync jobs queue automatically</div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- WHAT'S NEW IN THIS RELEASE Grid -->
+                    <tr>
+                        <td style="padding: 0 36px 32px 36px;">
+                            <div style="font-size: 11px; font-weight: 800; color: #64748b; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 16px;">
+                                WHAT'S NEW IN THIS RELEASE
+                            </div>
+
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <!-- Column 1 -->
+                                    <td valign="top" width="31%" style="padding-right: 12px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 14px; min-height: 195px;">
+                                            <tr>
+                                                <td valign="top">
+                                                    <div style="width: 32px; height: 32px; background-color: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #3b82f6; font-size: 15px; font-weight: bold; margin-bottom: 12px;">
+                                                        ⚡
+                                                    </div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">AI-Assisted Summaries</div>
+                                                    <div style="font-size: 11px; color: #64748b; line-height: 1.5; margin-bottom: 12px;">
+                                                        Faster candidate evaluation with automated skill breakdown and verified work history highlights.
+                                                    </div>
+                                                    <div style="font-size: 11px; font-weight: 700; color: #3b82f6;">
+                                                        Workflow update
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+
+                                    <!-- Column 2 -->
+                                    <td valign="top" width="31%" style="padding-right: 12px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 14px; min-height: 195px;">
+                                            <tr>
+                                                <td valign="top">
+                                                    <div style="width: 32px; height: 32px; background-color: #ecfdf5; border-radius: 8px; text-align: center; line-height: 32px; color: #10b981; font-size: 15px; font-weight: bold; margin-bottom: 12px;">
+                                                        📋
+                                                    </div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Custom Scorecards</div>
+                                                    <div style="font-size: 11px; color: #64748b; line-height: 1.5; margin-bottom: 12px;">
+                                                        Tailor structured evaluation criteria for engineering, product design, and executive roles.
+                                                    </div>
+                                                    <div style="font-size: 11px; font-weight: 700; color: #10b981;">
+                                                        Hiring tool
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+
+                                    <!-- Column 3 -->
+                                    <td valign="top" width="31%">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 14px; min-height: 195px;">
+                                            <tr>
+                                                <td valign="top">
+                                                    <div style="width: 32px; height: 32px; background-color: #f5f3ff; border-radius: 8px; text-align: center; line-height: 32px; color: #8b5cf6; font-size: 14px; font-weight: bold; margin-bottom: 12px;">
+                                                        &lt;/&gt;
+                                                    </div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Enhanced Webhooks</div>
+                                                    <div style="font-size: 11px; color: #64748b; line-height: 1.5; margin-bottom: 12px;">
+                                                        Reliable real-time event triggers for Greenhouse, Lever, and enterprise ATS connectors.
+                                                    </div>
+                                                    <div style="font-size: 11px; font-weight: 700; color: #8b5cf6;">
+                                                        API integration
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- WHAT YOU NEED TO DO Box -->
+                    <tr>
+                        <td style="padding: 0 36px 32px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px;">
+                                <tr>
+                                    <td style="padding-bottom: 12px;">
+                                        <span style="font-size: 11px; font-weight: 800; color: #334155; letter-spacing: 0.05em; text-transform: uppercase;">
+                                            ✓ WHAT YOU NEED TO DO
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding-bottom: 8px; font-size: 12px; color: #475569; line-height: 1.5;">
+                                        <span style="color: #10b981; font-weight: bold; margin-right: 6px;">✓</span>
+                                        <strong>Team members & interviewers:</strong> No action required. Your login credentials and scheduled activities will remain active without interruption.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="font-size: 12px; color: #475569; line-height: 1.5;">
+                                        <span style="color: #10b981; font-weight: bold; margin-right: 6px;">✓</span>
+                                        <strong>Workspace Admins:</strong> If you use custom API webhooks, verify that your endpoints are configured to handle retries for queued events during the 2-hour window.
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- 24/7 Support Callout Box -->
+                    <tr>
+                        <td style="padding: 0 36px 36px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px;">
+                                <tr>
+                                    <td valign="middle" style="width: 44px;">
+                                        <div style="width: 38px; height: 38px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 50%; text-align: center; line-height: 38px; color: #0f172a; font-weight: 800; font-size: 11px;">
+                                            24/7
+                                        </div>
+                                    </td>
+                                    <td valign="middle" style="padding-left: 12px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #0f172a;">
+                                            Have questions about this update?
+                                        </div>
+                                        <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
+                                            Our technical support engineering team is on standby 24/7.
+                                        </div>
+                                    </td>
+                                    <td align="right" valign="middle" style="padding-left: 12px;">
+                                        <a href="{{supportUrl != null ? supportUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 11px; display: inline-block; whitespace: nowrap;">
+                                            Contact Support &rarr;
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Footer Row -->
+                    <tr>
+                        <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 36px; text-align: center;">
+                            <div style="font-size: 11px; color: #64748b; margin-bottom: 12px; font-weight: 500;">
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">System Status</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Release Notes</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Notification Preferences</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Security & Privacy</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Support Desk</a>
+                            </div>
+                            <div style="font-size: 11px; color: #94a3b8; line-height: 1.5; max-width: 520px; margin: 0 auto 8px auto;">
+                                You are receiving this operational email because you have an active HirrApp workspace account ({{toEmail != null ? toEmail : 'alex.chen@workmail.com'}}). System updates and platform operational alerts cannot be opted out of.
+                            </div>
+                            <div style="font-size: 11px; color: #cbd5e1;">
+                                © 2026 HirrApp Technologies Inc. All rights reserved. 500 Howard Street, Suite 400, San Francisco, CA 94105.
+                            </div>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

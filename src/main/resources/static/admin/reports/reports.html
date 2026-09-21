@@ -1,0 +1,833 @@
+<div class="ra-view-wrapper">
+                    <!-- TOP HEADER ROW -->
+                    <div class="ra-header-row">
+                        <div>
+                            <div class="ra-category-tag">REPORTS & ANALYTICS</div>
+                            <h1 class="ra-title">Reports & Analytics</h1>
+                            <p class="ra-subtitle">Monitor platform activity, recruitment performance, usage, and business metrics.</p>
+                        </div>
+                        <div class="ra-header-actions">
+                            <!-- DATE RANGE PICKER DROPDOWN -->
+                            <div class="ra-popover-wrapper">
+                                <button type="button" class="ra-date-picker-btn" id="ra-date-range-btn" onclick="window.toggleRaDatePopover(event)">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <span id="ra-date-range-label">Aug 21, 2026 - Sep 18, 2026</span>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                <div class="ra-date-popover" id="ra-date-popover" style="display:none;">
+                                    <div class="ra-date-option active" onclick="window.selectRaDateRange('30days', 'Aug 21, 2026 - Sep 18, 2026', this)">Last 30 Days</div>
+                                    <div class="ra-date-option" onclick="window.selectRaDateRange('7days', 'Sep 12, 2026 - Sep 18, 2026', this)">Last 7 Days</div>
+                                    <div class="ra-date-option" onclick="window.selectRaDateRange('90days', 'Jun 18, 2026 - Sep 18, 2026', this)">Last 90 Days</div>
+                                    <div class="ra-date-option" onclick="window.selectRaDateRange('year', 'Jan 1, 2026 - Sep 18, 2026', this)">Year to Date</div>
+                                </div>
+                            </div>
+
+                            <!-- EXPORT BUTTON -->
+                            <button type="button" class="ra-btn-outline" onclick="window.openRaExportModal()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Export</span>
+                            </button>
+
+                            <!-- SCHEDULE REPORT BUTTON -->
+                            <button type="button" class="ra-btn-primary" onclick="window.openRaScheduleModal()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="13" x2="12" y2="17"/><line x1="10" y1="15" x2="14" y2="15"/></svg>
+                                <span>+ Schedule Report</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 6 KPI STAT CARDS ROW -->
+                    <div class="ra-kpi-grid-6">
+                        <!-- Stat 1: Total Users -->
+                        <div class="ra-kpi-card">
+                            <div class="ra-kpi-top">
+                                <div class="ra-kpi-icon-box blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                </div>
+                                <div class="ra-kpi-content">
+                                    <span class="ra-kpi-label">Total Users</span>
+                                    <span class="ra-kpi-num" id="ra-stat-users">1,248</span>
+                                </div>
+                            </div>
+                            <div class="ra-kpi-bottom">
+                                <span class="ra-trend-up">↑ +12% <span class="ra-trend-sub">from last month</span></span>
+                                <svg class="ra-sparkline" viewBox="0 0 100 25"><path d="M0,20 Q30,16 60,10 T100,3" fill="none" stroke="#2563EB" stroke-width="2"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat 2: Total Companies -->
+                        <div class="ra-kpi-card">
+                            <div class="ra-kpi-top">
+                                <div class="ra-kpi-icon-box cyan">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9.01" y2="6"/><line x1="15" y1="6" x2="15.01" y2="6"/><line x1="9" y1="10" x2="9.01" y2="10"/><line x1="15" y1="10" x2="15.01" y2="10"/><line x1="9" y1="14" x2="9.01" y2="14"/><line x1="15" y1="14" x2="15.01" y2="14"/></svg>
+                                </div>
+                                <div class="ra-kpi-content">
+                                    <span class="ra-kpi-label">Total Companies</span>
+                                    <span class="ra-kpi-num" id="ra-stat-companies">342</span>
+                                </div>
+                            </div>
+                            <div class="ra-kpi-bottom">
+                                <span class="ra-trend-up">↑ +8% <span class="ra-trend-sub">from last month</span></span>
+                                <svg class="ra-sparkline" viewBox="0 0 100 25"><path d="M0,18 Q40,14 70,9 T100,4" fill="none" stroke="#0D9488" stroke-width="2"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat 3: Applications -->
+                        <div class="ra-kpi-card">
+                            <div class="ra-kpi-top">
+                                <div class="ra-kpi-icon-box purple">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                </div>
+                                <div class="ra-kpi-content">
+                                    <span class="ra-kpi-label">Applications</span>
+                                    <span class="ra-kpi-num" id="ra-stat-apps">2,856</span>
+                                </div>
+                            </div>
+                            <div class="ra-kpi-bottom">
+                                <span class="ra-trend-up">↑ +18% <span class="ra-trend-sub">from last month</span></span>
+                                <svg class="ra-sparkline" viewBox="0 0 100 25"><path d="M0,22 Q30,15 60,8 T100,2" fill="none" stroke="#8B5CF6" stroke-width="2"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat 4: Interviews -->
+                        <div class="ra-kpi-card">
+                            <div class="ra-kpi-top">
+                                <div class="ra-kpi-icon-box orange">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </div>
+                                <div class="ra-kpi-content">
+                                    <span class="ra-kpi-label">Interviews</span>
+                                    <span class="ra-kpi-num" id="ra-stat-interviews">784</span>
+                                </div>
+                            </div>
+                            <div class="ra-kpi-bottom">
+                                <span class="ra-trend-up">↑ +14% <span class="ra-trend-sub">from last month</span></span>
+                                <svg class="ra-sparkline" viewBox="0 0 100 25"><path d="M0,19 Q40,12 70,8 T100,4" fill="none" stroke="#F59E0B" stroke-width="2"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat 5: Active Jobs -->
+                        <div class="ra-kpi-card">
+                            <div class="ra-kpi-top">
+                                <div class="ra-kpi-icon-box green">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                </div>
+                                <div class="ra-kpi-content">
+                                    <span class="ra-kpi-label">Active Jobs</span>
+                                    <span class="ra-kpi-num" id="ra-stat-jobs">513</span>
+                                </div>
+                            </div>
+                            <div class="ra-kpi-bottom">
+                                <span class="ra-trend-up">↑ +10% <span class="ra-trend-sub">from last month</span></span>
+                                <svg class="ra-sparkline" viewBox="0 0 100 25"><path d="M0,16 Q40,12 70,6 T100,2" fill="none" stroke="#10B981" stroke-width="2"/></svg>
+                            </div>
+                        </div>
+
+                        <!-- Stat 6: Platform Activity -->
+                        <div class="ra-kpi-card">
+                            <div class="ra-kpi-top">
+                                <div class="ra-kpi-icon-box red">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                </div>
+                                <div class="ra-kpi-content">
+                                    <span class="ra-kpi-label">Platform Activity</span>
+                                    <span class="ra-kpi-num" id="ra-stat-activity">12.4K</span>
+                                </div>
+                            </div>
+                            <div class="ra-kpi-bottom">
+                                <span class="ra-trend-up">↑ +16% <span class="ra-trend-sub">from last month</span></span>
+                                <svg class="ra-sparkline" viewBox="0 0 100 25"><path d="M0,20 Q30,16 60,8 T100,3" fill="none" stroke="#EF4444" stroke-width="2"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CATEGORY TABS BAR -->
+                    <div class="ra-tabs-bar">
+                        <button type="button" class="ra-tab-btn active" onclick="window.switchRaTab(this, 'overview')">Overview</button>
+                        <button type="button" class="ra-tab-btn" onclick="window.switchRaTab(this, 'users')">Users</button>
+                        <button type="button" class="ra-tab-btn" onclick="window.switchRaTab(this, 'companies')">Companies</button>
+                        <button type="button" class="ra-tab-btn" onclick="window.switchRaTab(this, 'applications')">Applications</button>
+                        <button type="button" class="ra-tab-btn" onclick="window.switchRaTab(this, 'interviews')">Interviews</button>
+                        <button type="button" class="ra-tab-btn" onclick="window.switchRaTab(this, 'automation')">Automation</button>
+                        <button type="button" class="ra-tab-btn" onclick="window.switchRaTab(this, 'revenue')">Revenue</button>
+                        <button type="button" class="ra-tab-btn" onclick="window.switchRaTab(this, 'system')">System</button>
+                    </div>
+
+                    <!-- MAIN ANALYTICS OVERVIEW CONTENT -->
+                    <div class="ra-tab-content" id="ra-content-overview">
+                        <!-- ROW 1: 3 CHARTS GRID -->
+                        <div class="ra-charts-grid-3">
+                            <!-- Chart 1: User Growth -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">User Growth</h3>
+                                        <p class="ra-chart-sub">New vs active users over time</p>
+                                    </div>
+                                    <select class="ra-select-sm" onchange="window.filterRaChartData('user-growth', this.value)">
+                                        <option value="6m">Last 6 Months</option>
+                                        <option value="3m">Last 3 Months</option>
+                                        <option value="1y">Last Year</option>
+                                    </select>
+                                </div>
+                                <div class="ra-chart-legend">
+                                    <span class="ra-legend-item"><span class="ra-dot blue"></span> New Users</span>
+                                    <span class="ra-legend-item"><span class="ra-dot green"></span> Active Users</span>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 220px; width: 100%;">
+                                    <canvas id="ra-chart-user-growth"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 2: Application Trends -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Application Trends</h3>
+                                        <p class="ra-chart-sub">Applications received over time</p>
+                                    </div>
+                                    <select class="ra-select-sm" onchange="window.filterRaChartData('app-trends', this.value)">
+                                        <option value="6m">Last 6 Months</option>
+                                        <option value="3m">Last 3 Months</option>
+                                    </select>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 220px; width: 100%;">
+                                    <canvas id="ra-chart-app-trends"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 3: Interview Trends -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Interview Trends</h3>
+                                        <p class="ra-chart-sub">Interviews scheduled vs completed</p>
+                                    </div>
+                                    <select class="ra-select-sm" onchange="window.filterRaChartData('interview-trends', this.value)">
+                                        <option value="6m">Last 6 Months</option>
+                                        <option value="3m">Last 3 Months</option>
+                                    </select>
+                                </div>
+                                <div class="ra-chart-legend">
+                                    <span class="ra-legend-item"><span class="ra-rect blue"></span> Scheduled</span>
+                                    <span class="ra-legend-item"><span class="ra-rect teal"></span> Completed</span>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 220px; width: 100%;">
+                                    <canvas id="ra-chart-interview-trends"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ROW 2: 3 CHARTS GRID -->
+                        <div class="ra-charts-grid-3">
+                            <!-- Chart 4: User Distribution by Role -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">User Distribution by Role</h3>
+                                        <p class="ra-chart-sub" id="ra-role-dist-sub">Total 1,248 users</p>
+                                    </div>
+                                </div>
+                                <div class="ra-donut-flex">
+                                    <div class="ra-donut-box">
+                                        <canvas id="ra-chart-role-dist" width="120" height="120"></canvas>
+                                        <div class="ra-donut-center">
+                                            <div class="num" id="ra-role-dist-center-num">1,248</div>
+                                            <div class="sub">Total Users</div>
+                                        </div>
+                                    </div>
+                                    <div class="ra-donut-legend" id="ra-role-dist-legend">
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#EF4444;"></span> <span class="lbl">ADMIN</span> <span class="val">12% (150)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#2563EB;"></span> <span class="lbl">RECRUITER</span> <span class="val">28% (349)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#10B981;"></span> <span class="lbl">HIRING MANAGER</span> <span class="val">22% (275)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#F59E0B;"></span> <span class="lbl">INTERVIEWER</span> <span class="val">18% (224)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#8B5CF6;"></span> <span class="lbl">USER</span> <span class="val">20% (250)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Chart 5: Top Performing Companies -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Top Performing Companies</h3>
+                                        <p class="ra-chart-sub">By number of applications</p>
+                                    </div>
+                                    <select class="ra-select-sm" onchange="window.filterRaChartData('top-companies', this.value)">
+                                        <option value="30d">Last 30 Days</option>
+                                    </select>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 220px; width: 100%;">
+                                    <canvas id="ra-chart-top-companies"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 6: Application Sources -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Application Sources</h3>
+                                        <p class="ra-chart-sub">Where candidates are coming from</p>
+                                    </div>
+                                </div>
+                                <div class="ra-donut-flex">
+                                    <div class="ra-donut-box">
+                                        <canvas id="ra-chart-app-sources" width="120" height="120"></canvas>
+                                        <div class="ra-donut-center">
+                                            <div class="num" id="ra-app-sources-center-num">2,856</div>
+                                            <div class="sub">Total Apps</div>
+                                        </div>
+                                    </div>
+                                    <div class="ra-donut-legend" id="ra-app-sources-legend">
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#2563EB;"></span> <span class="lbl">Company Website</span> <span class="val">32% (914)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#8B5CF6;"></span> <span class="lbl">LinkedIn</span> <span class="val">28% (800)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#F59E0B;"></span> <span class="lbl">Indeed</span> <span class="val">18% (514)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#10B981;"></span> <span class="lbl">Naukri</span> <span class="val">12% (342)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#EC4899;"></span> <span class="lbl">Other</span> <span class="val">10% (286)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ROW 3: 2 DATA TABLES (RECENT REPORTS & SCHEDULED REPORTS) -->
+                        <div class="ra-tables-grid-2">
+                            <!-- Table 1: Recent Reports -->
+                            <div class="ra-table-card">
+                                <div class="ra-table-header">
+                                    <div>
+                                        <h3 class="ra-table-title">Recent Reports</h3>
+                                        <p class="ra-table-sub">Latest generated reports</p>
+                                    </div>
+                                    <button type="button" class="ra-link-btn" onclick="window.openRaExportModal()">View All →</button>
+                                </div>
+                                <div class="ra-table-container">
+                                    <table class="ra-table">
+                                        <thead>
+                                            <tr>
+                                                <th>REPORT NAME</th>
+                                                <th>TYPE</th>
+                                                <th>GENERATED ON</th>
+                                                <th style="text-align:center;">STATUS</th>
+                                                <th style="text-align:right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="ra-recent-reports-tbody">
+                                            <tr>
+                                                <td style="font-weight:600; color:#1E293B;">User Growth Report</td>
+                                                <td><span class="ra-type-pill">Users</span></td>
+                                                <td>Sep 18, 2026</td>
+                                                <td style="text-align:center;"><span class="ae-status-pill green">Completed</span></td>
+                                                <td style="text-align:right;">
+                                                    <button type="button" class="ra-btn-icon" onclick="window.downloadRaReport('User Growth Report')" title="Download Report">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="font-weight:600; color:#1E293B;">Recruitment Performance</td>
+                                                <td><span class="ra-type-pill">Applications</span></td>
+                                                <td>Sep 17, 2026</td>
+                                                <td style="text-align:center;"><span class="ae-status-pill green">Completed</span></td>
+                                                <td style="text-align:right;">
+                                                    <button type="button" class="ra-btn-icon" onclick="window.downloadRaReport('Recruitment Performance')" title="Download Report">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="font-weight:600; color:#1E293B;">Revenue Summary</td>
+                                                <td><span class="ra-type-pill">Revenue</span></td>
+                                                <td>Sep 15, 2026</td>
+                                                <td style="text-align:center;"><span class="ae-status-pill green">Completed</span></td>
+                                                <td style="text-align:right;">
+                                                    <button type="button" class="ra-btn-icon" onclick="window.downloadRaReport('Revenue Summary')" title="Download Report">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="font-weight:600; color:#1E293B;">Platform Activity</td>
+                                                <td><span class="ra-type-pill">System</span></td>
+                                                <td>Sep 14, 2026</td>
+                                                <td style="text-align:center;"><span class="ae-status-pill green">Completed</span></td>
+                                                <td style="text-align:right;">
+                                                    <button type="button" class="ra-btn-icon" onclick="window.downloadRaReport('Platform Activity')" title="Download Report">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Table 2: Scheduled Reports -->
+                            <div class="ra-table-card">
+                                <div class="ra-table-header">
+                                    <div>
+                                        <h3 class="ra-table-title">Scheduled Reports</h3>
+                                        <p class="ra-table-sub">Upcoming automated reports</p>
+                                    </div>
+                                    <button type="button" class="ra-link-btn" onclick="window.openRaScheduleModal()">View All →</button>
+                                </div>
+                                <div class="ra-table-container">
+                                    <table class="ra-table">
+                                        <thead>
+                                            <tr>
+                                                <th>REPORT NAME</th>
+                                                <th>FREQUENCY</th>
+                                                <th>NEXT RUN</th>
+                                                <th style="text-align:center;">STATUS</th>
+                                                <th style="text-align:right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="ra-scheduled-reports-tbody">
+                                            <tr>
+                                                <td style="font-weight:600; color:#1E293B;">Weekly User Report</td>
+                                                <td>Weekly</td>
+                                                <td>Sep 23, 2026</td>
+                                                <td style="text-align:center;"><span class="ae-status-pill blue">Scheduled</span></td>
+                                                <td style="text-align:right;">
+                                                    <button type="button" class="ra-btn-icon" onclick="window.editRaSchedule('Weekly User Report')" title="Edit Schedule">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="font-weight:600; color:#1E293B;">Monthly Company Report</td>
+                                                <td>Monthly</td>
+                                                <td>Oct 1, 2026</td>
+                                                <td style="text-align:center;"><span class="ae-status-pill blue">Scheduled</span></td>
+                                                <td style="text-align:right;">
+                                                    <button type="button" class="ra-btn-icon" onclick="window.editRaSchedule('Monthly Company Report')" title="Edit Schedule">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="font-weight:600; color:#1E293B;">Application Trends</td>
+                                                <td>Weekly</td>
+                                                <td>Sep 25, 2026</td>
+                                                <td style="text-align:center;"><span class="ae-status-pill blue">Scheduled</span></td>
+                                                <td style="text-align:right;">
+                                                    <button type="button" class="ra-btn-icon" onclick="window.editRaSchedule('Application Trends')" title="Edit Schedule">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="font-weight:600; color:#1E293B;">System Health Report</td>
+                                                <td>Daily</td>
+                                                <td>Sep 19, 2026</td>
+                                                <td style="text-align:center;"><span class="ae-status-pill blue">Scheduled</span></td>
+                                                <td style="text-align:right;">
+                                                    <button type="button" class="ra-btn-icon" onclick="window.editRaSchedule('System Health Report')" title="Edit Schedule">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: USERS ANALYTICS -->
+                    <div class="ra-tab-content" id="ra-content-users" style="display: none;">
+                        <div class="ra-charts-grid-3">
+                            <!-- Chart 1: User Signups Trend -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">User Signups Trend</h3>
+                                        <p class="ra-chart-sub">Monthly candidate & recruiter registrations</p>
+                                    </div>
+                                    <select class="ra-select-sm" onchange="window.filterRaChartData('user-signups', this.value)">
+                                        <option value="6m">Last 6 Months</option>
+                                        <option value="1y">Last Year</option>
+                                    </select>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-user-signups"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 2: Active vs Inactive Users -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">User Engagement Status</h3>
+                                        <p class="ra-chart-sub">Active daily, weekly & dormant users</p>
+                                    </div>
+                                </div>
+                                <div class="ra-donut-flex">
+                                    <div class="ra-donut-box">
+                                        <canvas id="ra-chart-user-status" width="120" height="120"></canvas>
+                                        <div class="ra-donut-center">
+                                            <div class="num">1,248</div>
+                                            <div class="sub">Total Users</div>
+                                        </div>
+                                    </div>
+                                    <div class="ra-donut-legend">
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#10B981;"></span> <span class="lbl">Daily Active</span> <span class="val">55% (680)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#2563EB;"></span> <span class="lbl">Weekly Active</span> <span class="val">19% (240)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#F59E0B;"></span> <span class="lbl">Monthly Active</span> <span class="val">16% (200)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#94A3B8;"></span> <span class="lbl">Dormant</span> <span class="val">10% (128)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Chart 3: User Geographic Spread -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Geographic Distribution</h3>
+                                        <p class="ra-chart-sub">User base by key international markets</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-user-geo"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: COMPANIES ANALYTICS -->
+                    <div class="ra-tab-content" id="ra-content-companies" style="display: none;">
+                        <div class="ra-charts-grid-3">
+                            <!-- Chart 1: Company Onboarding Rate -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Company Onboarding Rate</h3>
+                                        <p class="ra-chart-sub">New verified organization signups</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-comp-onboarding"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 2: Industry Distribution -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Industry Breakdown</h3>
+                                        <p class="ra-chart-sub">Registered organizations by domain</p>
+                                    </div>
+                                </div>
+                                <div class="ra-donut-flex">
+                                    <div class="ra-donut-box">
+                                        <canvas id="ra-chart-comp-industry" width="120" height="120"></canvas>
+                                        <div class="ra-donut-center">
+                                            <div class="num">342</div>
+                                            <div class="sub">Total Orgs</div>
+                                        </div>
+                                    </div>
+                                    <div class="ra-donut-legend">
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#2563EB;"></span> <span class="lbl">Tech & IT</span> <span class="val">42% (145)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#8B5CF6;"></span> <span class="lbl">Finance</span> <span class="val">29% (98)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#10B981;"></span> <span class="lbl">Healthcare</span> <span class="val">16% (54)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#F59E0B;"></span> <span class="lbl">E-Commerce</span> <span class="val">9% (30)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#EF4444;"></span> <span class="lbl">Consulting</span> <span class="val">4% (15)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Chart 3: Job Postings per Company -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Requisitions Volume</h3>
+                                        <p class="ra-chart-sub">Distribution of active job postings</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-comp-jobs"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: APPLICATIONS ANALYTICS -->
+                    <div class="ra-tab-content" id="ra-content-applications" style="display: none;">
+                        <div class="ra-charts-grid-3">
+                            <!-- Chart 1: Recruitment Pipeline Funnel -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Recruitment Pipeline Funnel</h3>
+                                        <p class="ra-chart-sub">Candidate stage conversion rates</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-apps-funnel"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 2: Sourcing Channels -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Sourcing Channels</h3>
+                                        <p class="ra-chart-sub">Applicant inflow by channel</p>
+                                    </div>
+                                </div>
+                                <div class="ra-donut-flex">
+                                    <div class="ra-donut-box">
+                                        <canvas id="ra-chart-apps-sources-detail" width="120" height="120"></canvas>
+                                        <div class="ra-donut-center">
+                                            <div class="num">2,856</div>
+                                            <div class="sub">Total Apps</div>
+                                        </div>
+                                    </div>
+                                    <div class="ra-donut-legend">
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#2563EB;"></span> <span class="lbl">Direct Portal</span> <span class="val">32% (914)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#8B5CF6;"></span> <span class="lbl">LinkedIn</span> <span class="val">28% (800)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#F59E0B;"></span> <span class="lbl">Indeed</span> <span class="val">18% (514)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#10B981;"></span> <span class="lbl">Naukri</span> <span class="val">12% (342)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#EC4899;"></span> <span class="lbl">Referrals</span> <span class="val">10% (286)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Chart 3: Disqualification Reasons -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Rejection Analytics</h3>
+                                        <p class="ra-chart-sub">Primary reasons for applicant rejection</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-apps-rejection"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 5: INTERVIEWS ANALYTICS -->
+                    <div class="ra-tab-content" id="ra-content-interviews" style="display: none;">
+                        <div class="ra-charts-grid-3">
+                            <!-- Chart 1: Interview Completion Rate -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Interview Outcomes</h3>
+                                        <p class="ra-chart-sub">Scheduled vs completed vs cancelled</p>
+                                    </div>
+                                </div>
+                                <div class="ra-donut-flex">
+                                    <div class="ra-donut-box">
+                                        <canvas id="ra-chart-int-outcomes" width="120" height="120"></canvas>
+                                        <div class="ra-donut-center">
+                                            <div class="num">784</div>
+                                            <div class="sub">Total Int.</div>
+                                        </div>
+                                    </div>
+                                    <div class="ra-donut-legend">
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#10B981;"></span> <span class="lbl">Passed</span> <span class="val">52% (410)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#EF4444;"></span> <span class="lbl">Failed</span> <span class="val">31% (240)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#F59E0B;"></span> <span class="lbl">Pending Review</span> <span class="val">14% (110)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#94A3B8;"></span> <span class="lbl">Cancelled</span> <span class="val">3% (24)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Chart 2: Interview Formats -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Interview Formats</h3>
+                                        <p class="ra-chart-sub">Technical, HR, System Design & Behavioral</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-int-types"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 3: Feedback Scores -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Evaluation Ratings</h3>
+                                        <p class="ra-chart-sub">Interviewer rating score distribution</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-int-scores"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 6: AUTOMATION ANALYTICS -->
+                    <div class="ra-tab-content" id="ra-content-automation" style="display: none;">
+                        <div class="ra-charts-grid-3">
+                            <!-- Chart 1: Trigger Volume -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Trigger Execution Volume</h3>
+                                        <p class="ra-chart-sub">Rule executions over time</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-auto-volume"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 2: Action Types -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Action Types Distribution</h3>
+                                        <p class="ra-chart-sub">Email notifications, status updates, webhooks</p>
+                                    </div>
+                                </div>
+                                <div class="ra-donut-flex">
+                                    <div class="ra-donut-box">
+                                        <canvas id="ra-chart-auto-types" width="120" height="120"></canvas>
+                                        <div class="ra-donut-center">
+                                            <div class="num">142.8K</div>
+                                            <div class="sub">Executions</div>
+                                        </div>
+                                    </div>
+                                    <div class="ra-donut-legend">
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#2563EB;"></span> <span class="lbl">Email Alerts</span> <span class="val">41% (58.2K)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#10B981;"></span> <span class="lbl">Status Updates</span> <span class="val">29% (42.1K)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#F59E0B;"></span> <span class="lbl">AI Resume Score</span> <span class="val">20% (28.4K)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#8B5CF6;"></span> <span class="lbl">Webhooks</span> <span class="val">10% (14.1K)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Chart 3: Rule Health -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Rule Execution Health</h3>
+                                        <p class="ra-chart-sub">Success vs Error execution rates</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-auto-health"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 7: REVENUE ANALYTICS -->
+                    <div class="ra-tab-content" id="ra-content-revenue" style="display: none;">
+                        <div class="ra-charts-grid-3">
+                            <!-- Chart 1: MRR Growth -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Monthly Recurring Revenue (MRR)</h3>
+                                        <p class="ra-chart-sub">Subscription growth trajectory</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-rev-mrr"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 2: Subscription Tiers -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Subscription Tier Distribution</h3>
+                                        <p class="ra-chart-sub">Enterprise, Pro & Starter plans</p>
+                                    </div>
+                                </div>
+                                <div class="ra-donut-flex">
+                                    <div class="ra-donut-box">
+                                        <canvas id="ra-chart-rev-tiers" width="120" height="120"></canvas>
+                                        <div class="ra-donut-center">
+                                            <div class="num">$118.5K</div>
+                                            <div class="sub">Total MRR</div>
+                                        </div>
+                                    </div>
+                                    <div class="ra-donut-legend">
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#2563EB;"></span> <span class="lbl">Enterprise ($999/m)</span> <span class="val">50% (54)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#8B5CF6;"></span> <span class="lbl">Business ($499/m)</span> <span class="val">31% (36)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#10B981;"></span> <span class="lbl">Pro ($199/m)</span> <span class="val">13% (18)</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#F59E0B;"></span> <span class="lbl">Starter ($49/m)</span> <span class="val">6% (10)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Chart 3: Billing Cycle -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Billing Cycle Split</h3>
+                                        <p class="ra-chart-sub">Annual prepaid vs Monthly subscriptions</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-rev-cycle"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 8: SYSTEM ANALYTICS -->
+                    <div class="ra-tab-content" id="ra-content-system" style="display: none;">
+                        <div class="ra-charts-grid-3">
+                            <!-- Chart 1: Latency -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">API Response Times</h3>
+                                        <p class="ra-chart-sub">p50, p95 and p99 response latency (ms)</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-sys-latency"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 2: HTTP Status Codes -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">HTTP Request Status Codes</h3>
+                                        <p class="ra-chart-sub">2xx, 3xx, 4xx, and 5xx traffic ratio</p>
+                                    </div>
+                                </div>
+                                <div class="ra-chart-body" style="position: relative; height: 210px; width: 100%;">
+                                    <canvas id="ra-chart-sys-status"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Chart 3: System Resources -->
+                            <div class="ra-chart-card">
+                                <div class="ra-chart-header">
+                                    <div>
+                                        <h3 class="ra-chart-title">Cluster Resource Load</h3>
+                                        <p class="ra-chart-sub">CPU, Memory, DB Connection Pool & Disk</p>
+                                    </div>
+                                </div>
+                                <div class="ra-donut-flex">
+                                    <div class="ra-donut-box">
+                                        <canvas id="ra-chart-sys-resources" width="120" height="120"></canvas>
+                                        <div class="ra-donut-center">
+                                            <div class="num">99.98%</div>
+                                            <div class="sub">Uptime SLA</div>
+                                        </div>
+                                    </div>
+                                    <div class="ra-donut-legend">
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#2563EB;"></span> <span class="lbl">CPU Load</span> <span class="val">28%</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#8B5CF6;"></span> <span class="lbl">RAM Usage</span> <span class="val">54%</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#10B981;"></span> <span class="lbl">DB Pool</span> <span class="val">24%</span></div>
+                                        <div class="ra-legend-row"><span class="ra-dot" style="background:#F59E0B;"></span> <span class="lbl">Disk Storage</span> <span class="val">21%</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>

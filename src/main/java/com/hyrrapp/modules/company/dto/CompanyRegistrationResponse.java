@@ -24,4 +24,5 @@ public class CompanyRegistrationResponse {
     private String ownerEmail;
     private String token;
     private String message;
+    private Integer uploadedDocumentsCount;
 }

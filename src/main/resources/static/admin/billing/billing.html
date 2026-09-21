@@ -1,0 +1,375 @@
+<!-- BILLING & SUBSCRIPTIONS VIEW TEMPLATE -->
+<div class="bs-view-wrapper">
+    <!-- TOP HEADER ROW -->
+    <div class="bs-header-row">
+        <div>
+            <div class="bs-category-tag">BILLING & SUBSCRIPTIONS</div>
+            <h1 class="bs-title">Billing & Subscriptions</h1>
+            <p class="bs-subtitle">Manage subscription plans, billing, invoices, and payment methods.</p>
+        </div>
+        <div class="bs-header-actions">
+            <button type="button" class="bs-btn-outline" onclick="window.exportBsData()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export</span>
+            </button>
+            <button type="button" class="bs-btn-outline" onclick="window.openBsSettingsModal()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Billing Settings</span>
+            </button>
+            <button type="button" class="bs-btn-primary" onclick="window.openBsCreateModal()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>+ Create Subscription</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 5 KPI STAT CARDS ROW -->
+    <div class="bs-kpi-grid-5">
+        <!-- Stat 1: Total Revenue -->
+        <div class="bs-kpi-card">
+            <div class="bs-kpi-top">
+                <div class="bs-kpi-icon-box blue">$</div>
+                <div class="bs-kpi-content">
+                    <span class="bs-kpi-label">Total Revenue</span>
+                    <span class="bs-kpi-num" id="bs-stat-revenue">$24,580</span>
+                </div>
+            </div>
+            <div class="bs-kpi-bottom">
+                <span class="bs-trend-up">↑ +12% <span class="bs-trend-sub">from last month</span></span>
+                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,20 Q30,16 60,10 T100,3" fill="none" stroke="#2563EB" stroke-width="2"/></svg>
+            </div>
+        </div>
+
+        <!-- Stat 2: Active Subscriptions -->
+        <div class="bs-kpi-card">
+            <div class="bs-kpi-top">
+                <div class="bs-kpi-icon-box green">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <div class="bs-kpi-content">
+                    <span class="bs-kpi-label">Active Subscriptions</span>
+                    <span class="bs-kpi-num" id="bs-stat-active">18</span>
+                </div>
+            </div>
+            <div class="bs-kpi-bottom">
+                <span class="bs-trend-up">↑ +6% <span class="bs-trend-sub">from last month</span></span>
+                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,18 Q40,14 70,9 T100,4" fill="none" stroke="#10B981" stroke-width="2"/></svg>
+            </div>
+        </div>
+
+        <!-- Stat 3: Monthly Recurring Revenue -->
+        <div class="bs-kpi-card">
+            <div class="bs-kpi-top">
+                <div class="bs-kpi-icon-box cyan">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <div class="bs-kpi-content">
+                    <span class="bs-kpi-label">Monthly Recurring Revenue</span>
+                    <span class="bs-kpi-num" id="bs-stat-mrr">$12,450</span>
+                </div>
+            </div>
+            <div class="bs-kpi-bottom">
+                <span class="bs-trend-up">↑ +14% <span class="bs-trend-sub">from last month</span></span>
+                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,22 Q30,15 60,8 T100,2" fill="none" stroke="#0D9488" stroke-width="2"/></svg>
+            </div>
+        </div>
+
+        <!-- Stat 4: Past Due Amount -->
+        <div class="bs-kpi-card">
+            <div class="bs-kpi-top">
+                <div class="bs-kpi-icon-box red">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div class="bs-kpi-content">
+                    <span class="bs-kpi-label">Past Due Amount</span>
+                    <span class="bs-kpi-num" id="bs-stat-pastdue">$1,280</span>
+                </div>
+            </div>
+            <div class="bs-kpi-bottom">
+                <span class="bs-trend-down">↑ +22% <span class="bs-trend-sub">from last month</span></span>
+                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,5 Q40,12 70,18 T100,22" fill="none" stroke="#EF4444" stroke-width="2"/></svg>
+            </div>
+        </div>
+
+        <!-- Stat 5: Total Invoices -->
+        <div class="bs-kpi-card">
+            <div class="bs-kpi-top">
+                <div class="bs-kpi-icon-box purple">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <div class="bs-kpi-content">
+                    <span class="bs-kpi-label">Total Invoices</span>
+                    <span class="bs-kpi-num" id="bs-stat-invoices">156</span>
+                </div>
+            </div>
+            <div class="bs-kpi-bottom">
+                <span class="bs-trend-up">↑ +10% <span class="bs-trend-sub">from last month</span></span>
+                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,19 Q40,12 70,8 T100,4" fill="none" stroke="#8B5CF6" stroke-width="2"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABS BAR -->
+    <div class="bs-tabs-bar">
+        <button type="button" class="bs-tab-btn active" onclick="window.switchBsTab(this, 'subscriptions')">Subscriptions</button>
+        <button type="button" class="bs-tab-btn" onclick="window.switchBsTab(this, 'invoices')">Invoices</button>
+        <button type="button" class="bs-tab-btn" onclick="window.switchBsTab(this, 'payment-methods')">Payment Methods</button>
+        <button type="button" class="bs-tab-btn" onclick="window.switchBsTab(this, 'plans')">Plans</button>
+        <button type="button" class="bs-tab-btn" onclick="window.switchBsTab(this, 'usage-limits')">Usage & Limits</button>
+        <button type="button" class="bs-tab-btn" onclick="window.switchBsTab(this, 'transactions')">Transactions</button>
+    </div>
+
+    <!-- FILTERS BAR CARD WITH POP-UP HOVER OVERLAY -->
+    <div class="bs-filter-card" style="position: relative;">
+        <div class="bs-filter-row-top">
+            <div class="bs-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="bs-search-input" placeholder="Search companies, subscription ID, or plan..." onkeyup="window.filterBsTable()">
+            </div>
+            <div class="bs-filter-buttons-group">
+                <button type="button" class="bs-btn-outline bs-btn-filter-toggle" id="bs-btn-filter-toggle" onclick="window.toggleBsFilterPopover(event)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    <span>Filters</span>
+                    <span class="bs-filter-badge" id="bs-filter-badge" style="display:none;">0</span>
+                </button>
+                <button type="button" class="bs-btn-outline" onclick="window.resetBsFilters()" title="Reset Filters">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- FLOATING FILTERS POP-UP HOVER POPOVER -->
+        <div class="bs-filter-popover" id="bs-filter-popover" style="display: none;" onclick="event.stopPropagation()">
+            <div class="bs-filter-popover-header">
+                <div class="bs-filter-popover-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    <span>Filter Subscriptions</span>
+                </div>
+                <button type="button" class="bs-popover-close-btn" onclick="window.toggleBsFilterPopover(event)">✕</button>
+            </div>
+            <div class="bs-filter-popover-body">
+                <div class="bs-filter-field">
+                    <label class="bs-filter-label">Status</label>
+                    <select id="bs-filter-status" class="bs-select" onchange="window.updateBsFilterBadge()">
+                        <option value="all">All Statuses</option>
+                        <option value="active">Active</option>
+                        <option value="past_due">Past Due</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="trial">Trial</option>
+                    </select>
+                </div>
+                <div class="bs-filter-field">
+                    <label class="bs-filter-label">Plan</label>
+                    <select id="bs-filter-plan" class="bs-select" onchange="window.updateBsFilterBadge()">
+                        <option value="all">All Plans</option>
+                        <option value="enterprise">Enterprise</option>
+                        <option value="pro">Pro</option>
+                        <option value="business">Business</option>
+                        <option value="startup">Startup</option>
+                    </select>
+                </div>
+                <div class="bs-filter-field">
+                    <label class="bs-filter-label">Billing Cycle</label>
+                    <select id="bs-filter-cycle" class="bs-select" onchange="window.updateBsFilterBadge()">
+                        <option value="all">All Cycles</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Yearly</option>
+                    </select>
+                </div>
+            </div>
+            <div class="bs-filter-popover-footer">
+                <button type="button" class="bs-btn-reset-pop" onclick="window.resetBsFilters()">Reset All</button>
+                <button type="button" class="bs-btn-apply-pop" onclick="window.applyBsFiltersFromPopover()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN FULL-WIDTH TABLE VIEW -->
+    <div class="bs-main-grid">
+        <!-- SUBSCRIPTIONS TABLE CARD -->
+        <div class="bs-table-card">
+            <div class="bs-table-wrapper">
+                <table class="bs-table" id="bs-subscriptions-table">
+                    <thead>
+                        <tr>
+                            <th>COMPANY</th>
+                            <th>PLAN</th>
+                            <th>STATUS</th>
+                            <th>BILLING CYCLE</th>
+                            <th>NEXT BILLING</th>
+                            <th>AMOUNT</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bs-table-tbody">
+                        <!-- Table Rows dynamically populated via billing.js -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- BOTTOM PAGINATION BAR -->
+            <div class="bs-pagination-bar">
+                <span class="bs-rows-count" id="bs-showing-count">Showing 1–10 of 18 subscriptions</span>
+                <div class="bs-pagination-controls">
+                    <label>Rows per page</label>
+                    <select class="bs-select-sm" id="bs-page-size-select" onchange="window.changeBsPageSize(this.value)">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                    <div class="bs-page-btn-group">
+                        <button type="button" class="bs-page-btn" disabled>&lt;</button>
+                        <button type="button" class="bs-page-btn active">1</button>
+                        <button type="button" class="bs-page-btn">2</button>
+                        <button type="button" class="bs-page-btn">&gt;</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BILLING SUBSCRIPTION VIEW DETAIL POP-UP MODAL OVERLAY -->
+<div class="um-modal-overlay" id="bs-modal-view-subscription" style="display:none;" onclick="window.closeUmModal('bs-modal-view-subscription')">
+    <div class="bs-modal-card-pop" onclick="event.stopPropagation()">
+        <!-- MODAL HEADER -->
+        <div class="bs-modal-pop-header">
+            <div class="bs-modal-pop-header-left">
+                <div class="bs-detail-avatar blue" id="bs-pop-avatar">T</div>
+                <div>
+                    <div class="bs-pop-title-row">
+                        <h3 class="bs-pop-company-name" id="bs-pop-company-name">TechNova Solutions</h3>
+                        <span class="bs-status-pill active" id="bs-pop-status-pill">ACTIVE</span>
+                    </div>
+                    <p class="bs-pop-meta" id="bs-pop-meta-text">CMP-001 • Enterprise plan • Renews on Oct 12, 2024</p>
+                </div>
+            </div>
+            <button type="button" class="ae-close-btn" onclick="window.closeUmModal('bs-modal-view-subscription')">✕</button>
+        </div>
+
+        <!-- MODAL TABS -->
+        <div class="bs-sub-tabs" style="padding: 12px 24px 0 24px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0;">
+            <button type="button" class="bs-sub-tab active" onclick="window.switchBsPopSubTab(this, 'pop-overview')">Overview</button>
+            <button type="button" class="bs-sub-tab" onclick="window.switchBsPopSubTab(this, 'pop-billing')">Billing</button>
+            <button type="button" class="bs-sub-tab" onclick="window.switchBsPopSubTab(this, 'pop-usage')">Usage & Limits</button>
+            <button type="button" class="bs-sub-tab" onclick="window.switchBsPopSubTab(this, 'pop-invoices')">Invoices</button>
+            <button type="button" class="bs-sub-tab" onclick="window.switchBsPopSubTab(this, 'pop-activity')">Activity Audit</button>
+        </div>
+
+        <!-- MODAL BODY CONTENT -->
+        <div class="bs-modal-pop-body" style="padding: 24px; max-height: 520px; overflow-y: auto;">
+            <!-- TAB 1: OVERVIEW -->
+            <div class="bs-pop-tab-content" id="bs-pop-tab-overview">
+                <div class="bs-detail-section">
+                    <div class="bs-sec-header">
+                        <h4 class="bs-sec-title">Subscription Overview</h4>
+                    </div>
+                    <div class="bs-info-grid">
+                        <div class="bs-info-item"><span class="lbl">Plan Name</span><span class="val bold" id="bs-pop-plan">Enterprise</span></div>
+                        <div class="bs-info-item"><span class="lbl">Status</span><span class="bs-status-pill active" id="bs-pop-status">ACTIVE</span></div>
+                        <div class="bs-info-item"><span class="lbl">Billing Cycle</span><span class="val" id="bs-pop-cycle">Monthly</span></div>
+                        <div class="bs-info-item"><span class="lbl">Next Billing Date</span><span class="val" id="bs-pop-next">Oct 12, 2024</span></div>
+                        <div class="bs-info-item"><span class="lbl">Recurring Amount</span><span class="val bold" id="bs-pop-amount">$499.00 / month</span></div>
+                        <div class="bs-info-item"><span class="lbl">Start Date</span><span class="val" id="bs-pop-start">Jan 12, 2024</span></div>
+                        <div class="bs-info-item"><span class="lbl">Contract End Date</span><span class="val" id="bs-pop-end">-</span></div>
+                        <div class="bs-info-item"><span class="lbl">Auto Renewal</span><span class="val green" id="bs-pop-autorenew">Enabled</span></div>
+                    </div>
+                </div>
+
+                <div class="bs-detail-section" style="margin-top: 20px;">
+                    <div class="bs-sec-header">
+                        <h4 class="bs-sec-title">Enterprise Company Information</h4>
+                    </div>
+                    <div class="bs-info-grid">
+                        <div class="bs-info-item"><span class="lbl">Industry</span><span class="val" id="bs-pop-industry">Technology</span></div>
+                        <div class="bs-info-item"><span class="lbl">Company Size</span><span class="val" id="bs-pop-size">51 - 200 employees</span></div>
+                        <div class="bs-info-item"><span class="lbl">Contact Email</span><span class="val link" id="bs-pop-email">billing@technova.com</span></div>
+                        <div class="bs-info-item"><span class="lbl">Phone Number</span><span class="val" id="bs-pop-phone">+91 80 4123 4567</span></div>
+                        <div class="bs-info-item full-width"><span class="lbl">Official Website</span><a href="https://technova.com" target="_blank" class="val link-ext" id="bs-pop-website">https://technova.com ↗</a></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: BILLING -->
+            <div class="bs-pop-tab-content" id="bs-pop-tab-billing" style="display:none;">
+                <div class="bs-info-grid">
+                    <div class="bs-info-item"><span class="lbl">Payment Method</span><span class="val">Visa ending in •••• 4242</span></div>
+                    <div class="bs-info-item"><span class="lbl">Tax ID / VAT</span><span class="val">US-987456321-VAT</span></div>
+                    <div class="bs-info-item full-width"><span class="lbl">Billing Address</span><span class="val">100 Enterprise Way, Suite 400, San Francisco, CA</span></div>
+                    <div class="bs-info-item"><span class="lbl">Currency</span><span class="val">USD ($)</span></div>
+                </div>
+            </div>
+
+            <!-- TAB 3: USAGE -->
+            <div class="bs-pop-tab-content" id="bs-pop-tab-usage" style="display:none;">
+                <div class="bs-info-grid">
+                    <div class="bs-info-item"><span class="lbl">Active Seats Used</span><span class="val bold">42 / 50 Seats</span></div>
+                    <div class="bs-info-item"><span class="lbl">Monthly Candidate Audits</span><span class="val bold">1,240 / 5,000</span></div>
+                    <div class="bs-info-item"><span class="lbl">API Requests / Month</span><span class="val bold">84,200 / Unlimited</span></div>
+                    <div class="bs-info-item"><span class="lbl">Storage Limit</span><span class="val bold">14.2 GB / 100 GB</span></div>
+                </div>
+            </div>
+
+            <!-- TAB 4: INVOICES -->
+            <div class="bs-pop-tab-content" id="bs-pop-tab-invoices" style="display:none;">
+                <table class="bs-table" style="width: 100%; font-size: 0.82rem;">
+                    <thead>
+                        <tr>
+                            <th>INVOICE #</th>
+                            <th>DATE</th>
+                            <th>AMOUNT</th>
+                            <th>STATUS</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>INV-2024-009</code></td>
+                            <td>Sep 12, 2024</td>
+                            <td>$499.00</td>
+                            <td><span class="bs-status-pill active">PAID</span></td>
+                            <td><button type="button" class="bs-btn-sm-outline" onclick="window.aeShowToast('Downloading invoice PDF...', 'success')">PDF</button></td>
+                        </tr>
+                        <tr>
+                            <td><code>INV-2024-008</code></td>
+                            <td>Aug 12, 2024</td>
+                            <td>$499.00</td>
+                            <td><span class="bs-status-pill active">PAID</span></td>
+                            <td><button type="button" class="bs-btn-sm-outline" onclick="window.aeShowToast('Downloading invoice PDF...', 'success')">PDF</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- TAB 5: ACTIVITY -->
+            <div class="bs-pop-tab-content" id="bs-pop-tab-activity" style="display:none;">
+                <div class="ap-toggle-list">
+                    <div class="ap-toggle-row">
+                        <div>
+                            <strong>Subscription Auto-Renewed</strong>
+                            <p>Monthly recurring charge processed via Visa •••• 4242</p>
+                        </div>
+                        <span style="font-size: 0.75rem; color: #64748B;">Sep 12, 2024</span>
+                    </div>
+                    <div class="ap-toggle-row">
+                        <div>
+                            <strong>Plan Upgraded to Enterprise</strong>
+                            <p>Upgraded from Pro plan by Enterprise Admin Koram Charanya</p>
+                        </div>
+                        <span style="font-size: 0.75rem; color: #64748B;">Jan 12, 2024</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL FOOTER -->
+        <div class="bs-modal-pop-footer" style="padding: 16px 24px; background: #F8FAFC; border-top: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; gap: 8px;">
+                <button type="button" class="bs-btn-outline" onclick="window.openBsSettingsModal()">⚙ Configure Plan</button>
+                <button type="button" class="bs-btn-outline" onclick="window.aeShowToast('Downloading latest invoice...', 'success')">📄 Download Invoice</button>
+            </div>
+            <button type="button" class="bs-btn-primary" onclick="window.closeUmModal('bs-modal-view-subscription')">Close</button>
+        </div>
+    </div>
+</div>

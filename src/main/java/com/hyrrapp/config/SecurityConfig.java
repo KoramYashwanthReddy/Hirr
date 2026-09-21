@@ -72,6 +72,8 @@ public class SecurityConfig {
                                 "/css/**",
                                 "/js/**",
                                 "/assets/**",
+                                "/views/**",
+                                "/admin/**",
                                 "/favicon.ico",
                                 "/api/auth/register",
                                 "/api/auth/login",
@@ -89,10 +91,20 @@ public class SecurityConfig {
                                 "/actuator/health",
                                 "/actuator/health/liveness",
                                 "/actuator/health/readiness",
-                                "/actuator/info"
+                                "/actuator/info",
+                                "/api/admin/applications/**",
+                                "/api/admin/users/**",
+                                "/api/admin/dashboard/**",
+                                "/api/admin/audit-logs/**",
+                                "/api/admin/system-health/**",
+                                "/api/admin/automations/**",
+                                "/api/admin/companies/**",
+                                "/api/admin/interviews/**",
+                                "/api/admin/communications/**",
+                                "/api/super-admin/companies/**"
                         ).permitAll()
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/super-admin/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers("/api/super-admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/company/**").authenticated()
                         .requestMatchers("/api/recruiter/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER")

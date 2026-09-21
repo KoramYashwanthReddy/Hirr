@@ -5,48 +5,241 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Welcome to HirrApp</title>
 </head>
-<body style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 620px; margin: 0 auto; padding: 24px 16px; background-color: #f8fafc;">
-    <!-- Main Card Container -->
-    <div style="background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05);">
+<body style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 680px; margin: 0 auto; padding: 24px 16px; background-color: #f1f5f9;">
+    
+    <!-- Simulated Email Client Header Bar -->
+    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 16px;">
+        <tr>
+            <td align="left" style="font-size: 12px; color: #475569;">
+                <span style="display: inline-block; background: #f0fdf4; border: 1px solid #dcfce7; color: #15803d; font-weight: 700; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-right: 8px;">
+                    &bull; Verified Delivery
+                </span>
+                <span style="color: #64748b;">From: <strong>HirrApp Team</strong> &lt;notifications@hirrapp.com&gt;</span>
+            </td>
+            <td align="right" style="font-size: 12px; color: #64748b;">
+                To: <strong>{{email}}</strong>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Main Card Wrapper -->
+    <div style="background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; padding: 36px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);">
         
-        <!-- Header Banner -->
-        <div style="background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #4f46e5 100%); color: #ffffff; padding: 36px 32px; text-align: center;">
-            <div style="display: inline-block; width: 52px; height: 52px; background: rgba(255, 255, 255, 0.2); border-radius: 12px; margin-bottom: 14px; text-align: center; line-height: 52px;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;">
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                </svg>
-            </div>
-            <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #ffffff;">Welcome to HirrApp</h1>
-            <p style="margin: 6px 0 0 0; font-size: 14px; color: #e0e7ff; font-weight: 500;">Your smart hiring and career management platform.</p>
+        <!-- Header Row (Title & Edition Badge) -->
+        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 28px;">
+            <tr>
+                <td align="left" valign="middle">
+                    <div style="font-size: 22px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; margin-bottom: 2px;">HirrApp</div>
+                    <div style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase;">CAREER & JOB MANAGEMENT</div>
+                </td>
+                <td align="right" valign="middle">
+                    <span style="border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-weight: 600; font-size: 12px; padding: 6px 12px; border-radius: 8px;">Job Seeker Edition</span>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Verification Success Banner -->
+        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 14px 18px; margin-bottom: 28px;">
+            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                <tr>
+                    <td align="left" valign="middle">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="display: inline-block; width: 22px; height: 22px; background: #16a34a; border-radius: 50%; color: #ffffff; text-align: center; line-height: 22px; font-size: 12px; font-weight: 800;">✓</span>
+                            <div>
+                                <div style="font-size: 13.5px; font-weight: 700; color: #14532d;">Your account is successfully verified</div>
+                                <div style="font-size: 12px; color: #166534;">Registration complete. Your unified workspace is configured and ready.</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td align="right" valign="middle">
+                        <span style="background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; letter-spacing: 0.04em;">ACTIVE</span>
+                    </td>
+                </tr>
+            </table>
         </div>
 
-        <!-- Body Content -->
-        <div style="padding: 32px;">
-            <p style="font-size: 15px; font-weight: 600; color: #0f172a; margin-top: 0; margin-bottom: 12px;">Hi <strong style="color: #0f172a;">{{name}}</strong>,</p>
-            <p style="font-size: 14px; color: #475569; margin-top: 0; margin-bottom: 20px; line-height: 1.6;">
-                Welcome to <strong style="color: #0f172a;">HirrApp</strong> — your smart hiring and application management system. We are excited to help you organize and accelerate your recruitment journey.
+        <!-- Welcome Headline & Intro Text -->
+        <h1 style="margin: 0 0 6px 0; font-size: 26px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em;">Welcome to HirrApp</h1>
+        <div style="font-size: 17px; font-weight: 700; color: #2563eb; margin-bottom: 16px;">Your job search just became easier to manage.</div>
+        <p style="font-size: 14.5px; color: #475569; line-height: 1.7; margin: 0 0 24px 0;">
+            Your HirrApp account is ready. From applications and interviews to resumes and career documents, you now have one place to organize your entire job search.
+        </p>
+
+        <!-- Call to Action Button -->
+        <div style="margin-bottom: 32px;">
+            <a href="{{actionUrl}}" style="display: inline-block; background: #0f172a; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 14px; font-weight: 700; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);">Complete Your Profile &rarr;</a>
+            <div style="font-size: 12px; color: #64748b; margin-top: 10px; display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 14px;">ⓘ</span> Complete your profile to get the most out of HirrApp. Takes under 3 minutes.
+            </div>
+        </div>
+
+        <!-- Platform Capabilities Grid -->
+        <div style="border-top: 1px solid #f1f5f9; padding-top: 28px; margin-bottom: 32px;">
+            <div style="font-size: 11px; font-weight: 800; color: #2563eb; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">PLATFORM CAPABILITIES</div>
+            <h3 style="margin: 0 0 20px 0; font-size: 18px; font-weight: 800; color: #0f172a;">Everything you need for your job search</h3>
+
+            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                <tr>
+                    <td width="48%" valign="top" style="padding-bottom: 14px; padding-right: 2%;">
+                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+                            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td width="36" valign="top">
+                                        <div style="width: 32px; height: 32px; background: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 14px;">📅</div>
+                                    </td>
+                                    <td valign="top" style="padding-left: 10px;">
+                                        <div style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">1. Track Applications</div>
+                                        <div style="font-size: 12px; color: #64748b; line-height: 1.5;">Keep every application organized in one place with status pipelines.</div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </td>
+                    <td width="48%" valign="top" style="padding-bottom: 14px; padding-left: 2%;">
+                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+                            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td width="36" valign="top">
+                                        <div style="width: 32px; height: 32px; background: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 14px;">⏱</div>
+                                    </td>
+                                    <td valign="top" style="padding-left: 10px;">
+                                        <div style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">2. Manage Interviews</div>
+                                        <div style="font-size: 12px; color: #64748b; line-height: 1.5;">Stay on top of interviews, schedules, and important dates seamlessly.</div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td width="48%" valign="top" style="padding-bottom: 14px; padding-right: 2%;">
+                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+                            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td width="36" valign="top">
+                                        <div style="width: 32px; height: 32px; background: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 14px;">📄</div>
+                                    </td>
+                                    <td valign="top" style="padding-left: 10px;">
+                                        <div style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">3. Build Your Resume</div>
+                                        <div style="font-size: 12px; color: #64748b; line-height: 1.5;">Create and manage professional resumes tailored to each role.</div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </td>
+                    <td width="48%" valign="top" style="padding-bottom: 14px; padding-left: 2%;">
+                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+                            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td width="36" valign="top">
+                                        <div style="width: 32px; height: 32px; background: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 14px;">🔖</div>
+                                    </td>
+                                    <td valign="top" style="padding-left: 10px;">
+                                        <div style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">4. Save Jobs</div>
+                                        <div style="font-size: 12px; color: #64748b; line-height: 1.5;">Keep promising opportunities organized with quick bookmarks.</div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td width="48%" valign="top" style="padding-bottom: 14px; padding-right: 2%;">
+                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+                            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td width="36" valign="top">
+                                        <div style="width: 32px; height: 32px; background: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 14px;">📊</div>
+                                    </td>
+                                    <td valign="top" style="padding-left: 10px;">
+                                        <div style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">5. Track Your Progress</div>
+                                        <div style="font-size: 12px; color: #64748b; line-height: 1.5;">Understand your application activity with actionable insights.</div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </td>
+                    <td width="48%" valign="top" style="padding-bottom: 14px; padding-left: 2%;">
+                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;">
+                            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td width="36" valign="top">
+                                        <div style="width: 32px; height: 32px; background: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #2563eb; font-size: 14px;">📁</div>
+                                    </td>
+                                    <td valign="top" style="padding-left: 10px;">
+                                        <div style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">6. Career Documents</div>
+                                        <div style="font-size: 12px; color: #64748b; line-height: 1.5;">Keep resumes, cover letters, and certificates securely organized.</div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Onboarding Roadmap Section -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; margin-bottom: 28px;">
+            <div style="font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;">ONBOARDING ROADMAP</div>
+            <h4 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 800; color: #0f172a;">Your next step</h4>
+            <p style="font-size: 13px; color: #64748b; margin: 0 0 20px 0; line-height: 1.5;">
+                Complete your profile so HirrApp can give you a more personalized job-search experience.
             </p>
 
-            <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 24px 0 28px 0;">
-                <div style="font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
-                    What you can do with HirrApp
-                </div>
-                <ul style="margin: 0; padding-left: 20px; font-size: 13.5px; color: #334155; line-height: 1.8;">
-                    <li>Track applications across all interview pipeline stages</li>
-                    <li>Schedule and organize upcoming candidate interviews</li>
-                    <li>Collaborate with hiring managers and interviewers</li>
-                    <li>Gain insights with real-time conversion metrics and analytics</li>
-                </ul>
-            </div>
+            <table width="100%" border="0" cellspacing="0" cellpadding="0">
+                <tr>
+                    <td width="30%" valign="top" align="center">
+                        <div style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px 8px;">
+                            <div style="width: 24px; height: 24px; background: #16a34a; border-radius: 50%; color: #ffffff; font-size: 12px; font-weight: 800; line-height: 24px; margin: 0 auto 6px auto;">✓</div>
+                            <div style="font-size: 12px; font-weight: 700; color: #0f172a;">Account Created</div>
+                            <div style="font-size: 10.5px; font-weight: 600; color: #16a34a; margin-top: 2px;">Completed</div>
+                        </div>
+                    </td>
+                    <td width="5%" align="center" style="font-size: 14px; color: #94a3b8;">&rarr;</td>
+                    <td width="30%" valign="top" align="center">
+                        <div style="background: #ffffff; border: 1.5px solid #2563eb; border-radius: 10px; padding: 12px 8px; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.1);">
+                            <div style="width: 24px; height: 24px; background: #2563eb; border-radius: 50%; color: #ffffff; font-size: 12px; font-weight: 800; line-height: 24px; margin: 0 auto 6px auto;">2</div>
+                            <div style="font-size: 12px; font-weight: 700; color: #0f172a;">Profile Completed</div>
+                            <div style="font-size: 10.5px; font-weight: 600; color: #2563eb; margin-top: 2px;">Next Up</div>
+                        </div>
+                    </td>
+                    <td width="5%" align="center" style="font-size: 14px; color: #94a3b8;">&rarr;</td>
+                    <td width="30%" valign="top" align="center">
+                        <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 12px 8px; opacity: 0.8;">
+                            <div style="width: 24px; height: 24px; background: #f1f5f9; border-radius: 50%; color: #64748b; font-size: 12px; font-weight: 800; line-height: 24px; margin: 0 auto 6px auto;">3</div>
+                            <div style="font-size: 12px; font-weight: 700; color: #64748b;">Manage Search</div>
+                            <div style="font-size: 10.5px; font-weight: 600; color: #94a3b8; margin-top: 2px;">Goal</div>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
 
-            <!-- Footer Sign-off -->
-            <div style="border-top: 1px solid #f1f5f9; padding-top: 20px; margin-top: 28px;">
-                <p style="font-size: 13px; color: #0f172a; margin: 0; font-weight: 700;">
-                    Best regards,<br>
-                    <span style="color: #475569; font-weight: 500;">The HirrApp Team</span>
-                </p>
+        <!-- Team Quote Block -->
+        <div style="border-left: 3.5px solid #2563eb; padding-left: 14px; margin-bottom: 28px;">
+            <div style="font-size: 14px; font-style: italic; color: #334155; font-weight: 500; margin-bottom: 4px;">
+                &ldquo;Your next opportunity starts with being organized.&rdquo;
             </div>
+            <div style="font-size: 12px; color: #64748b; font-weight: 600;">The HirrApp Career Operations Team</div>
+        </div>
+
+    </div>
+
+    <!-- Outer Footer -->
+    <div style="padding-top: 24px; text-align: center; color: #64748b; font-size: 12.5px;">
+        <div style="margin-bottom: 12px;">
+            <strong style="color: #0f172a;">HirrApp</strong> &mdash; Manage your career journey with confidence.
+        </div>
+        <div style="margin-bottom: 16px;">
+            <a href="#" style="color: #475569; text-decoration: underline; margin: 0 6px;">Help & Support</a> &bull;
+            <a href="#" style="color: #475569; text-decoration: underline; margin: 0 6px;">Privacy Policy</a> &bull;
+            <a href="#" style="color: #475569; text-decoration: underline; margin: 0 6px;">Terms of Service</a>
+        </div>
+        <div style="font-size: 11.5px; color: #94a3b8; line-height: 1.6;">
+            You are receiving this email because you created a HirrApp account with <strong>{{email}}</strong>.<br>
+            &copy; 2026 HirrApp Technologies Inc. All rights reserved. 500 Howard Street, Suite 400, San Francisco, CA 94105.
         </div>
     </div>
+
 </body>
 </html>

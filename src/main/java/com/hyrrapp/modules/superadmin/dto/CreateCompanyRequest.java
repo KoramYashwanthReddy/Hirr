@@ -48,4 +48,8 @@ public class CreateCompanyRequest {
     private String status;
     private String verification;
     private String adminNotes;
+
+    private String legalRegisteredName;
+    private String businessRegistrationNo;
+    private String taxIdEin;
 }

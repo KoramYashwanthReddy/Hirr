@@ -55,9 +55,9 @@ public class OutboxEvent {
     @Builder.Default
     private OutboxStatus status = OutboxStatus.PENDING;
 
-    @Column(name = "attempt_count", nullable = false)
+    @Column(name = "attempt_count")
     @Builder.Default
-    private int attemptCount = 0;
+    private Integer attemptCount = 0;
 
     @Column(name = "available_at", nullable = false)
     private LocalDateTime availableAt;
@@ -80,6 +80,10 @@ public class OutboxEvent {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    public int getAttemptCount() {
+        return attemptCount != null ? attemptCount : 0;
+    }
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
@@ -92,6 +96,9 @@ public class OutboxEvent {
         }
         if (this.status == null) {
             this.status = OutboxStatus.PENDING;
+        }
+        if (this.attemptCount == null) {
+            this.attemptCount = 0;
         }
     }
 

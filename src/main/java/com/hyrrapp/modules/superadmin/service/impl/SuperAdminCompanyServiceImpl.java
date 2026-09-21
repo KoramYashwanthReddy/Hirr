@@ -25,10 +25,17 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
     private final com.hyrrapp.modules.auth.repository.UserRepository userRepository;
     private final com.hyrrapp.modules.superadmin.repository.SuperAdminAuditLogRepository auditLogRepository;
     private final SuperAdminAuditLogService auditLogService;
+    private final com.hyrrapp.modules.company.repository.CompanyDocumentRepository companyDocumentRepository;
 
     @Override
     @Transactional
     public SuperAdminCompanyResponse createCompany(CreateCompanyRequest request, String actorEmail) {
+        return createCompany(request, null, null, actorEmail);
+    }
+
+    @Override
+    @Transactional
+    public SuperAdminCompanyResponse createCompany(CreateCompanyRequest request, org.springframework.web.multipart.MultipartFile[] files, String[] docTypes, String actorEmail) {
         log.info("Super Admin {} creating company manually: {}", actorEmail, request.getName());
 
         String domain = request.getDomain();
@@ -61,11 +68,42 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
                 .status(request.getStatus() != null ? request.getStatus() : "ACTIVE")
                 .verification(request.getVerification() != null ? request.getVerification() : "VERIFIED")
                 .adminNotes(request.getAdminNotes())
+                .legalRegisteredName(request.getLegalRegisteredName() != null ? request.getLegalRegisteredName() : request.getName())
+                .businessRegistrationNo(request.getBusinessRegistrationNo())
+                .taxIdEin(request.getTaxIdEin())
                 .membersCount(1)
                 .jobsCount(0)
                 .build();
 
         Company savedCompany = companyRepository.save(company);
+
+        if (files != null && files.length > 0) {
+            for (int i = 0; i < files.length; i++) {
+                org.springframework.web.multipart.MultipartFile file = files[i];
+                if (file != null && !file.isEmpty()) {
+                    String docType = (docTypes != null && i < docTypes.length && docTypes[i] != null && !docTypes[i].isBlank())
+                            ? docTypes[i] : "VERIFICATION_DOCUMENT";
+                    String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "Uploaded_Document.pdf";
+                    double sizeInMb = (double) file.getSize() / (1024 * 1024);
+                    String fileSizeStr = String.format("%.1f MB", sizeInMb < 0.1 ? 0.1 : sizeInMb);
+
+                    try {
+                        com.hyrrapp.modules.company.entity.CompanyDocument doc = com.hyrrapp.modules.company.entity.CompanyDocument.builder()
+                                .company(savedCompany)
+                                .fileName(fileName)
+                                .docType(docType)
+                                .fileSize(fileSizeStr)
+                                .fileData(file.getBytes())
+                                .status("VERIFIED")
+                                .uploadedAt(java.time.LocalDateTime.now())
+                                .build();
+                        companyDocumentRepository.save(doc);
+                    } catch (Exception e) {
+                        log.error("Failed to save company document: {}", fileName, e);
+                    }
+                }
+            }
+        }
 
         auditSafe(null, actorEmail, savedCompany.getId(), savedCompany.getEmail(),
                 "MANUAL_COMPANY_REGISTRATION",
@@ -160,27 +198,54 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
     public void deleteCompany(Long id, String actorEmail) {
         Company company = companyRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Company not found with id: " + id));
+        company.setDeleted(true);
+        company.setDeletedAt(java.time.LocalDateTime.now());
+        companyRepository.save(company);
+        auditSafe(null, actorEmail, id, company.getEmail(),
+                "MOVE_COMPANY_TO_DELETED_POOL", "Soft deleted company: " + company.getName() + " (id=" + id + ")");
+    }
+
+    @Override
+    @Transactional
+    public SuperAdminCompanyResponse restoreCompany(Long id, String actorEmail) {
+        Company company = companyRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Company not found with id: " + id));
+        company.setDeleted(false);
+        company.setDeletedAt(null);
+        Company restored = companyRepository.save(company);
+        auditSafe(null, actorEmail, id, restored.getEmail(),
+                "RESTORE_COMPANY_FROM_DELETED_POOL", "Restored company: " + restored.getName() + " (id=" + id + ")");
+        return mapToResponse(restored);
+    }
+
+    @Override
+    @Transactional
+    public void purgeCompany(Long id, String actorEmail) {
+        Company company = companyRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Company not found with id: " + id));
         String name = company.getName();
         String email = company.getEmail();
         companyRepository.delete(company);
         auditSafe(null, actorEmail, id, email,
-                "DELETE_COMPANY", "Deleted company: " + name + " (id=" + id + ")");
+                "PURGE_COMPANY", "Permanently purged company: " + name + " (id=" + id + ")");
     }
 
     @Override
     @Transactional(readOnly = true)
     public CompanyStatsResponse getCompanyStats() {
-        long total = companyRepository.count();
-        long verified = companyRepository.countByVerification("VERIFIED");
-        long suspended = companyRepository.countByStatus("SUSPENDED");
+        long total = companyRepository.countByDeletedFalse();
+        long verified = companyRepository.countByVerificationAndDeletedFalse("VERIFIED");
+        long suspended = companyRepository.countByStatusAndDeletedFalse("SUSPENDED");
         long pending = companyRepository.countPendingVerification();
-        long active = companyRepository.countByStatus("ACTIVE");
+        long active = companyRepository.countByStatusAndDeletedFalse("ACTIVE");
+        long deleted = companyRepository.countByDeletedTrue();
         return CompanyStatsResponse.builder()
                 .totalCompanies(total)
                 .verifiedCompanies(verified)
                 .pendingVerification(pending)
                 .suspendedCompanies(suspended)
                 .activeCompanies(active)
+                .deletedCompanies(deleted)
                 .build();
     }
 
@@ -477,6 +542,8 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
                 .hiresCount(hires)
                 .createdAt(c.getCreatedAt())
                 .updatedAt(c.getUpdatedAt())
+                .deleted(c.getDeleted() != null ? c.getDeleted() : false)
+                .deletedAt(c.getDeletedAt())
                 .build();
     }
 

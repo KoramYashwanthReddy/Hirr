@@ -29,6 +29,7 @@ public class JobApplicationResponse {
     private BigDecimal salary;
     private LocalDate appliedDate;
     private ApplicationStatus status;
+    private String stage;
     private String notes;
     private String applicantName;
     private String applicantEmail;
@@ -39,32 +40,53 @@ public class JobApplicationResponse {
         if (application == null) {
             return null;
         }
-        com.hyrrapp.modules.auth.entity.User u = application.getUser();
-        String name = null;
-        String email = null;
-        if (u != null) {
-            email = u.getEmail();
-            if (u.getName() != null && !u.getName().isBlank()) {
-                name = u.getName();
-            } else if (u.getFirstName() != null) {
-                name = (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim();
+        String name = "Candidate #" + application.getId();
+        String email = "candidate@example.com";
+        try {
+            com.hyrrapp.modules.auth.entity.User u = application.getUser();
+            if (u != null) {
+                if (u.getEmail() != null && !u.getEmail().isBlank()) {
+                    email = u.getEmail();
+                }
+                if (u.getName() != null && !u.getName().isBlank()) {
+                    name = u.getName();
+                } else if (u.getFirstName() != null) {
+                    name = (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim();
+                }
             }
-        }
+        } catch (Exception e) {}
+
+        ApplicationStatus appStatus = application.getStatus() != null ? application.getStatus() : ApplicationStatus.APPLIED;
+
         return JobApplicationResponse.builder()
                 .id(application.getId())
                 .applicantName(name)
                 .applicantEmail(email)
-                .companyName(application.getCompanyName())
-                .jobTitle(application.getJobTitle())
+                .companyName(application.getCompanyName() != null ? application.getCompanyName() : "Hyrr Partner")
+                .jobTitle(application.getJobTitle() != null ? application.getJobTitle() : "Software Engineer")
                 .jobUrl(application.getJobUrl())
                 .location(application.getLocation())
                 .employmentType(application.getEmploymentType())
                 .salary(application.getSalary())
                 .appliedDate(application.getAppliedDate())
-                .status(application.getStatus())
+                .status(appStatus)
+                .stage(formatStage(appStatus))
                 .notes(application.getNotes())
                 .createdAt(application.getCreatedAt())
                 .updatedAt(application.getUpdatedAt())
                 .build();
+    }
+
+    private static String formatStage(ApplicationStatus status) {
+        if (status == null) return "Applied";
+        switch (status) {
+            case APPLIED: return "Applied";
+            case SCREENING: return "Screening";
+            case INTERVIEW: return "Interview";
+            case OFFER: return "Offer";
+            case REJECTED: return "Rejected";
+            case WITHDRAWN: return "Withdrawn";
+            default: return status.name();
+        }
     }
 }

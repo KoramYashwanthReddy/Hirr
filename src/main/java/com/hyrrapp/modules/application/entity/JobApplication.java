@@ -36,14 +36,14 @@ public class JobApplication {
 
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "user_id", nullable = true)
     private User user;
 
-    @Column(name = "company_name", nullable = false, length = 100)
+    @Column(name = "company_name", nullable = true, length = 100)
     private String companyName;
 
-    @Column(name = "job_title", nullable = false, length = 100)
+    @Column(name = "job_title", nullable = true, length = 100)
     private String jobTitle;
 
     @Column(name = "job_url", length = 500)
@@ -52,18 +52,18 @@ public class JobApplication {
     @Column(name = "location", length = 100)
     private String location;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = EmploymentTypeConverter.class)
     @Column(name = "employment_type", length = 30)
     private EmploymentType employmentType;
 
     @Column(name = "salary", precision = 15, scale = 2)
     private BigDecimal salary;
 
-    @Column(name = "applied_date", nullable = false)
+    @Column(name = "applied_date", nullable = true)
     private LocalDate appliedDate;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 30)
+    @Convert(converter = ApplicationStatusConverter.class)
+    @Column(name = "status", nullable = true, length = 30)
     @Builder.Default
     private ApplicationStatus status = ApplicationStatus.APPLIED;
 
@@ -82,10 +82,10 @@ public class JobApplication {
     @Builder.Default
     private java.util.List<com.hyrrapp.modules.interview.entity.Interview> interviews = new java.util.ArrayList<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = true, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "updated_at", nullable = true)
     private LocalDateTime updatedAt;
 
     @PrePersist

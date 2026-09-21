@@ -1,23 +1,324 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Interview Cancelled</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Cancelled — HirrApp</title>
 </head>
-<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <div style="background-color: #ef4444; color: #ffffff; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="margin: 0; font-size: 24px;">Interview Cancelled</h1>
-    </div>
-    <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px; background-color: #ffffff;">
-        <p>Hi <strong>{{name}}</strong>,</p>
-        <p>Your upcoming interview has been marked as cancelled:</p>
-        <div style="background-color: #fee2e2; padding: 16px; border-radius: 6px; margin: 20px 0;">
-            <p style="margin: 4px 0;"><strong>Company:</strong> {{company}}</p>
-            <p style="margin: 4px 0;"><strong>Position:</strong> {{jobTitle}}</p>
-            <p style="margin: 4px 0;"><strong>Round:</strong> {{round}}</p>
-            <p style="margin: 4px 0;"><strong>Original Time:</strong> {{scheduledAt}}</p>
-        </div>
-        <p style="margin-top: 24px;">Best regards,<br>The Hyrr Team</p>
-    </div>
+<body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+    <!-- Top Metadata Bar -->
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f6f8; padding: 20px 10px 0 10px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="640" border="0" cellspacing="0" cellpadding="0" style="max-width: 640px; width: 100%;">
+                    <tr>
+                        <td style="padding: 0 0 12px 0; font-size: 12px; color: #64748b;">
+                            <span style="display: inline-block; background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 12px; font-weight: 600; margin-right: 8px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%; margin-right: 4px;"></span> Verified Delivery
+                            </span>
+                            <span style="color: #475569;">From: <strong>HirrApp Interview Coordinator</strong> &lt;interviews@hirrapp.com&gt;</span>
+                            <div style="margin-top: 4px; color: #94a3b8; font-size: 11px;">
+                                To: <span style="color: #64748b;">{{toEmail != null ? toEmail : 'alex.rivera@designmail.com'}}</span>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Main Container Outer -->
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f6f8; padding: 0 10px 40px 10px;">
+        <tr>
+            <td align="center">
+                <!-- Main Card -->
+                <table role="presentation" width="640" border="0" cellspacing="0" cellpadding="0" style="max-width: 640px; width: 100%; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.01); overflow: hidden;">
+                    
+                    <!-- Header Section: Logo + Status Badge -->
+                    <tr>
+                        <td style="padding: 32px 36px 20px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td valign="middle">
+                                        <table role="presentation" border="0" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td style="width: 40px; height: 40px; background-color: #0f172a; border-radius: 10px; text-align: center; color: #ffffff; font-weight: 900; font-size: 20px; line-height: 40px; font-family: Arial, sans-serif;">
+                                                    H
+                                                </td>
+                                                <td style="padding-left: 12px;">
+                                                    <div style="font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; line-height: 1.2;">HirrApp</div>
+                                                    <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.08em; text-transform: uppercase;">TALENT PIPELINE & SCHEDULING</div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                    <td align="right" valign="middle">
+                                        <span style="display: inline-block; background-color: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: 0.04em;">
+                                            <span style="display: inline-block; width: 6px; height: 6px; background-color: #dc2626; border-radius: 50%; margin-right: 4px;"></span> INTERVIEW CANCELLED
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Cancellation Alert Banner Box -->
+                    <tr>
+                        <td style="padding: 0 36px 28px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #fff1f2; border: 1px solid #fecaca; border-radius: 12px; padding: 18px 20px;">
+                                <tr>
+                                    <td valign="top" style="width: 36px;">
+                                        <div style="width: 32px; height: 32px; background-color: #fee2e2; border-radius: 50%; text-align: center; line-height: 32px; color: #dc2626; font-size: 16px; font-weight: bold;">
+                                            ✕
+                                        </div>
+                                    </td>
+                                    <td valign="top" style="padding-left: 12px;">
+                                        <div style="font-size: 15px; font-weight: 800; color: #991b1b; letter-spacing: -0.01em;">
+                                            Upcoming Interview Cancelled
+                                        </div>
+                                        <div style="font-size: 12px; color: #b91c1c; margin-top: 4px; line-height: 1.4;">
+                                            Ref: <strong style="color: #991b1b;">{{interviewRef != null ? interviewRef : '#HIRR-INT-883921'}}</strong> • Position: <strong>{{jobTitle != null ? jobTitle : 'Senior Product Designer'}} at {{companyName != null ? companyName : 'Stripe'}}</strong> • Cancelled by Hiring Team
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Main Title & Body -->
+                    <tr>
+                        <td style="padding: 0 36px 24px 36px;">
+                            <h1 style="margin: 0 0 16px 0; font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.25; letter-spacing: -0.02em;">
+                                Your interview for {{jobTitle != null ? jobTitle : 'Senior Product Designer'}} has been cancelled.
+                            </h1>
+                            <p style="margin: 0 0 14px 0; font-size: 14px; color: #475569; line-height: 1.6;">
+                                Hi {{name != null ? name : 'Alex'}}, we are writing to let you know that your upcoming <strong>{{interviewRound != null ? interviewRound : 'Technical Portfolio Review'}}</strong> with {{companyName != null ? companyName : 'Stripe'}} on <strong>{{scheduledDate != null ? scheduledDate : 'Thursday, July 16, 2026'}} at {{scheduledTime != null ? scheduledTime : '2:00 PM EDT'}}</strong> has been cancelled due to an unexpected scheduling conflict on the hiring panel.
+                            </p>
+                            <p style="margin: 0 0 24px 0; font-size: 14px; color: #475569; line-height: 1.6;">
+                                Please do not worry—this cancellation <strong>does not affect the status of your candidacy</strong>. The hiring team at {{companyName != null ? companyName : 'Stripe'}} is eager to speak with you and has already provided alternative availability to reschedule at your earliest convenience.
+                            </p>
+
+                            <!-- CTA Buttons -->
+                            <table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 12px;">
+                                <tr>
+                                    <td style="padding-right: 12px;">
+                                        <a href="{{rescheduleUrl != null ? rescheduleUrl : '#'}}" style="background-color: #0f172a; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);">
+                                            Reschedule Interview Now &rarr;
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <a href="{{applicationStatusUrl != null ? applicationStatusUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block;">
+                                            View Application Status
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <div style="font-size: 11px; color: #94a3b8; display: flex; align-items: center;">
+                                <span style="font-size: 12px; margin-right: 4px;">🔒</span> Your candidate profile and portfolio submissions remain active and on file.
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Cancelled Session Details Box -->
+                    <tr>
+                        <td style="padding: 0 36px 32px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px;">
+                                <tr>
+                                    <td style="padding-bottom: 16px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td>
+                                                    <span style="font-size: 12px; font-weight: 800; color: #334155; letter-spacing: 0.05em; text-transform: uppercase;">
+                                                        📅 CANCELLED SESSION DETAILS
+                                                    </span>
+                                                </td>
+                                                <td align="right">
+                                                    <span style="font-size: 10px; font-weight: 700; color: #64748b; background-color: #f1f5f9; border: 1px solid #e2e8f0; padding: 3px 8px; border-radius: 6px;">
+                                                        {{interviewRef != null ? interviewRef : '#HIRR-INT-883921'}}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                                <!-- 2x2 Details Grid -->
+                                <tr>
+                                    <td style="padding-bottom: 16px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;">
+                                            <tr>
+                                                <!-- Row 1 Left -->
+                                                <td valign="top" width="50%" style="padding-right: 12px; padding-bottom: 14px;">
+                                                    <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">COMPANY</div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">{{companyName != null ? companyName : 'Stripe'}}</div>
+                                                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Design Systems & Product Org</div>
+                                                </td>
+                                                <!-- Row 1 Right -->
+                                                <td valign="top" width="50%" style="padding-left: 12px; padding-bottom: 14px;">
+                                                    <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">ROLE & STAGE</div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">{{jobTitle != null ? jobTitle : 'Senior Product Designer'}}</div>
+                                                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Stage 3: Portfolio Deep-Dive</div>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <!-- Row 2 Left -->
+                                                <td valign="top" width="50%" style="padding-right: 12px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
+                                                    <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">ORIGINALLY SCHEDULED</div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #64748b; text-decoration: line-through;">{{scheduledDate != null ? scheduledDate : 'Thursday, July 16, 2026'}}</div>
+                                                    <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">{{scheduledTime != null ? scheduledTime : '2:00 PM – 3:00 PM EDT'}}</div>
+                                                </td>
+                                                <!-- Row 2 Right -->
+                                                <td valign="top" width="50%" style="padding-left: 12px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
+                                                    <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">INTERVIEW FORMAT</div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">Remote Video</div>
+                                                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">HirrApp Meet (Google Meet & Zoom Mirror)</div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                                <!-- Panel Members -->
+                                <tr>
+                                    <td>
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="border-top: 1px solid #e2e8f0; padding-top: 12px;">
+                                            <tr>
+                                                <td style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; width: 110px;">
+                                                    PANEL MEMBERS:
+                                                </td>
+                                                <td>
+                                                    <span style="display: inline-block; margin-right: 14px; font-size: 11px; color: #334155;">
+                                                        <span style="display: inline-block; width: 18px; height: 18px; background-color: #cbd5e1; border-radius: 50%; text-align: center; line-height: 18px; font-size: 9px; font-weight: bold; color: #334155; margin-right: 4px;">MV</span>
+                                                        <strong>Marcus Vance</strong> <span style="color: #64748b;">(Design Director)</span>
+                                                    </span>
+                                                    <span style="display: inline-block; font-size: 11px; color: #334155;">
+                                                        <span style="display: inline-block; width: 18px; height: 18px; background-color: #cbd5e1; border-radius: 50%; text-align: center; line-height: 18px; font-size: 9px; font-weight: bold; color: #334155; margin-right: 4px;">ER</span>
+                                                        <strong>Elena Rostova</strong> <span style="color: #64748b;">(Staff Product Designer)</span>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- WHAT HAPPENS NEXT Grid -->
+                    <tr>
+                        <td style="padding: 0 36px 32px 36px;">
+                            <div style="font-size: 11px; font-weight: 800; color: #64748b; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 16px;">
+                                WHAT HAPPENS NEXT
+                            </div>
+
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <!-- Column 1 -->
+                                    <td valign="top" width="31%" style="padding-right: 12px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 14px; min-height: 185px;">
+                                            <tr>
+                                                <td valign="top">
+                                                    <div style="width: 28px; height: 28px; background-color: #eff6ff; border-radius: 50%; text-align: center; line-height: 28px; color: #3b82f6; font-size: 12px; font-weight: bold; margin-bottom: 12px;">
+                                                        01
+                                                    </div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Select a New Slot</div>
+                                                    <div style="font-size: 11px; color: #64748b; line-height: 1.5;">
+                                                        Pick an updated slot from Marcus & Elena's live synchronized calendar within the next 10 business days.
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+
+                                    <!-- Column 2 -->
+                                    <td valign="top" width="31%" style="padding-right: 12px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 14px; min-height: 185px;">
+                                            <tr>
+                                                <td valign="top">
+                                                    <div style="width: 28px; height: 28px; background-color: #ecfdf5; border-radius: 50%; text-align: center; line-height: 28px; color: #10b981; font-size: 12px; font-weight: bold; margin-bottom: 12px;">
+                                                        02
+                                                    </div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Instant Calendar Sync</div>
+                                                    <div style="font-size: 11px; color: #64748b; line-height: 1.5;">
+                                                        HirrApp will automatically update your Google Calendar or Outlook invites with fresh meeting room links.
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+
+                                    <!-- Column 3 -->
+                                    <td valign="top" width="31%">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 14px; min-height: 185px;">
+                                            <tr>
+                                                <td valign="top">
+                                                    <div style="width: 28px; height: 28px; background-color: #f5f3ff; border-radius: 50%; text-align: center; line-height: 28px; color: #8b5cf6; font-size: 12px; font-weight: bold; margin-bottom: 12px;">
+                                                        03
+                                                    </div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">No Prep Lost</div>
+                                                    <div style="font-size: 11px; color: #64748b; line-height: 1.5;">
+                                                        All previously submitted case studies, Figma links, and notes are preserved for the review panel.
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Talent Advocate Contact Callout Box -->
+                    <tr>
+                        <td style="padding: 0 36px 36px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px;">
+                                <tr>
+                                    <td valign="middle" style="width: 44px;">
+                                        <div style="width: 38px; height: 38px; background-color: #e2e8f0; border-radius: 50%; text-align: center; line-height: 38px; color: #475569; font-weight: 700; font-size: 12px;">
+                                            CA
+                                        </div>
+                                    </td>
+                                    <td valign="middle" style="padding-left: 12px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #0f172a;">
+                                            Have questions or need a custom interview time?
+                                        </div>
+                                        <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
+                                            Your HirrApp talent advocate, Maya Lin, is available to coordinate directly with Stripe's recruitment team.
+                                        </div>
+                                    </td>
+                                    <td align="right" valign="middle" style="padding-left: 12px;">
+                                        <a href="{{advocateUrl != null ? advocateUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 11px; display: inline-block; whitespace: nowrap;">
+                                            Contact Talent Advocate &rarr;
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Footer Row -->
+                    <tr>
+                        <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 36px; text-align: center;">
+                            <div style="font-size: 11px; color: #64748b; margin-bottom: 12px; font-weight: 500;">
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Candidate Portal</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Reschedule Policy</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Interview Preparation</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Privacy Policy</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Support Desk</a>
+                            </div>
+                            <div style="font-size: 11px; color: #94a3b8; line-height: 1.5; max-width: 520px; margin: 0 auto 8px auto;">
+                                You are receiving this transactional update because you applied for {{jobTitle != null ? jobTitle : 'Senior Product Designer'}} at {{companyName != null ? companyName : 'Stripe'}} via HirrApp. Operational notifications regarding scheduled interviews cannot be unsubscribed.
+                            </div>
+                            <div style="font-size: 11px; color: #cbd5e1;">
+                                © 2026 HirrApp Technologies Inc. All rights reserved. 500 Howard Street, Suite 400, San Francisco, CA 94105.
+                            </div>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

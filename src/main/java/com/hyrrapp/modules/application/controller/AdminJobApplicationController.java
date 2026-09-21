@@ -27,7 +27,7 @@ public class AdminJobApplicationController {
     public ResponseEntity<ApiResponse<PageResponse<JobApplicationResponse>>> getAllApplications(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
         PageResponse<JobApplicationResponse> response = jobApplicationService.getAllApplicationsForAdmin(pageable);
         return ResponseEntity.ok(ApiResponse.success("All job applications retrieved successfully", response));
     }

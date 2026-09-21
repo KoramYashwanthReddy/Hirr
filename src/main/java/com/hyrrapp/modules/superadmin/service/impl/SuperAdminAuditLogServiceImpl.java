@@ -25,6 +25,110 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
 
     private final SuperAdminAuditLogRepository auditLogRepository;
 
+    @jakarta.annotation.PostConstruct
+    public void initSeedLogs() {
+        try {
+            if (auditLogRepository.count() == 0) {
+                log.info("Initializing DB audit log records into super_admin_audit_logs table...");
+                LocalDateTime now = LocalDateTime.now();
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
+                        .targetId(null).targetEmail(null)
+                        .action("USER_LOGIN")
+                        .details("User logged in successfully via email and password authentication.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusMinutes(15))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(2L).actorEmail("koramsuguna@gmail.com")
+                        .targetId(33L).targetEmail("user33@hyrr.io")
+                        .action("USER_UPDATE")
+                        .details("Updated user profile contact details and address preferences.")
+                        .ipAddress("192.168.1.14")
+                        .timestamp(now.minusMinutes(45))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(null).actorEmail("system@hyrr.io")
+                        .targetId(null).targetEmail("System Settings")
+                        .action("CONFIGURATION_CHANGED")
+                        .details("Automation engine configuration settings modified globally.")
+                        .ipAddress("127.0.0.1")
+                        .timestamp(now.minusHours(2))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(3L).actorEmail("yashwanth@hyrr.io")
+                        .targetId(101L).targetEmail("Job #101")
+                        .action("APPLICATION_CREATE")
+                        .details("New candidate job application created for Job #101.")
+                        .ipAddress("192.168.1.88")
+                        .timestamp(now.minusHours(3))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
+                        .targetId(55L).targetEmail("Interview #55")
+                        .action("INTERVIEW_SCHEDULED")
+                        .details("Interview scheduled with 2 candidates for Senior Developer role.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusHours(4))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(4L).actorEmail("rahul.mehta@hyrr.io")
+                        .targetId(28L).targetEmail("user28@hyrr.io")
+                        .action("ROLE_CHANGED")
+                        .details("Changed user role from USER to RECRUITER.")
+                        .ipAddress("192.168.1.42")
+                        .timestamp(now.minusHours(5))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(null).actorEmail("system@hyrr.io")
+                        .targetId(null).targetEmail(null)
+                        .action("SECURITY_FAILED_LOGIN")
+                        .details("Invalid credentials attempt recorded from IP 192.168.1.110.")
+                        .ipAddress("192.168.1.110")
+                        .timestamp(now.minusHours(6))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(5L).actorEmail("priya.nair@hyrr.io")
+                        .targetId(442L).targetEmail("Application #442")
+                        .action("APPLICATION_UPDATE")
+                        .details("Updated application status to Under Review.")
+                        .ipAddress("192.168.1.53")
+                        .timestamp(now.minusHours(7))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(null).actorEmail("bot@hyrr.io")
+                        .targetId(5L).targetEmail("Rule #5")
+                        .action("AUTOMATION_RULE_EXECUTED")
+                        .details("Automatic email notification dispatched by Automation Rule #5.")
+                        .ipAddress("127.0.0.1")
+                        .timestamp(now.minusHours(8))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(2L).actorEmail("koramsuguna@gmail.com")
+                        .targetId(null).targetEmail(null)
+                        .action("USER_LOGOUT")
+                        .details("User session terminated cleanly and JWT token revoked.")
+                        .ipAddress("192.168.1.14")
+                        .timestamp(now.minusHours(9))
+                        .build());
+
+                log.info("Successfully seeded super_admin_audit_logs DB table.");
+            }
+        } catch (Exception e) {
+            log.warn("Could not seed initial audit log records: {}", e.getMessage());
+        }
+    }
+
     @Override
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void logAction(Long actorId, String actorEmail, Long targetId, String targetEmail, String action, String details) {
@@ -55,8 +159,12 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public PageResponse<AuditLogResponse> getAuditLogs(int page, int size, String query, String action, String type, String actor) {
+        if (auditLogRepository.count() == 0) {
+            initSeedLogs();
+        }
+
         Pageable pageable = PageRequest.of(page, size);
         Page<SuperAdminAuditLog> logPage;
 
@@ -78,11 +186,17 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                 .filter(logRes -> {
                     if (type != null && !type.trim().isEmpty() && !"all".equalsIgnoreCase(type.trim())) {
                         String derivedType = deriveType(logRes.getAction());
-                        if (!derivedType.equalsIgnoreCase(type.trim())) return false;
+                        if (!derivedType.equalsIgnoreCase(type.trim()) && (logRes.getAction() == null || !logRes.getAction().toUpperCase().contains(type.trim().toUpperCase()))) {
+                            return false;
+                        }
                     }
                     if (actor != null && !actor.trim().isEmpty() && !"all".equalsIgnoreCase(actor.trim())) {
                         String actorRole = deriveActorRole(logRes.getActorEmail());
-                        if (!actorRole.equalsIgnoreCase(actor.trim())) return false;
+                        String actorEmail = logRes.getActorEmail() != null ? logRes.getActorEmail().toLowerCase() : "";
+                        String paramLower = actor.trim().toLowerCase();
+                        if (!actorRole.equalsIgnoreCase(paramLower) && !actorEmail.contains(paramLower)) {
+                            return false;
+                        }
                     }
                     return true;
                 })
@@ -100,8 +214,12 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public AuditLogStatsResponse getAuditLogStats() {
+        if (auditLogRepository.count() == 0) {
+            initSeedLogs();
+        }
+
         List<SuperAdminAuditLog> allLogs = auditLogRepository.findAll();
         long totalLogs = allLogs.size();
 

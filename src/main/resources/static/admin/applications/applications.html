@@ -1,0 +1,797 @@
+<!-- ==========================================
+     VIEW 4: APPLICATIONS AUDIT TEMPLATE & MODALS
+     ========================================== -->
+<div class="admin-view" id="view-applications">
+    <div class="app-split-container" id="app-split-container">
+        
+        <!-- LEFT MAIN CONTENT PANE -->
+        <div class="app-main-pane">
+            <!-- TOP HEADER ROW -->
+            <div class="app-header-row">
+                <div>
+                    <span class="app-breadcrumb">APPLICATIONS AUDIT</span>
+                    <h1 class="app-title">Applications Audit</h1>
+                    <p class="app-subtitle">Monitor, review, and manage all job applications across the platform.</p>
+                </div>
+                <div class="app-header-actions">
+                    <div class="app-top-date-range-wrap" style="position:relative; display:inline-block;">
+                        <button type="button" class="app-top-date-btn" id="btn-top-app-date" onclick="window.toggleTopAppDateDropdown(event)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#2563EB;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <div style="text-align:left;">
+                                <div style="font-size:0.75rem; font-weight:600; color:#0F172A; line-height:1.2;">Date Range</div>
+                                <div id="lbl-top-app-date" style="font-size:0.72rem; color:#64748B; line-height:1.2;">All Time</div>
+                            </div>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:6px; color:#64748B;"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+
+                        <!-- Top Date Range Dropdown Popover Card -->
+                        <div class="app-top-date-dropdown" id="top-app-date-dropdown" style="display:none; position:absolute; right:0; top:calc(100% + 6px); width:280px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px; box-shadow:0 10px 25px -5px rgba(0,0,0,0.12); z-index:9999; padding:12px;" onclick="event.stopPropagation()">
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #F1F5F9;">
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#2563EB;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <span style="font-weight:600; font-size:0.84375rem; color:#0F172A;">Filter Date Range</span>
+                                </div>
+                                <button type="button" onclick="window.toggleTopAppDateDropdown(event)" style="border:none; background:none; cursor:pointer; color:#64748B; font-size:14px; font-weight:bold;">&times;</button>
+                            </div>
+                            <div style="margin-bottom:10px;">
+                                <label style="display:block; font-size:0.72rem; font-weight:600; color:#475569; margin-bottom:4px;">Preset Range</label>
+                                <select id="top-app-date-preset" onchange="window.handleTopAppDatePresetChange()" class="app-popover-select" style="width:100%; padding:6px 10px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.78125rem;">
+                                    <option value="all">All Time</option>
+                                    <option value="today">Today</option>
+                                    <option value="7d">Last 7 Days</option>
+                                    <option value="30d">Last 30 Days</option>
+                                    <option value="this_month">This Month</option>
+                                    <option value="custom">Custom Range</option>
+                                </select>
+                            </div>
+                            <div id="top-app-custom-dates" style="display:none; margin-bottom:10px;">
+                                <div style="margin-bottom:6px;">
+                                    <label style="display:block; font-size:0.72rem; color:#64748B; margin-bottom:2px;">Start Date</label>
+                                    <input type="date" id="top-app-start-date" class="app-popover-select" style="width:100%; padding:5px 8px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.78125rem;">
+                                </div>
+                                <div>
+                                    <label style="display:block; font-size:0.72rem; color:#64748B; margin-bottom:2px;">End Date</label>
+                                    <input type="date" id="top-app-end-date" class="app-popover-select" style="width:100%; padding:5px 8px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.78125rem;">
+                                </div>
+                            </div>
+                            <div style="display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:12px; padding-top:8px; border-top:1px solid #F1F5F9;">
+                                <button type="button" onclick="window.resetTopAppDateFilter()" class="app-btn-outline" style="font-size:0.75rem; padding:4px 10px;">Reset</button>
+                                <button type="button" onclick="window.applyTopAppDateFilter()" class="app-btn-primary" style="font-size:0.75rem; padding:4px 12px;">Apply Range</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5 KPI STAT CARDS GRID -->
+            <div class="app-stats-grid-5">
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Total Applications</span>
+                        <div class="stat-icon-box icon-blue">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="app-stat-total">342</div>
+                    <div class="stat-trend trend-up">
+                        <span>↑ +12%</span> <span class="trend-neutral">from last month</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Under Review</span>
+                        <div class="stat-icon-box icon-green">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="app-stat-review">4</div>
+                    <div class="stat-trend trend-up">
+                        <span>↑ +20%</span> <span class="trend-neutral">from last month</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Shortlisted</span>
+                        <div class="stat-icon-box icon-purple">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="app-stat-shortlisted">1</div>
+                    <div class="stat-trend trend-up">
+                        <span>↑ +14%</span> <span class="trend-neutral">from last month</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">Rejected</span>
+                        <div class="stat-icon-box icon-red">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="app-stat-rejected">2</div>
+                    <div class="stat-trend trend-up">
+                        <span>↑ +8%</span> <span class="trend-neutral">from last month</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <span class="stat-card-title">In Progress</span>
+                        <div class="stat-icon-box icon-amber">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 16 14"/></svg>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="app-stat-progress">335</div>
+                    <div class="stat-trend trend-up">
+                        <span>↑ +0%</span> <span class="trend-neutral">from last month</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAIN APPLICATION RECORDS CARD -->
+            <div class="dashboard-card app-records-card">
+                <div class="app-toolbar-pro">
+                    <div class="app-toolbar-top-row">
+                        <div class="app-toolbar-title">
+                            <div class="card-header-icon icon-blue">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            </div>
+                            <div>
+                                <h3>Application Records</h3>
+                                <p>View and audit all job applications submitted by candidates.</p>
+                            </div>
+                        </div>
+                        <div class="app-toolbar-actions-right">
+                            <div class="app-search-input-box">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" id="app-search-input" placeholder="Search by candidate name, job title, com...">
+                            </div>
+                            <div class="app-filter-popover-wrapper" style="position:relative; display:inline-block;">
+                                <button type="button" class="app-btn-outline" id="btn-app-filter-toggle">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    <span>Filters</span>
+                                    <span class="app-filter-badge" id="app-filter-count-badge" style="display:none;">0</span>
+                                </button>
+
+                                <!-- POPUP HOVER FILTER DROPDOWN CARD -->
+                                <div class="app-filter-popover" id="app-filter-panel" style="display:none;">
+                                    <div class="app-filter-popover-header">
+                                        <div style="display:flex; align-items:center; gap:6px;">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                            <span style="font-weight:600; font-size:0.875rem; color:#0F172A;">Filter Applications</span>
+                                        </div>
+                                        <button type="button" class="app-filter-close-btn" id="btn-app-filter-close">&times;</button>
+                                    </div>
+
+                                    <div class="app-filter-popover-body">
+                                        <div class="app-filter-group">
+                                            <label class="app-filter-label">Stage / Status</label>
+                                            <select id="app-filter-status" class="app-popover-select">
+                                                <option value="">All Statuses</option>
+                                                <option value="Screening">Screening</option>
+                                                <option value="Technical Round">Technical Round</option>
+                                                <option value="HR Round">HR Round</option>
+                                                <option value="Interview">Interview</option>
+                                                <option value="Offer">Offer</option>
+                                                <option value="Rejected">Rejected</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="app-filter-group">
+                                            <label class="app-filter-label">Job Title</label>
+                                            <select id="app-filter-job" class="app-popover-select">
+                                                <option value="">All Jobs</option>
+                                                <option value="Backend Developer">Backend Developer</option>
+                                                <option value="Frontend Developer">Frontend Developer</option>
+                                                <option value="Product Manager">Product Manager</option>
+                                                <option value="QA Engineer">QA Engineer</option>
+                                                <option value="DevOps Engineer">DevOps Engineer</option>
+                                                <option value="UI/UX Designer">UI/UX Designer</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="app-filter-group">
+                                            <label class="app-filter-label">Company</label>
+                                            <select id="app-filter-company" class="app-popover-select">
+                                                <option value="">All Companies</option>
+                                                <option value="TechNova Solutions">TechNova Solutions</option>
+                                                <option value="InnovateX">InnovateX</option>
+                                                <option value="CloudWave">CloudWave</option>
+                                                <option value="DataSphere">DataSphere</option>
+                                                <option value="NextGen Labs">NextGen Labs</option>
+                                                <option value="DesignHub">DesignHub</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="app-filter-group">
+                                            <label class="app-filter-label">Recruiter</label>
+                                            <select id="app-filter-recruiter" class="app-popover-select">
+                                                <option value="">All Recruiters</option>
+                                                <option value="Rahul Mehta">Rahul Mehta</option>
+                                                <option value="Priya Reddy">Priya Reddy</option>
+                                                <option value="Amit Verma">Amit Verma</option>
+                                                <option value="Sarah Khan">Sarah Khan</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="app-filter-group">
+                                            <label class="app-filter-label">Date Range</label>
+                                            <select id="app-filter-date" class="app-popover-select">
+                                                <option value="">All Date Range</option>
+                                                <option value="today">Today</option>
+                                                <option value="7d">Last 7 Days</option>
+                                                <option value="30d">Last 30 Days</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="app-filter-popover-footer">
+                                        <button type="button" class="app-btn-outline" id="btn-app-filter-reset" style="font-size:0.75rem; padding:5px 12px;">Reset All</button>
+                                        <button type="button" class="app-btn-primary" id="btn-app-filter-apply" style="font-size:0.75rem; padding:5px 14px;">Apply Filters</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="app-date-popover-wrapper" style="position:relative; display:inline-block;">
+                                <button type="button" class="app-btn-outline" id="btn-app-date-toggle">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <span>Date Range</span>
+                                    <span class="app-filter-badge" id="app-date-count-badge" style="display:none;">0</span>
+                                </button>
+
+                                <!-- POPUP HOVER DATE RANGE DROPDOWN CARD -->
+                                <div class="app-date-popover" id="app-date-panel" style="display:none;">
+                                    <div class="app-filter-popover-header">
+                                        <div style="display:flex; align-items:center; gap:6px;">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                            <span style="font-weight:600; font-size:0.875rem; color:#0F172A;">Filter Date Range</span>
+                                        </div>
+                                        <button type="button" class="app-filter-close-btn" id="btn-app-date-close">&times;</button>
+                                    </div>
+
+                                    <div class="app-filter-popover-body">
+                                        <div class="app-filter-group">
+                                            <label class="app-filter-label">Quick Preset</label>
+                                            <select id="app-date-preset-select" class="app-popover-select">
+                                                <option value="">All Time</option>
+                                                <option value="today">Today</option>
+                                                <option value="7d">Last 7 Days</option>
+                                                <option value="30d">Last 30 Days</option>
+                                                <option value="this_month">This Month</option>
+                                                <option value="custom">Custom Range</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="app-filter-group" id="app-custom-date-container" style="display:none;">
+                                            <label class="app-filter-label">Start Date</label>
+                                            <input type="date" id="app-date-start-input" class="app-popover-select" style="margin-bottom:6px;">
+                                            <label class="app-filter-label">End Date</label>
+                                            <input type="date" id="app-date-end-input" class="app-popover-select">
+                                        </div>
+                                    </div>
+
+                                    <div class="app-filter-popover-footer">
+                                        <button type="button" class="app-btn-outline" id="btn-app-date-reset" style="font-size:0.75rem; padding:5px 12px;">Reset</button>
+                                        <button type="button" class="app-btn-primary" id="btn-app-date-apply" style="font-size:0.75rem; padding:5px 14px;">Apply Range</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="app-btn-outline" id="btn-app-select-toggle" title="Toggle checkbox selection mode">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                <span>Select</span>
+                            </button>
+                            <div class="app-export-dropdown-wrapper">
+                                <button type="button" class="app-btn-outline" id="btn-app-export-menu" onclick="window.exportAppApplicationsCSV && window.exportAppApplicationsCSV()">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    <span>Export</span>
+                                    <small>▾</small>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABLE -->
+                <div class="table-responsive">
+                    <table class="admin-table app-table-pro">
+                        <thead>
+                             <tr>
+                                 <th class="app-col-checkbox" style="width:36px; text-align:center; display:none;"><input type="checkbox" id="app-header-check"></th>
+                                 <th style="width:5.5%;">ID</th>
+                                 <th style="width:22%;">CANDIDATE</th>
+                                 <th style="width:16%;">JOB TITLE</th>
+                                 <th style="width:13%;">COMPANY</th>
+                                 <th style="width:10%;">APPLIED ON</th>
+                                 <th style="width:11%;">CURRENT STAGE</th>
+                                 <th style="width:9.5%;">STATUS</th>
+                                 <th style="width:13%;">ASSIGNED TO</th>
+                                 <th style="width:100px; text-align:right;">ACTIONS</th>
+                             </tr>
+                         </thead>
+                         <tbody id="tbl-admin-apps">
+                             <!-- Populated dynamically -->
+                         </tbody>
+                     </table>
+                 </div>
+
+                 <!-- FLOATING BULK ACTIONS BAR -->
+                 <div class="app-bulk-action-bar" id="app-bulk-bar" style="display:none;">
+                     <div class="app-bulk-info">
+                         <span class="app-bulk-count" id="app-bulk-count">0</span> selected
+                     </div>
+                     <div class="app-bulk-actions">
+                         <button type="button" class="app-btn-outline-sm" id="btn-app-bulk-export" onclick="window.exportAppApplicationsCSV && window.exportAppApplicationsCSV()">
+                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                             Export Selected
+                         </button>
+                         <button type="button" class="app-btn-danger-sm" id="btn-app-bulk-clear">Clear Selection</button>
+                     </div>
+                 </div>
+
+                 <!-- TABLE PAGINATION FOOTER -->
+                 <div class="app-pagination-footer">
+                     <div class="app-pagination-info" id="app-pagination-info">Showing 1 to 10 of 342 applications</div>
+                     <div class="app-pagination-controls" id="app-pagination-controls">
+                         <button type="button" class="app-page-btn" id="btn-app-page-prev">&lt;</button>
+                         <button type="button" class="app-page-btn active">1</button>
+                         <button type="button" class="app-page-btn">2</button>
+                         <button type="button" class="app-page-btn">3</button>
+                         <button type="button" class="app-page-btn">4</button>
+                         <button type="button" class="app-page-btn">...</button>
+                         <button type="button" class="app-page-btn">35</button>
+                         <button type="button" class="app-page-btn" id="btn-app-page-next">&gt;</button>
+                         <select class="app-page-size-select" id="select-app-page-size">
+                             <option value="10" selected>10 per page</option>
+                             <option value="25">25 per page</option>
+                             <option value="50">50 per page</option>
+                         </select>
+                     </div>
+                 </div>
+             </div>
+
+             <!-- BOTTOM 2 CHARTS GRID (APPLICATIONS BY STATUS & TOP JOB ROLES) -->
+             <div class="app-charts-grid-2">
+                 <!-- CARD 1: Applications by Status -->
+                 <div class="dashboard-card">
+                     <div class="card-header">
+                         <div class="card-header-left">
+                             <h3>Applications by Status</h3>
+                         </div>
+                         <select class="card-select-sm">
+                             <option value="month" selected>This Month</option>
+                             <option value="quarter">This Quarter</option>
+                         </select>
+                     </div>
+                     <div class="app-donut-layout">
+                         <div class="app-donut-chart-box">
+                             <div class="app-donut-ring">
+                                 <div class="app-donut-center">
+                                     <span class="donut-num" id="app-donut-total">342</span>
+                                     <span class="donut-lbl">TOTAL</span>
+                                 </div>
+                             </div>
+                         </div>
+                         <div class="app-status-legend-list" id="app-donut-legend-list">
+                             <div class="legend-item"><span class="legend-dot" style="background:#3B82F6;"></span> <span class="lbl-name">Screening</span> <strong class="lbl-val">4 (1.2%)</strong></div>
+                             <div class="legend-item"><span class="legend-dot" style="background:#A855F7;"></span> <span class="lbl-name">Interview</span> <strong class="lbl-val">335 (98%)</strong></div>
+                             <div class="legend-item"><span class="legend-dot" style="background:#10B981;"></span> <span class="lbl-name">Offer</span> <strong class="lbl-val">1 (0.3%)</strong></div>
+                             <div class="legend-item"><span class="legend-dot" style="background:#EF4444;"></span> <span class="lbl-name">Rejected</span> <strong class="lbl-val">2 (0.6%)</strong></div>
+                         </div>
+                     </div>
+                 </div>
+
+                 <!-- CARD 2: Top Job Roles -->
+                 <div class="dashboard-card">
+                     <div class="card-header">
+                         <div class="card-header-left">
+                             <h3>Top Job Roles</h3>
+                         </div>
+                         <select class="card-select-sm">
+                             <option value="month" selected>This Month</option>
+                             <option value="quarter">This Quarter</option>
+                         </select>
+                     </div>
+                     <div class="app-role-bar-list" id="app-role-bar-list">
+                         <div class="role-bar-item"><span class="role-name">Frontend Developer</span><div class="bar-track"><div class="bar-fill" style="width:100%; background:#2563EB;"></div></div><span class="role-val">59</span></div>
+                         <div class="role-bar-item"><span class="role-name">DevOps Engineer</span><div class="bar-track"><div class="bar-fill" style="width:96%; background:#8B5CF6;"></div></div><span class="role-val">57</span></div>
+                         <div class="role-bar-item"><span class="role-name">Backend Developer</span><div class="bar-track"><div class="bar-fill" style="width:96%; background:#F97316;"></div></div><span class="role-val">57</span></div>
+                         <div class="role-bar-item"><span class="role-name">Product Manager</span><div class="bar-track"><div class="bar-fill" style="width:96%; background:#0D9488;"></div></div><span class="role-val">57</span></div>
+                         <div class="role-bar-item"><span class="role-name">QA Automation Lead</span><div class="bar-track"><div class="bar-fill" style="width:93%; background:#0284C7;"></div></div><span class="role-val">55</span></div>
+                         <div class="role-bar-item"><span class="role-name">UI/UX Designer</span><div class="bar-track"><div class="bar-fill" style="width:93%; background:#2563EB;"></div></div><span class="role-val">55</span></div>
+                         <div class="role-bar-item"><span class="role-name">QA Engineer</span><div class="bar-track"><div class="bar-fill" style="width:3%; background:#8B5CF6;"></div></div><span class="role-val">2</span></div>
+                     </div>
+                 </div>
+             </div>
+         </div>
+        
+        <!-- CANDIDATE DETAIL SLIDE DRAWER & BACKDROP -->
+        <div class="app-drawer-backdrop" id="app-side-drawer-backdrop" style="display:none;" onclick="window.closeAppDetailDrawer()"></div>
+        <div class="app-side-drawer-pane" id="app-side-drawer" style="display:none;">
+            <div class="app-drawer-card">
+                <!-- TOP NAV BAR -->
+                <div class="app-drawer-nav-bar">
+                    <div>
+                        <h2 class="app-drawer-title">Application Details</h2>
+                        <p class="app-drawer-subtitle">Complete information and audit trail for this application.</p>
+                    </div>
+                    <div class="app-drawer-nav-actions">
+                        <button type="button" class="app-drawer-icon-btn" title="Previous">&lt;</button>
+                        <button type="button" class="app-drawer-icon-btn" title="Next">&gt;</button>
+                        <button type="button" class="app-drawer-icon-btn close-btn" onclick="window.closeAppDetailDrawer()">✕</button>
+                    </div>
+                </div>
+
+                <!-- HERO CANDIDATE BOX -->
+                <div class="app-drawer-hero-box">
+                    <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+                        <div style="display:flex; align-items:center; gap:14px;">
+                            <div class="app-drawer-avatar" id="app-drawer-avatar">AS</div>
+                            <div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <h3 class="app-drawer-cand-name" id="app-drawer-candidate-name">Aarav Sharma</h3>
+                                    <span class="app-status-badge active" id="app-drawer-status-badge">• ACTIVE</span>
+                                </div>
+                                <div class="app-drawer-contact-row" id="app-drawer-candidate-sub">
+                                    <span>✉ aarav.sharma@gmail.com</span>
+                                    <span>📞 +91 98765 43210</span>
+                                    <span>📍 Bengaluru, Karnataka, India</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="app-drawer-meta-list">
+                            <div class="meta-item"><span>Application ID</span><strong id="app-drawer-id">#1021</strong></div>
+                            <div class="meta-item"><span>Applied On</span><strong id="app-drawer-applied-on">4 Sept 2026, 10:12 PM</strong></div>
+                            <div class="meta-item"><span>Source</span><strong>Careers Page</strong></div>
+                            <div class="meta-item"><span>Referred By</span><strong>-</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- ACTION BUTTONS STRIP -->
+                    <div class="app-drawer-action-strip">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <button type="button" class="app-btn-outline" onclick="window.open('https://linkedin.com', '_blank')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg> LinkedIn</button>
+                            <button type="button" class="app-btn-outline" onclick="window.downloadAppResume(window.appActiveId)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> View Resume</button>
+                            <button type="button" class="app-btn-outline" onclick="window.downloadAppResume(window.appActiveId)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download</button>
+                        </div>
+                        <button type="button" class="app-btn-primary" style="font-size:0.78125rem; padding:7px 14px; background:#2563EB; color:#FFF; border:none; border-radius:8px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:all 0.15s ease;" onclick="alert('Contacting candidate...')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Contact Candidate</button>
+                    </div>
+                </div>
+
+                <!-- THREE COLUMNS SUMMARY (JOB / COMPANY / RECRUITER) -->
+                <div class="app-drawer-trio-box">
+                    <div class="trio-item">
+                        <span class="lbl">Job Title</span>
+                        <h4 id="app-drawer-job-title">Backend Developer</h4>
+                        <div class="tags"><span class="tag">Full-time</span> <span class="tag">Engineering</span></div>
+                    </div>
+                    <div class="trio-item">
+                        <span class="lbl">Company</span>
+                        <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+                            <div class="co-icon">🏢</div>
+                            <h4 id="app-drawer-company" style="margin:0;">TechNova Solutions</h4>
+                        </div>
+                    </div>
+                    <div class="trio-item">
+                        <span class="lbl">Recruiter</span>
+                        <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+                            <div class="avatar-mini">RM</div>
+                            <div>
+                                <h4 style="margin:0; font-size:0.8125rem;">Rahul Mehta</h4>
+                                <span style="font-size:0.7rem; color:#64748B;">recruiter@technova.com</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PIPELINE STEPPER -->
+                <div class="app-pipeline-stepper">
+                    <div class="step-item completed">
+                        <div class="step-num">1</div>
+                        <div class="step-label">Applied</div>
+                        <div class="step-sub">4 Sep</div>
+                    </div>
+                    <div class="step-line active"></div>
+                    <div class="step-item active">
+                        <div class="step-num">2</div>
+                        <div class="step-label">Screening</div>
+                        <div class="step-sub">In Progress</div>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-item">
+                        <div class="step-num">3</div>
+                        <div class="step-label">Technical Round</div>
+                        <div class="step-sub">Pending</div>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-item">
+                        <div class="step-num">4</div>
+                        <div class="step-label">HR Round</div>
+                        <div class="step-sub">Pending</div>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-item">
+                        <div class="step-num">5</div>
+                        <div class="step-label">Offer</div>
+                        <div class="step-sub">Pending</div>
+                    </div>
+                </div>
+
+                <!-- NAVIGATION TABS -->
+                <div class="app-drawer-tabs">
+                    <button type="button" class="app-tab-btn active" onclick="window.switchAppDrawerTab(this)">Overview</button>
+                    <button type="button" class="app-tab-btn" onclick="window.switchAppDrawerTab(this); window.downloadAppResume(window.appActiveId)">Resume</button>
+                    <button type="button" class="app-tab-btn" onclick="window.switchAppDrawerTab(this)">Timeline</button>
+                    <button type="button" class="app-tab-btn" onclick="window.switchAppDrawerTab(this)">Interviews</button>
+                    <button type="button" class="app-tab-btn" onclick="window.switchAppDrawerTab(this)">Feedback</button>
+                    <button type="button" class="app-tab-btn" onclick="window.switchAppDrawerTab(this)">Notes</button>
+                    <button type="button" class="app-tab-btn" onclick="window.switchAppDrawerTab(this)">Audit Log</button>
+                </div>
+
+                <!-- TAB CONTENT GRID -->
+                <div class="app-drawer-tab-content">
+                    <div class="app-drawer-grid-2">
+                        <!-- LEFT COLUMN: APPLICATION INFORMATION -->
+                        <div class="app-info-card">
+                            <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin-bottom:12px;">Application Information</h4>
+                            <div class="info-table">
+                                <div class="info-row"><span>Job Title</span><strong id="app-drawer-info-job">Backend Developer</strong></div>
+                                <div class="info-row"><span>Job Type</span><strong>Full-time</strong></div>
+                                <div class="info-row"><span>Department</span><strong>Engineering</strong></div>
+                                <div class="info-row"><span>Location</span><strong>Bengaluru, Karnataka (Remote)</strong></div>
+                                <div class="info-row"><span>Applied On</span><strong id="app-drawer-info-applied">4 Sept 2026, 10:12 PM</strong></div>
+                                <div class="info-row"><span>Current Stage</span><span class="role-badge user" id="app-drawer-info-stage">Screening</span></div>
+                                <div class="info-row"><span>Application Status</span><span class="app-status-badge active">• ACTIVE</span></div>
+                                <div class="info-row"><span>Expected Salary</span><strong>₹12 - 18 LPA</strong></div>
+                                <div class="info-row"><span>Notice Period</span><strong>30 days</strong></div>
+                                <div class="info-row"><span>Availability</span><strong>Immediate</strong></div>
+                            </div>
+
+                            <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:16px 0 10px 0;">Skills</h4>
+                            <div class="skills-flex">
+                                <span class="skill-tag">Java</span>
+                                <span class="skill-tag">Spring Boot</span>
+                                <span class="skill-tag">REST APIs</span>
+                                <span class="skill-tag">Microservices</span>
+                                <span class="skill-tag">MySQL</span>
+                                <span class="skill-tag">Docker</span>
+                                <span class="skill-tag">AWS</span>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT COLUMN: CANDIDATE SUMMARY & QUICK ACTIONS -->
+                        <div class="app-summary-card">
+                            <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin-bottom:8px;">Candidate Summary</h4>
+                            <p style="font-size:0.8125rem; color:#475569; line-height:1.5; margin-bottom:14px;" id="app-drawer-summary-text">
+                                Aarav is a software engineer with 3+ years of experience in backend development. Skilled in Java, Spring Boot, and cloud technologies. Strong problem-solving skills and has worked on scalable web applications.
+                            </p>
+
+                            <div class="candidate-stats-cards">
+                                <div class="cand-stat"><span class="num">3+ Years</span><span class="lbl">Experience</span></div>
+                                <div class="cand-stat"><span class="num">5 Projects</span><span class="lbl">Completed</span></div>
+                                <div class="cand-stat"><span class="num">B.Tech</span><span class="lbl">Education</span></div>
+                                <div class="cand-stat"><span class="num">8.2 / 10</span><span class="lbl">Profile Score</span></div>
+                            </div>
+
+                            <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:18px 0 10px 0;">Quick Actions</h4>
+                            <div class="quick-actions-flex" style="display:flex; flex-direction:column; gap:8px;">
+                                 <button type="button" class="btn-quick-next" style="width:100%; padding:9px 14px; background:#10B981; color:#FFF; border:none; border-radius:8px; font-weight:700; font-size:0.8125rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;" onclick="window.promptAppNextStage()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg> Move to Next Stage</button>
+                                 <button type="button" class="btn-quick-reject" style="width:100%; padding:8px 12px; background:#FEF2F2; color:#DC2626; border:1px solid #FCA5A5; border-radius:8px; font-weight:700; font-size:0.78125rem; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;" onclick="window.promptAppReject()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Reject Application</button>
+                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                                     <button type="button" class="app-btn-outline" style="padding:8px 10px; font-size:0.75rem; border-radius:8px; border:1px solid #CBD5E1; background:#FFF; display:flex; align-items:center; justify-content:center; gap:4px; cursor:pointer; color:#0F172A; font-weight:600;" onclick="window.promptAppAddNote()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Add Note</button>
+                                     <button type="button" class="app-btn-outline" style="padding:8px 10px; font-size:0.75rem; border-radius:8px; border:1px solid #CBD5E1; background:#FFF; display:flex; align-items:center; justify-content:center; gap:4px; cursor:pointer; color:#0F172A; font-weight:600;" onclick="window.promptAppShare()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Share</button>
+                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT APPLICATION MODAL -->
+    <div class="um-modal-overlay" id="app-edit-modal" style="display:none;">
+        <div class="um-modal-card" style="max-width:520px; border-radius:12px; padding:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+                <h3 style="margin:0; font-size:1.1rem; color:#0F172A; font-weight:700;">Edit Application</h3>
+                <button type="button" class="app-filter-close-btn" onclick="window.closeAppModals()">&times;</button>
+            </div>
+            <input type="hidden" id="app-edit-id">
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <div>
+                    <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Candidate Name</label>
+                    <input type="text" id="app-edit-name" class="app-popover-select" style="margin-top:4px;">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div>
+                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Job Title</label>
+                        <input type="text" id="app-edit-job" class="app-popover-select" style="margin-top:4px;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Company</label>
+                        <input type="text" id="app-edit-company" class="app-popover-select" style="margin-top:4px;">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div>
+                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Stage</label>
+                        <select id="app-edit-stage" class="app-popover-select" style="margin-top:4px;">
+                            <option value="Screening">Screening</option>
+                            <option value="Technical Round">Technical Round</option>
+                            <option value="HR Round">HR Round</option>
+                            <option value="Interview">Interview</option>
+                            <option value="Offer">Offer</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Assigned Recruiter</label>
+                        <select id="app-edit-recruiter" class="app-popover-select" style="margin-top:4px;">
+                            <option value="Rahul Mehta">Rahul Mehta</option>
+                            <option value="Priya Reddy">Priya Reddy</option>
+                            <option value="Amit Verma">Amit Verma</option>
+                            <option value="Sarah Khan">Sarah Khan</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:20px;">
+                <button type="button" class="app-btn-outline" onclick="window.closeAppModals()">Cancel</button>
+                <button type="button" class="app-btn-primary" onclick="window.saveAppEditForm()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHANGE STAGE MODAL -->
+    <div class="um-modal-overlay" id="app-stage-modal" style="display:none;">
+        <div class="um-modal-card" style="max-width:400px; border-radius:12px; padding:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+                <h3 style="margin:0; font-size:1.1rem; color:#0F172A; font-weight:700;">Change Stage</h3>
+                <button type="button" class="app-filter-close-btn" onclick="window.closeAppModals()">&times;</button>
+            </div>
+            <input type="hidden" id="app-stage-id">
+            <div>
+                <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Select New Stage</label>
+                <select id="app-stage-select" class="app-popover-select" style="margin-top:6px;">
+                    <option value="Screening">Screening</option>
+                    <option value="Technical Round">Technical Round</option>
+                    <option value="HR Round">HR Round</option>
+                    <option value="Interview">Interview</option>
+                    <option value="Offer">Offer</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:20px;">
+                <button type="button" class="app-btn-outline" onclick="window.closeAppModals()">Cancel</button>
+                <button type="button" class="app-btn-primary" onclick="window.saveAppStageChange()">Update Stage</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ASSIGN RECRUITER MODAL -->
+    <div class="um-modal-overlay" id="app-recruiter-modal" style="display:none;">
+        <div class="um-modal-card" style="max-width:400px; border-radius:12px; padding:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+                <h3 style="margin:0; font-size:1.1rem; color:#0F172A; font-weight:700;">Assign Recruiter</h3>
+                <button type="button" class="app-filter-close-btn" onclick="window.closeAppModals()">&times;</button>
+            </div>
+            <input type="hidden" id="app-recruiter-id">
+            <div>
+                <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Select Recruiter</label>
+                <select id="app-recruiter-select" class="app-popover-select" style="margin-top:6px;">
+                    <option value="Rahul Mehta">Rahul Mehta (Recruiter)</option>
+                    <option value="Priya Reddy">Priya Reddy (Recruiter)</option>
+                    <option value="Amit Verma">Amit Verma (Hiring Manager)</option>
+                    <option value="Sarah Khan">Sarah Khan (Interviewer)</option>
+                </select>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:20px;">
+                <button type="button" class="app-btn-outline" onclick="window.closeAppModals()">Cancel</button>
+                <button type="button" class="app-btn-primary" onclick="window.saveAppRecruiterAssignment()">Assign</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DELETE CONFIRMATION MODAL -->
+    <div class="um-modal-overlay" id="app-delete-modal" style="display:none;">
+        <div class="um-modal-card" style="max-width:400px; border-radius:12px; padding:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+                <h3 style="margin:0; font-size:1.1rem; color:#EF4444; font-weight:700;">Delete Application</h3>
+                <button type="button" class="app-filter-close-btn" onclick="window.closeAppModals()">&times;</button>
+            </div>
+            <input type="hidden" id="app-delete-id">
+            <p style="font-size:0.875rem; color:#475569; margin-bottom:20px;" id="app-delete-msg">Are you sure you want to delete this application record? This action cannot be undone.</p>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="app-btn-outline" onclick="window.closeAppModals()">Cancel</button>
+                <button type="button" class="app-btn-danger-sm" style="padding:6px 16px;" onclick="window.confirmAppDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM MOVE TO NEXT STAGE MODAL -->
+    <div class="um-modal-overlay" id="app-confirm-stage-modal" style="display:none; z-index:100005;">
+        <div class="um-modal-card" style="max-width:440px; border-radius:14px; padding:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:1.1rem; color:#0F172A; font-weight:700;">Advance Pipeline Stage</h3>
+                <button type="button" class="app-filter-close-btn" onclick="window.closeAppModals()">&times;</button>
+            </div>
+            <p style="font-size:0.8125rem; color:#64748B; margin:0 0 16px 0;">Advance application for candidate <strong id="app-confirm-stage-cand-name" style="color:#0F172A;">Aarav Sharma</strong> to the next interview round.</p>
+            
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+                <div><span style="display:block; font-size:0.6875rem; color:#64748B; font-weight:700; text-transform:uppercase;">Current Stage</span><strong id="app-confirm-stage-curr" style="color:#2563EB; font-size:0.875rem;">Screening</strong></div>
+                <div style="font-size:1.2rem; color:#64748B;">➔</div>
+                <div><span style="display:block; font-size:0.6875rem; color:#64748B; font-weight:700; text-transform:uppercase;">Next Stage</span><strong id="app-confirm-stage-next" style="color:#10B981; font-size:0.875rem;">Technical Round</strong></div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="app-btn-outline" onclick="window.closeAppModals()">Cancel</button>
+                <button type="button" class="app-btn-primary" style="background:#10B981; border:none; padding:8px 16px; border-radius:8px; font-weight:700;" onclick="window.confirmAppNextStage()">Confirm & Advance Stage</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM REJECT APPLICATION MODAL -->
+    <div class="um-modal-overlay" id="app-confirm-reject-modal" style="display:none; z-index:100005;">
+        <div class="um-modal-card" style="max-width:440px; border-radius:14px; padding:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:1.1rem; color:#DC2626; font-weight:700;">Reject Application</h3>
+                <button type="button" class="app-filter-close-btn" onclick="window.closeAppModals()">&times;</button>
+            </div>
+            <p style="font-size:0.8125rem; color:#64748B; margin:0 0 16px 0;">Are you sure you want to mark application for <strong id="app-confirm-reject-cand-name" style="color:#0F172A;">Aarav Sharma</strong> as Rejected?</p>
+
+            <div style="margin-bottom:16px;">
+                <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Reason for Rejection</label>
+                <select class="app-popover-select" style="margin-top:6px;">
+                    <option value="Skills Mismatch">Skills Mismatch</option>
+                    <option value="Salary Expectation">Salary Expectation Too High</option>
+                    <option value="Failed Technical Round">Failed Technical Assessment</option>
+                    <option value="Position Filled">Position Already Filled</option>
+                    <option value="Other">Other Reason</option>
+                </select>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="app-btn-outline" onclick="window.closeAppModals()">Cancel</button>
+                <button type="button" class="app-btn-danger-sm" style="padding:8px 16px; border-radius:8px; font-weight:700;" onclick="window.confirmAppReject()">Confirm Rejection</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD RECRUITER NOTE MODAL -->
+    <div class="um-modal-overlay" id="app-confirm-note-modal" style="display:none; z-index:100005;">
+        <div class="um-modal-card" style="max-width:460px; border-radius:14px; padding:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:1.1rem; color:#0F172A; font-weight:700;">Add Recruiter Note</h3>
+                <button type="button" class="app-filter-close-btn" onclick="window.closeAppModals()">&times;</button>
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Recruiter Comments / Audit Notes</label>
+                <textarea id="app-note-input" class="app-popover-select" style="margin-top:6px; height:80px; resize:vertical; padding:8px;" placeholder="Type recruiter audit comments..."></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="app-btn-outline" onclick="window.closeAppModals()">Cancel</button>
+                <button type="button" class="app-btn-primary" style="padding:8px 16px; border-radius:8px; font-weight:700;" onclick="window.confirmAppAddNote()">Save Note</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SHARE PROFILE MODAL -->
+    <div class="um-modal-overlay" id="app-confirm-share-modal" style="display:none; z-index:100005;">
+        <div class="um-modal-card" style="max-width:460px; border-radius:14px; padding:24px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:1.1rem; color:#0F172A; font-weight:700;">Share Application Profile</h3>
+                <button type="button" class="app-filter-close-btn" onclick="window.closeAppModals()">&times;</button>
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase;">Application Public Link</label>
+                <input type="text" id="app-share-url-input" class="app-popover-select" style="margin-top:6px;" readonly value="https://hyrr.app/admin/applications/1028">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="app-btn-outline" onclick="window.closeAppModals()">Close</button>
+                <button type="button" class="app-btn-primary" style="padding:8px 16px; border-radius:8px; font-weight:700;" onclick="window.confirmAppShare()">Copy Share Link</button>
+            </div>
+        </div>
+    </div>
+</div>

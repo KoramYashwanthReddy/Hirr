@@ -1,0 +1,848 @@
+<!-- ==========================================
+     VIEW 4: INTERVIEWS AUDIT
+     ========================================== -->
+<div class="admin-view" id="view-interviews">
+    
+    <!-- TOP HEADER ROW -->
+    <div class="ia-header-row">
+        <div>
+            <div class="ia-category-tag">INTERVIEWS AUDIT</div>
+            <h1 class="ia-title">Interviews Audit</h1>
+            <p class="ia-subtitle">Monitor, review, and manage all interviews across the platform.</p>
+        </div>
+        <div class="ia-header-actions">
+            <div class="ia-date-badge">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>1 Aug 2026 - 4 Sept 2026</span>
+                <span class="sub-txt">Last 30 days</span>
+            </div>
+            <button type="button" class="ia-btn-primary" onclick="window.openIaScheduleModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Schedule Interview</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 5 KPI STAT CARDS GRID -->
+    <div class="ia-kpi-grid">
+        <!-- Total Interviews -->
+        <div class="ia-kpi-card">
+            <div class="ia-kpi-top">
+                <div class="ia-kpi-icon-box purple">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <span class="ia-kpi-label">Total Interviews</span>
+            </div>
+            <div class="ia-kpi-value-row">
+                <span class="ia-kpi-num" id="ia-stat-total">342</span>
+            </div>
+            <div class="ia-kpi-bottom">
+                <span class="ia-trend-up">↑ +18% <span class="ia-trend-sub">from last month</span></span>
+                <svg class="ia-sparkline" viewBox="0 0 100 25"><path d="M0,20 Q25,10 50,15 T100,5" fill="none" stroke="#8B5CF6" stroke-width="2"/></svg>
+            </div>
+        </div>
+
+        <!-- Completed -->
+        <div class="ia-kpi-card">
+            <div class="ia-kpi-top">
+                <div class="ia-kpi-icon-box green">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <span class="ia-kpi-label">Completed</span>
+            </div>
+            <div class="ia-kpi-value-row">
+                <span class="ia-kpi-num" id="ia-stat-completed">4</span>
+            </div>
+            <div class="ia-kpi-bottom">
+                <span class="ia-trend-up">↑ +27% <span class="ia-trend-sub">from last month</span></span>
+                <svg class="ia-sparkline" viewBox="0 0 100 25"><path d="M0,22 Q30,18 60,8 T100,3" fill="none" stroke="#10B981" stroke-width="2"/></svg>
+            </div>
+        </div>
+
+        <!-- Upcoming -->
+        <div class="ia-kpi-card">
+            <div class="ia-kpi-top">
+                <div class="ia-kpi-icon-box orange">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <span class="ia-kpi-label">Upcoming</span>
+            </div>
+            <div class="ia-kpi-value-row">
+                <span class="ia-kpi-num" id="ia-stat-upcoming">335</span>
+            </div>
+            <div class="ia-kpi-bottom">
+                <span class="ia-trend-flat">↑ +0% <span class="ia-trend-sub">from last month</span></span>
+                <svg class="ia-sparkline" viewBox="0 0 100 25"><path d="M0,15 Q35,20 65,12 T100,10" fill="none" stroke="#F59E0B" stroke-width="2"/></svg>
+            </div>
+        </div>
+
+        <!-- Cancelled -->
+        <div class="ia-kpi-card">
+            <div class="ia-kpi-top">
+                <div class="ia-kpi-icon-box red">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                </div>
+                <span class="ia-kpi-label">Cancelled</span>
+            </div>
+            <div class="ia-kpi-value-row">
+                <span class="ia-kpi-num" id="ia-stat-cancelled">3</span>
+            </div>
+            <div class="ia-kpi-bottom">
+                <span class="ia-trend-down">↓ -25% <span class="ia-trend-sub">from last month</span></span>
+                <svg class="ia-sparkline" viewBox="0 0 100 25"><path d="M0,8 Q30,12 60,20 T100,22" fill="none" stroke="#EF4444" stroke-width="2"/></svg>
+            </div>
+        </div>
+
+        <!-- Average Rating -->
+        <div class="ia-kpi-card">
+            <div class="ia-kpi-top">
+                <div class="ia-kpi-icon-box violet">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
+                <span class="ia-kpi-label">Average Rating</span>
+            </div>
+            <div class="ia-kpi-value-row">
+                <span class="ia-kpi-num" id="ia-stat-rating">4.8</span>
+            </div>
+            <div class="ia-kpi-bottom">
+                <span class="ia-trend-up">↑ +12% <span class="ia-trend-sub">from last month</span></span>
+                <svg class="ia-sparkline" viewBox="0 0 100 25"><path d="M0,18 Q40,15 70,8 T100,4" fill="none" stroke="#A855F7" stroke-width="2"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- MULTI-FILTER & SEARCH BAR -->
+    <div class="ia-filter-bar">
+        <div class="ia-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="ia-search-input" placeholder="Search by candidate name, job title, interviewer...">
+        </div>
+        <div class="ia-aux-controls">
+            <button type="button" class="ia-btn-outline" id="btn-ia-toggle-select" onclick="window.toggleIaSelectMode()" title="Toggle Selection Checkboxes">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span id="ia-select-btn-label">Select</span>
+            </button>
+            <button type="button" class="ia-btn-outline" id="btn-ia-date-range">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Date Range</span>
+            </button>
+            <button type="button" class="ia-btn-outline" id="btn-ia-filters" onclick="window.openIaFilterModal()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                <span id="ia-filter-btn-label">Filters</span>
+            </button>
+            <button type="button" class="ia-btn-outline icon-only" id="btn-ia-reset" title="Reset Filters">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Reset</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL OVERLAY FOR INTERVIEW FILTERS -->
+    <div class="ia-modal-overlay" id="ia-filter-modal-overlay" onclick="window.closeIaFilterModal(event)">
+        <div class="ia-filter-modal-box" onclick="event.stopPropagation()">
+            <div class="ia-modal-header">
+                <div class="ia-modal-header-left">
+                    <div class="ia-modal-icon-badge">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="ia-modal-title">Filter Interviews</h3>
+                        <p class="ia-modal-sub">Refine interview logs by status, type, job, and interviewer</p>
+                    </div>
+                </div>
+                <button type="button" class="ia-close-btn" onclick="window.closeIaFilterModal(event)">✕</button>
+            </div>
+            
+            <div class="ia-filter-modal-body">
+                <div class="ia-filter-grid">
+                    <div class="ia-filter-field">
+                        <label for="ia-filter-status">Status</label>
+                        <select id="ia-filter-status" class="ia-modal-select">
+                            <option value="">All Statuses</option>
+                            <option value="Scheduled">Scheduled</option>
+                            <option value="Completed">Completed</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="ia-filter-field">
+                        <label for="ia-filter-type">Interview Type</label>
+                        <select id="ia-filter-type" class="ia-modal-select">
+                            <option value="">All Interview Types</option>
+                            <option value="Technical">Technical</option>
+                            <option value="HR">HR</option>
+                            <option value="Manager">Manager</option>
+                        </select>
+                    </div>
+                    <div class="ia-filter-field">
+                        <label for="ia-filter-job">Job Position</label>
+                        <select id="ia-filter-job" class="ia-modal-select">
+                            <option value="">All Jobs</option>
+                            <option value="Backend Developer">Backend Developer</option>
+                            <option value="Frontend Developer">Frontend Developer</option>
+                            <option value="Product Manager">Product Manager</option>
+                            <option value="QA Engineer">QA Engineer</option>
+                            <option value="DevOps Engineer">DevOps Engineer</option>
+                        </select>
+                    </div>
+                    <div class="ia-filter-field">
+                        <label for="ia-filter-interviewer">Interviewer</label>
+                        <select id="ia-filter-interviewer" class="ia-modal-select">
+                            <option value="">All Interviewers</option>
+                            <option value="Rahul Mehta">Rahul Mehta</option>
+                            <option value="Sneha Jain">Sneha Jain</option>
+                            <option value="Priya Sharma">Priya Sharma</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ia-modal-footer">
+                <button type="button" class="ia-btn-secondary" id="btn-ia-modal-reset">Reset Filters</button>
+                <button type="button" class="ia-btn-primary" onclick="window.closeIaFilterModal(event)">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BATCH ACTIONS TOOLBAR -->
+    <div class="ia-batch-bar" id="ia-batch-bar">
+        <div class="ia-batch-count">
+            <input type="checkbox" id="ia-select-all">
+            <span id="ia-selected-label">0 selected</span>
+        </div>
+        <div class="ia-batch-actions">
+            <button type="button" class="ia-batch-btn success" id="btn-ia-batch-complete">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span>Mark as Completed</span>
+            </button>
+            <button type="button" class="ia-batch-btn info" id="btn-ia-batch-reschedule">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Reschedule</span>
+            </button>
+            <button type="button" class="ia-batch-btn warning" id="btn-ia-batch-cancel">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                <span>Cancel</span>
+            </button>
+            <button type="button" class="ia-batch-btn secondary" id="btn-ia-export">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export</span>
+            </button>
+            <button type="button" class="ia-batch-btn danger" id="btn-ia-batch-delete">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Delete</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN LAYOUT: SPLIT TABLE + SIDE DETAIL DRAWER -->
+    <div class="ia-split-layout">
+        <!-- LEFT TABLE SECTION -->
+        <div class="ia-table-wrapper">
+            <table class="ia-table">
+                <thead>
+                    <tr>
+                        <th class="ia-col-check" style="width:36px; text-align:center;"><input type="checkbox" id="ia-header-check"></th>
+                        <th style="width:60px;">ID</th>
+                        <th>Candidate</th>
+                        <th>Job Title</th>
+                        <th>Interview Type</th>
+                        <th>Interviewer(s)</th>
+                        <th>Scheduled On</th>
+                        <th>Status</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbl-admin-interviews">
+                    <!-- Populated dynamically -->
+                </tbody>
+            </table>
+
+            <!-- PAGINATION FOOTER -->
+            <div class="ia-pagination-footer">
+                <div class="ia-pagination-info" id="ia-pagination-info">Showing 1 to 10 of 342 interviews</div>
+                <div class="ia-pagination-controls" id="ia-pagination-controls">
+                    <button type="button" class="ia-page-btn">&lt;</button>
+                    <button type="button" class="ia-page-btn active">1</button>
+                    <button type="button" class="ia-page-btn">2</button>
+                    <button type="button" class="ia-page-btn">3</button>
+                    <button type="button" class="ia-page-btn">4</button>
+                    <button type="button" class="ia-page-btn">5</button>
+                    <button type="button" class="ia-page-btn">&gt;</button>
+                    <select class="ia-select-sm" id="ia-page-size">
+                        <option value="10">10 per page</option>
+                        <option value="25">25 per page</option>
+                        <option value="50">50 per page</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- POPUP MODAL OVERLAY FOR INTERVIEW DETAILS -->
+        <div class="ia-modal-overlay" id="ia-detail-modal-overlay" onclick="window.closeIaDetailPanel(event)">
+            <div class="ia-detail-panel" id="ia-detail-panel" onclick="event.stopPropagation()">
+                <div class="ia-panel-header">
+                    <div class="ia-panel-header-left">
+                        <h3 class="ia-panel-title">Interview Details</h3>
+                        <p class="ia-panel-subtitle">View complete interview information, feedback, and audit trail.</p>
+                    </div>
+                    <button type="button" class="ia-close-btn" onclick="window.closeIaDetailPanel(event)">✕</button>
+                </div>
+
+                <div class="ia-panel-body" id="ia-panel-body">
+                    <!-- CANDIDATE HERO BANNER -->
+                    <div class="ia-candidate-hero">
+                        <div class="ia-cand-avatar-lg" id="ia-panel-avatar">AS</div>
+                        <div class="ia-cand-info">
+                            <div class="ia-cand-name-row">
+                                <h4 class="ia-cand-name" id="ia-panel-cand-name">Aarav Sharma</h4>
+                                <span class="ia-status-pill green" id="ia-panel-status-pill">Scheduled</span>
+                            </div>
+                            <div class="ia-cand-meta-line">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                <span id="ia-panel-cand-email">aarav.sharma@gmail.com</span>
+                            </div>
+                            <div class="ia-cand-meta-line">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <span id="ia-panel-cand-phone">+91 98765 43210</span>
+                            </div>
+                            <div class="ia-cand-meta-line">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                <span id="ia-panel-cand-location">Bengaluru, Karnataka, India</span>
+                            </div>
+                            <div class="ia-cand-actions">
+                                <button type="button" class="ia-link-btn">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    <span>View Profile</span>
+                                </button>
+                                <button type="button" class="ia-link-btn">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    <span>View Application</span>
+                                </button>
+                                <button type="button" class="ia-link-btn">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    <span>Download Resume</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4 METRICS GRID CARDS -->
+                    <div class="ia-metrics-grid-4">
+                        <div class="ia-metric-card">
+                            <span class="m-label">Job Title</span>
+                            <strong class="m-val" id="ia-panel-job">Backend Developer</strong>
+                        </div>
+                        <div class="ia-metric-card">
+                            <span class="m-label">Company</span>
+                            <strong class="m-val" id="ia-panel-company">TechNova Solutions</strong>
+                        </div>
+                        <div class="ia-metric-card">
+                            <span class="m-label">Interview Type</span>
+                            <strong class="m-val" id="ia-panel-type">Technical</strong>
+                        </div>
+                        <div class="ia-metric-card">
+                            <span class="m-label">Interview Mode</span>
+                            <strong class="m-val" id="ia-panel-mode">
+                                <span style="display:inline-flex; align-items:center; gap:4px; color:#166534;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg> Google Meet</span>
+                            </strong>
+                        </div>
+                    </div>
+
+                    <!-- SCHEDULE INFORMATION CARD -->
+                    <div class="ia-card-section">
+                        <div class="ia-card-sec-header">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <span>Schedule Information</span>
+                        </div>
+                        <div class="ia-schedule-grid-2">
+                            <div class="ia-sch-col">
+                                <div class="ia-sch-item">
+                                    <span class="s-label">Scheduled Date & Time</span>
+                                    <span class="s-val" id="ia-panel-time">4 Sept 2026, 10:00 AM (IST)</span>
+                                </div>
+                                <div class="ia-sch-item">
+                                    <span class="s-label">Duration</span>
+                                    <span class="s-val" id="ia-panel-duration">60 minutes</span>
+                                </div>
+                                <div class="ia-sch-item">
+                                    <span class="s-label">Meeting Link</span>
+                                    <span class="s-val">
+                                        <a href="https://meet.google.com/xyz-abc-def" target="_blank" id="ia-panel-meet-link" style="color:#2563EB; text-decoration:none; font-weight:600;">https://meet.google.com/xyz-abc-def</a>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="ia-sch-col">
+                                <div class="ia-sch-item">
+                                    <span class="s-label">Status</span>
+                                    <span class="ia-status-pill blue" id="ia-panel-status-val">Scheduled</span>
+                                </div>
+                                <div class="ia-sch-item">
+                                    <span class="s-label">Created By</span>
+                                    <span class="s-val" id="ia-panel-created-by">Rahul Mehta <small style="color:#64748B;">(recruiter@technova.com)</small></span>
+                                </div>
+                                <div class="ia-sch-item">
+                                    <span class="s-label">Created On</span>
+                                    <span class="s-val" id="ia-panel-created-on">1 Sept 2026, 06:20 PM</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TWO COLUMN SPLIT SECTION: INTERVIEWERS + CANDIDATE STATUS -->
+                    <div class="ia-split-grid-2">
+                        <!-- INTERVIEWERS CARD -->
+                        <div class="ia-card-section">
+                            <div class="ia-card-sec-header flex-between">
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    <span>Interviewers (2)</span>
+                                </div>
+                                <button type="button" class="ia-btn-link-sm" onclick="alert('Add interviewer modal opening...')">+ Add Interviewer</button>
+                            </div>
+                            <div class="ia-interviewers-list" id="ia-panel-interviewers">
+                                <div class="ia-interviewer-row">
+                                    <div class="ia-iv-av purple">RM</div>
+                                    <div class="ia-iv-info">
+                                        <div class="ia-iv-name">Rahul Mehta <span class="ia-badge-tag blue">Lead Interviewer</span></div>
+                                        <div class="ia-iv-email">rahul.mehta@technova.com</div>
+                                    </div>
+                                </div>
+                                <div class="ia-interviewer-row">
+                                    <div class="ia-iv-av orange">SJ</div>
+                                    <div class="ia-iv-info">
+                                        <div class="ia-iv-name">Sneha Jain <span class="ia-badge-tag cyan">Technical Interviewer</span></div>
+                                        <div class="ia-iv-email">sneha.jain@technova.com</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CANDIDATE STATUS CARD -->
+                        <div class="ia-card-section">
+                            <div class="ia-card-sec-header">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                <span>Candidate Status</span>
+                            </div>
+                            <div class="ia-cand-status-body">
+                                <div class="ia-status-row">
+                                    <span class="cs-label">Current Stage</span>
+                                    <span class="cs-val-badge">Technical Round</span>
+                                </div>
+                                <div class="ia-status-row">
+                                    <span class="cs-label">Overall Rating</span>
+                                    <div class="cs-rating-box">
+                                        <span style="color:#EAB308;">⭐</span> <span>Not Rated</span> ▾
+                                    </div>
+                                </div>
+                                <div class="ia-status-row">
+                                    <span class="cs-label">Next Action</span>
+                                    <span style="font-weight:600; color:#334155; font-size:0.8125rem;">Pending Feedback</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TABBED SECTION -->
+                    <div class="ia-tabs-container">
+                        <div class="ia-tabs-header">
+                            <button type="button" class="ia-tab-btn active" data-tab="feedback" onclick="window.switchIaTab('feedback')">Feedback</button>
+                            <button type="button" class="ia-tab-btn" data-tab="notes" onclick="window.switchIaTab('notes')">Interview Notes</button>
+                            <button type="button" class="ia-tab-btn" data-tab="timeline" onclick="window.switchIaTab('timeline')">Timeline</button>
+                            <button type="button" class="ia-tab-btn" data-tab="attachments" onclick="window.switchIaTab('attachments')">Attachments</button>
+                            <button type="button" class="ia-tab-btn" data-tab="audit" onclick="window.switchIaTab('audit')">Audit Log</button>
+                        </div>
+                        
+                        <div class="ia-tab-content active" id="ia-tab-feedback">
+                            <div class="ia-empty-state-box">
+                                <div class="ia-empty-icon-circle">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                </div>
+                                <h4 class="ia-empty-title">No feedback added yet</h4>
+                                <p class="ia-empty-sub">Add feedback after the interview to help with evaluation.</p>
+                                <button type="button" class="ia-btn-primary" onclick="alert('Add feedback form opening...')">+ Add Feedback</button>
+                            </div>
+                        </div>
+
+                        <div class="ia-tab-content" id="ia-tab-notes">
+                            <div class="ia-add-note-box">
+                                <textarea id="ia-input-note" rows="3" placeholder="Add a note about this interview..."></textarea>
+                                <div style="text-align:right; margin-top:8px;">
+                                    <button type="button" class="ia-btn-primary-sm" id="btn-ia-add-note">Add Note</button>
+                                </div>
+                            </div>
+                            <div class="ia-notes-list" id="ia-notes-list">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="ia-tab-content" id="ia-tab-timeline">
+                            <div style="padding:16px; font-size:0.8125rem; color:#64748B;">
+                                <div style="margin-bottom:10px;">• <strong>1 Sept 2026, 06:20 PM</strong>: Interview scheduled by Rahul Mehta</div>
+                                <div>• <strong>4 Sept 2026, 10:00 AM</strong>: Candidate confirmed participation</div>
+                            </div>
+                        </div>
+
+                        <div class="ia-tab-content" id="ia-tab-attachments">
+                            <div style="padding:16px; font-size:0.8125rem; color:#64748B;">
+                                <div>📄 Resume_Candidate.pdf (245 KB)</div>
+                            </div>
+                        </div>
+
+                        <div class="ia-tab-content" id="ia-tab-audit">
+                            <div style="padding:16px; font-size:0.8125rem; color:#64748B;">
+                                <div>• <strong>LOG #8812</strong>: Interview record initialized by System Admin</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FOOTER ACTION BUTTONS BAR -->
+                    <div class="ia-panel-footer">
+                        <div class="ia-footer-actions-grid">
+                            <button type="button" class="ia-footer-btn outline-info" onclick="window.handleIaRescheduleCurrent()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span>Reschedule</span>
+                            </button>
+                            <button type="button" class="ia-footer-btn outline-danger" onclick="window.handleIaCancelCurrent()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                <span>Cancel Interview</span>
+                            </button>
+                            <button type="button" class="ia-footer-btn fill-success" onclick="window.handleIaMarkCompleteCurrent()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span>Mark as Completed</span>
+                            </button>
+                            <button type="button" class="ia-footer-btn outline-secondary" onclick="alert('More options menu');">
+                                <span>••• More</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ==========================================
+     INTERVIEWS AUDIT MODALS & DIALOGS
+     ========================================== -->
+
+<!-- 1. SCHEDULE NEW INTERVIEW MODAL -->
+<div class="um-modal-overlay" id="ia-modal-schedule" style="display:none;" onclick="window.closeUmModal('ia-modal-schedule')">
+    <div class="sch-modal-card" onclick="event.stopPropagation()">
+        <!-- HEADER -->
+        <div class="sch-modal-header">
+            <div class="sch-modal-header-left">
+                <div class="sch-header-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <div>
+                    <h3 class="sch-modal-title">Schedule Interview</h3>
+                    <p class="sch-modal-subtitle">Set up a new interview with candidate, select interviewers, and send invitations.</p>
+                </div>
+            </div>
+            <button type="button" class="sch-close-btn" onclick="window.closeUmModal('ia-modal-schedule')">✕</button>
+        </div>
+
+        <form id="form-ia-schedule">
+            <div class="sch-modal-body-grid">
+                <!-- LEFT COLUMN: FORM STEPS -->
+                <div class="sch-left-col">
+                    
+                    <!-- STEP 1: CANDIDATE INFORMATION -->
+                    <div class="sch-step-sec">
+                        <div class="sch-sec-title">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span>1. Candidate Information</span>
+                        </div>
+                        <div class="sch-cand-box">
+                            <div class="sch-cand-info-left">
+                                <div class="sch-cand-av">AS</div>
+                                <div class="sch-cand-meta-block">
+                                    <div class="sch-cand-name" id="sch-cand-name-val">Aarav Sharma</div>
+                                    <div class="sch-cand-email-row">✉️ aarav.sharma@gmail.com</div>
+                                    <div class="sch-cand-phone-row">📞 +91 98765 43210</div>
+                                </div>
+                            </div>
+                            <div class="sch-cand-pills">
+                                <div class="sch-pill-group">
+                                    <span class="p-label">Job Title</span>
+                                    <span class="p-val">Backend Developer</span>
+                                </div>
+                                <div class="sch-pill-group">
+                                    <span class="p-label">Department</span>
+                                    <span class="p-val">Engineering</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: INTERVIEW DETAILS -->
+                    <div class="sch-step-sec">
+                        <div class="sch-sec-title">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span>2. Interview Details</span>
+                        </div>
+                        <div class="sch-form-grid-2">
+                            <div class="sch-field">
+                                <label>Interview Type <span class="req">*</span></label>
+                                <select id="ia-sch-type" class="sch-select">
+                                    <option value="Technical" selected>Technical Interview</option>
+                                    <option value="HR">HR Interview</option>
+                                    <option value="Manager">Managerial Round</option>
+                                </select>
+                            </div>
+                            <div class="sch-field">
+                                <label>Interview Mode <span class="req">*</span></label>
+                                <select id="ia-sch-mode" class="sch-select">
+                                    <option value="Google Meet" selected>🟢 Google Meet (Online)</option>
+                                    <option value="Zoom">Zoom Meeting</option>
+                                    <option value="In-Person">In-Person Office</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="sch-form-grid-3" style="margin-top:12px;">
+                            <div class="sch-field">
+                                <label>Date <span class="req">*</span></label>
+                                <div class="sch-input-icon">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <input type="text" id="ia-sch-date" value="4 Sept 2026" readonly>
+                                </div>
+                            </div>
+                            <div class="sch-field">
+                                <label>Time <span class="req">*</span></label>
+                                <div class="sch-input-icon">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    <input type="text" id="ia-sch-time" value="10:00 AM" readonly>
+                                </div>
+                            </div>
+                            <div class="sch-field">
+                                <label>Duration <span class="req">*</span></label>
+                                <div class="sch-input-icon">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    <select id="ia-sch-duration" class="sch-select-bare">
+                                        <option value="30 mins">30 minutes</option>
+                                        <option value="60 mins" selected>60 minutes</option>
+                                        <option value="90 mins">90 minutes</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sch-field" style="margin-top:12px;">
+                            <label>Meeting Link</label>
+                            <div class="sch-input-icon link-copy">
+                                <input type="text" id="ia-sch-meetlink" value="https://meet.google.com/xyz-abc-def">
+                                <button type="button" class="sch-copy-btn" title="Copy Link" onclick="navigator.clipboard.writeText(document.getElementById('ia-sch-meetlink').value); alert('Meeting link copied!');">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                </button>
+                            </div>
+                            <span class="sch-field-sub">Google Meet link will be generated automatically if not provided.</span>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: INTERVIEWERS -->
+                    <div class="sch-step-sec">
+                        <div class="sch-sec-title flex-between">
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                <span>3. Interviewers</span>
+                            </div>
+                            <button type="button" class="sch-btn-link" onclick="window.toggleSchAddIvPanel()">+ Add Interviewer</button>
+                        </div>
+                        
+                        <!-- INTERVIEWER SELECTION PANEL -->
+                        <div class="sch-add-iv-panel" id="sch-add-iv-panel" style="display:none;">
+                            <div class="sch-add-iv-header">Select Interviewer to Add</div>
+                            <div class="sch-add-iv-grid">
+                                <div class="sch-add-iv-item" onclick="window.addSchInterviewer('Priya Sharma', 'Senior HR Lead', 'priya.sharma@technova.com', 'PS', 'purple')">
+                                    <div class="sch-iv-av purple">PS</div>
+                                    <div>
+                                        <div class="item-name">Priya Sharma</div>
+                                        <div class="item-sub">Senior HR Lead • priya.sharma@technova.com</div>
+                                    </div>
+                                </div>
+                                <div class="sch-add-iv-item" onclick="window.addSchInterviewer('Vikram Aditya', 'Engineering Director', 'vikram.aditya@technova.com', 'VA', 'blue')">
+                                    <div class="sch-iv-av blue">VA</div>
+                                    <div>
+                                        <div class="item-name">Vikram Aditya</div>
+                                        <div class="item-sub">Engineering Director • vikram.aditya@technova.com</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sch-interviewers-cards" id="sch-interviewers-list">
+                            <div class="sch-iv-card">
+                                <div class="sch-iv-av purple">RM</div>
+                                <div class="sch-iv-info">
+                                    <div class="sch-iv-name">Rahul Mehta</div>
+                                    <span class="sch-iv-badge blue">Lead Interviewer</span>
+                                    <div class="sch-iv-email">rahul.mehta@technova.com</div>
+                                </div>
+                                <button type="button" class="sch-iv-remove" title="Remove Interviewer" onclick="this.closest('.sch-iv-card').remove();">✕</button>
+                            </div>
+                            <div class="sch-iv-card">
+                                <div class="sch-iv-av orange">SJ</div>
+                                <div class="sch-iv-info">
+                                    <div class="sch-iv-name">Sneha Jain</div>
+                                    <span class="sch-iv-badge cyan">Technical Interviewer</span>
+                                    <div class="sch-iv-email">sneha.jain@technova.com</div>
+                                </div>
+                                <button type="button" class="sch-iv-remove" title="Remove Interviewer" onclick="this.closest('.sch-iv-card').remove();">✕</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: ADDITIONAL SETTINGS -->
+                    <div class="sch-step-sec">
+                        <div class="sch-sec-title">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                            <span>4. Additional Settings</span>
+                        </div>
+                        <div class="sch-settings-grid">
+                            <div class="sch-toggle-box">
+                                <div class="sch-toggle-row">
+                                    <span class="sch-toggle-label">Send Interview Invite</span>
+                                    <label class="sch-switch">
+                                        <input type="checkbox" checked>
+                                        <span class="sch-slider"></span>
+                                    </label>
+                                </div>
+                                <p class="sch-toggle-sub">An email invitation will be sent to the candidate and interviewers.</p>
+                            </div>
+
+                            <div class="sch-notes-box">
+                                <label class="sch-notes-label">Add Notes (Optional)</label>
+                                <textarea id="sch-notes-input" maxlength="500" placeholder="Focus on core Java, Spring Boot, and system design basics...">Focus on core Java, Spring Boot, and system design basics;</textarea>
+                                <span class="sch-notes-counter" id="sch-notes-counter">56/500</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- RIGHT COLUMN: DATE & TIME SELECTOR -->
+                <div class="sch-right-col">
+                    
+                    <!-- CALENDAR SECTION -->
+                    <div class="sch-cal-card">
+                        <div class="sch-cal-header">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <span>Select Date & Time</span>
+                        </div>
+
+                        <!-- MONTH NAVIGATOR -->
+                        <div class="sch-month-nav">
+                            <button type="button" class="sch-month-btn" id="sch-btn-prev-month">&lt;</button>
+                            <span class="sch-month-title" id="sch-month-label">September 2026</span>
+                            <button type="button" class="sch-month-btn" id="sch-btn-next-month">&gt;</button>
+                        </div>
+
+                        <!-- WEEKDAYS ROW -->
+                        <div class="sch-weekdays">
+                            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                        </div>
+
+                        <!-- DAYS GRID -->
+                        <div class="sch-days-grid" id="sch-days-grid">
+                            <!-- Dynamically rendered by JS -->
+                        </div>
+
+                        <!-- AVAILABLE TIME SLOTS -->
+                        <div class="sch-slots-sec">
+                            <div class="sch-slots-title" id="sch-slots-title">Available Time Slots (4 Sept 2026)</div>
+                            <div class="sch-slots-legend">
+                                <span>🟢 Available</span>
+                                <span>🔴 Busy</span>
+                                <span>🔵 Selected</span>
+                            </div>
+
+                            <div class="sch-slots-grid" id="sch-slots-grid">
+                                <!-- Dynamically rendered by JS -->
+                            </div>
+                        </div>
+
+                        <!-- INFO ALERT BOX -->
+                        <div class="sch-notice-box">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            <span>Interview invitations will be sent to the candidate and selected interviewers with calendar invite.</span>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- FOOTER -->
+            <div class="sch-modal-footer">
+                <button type="button" class="sch-btn-secondary" onclick="window.closeUmModal('ia-modal-schedule')">Cancel</button>
+                <button type="submit" class="sch-btn-primary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span>Schedule Interview</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 2. RESCHEDULE INTERVIEW MODAL -->
+<div class="um-modal-overlay" id="ia-modal-reschedule" style="display:none;">
+    <div class="um-modal-card" style="max-width: 480px;">
+        <div class="um-modal-header um-modal-header-hero">
+            <div class="um-header-badge-title">
+                <div class="um-hero-icon-box" style="background:#FEF3C7; color:#D97706;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <div>
+                    <h3 class="um-modal-title">Reschedule Session</h3>
+                    <p class="um-modal-subtitle">Update interview date and time assignment.</p>
+                </div>
+            </div>
+            <button type="button" class="um-modal-close" onclick="window.closeUmModal('ia-modal-reschedule')">✕</button>
+        </div>
+        <form id="form-ia-reschedule">
+            <input type="hidden" id="ia-resch-id">
+            <div class="um-modal-body">
+                <div class="um-form-group">
+                    <label>New Date & Time <span class="required-star">*</span></label>
+                    <div class="um-input-with-icon">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        <input type="datetime-local" id="ia-resch-datetime" required>
+                    </div>
+                </div>
+            </div>
+            <div class="um-modal-footer">
+                <button type="button" class="um-btn-secondary" onclick="window.closeUmModal('ia-modal-reschedule')">Cancel</button>
+                <button type="submit" class="um-btn-primary">Confirm Reschedule</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 3. CANCEL INTERVIEW MODAL -->
+<div class="um-modal-overlay" id="ia-modal-confirm-cancel" style="display:none;">
+    <div class="um-modal-card" style="max-width: 440px;">
+        <div class="um-modal-header" style="border-bottom:none; padding-bottom:0;">
+            <div class="um-header-badge-title">
+                <div class="um-hero-icon-box" style="background:#FEF2F2; color:#EF4444;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                </div>
+                <div>
+                    <h3 class="um-modal-title">Cancel Interview Session</h3>
+                    <p class="um-modal-subtitle" style="color:#EF4444;">Action Confirmation</p>
+                </div>
+            </div>
+            <button type="button" class="um-modal-close" onclick="window.closeUmModal('ia-modal-confirm-cancel')">✕</button>
+        </div>
+        <div class="um-modal-body" style="padding-top:12px;">
+            <p style="margin:0; font-size:0.875rem; color:#475569; line-height:1.5;">
+                Are you sure you want to cancel the interview for <strong id="ia-cancel-cand-name" style="color:#0F172A;">Candidate</strong>?
+            </p>
+        </div>
+        <div class="um-modal-footer">
+            <button type="button" class="um-btn-secondary" onclick="window.closeUmModal('ia-modal-confirm-cancel')">Keep Session</button>
+            <button type="button" class="um-btn-primary" id="btn-ia-execute-cancel" style="background:#EF4444; border-color:#DC2626;">Cancel Session</button>
+        </div>
+    </div>
+</div>

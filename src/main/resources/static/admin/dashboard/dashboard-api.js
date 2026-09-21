@@ -1,0 +1,27 @@
+import { apiClient } from '../../js/core/api-client.js';
+
+export const adminDashboardApi = {
+    async getDashboardOverview(range = '6m') {
+        return await apiClient.request(`/api/admin/dashboard/stats?range=${encodeURIComponent(range)}`, { method: 'GET' });
+    },
+    async getUserGrowthData(range = '6m') {
+        return await apiClient.request(`/api/admin/analytics/user-growth?range=${encodeURIComponent(range)}`, { method: 'GET' });
+    },
+    async getRoleDistribution() {
+        return await apiClient.request('/api/admin/analytics/role-distribution', { method: 'GET' });
+    },
+    async getRecentUsers(limit = 5) {
+        return await apiClient.request(`/api/admin/users?page=0&size=${limit}`, { method: 'GET' });
+    },
+    async getSystemHealthOverview() {
+        try {
+            return await apiClient.request('/api/admin/system-health/overview', { method: 'GET' });
+        } catch (e) {
+            return null;
+        }
+    }
+};
+
+if (typeof window !== 'undefined') {
+    window.adminDashboardApi = adminDashboardApi;
+}

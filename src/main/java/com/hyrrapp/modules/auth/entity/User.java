@@ -51,6 +51,38 @@ public class User {
     @Builder.Default
     private boolean active = true;
 
+    @Column(name = "deleted", columnDefinition = "boolean default false")
+    @Builder.Default
+    private boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    @Column(name = "phone", length = 30)
+    private String phone;
+
+    @Column(name = "bio", length = 1000)
+    private String bio;
+
+    @Column(name = "title", length = 100)
+    private String title;
+
+    @Column(name = "department", length = 100)
+    private String department;
+
+    @Column(name = "work_location", length = 100)
+    private String workLocation;
+
+    @Column(name = "timezone", length = 50)
+    private String timezone;
+
+    @Column(name = "employee_id", length = 50)
+    private String employeeId;
+
+    @Column(name = "two_factor_enabled")
+    @Builder.Default
+    private Boolean twoFactorEnabled = true;
+
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -133,10 +165,21 @@ public class User {
         this.active = enabled;
     }
 
+    public Boolean getTwoFactorEnabled() {
+        return twoFactorEnabled != null ? twoFactorEnabled : Boolean.TRUE;
+    }
+
+    public boolean isTwoFactorEnabled() {
+        return twoFactorEnabled != null && twoFactorEnabled;
+    }
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
+        if (this.twoFactorEnabled == null) {
+            this.twoFactorEnabled = Boolean.TRUE;
+        }
         if (this.email != null) {
             this.email = this.email.trim().toLowerCase();
         }
@@ -166,6 +209,9 @@ public class User {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
+        if (this.twoFactorEnabled == null) {
+            this.twoFactorEnabled = Boolean.TRUE;
+        }
         if (this.name == null || this.name.isBlank()) {
             String first = firstName != null ? firstName.trim() : "";
             String last = lastName != null ? lastName.trim() : "";

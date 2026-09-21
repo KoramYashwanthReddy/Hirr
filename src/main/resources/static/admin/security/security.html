@@ -1,0 +1,559 @@
+<!-- TOP HEADER ROW -->
+<div class="sc-header-row">
+    <div>
+        <div class="sc-category-tag">SECURITY CENTER</div>
+        <h1 class="sc-title">Security Center</h1>
+        <p class="sc-subtitle">Monitor security posture, manage access control, and ensure platform security.</p>
+    </div>
+    <div class="sc-header-actions">
+        <button type="button" class="sc-btn-outline" onclick="window.exportScReport()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Export Report</span>
+        </button>
+        <button type="button" class="sc-btn-outline" onclick="window.openScSettingsModal()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Security Settings</span>
+        </button>
+        <button type="button" class="sc-btn-primary" onclick="window.runScSecurityScan()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>Run Security Scan</span>
+        </button>
+    </div>
+</div>
+
+<!-- 4 KPI STAT CARDS ROW -->
+<div class="sc-kpi-grid-4">
+    <!-- Stat 1: Security Score -->
+    <div class="sc-kpi-card">
+        <div class="sc-kpi-top">
+            <div class="sc-kpi-icon-box blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
+            <div class="sc-kpi-content">
+                <span class="sc-kpi-label">Security Score</span>
+                <span class="sc-kpi-num" id="sc-stat-score">92 <span style="font-size:0.9rem; font-weight:500; color:#94A3B8;">/ 100</span></span>
+            </div>
+        </div>
+        <div class="sc-kpi-bottom">
+            <span class="sc-trend-up">↑ +4 <span class="sc-trend-sub">from last month</span></span>
+            <svg class="sc-sparkline" viewBox="0 0 100 25"><path d="M0,20 Q40,16 70,8 T100,2" fill="none" stroke="#10B981" stroke-width="2"/></svg>
+        </div>
+    </div>
+
+    <!-- Stat 2: Open Vulnerabilities -->
+    <div class="sc-kpi-card">
+        <div class="sc-kpi-top">
+            <div class="sc-kpi-icon-box red">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="sc-kpi-content">
+                <span class="sc-kpi-label">Open Vulnerabilities</span>
+                <span class="sc-kpi-num" id="sc-stat-vulns">3</span>
+            </div>
+        </div>
+        <div class="sc-kpi-bottom">
+            <span class="sc-trend-up">↓ -40% <span class="sc-trend-sub">from last month</span></span>
+            <svg class="sc-sparkline" viewBox="0 0 100 25"><path d="M0,8 Q40,14 70,18 T100,22" fill="none" stroke="#EF4444" stroke-width="2"/></svg>
+        </div>
+    </div>
+
+    <!-- Stat 3: Active Sessions -->
+    <div class="sc-kpi-card">
+        <div class="sc-kpi-top">
+            <div class="sc-kpi-icon-box purple">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="sc-kpi-content">
+                <span class="sc-kpi-label">Active Sessions</span>
+                <span class="sc-kpi-num" id="sc-stat-sessions">148</span>
+            </div>
+        </div>
+        <div class="sc-kpi-bottom">
+            <span class="sc-trend-up">↑ +12% <span class="sc-trend-sub">from last month</span></span>
+            <svg class="sc-sparkline" viewBox="0 0 100 25"><path d="M0,22 Q30,16 60,10 T100,4" fill="none" stroke="#8B5CF6" stroke-width="2"/></svg>
+        </div>
+    </div>
+
+    <!-- Stat 4: Failed Login Attempts -->
+    <div class="sc-kpi-card">
+        <div class="sc-kpi-top">
+            <div class="sc-kpi-icon-box orange">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="sc-kpi-content">
+                <span class="sc-kpi-label">Failed Login Attempts</span>
+                <span class="sc-kpi-num" id="sc-stat-failed">24</span>
+            </div>
+        </div>
+        <div class="sc-kpi-bottom">
+            <span class="sc-trend-up">↓ -28% <span class="sc-trend-sub">from last month</span></span>
+            <svg class="sc-sparkline" viewBox="0 0 100 25"><path d="M0,10 Q40,14 70,16 T100,18" fill="none" stroke="#F97316" stroke-width="2"/></svg>
+        </div>
+    </div>
+</div>
+
+<!-- TABS BAR -->
+<div class="sc-tabs-bar">
+    <button type="button" class="sc-tab-btn sc-tab active" onclick="window.switchScTab(this, 'overview')">Overview</button>
+    <button type="button" class="sc-tab-btn sc-tab" onclick="window.switchScTab(this, 'access-control')">Access Control</button>
+    <button type="button" class="sc-tab-btn sc-tab" onclick="window.switchScTab(this, 'vulnerabilities')">Vulnerabilities</button>
+    <button type="button" class="sc-tab-btn sc-tab" onclick="window.switchScTab(this, 'login-activity')">Login Activity</button>
+    <button type="button" class="sc-tab-btn sc-tab" onclick="window.switchScTab(this, 'sessions')">Sessions</button>
+    <button type="button" class="sc-tab-btn sc-tab" onclick="window.switchScTab(this, 'compliance')">Compliance</button>
+    <button type="button" class="sc-tab-btn sc-tab" onclick="window.switchScTab(this, 'audit-trail')">Audit Trail</button>
+</div>
+
+<!-- DASHBOARD MULTI-CARD GRID -->
+<div class="sc-dashboard-grid">
+    <!-- ROW 1 / CARD 1: SECURITY POSTURE -->
+    <div class="sc-card">
+        <div class="sc-card-header">
+            <div class="sc-card-title-row">
+                <div class="sc-card-icon blue">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div>
+                    <h3 class="sc-card-title">Security Posture</h3>
+                    <p class="sc-card-sub">Overall platform security status</p>
+                </div>
+            </div>
+        </div>
+        <div class="sc-card-body">
+            <div class="sc-posture-body">
+                <div class="sc-donut-wrapper">
+                    <svg viewBox="0 0 100 100" class="sc-donut-svg">
+                        <circle cx="50" cy="50" r="38" stroke="#F1F5F9" stroke-width="12" fill="none" />
+                        <circle cx="50" cy="50" r="38" stroke="#10B981" stroke-width="12" fill="none" stroke-dasharray="238.7" stroke-dashoffset="19" stroke-linecap="round" transform="rotate(-90 50 50)" />
+                    </svg>
+                    <div class="sc-donut-center">
+                        <div class="sc-donut-score">92</div>
+                        <div class="sc-donut-lbl">Security Score</div>
+                    </div>
+                </div>
+                <div class="sc-posture-legend">
+                    <div class="sc-legend-item"><span class="sc-legend-dot blue"></span><span class="sc-legend-name">Access Control</span><span class="sc-legend-val">95%</span></div>
+                    <div class="sc-legend-item"><span class="sc-legend-dot green"></span><span class="sc-legend-name">Data Protection</span><span class="sc-legend-val">90%</span></div>
+                    <div class="sc-legend-item"><span class="sc-legend-dot teal"></span><span class="sc-legend-name">Infrastructure</span><span class="sc-legend-val">88%</span></div>
+                    <div class="sc-legend-item"><span class="sc-legend-dot orange"></span><span class="sc-legend-name">Compliance</span><span class="sc-legend-val">94%</span></div>
+                    <div class="sc-legend-item"><span class="sc-legend-dot purple"></span><span class="sc-legend-name">Monitoring</span><span class="sc-legend-val">91%</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 1 / CARD 2: THREATS & VULNERABILITIES -->
+    <div class="sc-card">
+        <div class="sc-card-header">
+            <div class="sc-card-title-row">
+                <div class="sc-card-icon red">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <div>
+                    <h3 class="sc-card-title">Threats & Vulnerabilities</h3>
+                    <p class="sc-card-sub">Current security issues</p>
+                </div>
+            </div>
+            <button type="button" class="sc-card-link" onclick="window.switchScTab(null, 'vulnerabilities')">View All →</button>
+        </div>
+        <div class="sc-card-body">
+            <div class="sc-vuln-badges-row">
+                <div class="sc-vuln-badge critical"><span class="v-count">1</span><span class="v-label">Critical</span></div>
+                <div class="sc-vuln-badge high"><span class="v-count">2</span><span class="v-label">High</span></div>
+                <div class="sc-vuln-badge medium"><span class="v-count">3</span><span class="v-label">Medium</span></div>
+                <div class="sc-vuln-badge low"><span class="v-count">5</span><span class="v-label">Low</span></div>
+            </div>
+            <div class="sc-vuln-list">
+                <div class="sc-vuln-item">
+                    <div class="sc-vuln-icon critical"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                    <div class="sc-vuln-main">
+                        <div class="sc-vuln-title">Unpatched dependency</div>
+                        <div class="sc-vuln-meta">2 days ago</div>
+                    </div>
+                    <span class="sc-vuln-pill critical">Critical</span>
+                </div>
+                <div class="sc-vuln-item">
+                    <div class="sc-vuln-icon high"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                    <div class="sc-vuln-main">
+                        <div class="sc-vuln-title">Suspicious login pattern</div>
+                        <div class="sc-vuln-meta">1 day ago</div>
+                    </div>
+                    <span class="sc-vuln-pill high">High</span>
+                </div>
+                <div class="sc-vuln-item">
+                    <div class="sc-vuln-icon medium"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                    <div class="sc-vuln-main">
+                        <div class="sc-vuln-title">Outdated SSL certificate</div>
+                        <div class="sc-vuln-meta">5 days ago</div>
+                    </div>
+                    <span class="sc-vuln-pill medium">Medium</span>
+                </div>
+                <div class="sc-vuln-item">
+                    <div class="sc-vuln-icon low"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                    <div class="sc-vuln-main">
+                        <div class="sc-vuln-title">Security header missing</div>
+                        <div class="sc-vuln-meta">1 week ago</div>
+                    </div>
+                    <span class="sc-vuln-pill low">Low</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 1 / CARD 3: RECENT SECURITY EVENTS -->
+    <div class="sc-card">
+        <div class="sc-card-header">
+            <div class="sc-card-title-row">
+                <div class="sc-card-icon purple">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div>
+                    <h3 class="sc-card-title">Recent Security Events</h3>
+                    <p class="sc-card-sub">Latest security-related activities</p>
+                </div>
+            </div>
+            <button type="button" class="sc-card-link" onclick="window.switchScTab(null, 'audit-trail')">View All →</button>
+        </div>
+        <div class="sc-card-body">
+            <div class="sc-event-list">
+                <div class="sc-event-item">
+                    <div class="sc-event-icon green">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </div>
+                    <div class="sc-event-main">
+                        <div class="sc-event-title">Successful login</div>
+                        <div class="sc-event-meta">koram@hyrr.com</div>
+                    </div>
+                    <span class="sc-event-time">2 mins ago</span>
+                </div>
+                <div class="sc-event-item">
+                    <div class="sc-event-icon red">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                    </div>
+                    <div class="sc-event-main">
+                        <div class="sc-event-title">Failed login attempt</div>
+                        <div class="sc-event-meta">user@unknown.com</div>
+                    </div>
+                    <span class="sc-event-time">12 mins ago</span>
+                </div>
+                <div class="sc-event-item">
+                    <div class="sc-event-icon blue">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    </div>
+                    <div class="sc-event-main">
+                        <div class="sc-event-title">Role updated</div>
+                        <div class="sc-event-meta">Admin role modified</div>
+                    </div>
+                    <span class="sc-event-time">1 hour ago</span>
+                </div>
+                <div class="sc-event-item">
+                    <div class="sc-event-icon teal">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                    </div>
+                    <div class="sc-event-main">
+                        <div class="sc-event-title">API key generated</div>
+                        <div class="sc-event-meta">New API key created</div>
+                    </div>
+                    <span class="sc-event-time">3 hours ago</span>
+                </div>
+                <div class="sc-event-item">
+                    <div class="sc-event-icon purple">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </div>
+                    <div class="sc-event-main">
+                        <div class="sc-event-title">Password changed</div>
+                        <div class="sc-event-meta">User updated password</div>
+                    </div>
+                    <span class="sc-event-time">5 hours ago</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 2 / CARD 4: LOGIN ACTIVITY (2 COLUMNS WIDE) -->
+    <div class="sc-card sc-card-col-2">
+        <div class="sc-card-header">
+            <div class="sc-card-title-row">
+                <div class="sc-card-icon blue">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <div>
+                    <h3 class="sc-card-title">Login Activity</h3>
+                    <p class="sc-card-sub">Successful vs failed login attempts over time</p>
+                </div>
+            </div>
+            <select class="sc-btn-outline" style="padding: 4px 8px; font-size: 0.75rem;">
+                <option>Last 7 Days</option>
+                <option>Last 30 Days</option>
+            </select>
+        </div>
+        <div class="sc-card-body">
+            <div class="sc-chart-wrapper">
+                <canvas id="sc-login-chart" height="220" style="max-height: 240px; width: 100%;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 2 / CARD 5: ACTIVE SESSIONS (1 COLUMN WIDE) -->
+    <div class="sc-card">
+        <div class="sc-card-header">
+            <div class="sc-card-title-row">
+                <div class="sc-card-icon purple">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div>
+                    <h3 class="sc-card-title">Active Sessions</h3>
+                    <p class="sc-card-sub">Currently active user sessions</p>
+                </div>
+            </div>
+            <button type="button" class="sc-card-link" onclick="window.switchScTab(null, 'sessions')">View All →</button>
+        </div>
+        <div class="sc-card-body" style="padding: 0;">
+            <div class="sc-sessions-table-wrapper">
+                <table class="sc-sessions-table">
+                    <thead>
+                        <tr>
+                            <th>USER</th>
+                            <th>ROLE</th>
+                            <th>LOCATION</th>
+                            <th>LAST ACTIVE</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div class="sc-user-col">
+                                    <span class="sc-user-avatar">KC</span>
+                                    <div>
+                                        <div class="sc-user-name">Koram Charanya</div>
+                                        <div class="sc-user-email">koram@hyrr.com</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="sc-role-badge admin">Administrator</span></td>
+                            <td><span style="font-size:0.75rem; color:#475569;">Bengaluru, IN</span></td>
+                            <td><span style="font-size:0.75rem; color:#64748B;">2 mins ago</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="sc-user-col">
+                                    <span class="sc-user-avatar" style="background:#0D9488;">AS</span>
+                                    <div>
+                                        <div class="sc-user-name">Aditi Sharma</div>
+                                        <div class="sc-user-email">aditi@hyrr.com</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="sc-role-badge hr">HR Manager</span></td>
+                            <td><span style="font-size:0.75rem; color:#475569;">Mumbai, IN</span></td>
+                            <td><span style="font-size:0.75rem; color:#64748B;">15 mins ago</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="sc-user-col">
+                                    <span class="sc-user-avatar" style="background:#7C3AED;">RM</span>
+                                    <div>
+                                        <div class="sc-user-name">Rahul Mehta</div>
+                                        <div class="sc-user-email">rahul@hyrr.com</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="sc-role-badge default">Interviewer</span></td>
+                            <td><span style="font-size:0.75rem; color:#475569;">Delhi, IN</span></td>
+                            <td><span style="font-size:0.75rem; color:#64748B;">1 hour ago</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="sc-user-col">
+                                    <span class="sc-user-avatar" style="background:#D97706;">SP</span>
+                                    <div>
+                                        <div class="sc-user-name">Sneha Patel</div>
+                                        <div class="sc-user-email">sneha@hyrr.com</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="sc-role-badge default">Recruiter</span></td>
+                            <td><span style="font-size:0.75rem; color:#475569;">Pune, IN</span></td>
+                            <td><span style="font-size:0.75rem; color:#64748B;">2 hours ago</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="sc-user-col">
+                                    <span class="sc-user-avatar" style="background:#059669;">VS</span>
+                                    <div>
+                                        <div class="sc-user-name">Vikram Singh</div>
+                                        <div class="sc-user-email">vikram@hyrr.com</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="sc-role-badge default">Analyst</span></td>
+                            <td><span style="font-size:0.75rem; color:#475569;">Hyderabad, IN</span></td>
+                            <td><span style="font-size:0.75rem; color:#64748B;">3 hours ago</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 3 / CARD 6: COMPLIANCE STATUS (1 COLUMN WIDE) -->
+    <div class="sc-card">
+        <div class="sc-card-header">
+            <div class="sc-card-title-row">
+                <div class="sc-card-icon green">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div>
+                    <h3 class="sc-card-title">Compliance Status</h3>
+                    <p class="sc-card-sub">Track compliance with security standards</p>
+                </div>
+            </div>
+        </div>
+        <div class="sc-card-body">
+            <div class="sc-compliance-list">
+                <div class="sc-comp-item">
+                    <div class="sc-comp-left">
+                        <div class="sc-comp-icon green">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <div class="sc-comp-title">SOC 2 Type II</div>
+                            <div class="sc-comp-meta">Last audited: Aug 12, 2024</div>
+                        </div>
+                    </div>
+                    <span class="sc-status-pill compliant">Compliant</span>
+                </div>
+                <div class="sc-comp-item">
+                    <div class="sc-comp-left">
+                        <div class="sc-comp-icon green">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <div class="sc-comp-title">ISO 27001</div>
+                            <div class="sc-comp-meta">Last audited: Jul 28, 2024</div>
+                        </div>
+                    </div>
+                    <span class="sc-status-pill compliant">Compliant</span>
+                </div>
+                <div class="sc-comp-item">
+                    <div class="sc-comp-left">
+                        <div class="sc-comp-icon orange">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        </div>
+                        <div>
+                            <div class="sc-comp-title">GDPR</div>
+                            <div class="sc-comp-meta">Next review: Oct 15, 2024</div>
+                        </div>
+                    </div>
+                    <span class="sc-status-pill progress">In Progress</span>
+                </div>
+                <div class="sc-comp-item">
+                    <div class="sc-comp-left">
+                        <div class="sc-comp-icon green">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <div class="sc-comp-title">HIPAA</div>
+                            <div class="sc-comp-meta">Last audited: Aug 5, 2024</div>
+                        </div>
+                    </div>
+                    <span class="sc-status-pill compliant">Compliant</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 3 / CARD 7: SECURITY RECOMMENDATIONS (1 COLUMN WIDE) -->
+    <div class="sc-card">
+        <div class="sc-card-header">
+            <div class="sc-card-title-row">
+                <div class="sc-card-icon orange">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div>
+                    <h3 class="sc-card-title">Security Recommendations</h3>
+                    <p class="sc-card-sub">Suggested actions to improve security</p>
+                </div>
+            </div>
+            <button type="button" class="sc-card-link" onclick="window.viewAllScRecommendations()">View All →</button>
+        </div>
+        <div class="sc-card-body">
+            <div class="sc-recom-list">
+                <div class="sc-recom-item">
+                    <div class="sc-recom-icon red"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                    <div class="sc-recom-main">
+                        <div class="sc-recom-title">Enable Two-Factor Authentication</div>
+                        <div class="sc-recom-desc">2 admin users do not have 2FA enabled</div>
+                    </div>
+                </div>
+                <div class="sc-recom-item">
+                    <div class="sc-recom-icon orange"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+                    <div class="sc-recom-main">
+                        <div class="sc-recom-title">Update Dependencies</div>
+                        <div class="sc-recom-desc">3 packages have known vulnerabilities</div>
+                    </div>
+                </div>
+                <div class="sc-recom-item">
+                    <div class="sc-recom-icon blue"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                    <div class="sc-recom-main">
+                        <div class="sc-recom-title">Configure Security Headers</div>
+                        <div class="sc-recom-desc">Add missing security headers to improve protection</div>
+                    </div>
+                </div>
+                <div class="sc-recom-item">
+                    <div class="sc-recom-icon purple"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+                    <div class="sc-recom-main">
+                        <div class="sc-recom-title">Review Access Permissions</div>
+                        <div class="sc-recom-desc">5 inactive users have elevated permissions</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ROW 3 / CARD 8: QUICK ACTIONS (1 COLUMN WIDE) -->
+    <div class="sc-card">
+        <div class="sc-card-header">
+            <div class="sc-card-title-row">
+                <div class="sc-card-icon blue">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </div>
+                <div>
+                    <h3 class="sc-card-title">Quick Actions</h3>
+                    <p class="sc-card-sub">Shortcuts & operations</p>
+                </div>
+            </div>
+        </div>
+        <div class="sc-card-body">
+            <div class="sc-qa-grid">
+                <button type="button" class="sc-qa-btn" onclick="window.openScManageAccess()">
+                    <div class="sc-qa-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+                    <div>
+                        <div class="sc-qa-title">Manage Access</div>
+                        <div class="sc-qa-desc">Roles & access control</div>
+                    </div>
+                </button>
+                <button type="button" class="sc-qa-btn" onclick="window.openScViewAuditLogs()">
+                    <div class="sc-qa-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+                    <div>
+                        <div class="sc-qa-title">View Audit Logs</div>
+                        <div class="sc-qa-desc">System activity audit</div>
+                    </div>
+                </button>
+                <button type="button" class="sc-qa-btn" onclick="window.openScSettingsModal()">
+                    <div class="sc-qa-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+                    <div>
+                        <div class="sc-qa-title">Security Settings</div>
+                        <div class="sc-qa-desc">Configure security</div>
+                    </div>
+                </button>
+                <button type="button" class="sc-qa-btn" onclick="window.runScVulnerabilityScan()">
+                    <div class="sc-qa-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                    <div>
+                        <div class="sc-qa-title">Run Scan</div>
+                        <div class="sc-qa-desc">Vulnerability audit</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

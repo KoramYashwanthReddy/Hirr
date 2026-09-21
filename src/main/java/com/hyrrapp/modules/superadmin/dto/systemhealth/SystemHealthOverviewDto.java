@@ -25,5 +25,12 @@ public class SystemHealthOverviewDto {
     
     private List<SystemHealthServiceDto> services;
     private List<SystemHealthIncidentDto> incidents;
+    private List<InfraNodeDto> infraNodes;
+    private List<DbInstanceDto> dbInstances;
+    private List<WorkerQueueDto> workerQueues;
+    private List<WorkerDlqDto> workerDlq;
+    private List<ThirdPartyProviderDto> thirdPartyProviders;
+    private List<AlertRuleDto> alertRules;
+    
     private String lastUpdated;
 }

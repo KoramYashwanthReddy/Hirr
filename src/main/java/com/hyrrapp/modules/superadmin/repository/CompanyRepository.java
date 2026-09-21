@@ -21,21 +21,29 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     @Query("SELECT c FROM Company c WHERE " +
            "(:query IS NULL OR :query = '' OR LOWER(c.name) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(c.domain) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(c.email) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
-           "(:status IS NULL OR :status = '' OR :status = 'ALL' OR c.status = :status) AND " +
+           "((:status = 'DELETED' AND c.deleted = true) OR (:status IS NULL OR :status = '' OR :status != 'DELETED') AND (c.deleted IS NULL OR c.deleted = false) AND (:status IS NULL OR :status = '' OR :status = 'ALL' OR c.status = :status)) AND " +
            "(:verification IS NULL OR :verification = '' OR :verification = 'ALL' OR c.verification = :verification) AND " +
            "(:industry IS NULL OR :industry = '' OR :industry = 'ALL' OR LOWER(c.industry) = LOWER(:industry)) AND " +
            "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(c.city) LIKE LOWER(CONCAT('%', :location, '%')) OR LOWER(c.country) LIKE LOWER(CONCAT('%', :location, '%')))")
     Page<Company> searchCompanies(@Param("query") String query,
-                                 @Param("status") String status,
-                                 @Param("verification") String verification,
-                                 @Param("industry") String industry,
-                                 @Param("location") String location,
-                                 Pageable pageable);
+                                  @Param("status") String status,
+                                  @Param("verification") String verification,
+                                  @Param("industry") String industry,
+                                  @Param("location") String location,
+                                  Pageable pageable);
 
     long countByStatus(String status);
 
+    long countByStatusAndDeletedFalse(String status);
+
     long countByVerification(String verification);
 
-    @Query("SELECT COUNT(c) FROM Company c WHERE c.status != 'SUSPENDED' AND c.verification != 'VERIFIED'")
+    long countByVerificationAndDeletedFalse(String verification);
+
+    long countByDeletedTrue();
+
+    long countByDeletedFalse();
+
+    @Query("SELECT COUNT(c) FROM Company c WHERE (c.deleted IS NULL OR c.deleted = false) AND c.status != 'SUSPENDED' AND c.verification != 'VERIFIED'")
     long countPendingVerification();
 }

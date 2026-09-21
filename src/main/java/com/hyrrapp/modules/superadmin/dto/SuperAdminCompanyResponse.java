@@ -48,4 +48,6 @@ public class SuperAdminCompanyResponse {
     private Integer hiresCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Boolean deleted;
+    private LocalDateTime deletedAt;
 }

@@ -5,6 +5,7 @@ import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.modules.automation.dto.AutomationExecutionResponse;
 import com.hyrrapp.modules.automation.dto.AutomationRuleRequest;
 import com.hyrrapp.modules.automation.dto.AutomationRuleResponse;
+import com.hyrrapp.modules.automation.dto.AutomationStatsDto;
 import com.hyrrapp.modules.automation.enums.ExecutionStatus;
 import com.hyrrapp.modules.automation.service.AutomationAdminService;
 import jakarta.validation.Valid;
@@ -13,9 +14,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -36,6 +39,12 @@ public class AdminAutomationController {
         return ResponseEntity.ok(ApiResponse.success(rules));
     }
 
+    @GetMapping("/stats")
+    public ResponseEntity<ApiResponse<AutomationStatsDto>> getAutomationStats() {
+        AutomationStatsDto stats = automationAdminService.getAutomationStats();
+        return ResponseEntity.ok(ApiResponse.success(stats));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<AutomationRuleResponse>> getRuleById(@PathVariable Long id) {
         AutomationRuleResponse rule = automationAdminService.getRuleById(id);
@@ -48,6 +57,12 @@ public class AdminAutomationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Automation rule created successfully", created));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<AutomationRuleResponse>> updateRule(@PathVariable Long id, @Valid @RequestBody AutomationRuleRequest request) {
+        AutomationRuleResponse updated = automationAdminService.updateRule(id, request);
+        return ResponseEntity.ok(ApiResponse.success("Automation rule updated successfully", updated));
+    }
+
     @PostMapping("/{id}/enable")
     public ResponseEntity<ApiResponse<AutomationRuleResponse>> enableRule(@PathVariable Long id) {
         AutomationRuleResponse updated = automationAdminService.setRuleEnabled(id, true);
@@ -58,6 +73,18 @@ public class AdminAutomationController {
     public ResponseEntity<ApiResponse<AutomationRuleResponse>> disableRule(@PathVariable Long id) {
         AutomationRuleResponse updated = automationAdminService.setRuleEnabled(id, false);
         return ResponseEntity.ok(ApiResponse.success("Automation rule disabled", updated));
+    }
+
+    @PostMapping("/{id}/toggle")
+    public ResponseEntity<ApiResponse<AutomationRuleResponse>> toggleRuleStatus(@PathVariable Long id) {
+        AutomationRuleResponse updated = automationAdminService.toggleRuleStatus(id);
+        return ResponseEntity.ok(ApiResponse.success("Automation rule status toggled", updated));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteRule(@PathVariable Long id) {
+        automationAdminService.deleteRule(id);
+        return ResponseEntity.ok(ApiResponse.success("Automation rule deleted successfully", null));
     }
 
     @GetMapping("/executions")

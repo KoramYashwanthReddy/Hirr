@@ -1,0 +1,373 @@
+<!-- ==========================================
+     VIEW: INTEGRATIONS
+     ========================================== -->
+<div class="admin-view admin-late-view" id="view-integrations">
+    <!-- TOP HEADER ROW -->
+    <div class="it-header-row">
+        <div>
+            <div class="it-breadcrumb">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>/ Integrations</span>
+            </div>
+            <h1 class="it-title">Integrations</h1>
+            <p class="it-subtitle">Connect Hyrr with your favorite tools and services to streamline your workflow.</p>
+        </div>
+        <div class="it-header-actions">
+            <button type="button" class="it-btn-outline" onclick="window.openItApiKeysModal()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-1.5 1.5L4 19l-2 3 3-2 13.5-13.5M15 5l4 4"/></svg>
+                <span>View API Keys</span>
+            </button>
+            <button type="button" class="it-btn-primary" onclick="window.openItAddModal()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Add Integration</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 4 KPI STAT CARDS ROW -->
+    <div class="it-kpi-grid-4">
+        <!-- Stat 1: Total Integrations -->
+        <div class="it-kpi-card">
+            <div class="it-kpi-top">
+                <div class="it-kpi-icon-box blue">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                </div>
+                <div class="it-kpi-content">
+                    <span class="it-kpi-label">Total Integrations</span>
+                    <span class="it-kpi-num">12</span>
+                </div>
+            </div>
+            <div class="it-kpi-bottom">
+                <span class="it-trend-up">↑ +33% <span class="it-trend-sub">from last month</span></span>
+            </div>
+        </div>
+
+        <!-- Stat 2: Active Integrations -->
+        <div class="it-kpi-card">
+            <div class="it-kpi-top">
+                <div class="it-kpi-icon-box green">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div class="it-kpi-content">
+                    <span class="it-kpi-label">Active Integrations</span>
+                    <span class="it-kpi-num">9</span>
+                </div>
+            </div>
+            <div class="it-kpi-bottom">
+                <span class="it-trend-up">↑ +12% <span class="it-trend-sub">from last month</span></span>
+            </div>
+        </div>
+
+        <!-- Stat 3: Inactive Integrations -->
+        <div class="it-kpi-card">
+            <div class="it-kpi-top">
+                <div class="it-kpi-icon-box orange">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div class="it-kpi-content">
+                    <span class="it-kpi-label">Inactive Integrations</span>
+                    <span class="it-kpi-num">3</span>
+                </div>
+            </div>
+            <div class="it-kpi-bottom">
+                <span class="it-trend-down">↓ -25% <span class="it-trend-sub">from last month</span></span>
+            </div>
+        </div>
+
+        <!-- Stat 4: Available Integrations -->
+        <div class="it-kpi-card">
+            <div class="it-kpi-top">
+                <div class="it-kpi-icon-box purple">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.43 12.98A5 5 0 0 0 12 5.57a5 5 0 0 0-7.43 7.41 5 5 0 0 0 7.43 7.42 5 5 0 0 0 7.43-7.42z"/></svg>
+                </div>
+                <div class="it-kpi-content">
+                    <span class="it-kpi-label">Available Integrations</span>
+                    <span class="it-kpi-num">24</span>
+                </div>
+            </div>
+            <div class="it-kpi-bottom">
+                <span class="it-trend-up">↑ +8 <span class="it-trend-sub">new this month</span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUB-TABS & SEARCH FILTER TOOLBAR -->
+    <div class="it-toolbar-row">
+        <div class="it-tabs-bar">
+            <button type="button" class="it-tab active" onclick="window.switchItTab(this, 'all')">All Integrations</button>
+            <button type="button" class="it-tab" onclick="window.switchItTab(this, 'connected')">Connected</button>
+            <button type="button" class="it-tab" onclick="window.switchItTab(this, 'available')">Available</button>
+            <button type="button" class="it-tab" onclick="window.switchItTab(this, 'categories')">Categories</button>
+        </div>
+        <div class="it-search-box it-search-bar-box">
+            <svg class="it-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="it-search-input" placeholder="Search integrations..." oninput="window.filterItGrid()">
+        </div>
+    </div>
+
+    <!-- FULL WIDTH INTEGRATIONS CARDS GRID -->
+    <div class="it-cards-grid-full" id="it-cards-container">
+        <!-- Card 1: Slack -->
+        <div class="it-card" data-id="slack" data-category="communication" data-status="connected" onclick="window.openItViewIntegrationModal('slack')">
+            <div class="it-card-top">
+                <div class="it-brand-icon slack">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M6 15a2.5 2.5 0 1 0 2.5 2.5V15H6zM6 8.5a2.5 2.5 0 1 0 0 5H8.5V8.5H6zM15.5 6a2.5 2.5 0 1 0-2.5 2.5H15.5V6zM8.5 6a2.5 2.5 0 1 0-5 0V8.5H8.5V6zM18 9.5a2.5 2.5 0 1 0 0-5H15.5v5H18zM18 15.5a2.5 2.5 0 1 0 2.5-2.5H18v2.5zM9.5 18a2.5 2.5 0 1 0 2.5-2.5V18H9.5zM15.5 18a2.5 2.5 0 1 0 5 0v-2.5H15.5V18z" fill="#E01E5A"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('slack', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">Slack</h3>
+            <p class="it-card-desc">Team communication and notifications</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('slack')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 2: Gmail -->
+        <div class="it-card" data-id="gmail" data-category="communication" data-status="connected" onclick="window.openItViewIntegrationModal('gmail')">
+            <div class="it-card-top">
+                <div class="it-brand-icon gmail">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z" fill="#EA4335"/><path d="M20 6l-8 5-8-5" stroke="#FFFFFF" stroke-width="2"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('gmail', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">Gmail</h3>
+            <p class="it-card-desc">Send emails and notifications</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('gmail')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 3: Google Calendar -->
+        <div class="it-card" data-id="gcal" data-category="calendar" data-status="connected" onclick="window.openItViewIntegrationModal('gcal')">
+            <div class="it-card-top">
+                <div class="it-brand-icon gcal">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="2" fill="#4285F4"/><path d="M16 2v4M8 2v4M3 10h18" stroke="#FFFFFF" stroke-width="2"/><text x="8" y="18" fill="#FFFFFF" font-size="9" font-weight="bold">31</text></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('gcal', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">Google Calendar</h3>
+            <p class="it-card-desc">Sync interviews and events</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('gcal')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 4: Microsoft Teams -->
+        <div class="it-card" data-id="teams" data-category="communication" data-status="connected" onclick="window.openItViewIntegrationModal('teams')">
+            <div class="it-card-top">
+                <div class="it-brand-icon teams">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="4" fill="#6264A7"/><path d="M14.5 9h5v6h-5zM9 10h5v7H9z" fill="#FFFFFF"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('teams', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">Microsoft Teams</h3>
+            <p class="it-card-desc">Collaboration and meetings</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('teams')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 5: Zoom -->
+        <div class="it-card" data-id="zoom" data-category="video" data-status="connected" onclick="window.openItViewIntegrationModal('zoom')">
+            <div class="it-card-top">
+                <div class="it-brand-icon zoom">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="4" fill="#2D8CFF"/><path d="M5 8h9v8H5zM16 10l4-2v8l-4-2z" fill="#FFFFFF"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('zoom', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">Zoom</h3>
+            <p class="it-card-desc">Video conferencing for interviews</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('zoom')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 6: LinkedIn -->
+        <div class="it-card" data-id="linkedin" data-category="social" data-status="connected" onclick="window.openItViewIntegrationModal('linkedin')">
+            <div class="it-card-top">
+                <div class="it-brand-icon linkedin">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="4" fill="#0A66C2"/><path d="M6.5 9h2.5v9.5H6.5zM7.7 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11.5 9h2.4v1.3h.1a2.6 2.6 0 0 1 2.4-1.3c2.5 0 3 1.6 3 3.8v5.7h-2.5v-5.1c0-1.2 0-2.8-1.7-2.8-1.7 0-2 1.3-2 2.7v5.2h-2.5z" fill="#FFFFFF"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('linkedin', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">LinkedIn</h3>
+            <p class="it-card-desc">Job posting and candidate sourcing</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('linkedin')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 7: GitHub -->
+        <div class="it-card" data-id="github" data-category="developer" data-status="connected" onclick="window.openItViewIntegrationModal('github')">
+            <div class="it-card-top">
+                <div class="it-brand-icon github">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" fill="#181717"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('github', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">GitHub</h3>
+            <p class="it-card-desc">Code repository and candidate audit</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('github')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 8: Jira -->
+        <div class="it-card" data-id="jira" data-category="developer" data-status="connected" onclick="window.openItViewIntegrationModal('jira')">
+            <div class="it-card-top">
+                <div class="it-brand-icon jira">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M11.5 3L21 12.5l-9.5 9.5L2 12.5 11.5 3z" fill="#0052CC"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('jira', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">Jira</h3>
+            <p class="it-card-desc">Task and issue tracking</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('jira')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 9: Zapier -->
+        <div class="it-card" data-id="zapier" data-category="automation" data-status="connected" onclick="window.openItViewIntegrationModal('zapier')">
+            <div class="it-card-top">
+                <div class="it-brand-icon zapier">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="4" fill="#FF4F00"/><path d="M13 3L5 14h6l-2 7 10-11h-6l2-7z" fill="#FFFFFF"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('zapier', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">Zapier</h3>
+            <p class="it-card-desc">Automate workflows with 5000+ apps</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('zapier')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 10: Webhooks -->
+        <div class="it-card" data-id="webhooks" data-category="developer" data-status="connected" onclick="window.openItViewIntegrationModal('webhooks')">
+            <div class="it-card-top">
+                <div class="it-brand-icon webhooks">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#6366F1" stroke-width="2"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('webhooks', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">Webhooks</h3>
+            <p class="it-card-desc">Custom HTTP callbacks</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill connected"><span class="it-status-dot"></span>Connected</span>
+                <button type="button" class="it-card-config-btn" onclick="event.stopPropagation(); window.openItViewIntegrationModal('webhooks')">Configure</button>
+            </div>
+        </div>
+
+        <!-- Card 11: OpenAI -->
+        <div class="it-card" data-id="openai" data-category="developer" data-status="disconnected" onclick="window.openItViewIntegrationModal('openai')">
+            <div class="it-card-top">
+                <div class="it-brand-icon openai">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#10A37F" stroke-width="2"/><path d="M12 6v12M6 12h12" stroke="#10A37F" stroke-width="2"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('openai', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">OpenAI</h3>
+            <p class="it-card-desc">AI-powered capabilities</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill disconnected"><span class="it-status-dot"></span>Not Connected</span>
+                <button type="button" class="it-card-connect-btn" onclick="event.stopPropagation(); window.connectIt('openai')">Connect</button>
+            </div>
+        </div>
+
+        <!-- Card 12: Custom API -->
+        <div class="it-card" data-id="custom-api" data-category="developer" data-status="disconnected" onclick="window.openItViewIntegrationModal('custom-api')">
+            <div class="it-card-top">
+                <div class="it-brand-icon custom-api">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><polyline points="16 18 22 12 16 6" stroke="#2563EB" stroke-width="2"/><polyline points="8 6 2 12 8 18" stroke="#2563EB" stroke-width="2"/></svg>
+                </div>
+                <button type="button" class="it-card-dots" onclick="event.stopPropagation(); window.openItMenu('custom-api', event)">•••</button>
+            </div>
+            <h3 class="it-card-title">Custom API</h3>
+            <p class="it-card-desc">Build custom integrations</p>
+            <div class="it-card-footer">
+                <span class="it-status-pill disconnected"><span class="it-status-dot"></span>Not Connected</span>
+                <button type="button" class="it-card-connect-btn" onclick="event.stopPropagation(); window.connectIt('custom-api')">Connect</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INTERACTIVE INTEGRATION DETAIL OVERLAY POPUP MODAL -->
+    <div id="it-modal-view-integration" class="um-modal-overlay" style="display:none;">
+        <div class="it-modal-card-pop">
+            <div class="it-modal-header">
+                <div class="it-detail-header-left">
+                    <div class="it-detail-brand-icon slack" id="pop-it-icon">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M6 15a2.5 2.5 0 1 0 2.5 2.5V15H6zM6 8.5a2.5 2.5 0 1 0 0 5H8.5V8.5H6zM15.5 6a2.5 2.5 0 1 0-2.5 2.5H15.5V6zM8.5 6a2.5 2.5 0 1 0-5 0V8.5H8.5V6zM18 9.5a2.5 2.5 0 1 0 0-5H15.5v5H18zM18 15.5a2.5 2.5 0 1 0 2.5-2.5H18v2.5zM9.5 18a2.5 2.5 0 1 0 2.5-2.5V18H9.5zM15.5 18a2.5 2.5 0 1 0 5 0v-2.5H15.5V18z" fill="#E01E5A"/></svg>
+                    </div>
+                    <div>
+                        <div class="it-detail-title-row">
+                            <h2 class="it-detail-name" id="pop-it-title">Slack</h2>
+                            <span class="it-status-pill connected" id="pop-it-status-pill"><span class="it-status-dot"></span>Connected</span>
+                        </div>
+                        <p class="it-detail-sub" id="pop-it-sub">Team communication and notifications</p>
+                    </div>
+                </div>
+                <button type="button" class="it-modal-close-btn" onclick="window.closeItViewIntegrationModal()">&times;</button>
+            </div>
+
+            <!-- DETAIL SUB TABS -->
+            <div class="it-sub-tabs">
+                <button type="button" class="it-sub-tab active" onclick="window.switchItSubTab(this, 'overview')">Overview</button>
+                <button type="button" class="it-sub-tab" onclick="window.switchItSubTab(this, 'configuration')">Configuration</button>
+                <button type="button" class="it-sub-tab" onclick="window.switchItSubTab(this, 'usage')">Usage</button>
+                <button type="button" class="it-sub-tab" onclick="window.switchItSubTab(this, 'activity')">Activity</button>
+            </div>
+
+            <!-- DETAIL BODY -->
+            <div class="it-detail-body">
+                <div class="it-detail-section">
+                    <h4 class="it-sec-title">Integration Details</h4>
+                    <div class="it-info-table">
+                        <div class="it-info-row"><span class="lbl">Name</span><span class="val" id="pop-it-name">Slack</span></div>
+                        <div class="it-info-row full"><span class="lbl">Description</span><span class="val" id="pop-it-desc">Send notifications to your team channels for important events and updates.</span></div>
+                        <div class="it-info-row"><span class="lbl">Category</span><span class="val" id="pop-it-cat">Communication</span></div>
+                        <div class="it-info-row"><span class="lbl">Status</span><span class="val bold green" id="pop-it-status-val">Connected</span></div>
+                        <div class="it-info-row"><span class="lbl">Connected On</span><span class="val" id="pop-it-connected-on">Aug 12, 2024, 10:30 AM</span></div>
+                        <div class="it-info-row"><span class="lbl">Last Synced</span><span class="val" id="pop-it-last-synced">Oct 16, 2024, 2:15 PM</span></div>
+                        <div class="it-info-row"><span class="lbl">Connected By</span><span class="val" id="pop-it-connected-by">Koram Charanya</span></div>
+                        <div class="it-info-row"><span class="lbl">Workspace</span><span class="val" id="pop-it-workspace">Hyrr Workspace</span></div>
+                    </div>
+                </div>
+
+                <div class="it-detail-section">
+                    <h4 class="it-sec-title">Features</h4>
+                    <div class="it-features-list" id="pop-it-features">
+                        <div class="it-feat-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> <span>Send application notifications</span></div>
+                        <div class="it-feat-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> <span>Interview reminders</span></div>
+                        <div class="it-feat-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> <span>User activity alerts</span></div>
+                        <div class="it-feat-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> <span>Custom channel mappings</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL FOOTER ACTIONS -->
+            <div class="it-modal-footer">
+                <button type="button" class="it-action-btn danger" id="pop-btn-it-disconnect" onclick="window.disconnectIt(activeItId)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                    Disconnect
+                </button>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="it-btn-outline" onclick="window.closeItViewIntegrationModal()">Close</button>
+                    <button type="button" class="it-action-btn primary" id="pop-btn-it-reconfigure" onclick="window.openItConfig(activeItId)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        Reconfigure
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

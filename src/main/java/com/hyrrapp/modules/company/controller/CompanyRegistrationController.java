@@ -11,6 +11,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -21,10 +26,59 @@ public class CompanyRegistrationController {
     private final CompanyRegistrationService registrationService;
     private final DuplicateCompanyDetectorService duplicateDetectorService;
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<CompanyRegistrationResponse>> registerCompany(
             @Valid @RequestBody CompanyRegistrationRequest request) {
         CompanyRegistrationResponse response = registrationService.registerCompany(request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Company registration submitted successfully", response));
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<CompanyRegistrationResponse>> registerCompanyMultipart(
+            @ModelAttribute CompanyRegistrationRequest request,
+            @RequestParam(value = "files", required = false) MultipartFile[] files,
+            @RequestParam(value = "docTypes", required = false) String[] docTypes,
+            @RequestParam(value = "incorporationDoc", required = false) MultipartFile incorporationDoc,
+            @RequestParam(value = "taxDoc", required = false) MultipartFile taxDoc,
+            @RequestParam(value = "addressDoc", required = false) MultipartFile addressDoc,
+            @RequestParam(value = "logoDoc", required = false) MultipartFile logoDoc) {
+
+        List<MultipartFile> fileList = new ArrayList<>();
+        List<String> docTypeList = new ArrayList<>();
+
+        if (files != null && files.length > 0) {
+            for (int i = 0; i < files.length; i++) {
+                if (files[i] != null && !files[i].isEmpty()) {
+                    fileList.add(files[i]);
+                    docTypeList.add(docTypes != null && i < docTypes.length && docTypes[i] != null && !docTypes[i].isBlank()
+                            ? docTypes[i] : "VERIFICATION_DOCUMENT");
+                }
+            }
+        }
+
+        if (incorporationDoc != null && !incorporationDoc.isEmpty() && !fileList.contains(incorporationDoc)) {
+            fileList.add(incorporationDoc);
+            docTypeList.add("incorporationDoc");
+        }
+        if (taxDoc != null && !taxDoc.isEmpty() && !fileList.contains(taxDoc)) {
+            fileList.add(taxDoc);
+            docTypeList.add("taxDoc");
+        }
+        if (addressDoc != null && !addressDoc.isEmpty() && !fileList.contains(addressDoc)) {
+            fileList.add(addressDoc);
+            docTypeList.add("addressDoc");
+        }
+        if (logoDoc != null && !logoDoc.isEmpty() && !fileList.contains(logoDoc)) {
+            fileList.add(logoDoc);
+            docTypeList.add("logoDoc");
+        }
+
+        CompanyRegistrationResponse response = registrationService.registerCompany(
+                request,
+                fileList.toArray(new MultipartFile[0]),
+                docTypeList.toArray(new String[0])
+        );
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Company registration submitted successfully", response));
     }

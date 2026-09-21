@@ -1,0 +1,1399 @@
+                    <!-- HEADER ROW -->
+                    <div class="ss-header-row">
+                        <div class="ss-title-area">
+                            <div class="ss-breadcrumb">SYSTEM SETTINGS</div>
+                            <h1 class="ss-title">System Settings</h1>
+                            <p class="ss-subtitle">Configure and manage platform settings, integrations, security, and preferences.</p>
+                        </div>
+                        <div class="ss-header-right">
+                            <div class="ss-last-updated-card">
+                                <div class="ss-last-updated-icon">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                </div>
+                                <div class="ss-last-updated-meta">
+                                    <span class="ss-last-updated-title">Last Updated</span>
+                                    <span class="ss-last-updated-sub" id="ss-last-updated-text">4 September 2026, 10:24 PM (IST) by Koram Charanya</span>
+                                </div>
+                            </div>
+                            <button type="button" class="ss-save-btn" onclick="window.saveSystemSettings()">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                <span>Save Changes</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TAB NAVIGATION BAR -->
+                    <div class="ss-tabs-nav">
+                        <button type="button" class="ss-tab-btn active" data-tab="general" onclick="window.switchSsTab('general')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                            <span>General</span>
+                        </button>
+                        <button type="button" class="ss-tab-btn" data-tab="security" onclick="window.switchSsTab('security')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <span>Security</span>
+                        </button>
+                        <button type="button" class="ss-tab-btn" data-tab="authentication" onclick="window.switchSsTab('authentication')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <span>Authentication</span>
+                        </button>
+                        <button type="button" class="ss-tab-btn" data-tab="email" onclick="window.switchSsTab('email')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            <span>Email & Notifications</span>
+                        </button>
+                        <button type="button" class="ss-tab-btn" data-tab="integrations" onclick="window.switchSsTab('integrations')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                            <span>Integrations</span>
+                        </button>
+                        <button type="button" class="ss-tab-btn" data-tab="features" onclick="window.switchSsTab('features')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            <span>Features</span>
+                        </button>
+                        <button type="button" class="ss-tab-btn" data-tab="data" onclick="window.switchSsTab('data')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                            <span>Data & Backup</span>
+                        </button>
+                        <button type="button" class="ss-tab-btn" data-tab="appearance" onclick="window.switchSsTab('appearance')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.92 0 1.67-.75 1.67-1.67 0-.42-.17-.82-.44-1.12-.27-.3-.41-.7-.41-1.12 0-.92.75-1.67 1.67-1.67H17c2.76 0 5-2.24 5-5 0-4.42-4.03-8-10-8z"/></svg>
+                            <span>Appearance</span>
+                        </button>
+                        <button type="button" class="ss-tab-btn" data-tab="advanced" onclick="window.switchSsTab('advanced')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span>Advanced</span>
+                        </button>
+                    </div>
+
+                    <!-- MAIN LAYOUT GRID -->
+                    <div class="ss-main-grid">
+                        <!-- LEFT PANE: TAB PANELS -->
+                        <div class="ss-left-pane">
+                            <!-- TAB 1: GENERAL -->
+                            <div class="ss-tab-panel" id="ss-tab-general">
+                                <!-- Platform Information Card -->
+                                <div class="ss-card">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                        </div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Platform Information</h3>
+                                            <p class="ss-card-subtitle">Basic information about your Hyrr platform.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-platform-info')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Platform Name</span>
+                                            <span class="ss-info-value" id="ss-info-platform-name">Hyrr</span>
+                                        </div>
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Tagline</span>
+                                            <span class="ss-info-value" id="ss-info-platform-tagline">Hire Smarter. Build Brighter.</span>
+                                        </div>
+                                        <div class="ss-info-item full-width">
+                                            <span class="ss-info-label">Platform Description</span>
+                                            <span class="ss-info-value" id="ss-info-platform-desc">Hyrr is a modern recruitment platform that helps job seekers manage their career journey and enables companies to hire top talent efficiently.</span>
+                                        </div>
+                                        <div class="ss-info-item full-width">
+                                            <span class="ss-info-label">Platform URL</span>
+                                            <span class="ss-info-value" id="ss-info-platform-url">https://hyrrapp.com</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Contact Information Card -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                        </div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Contact Information</h3>
+                                            <p class="ss-card-subtitle">This information will be used in system emails and notifications.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-contact-info')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Support Email</span>
+                                            <span class="ss-info-value" id="ss-info-support-email">support@hyrrapp.com</span>
+                                        </div>
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Contact Phone</span>
+                                            <span class="ss-info-value" id="ss-info-contact-phone">+91 98765 43210</span>
+                                        </div>
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Company Address</span>
+                                            <span class="ss-info-value" id="ss-info-company-address">Hyderabad, Telangana, India</span>
+                                        </div>
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Time Zone</span>
+                                            <span class="ss-info-value" id="ss-info-timezone">(UTC+05:30) Asia/Kolkata</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Platform Preferences Card -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                        </div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Platform Preferences</h3>
+                                            <p class="ss-card-subtitle">Configure basic platform behavior and preferences.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-preferences')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Default Language</span>
+                                            <span class="ss-info-value" id="ss-info-default-lang">English (EN)</span>
+                                        </div>
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Default Currency</span>
+                                            <span class="ss-info-value" id="ss-info-default-currency">INR - Indian Rupee (₹)</span>
+                                        </div>
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Date Format</span>
+                                            <span class="ss-info-value" id="ss-info-date-format">DD MMM YYYY</span>
+                                        </div>
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Time Format</span>
+                                            <span class="ss-info-value" id="ss-info-time-format">12 Hour</span>
+                                        </div>
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Items Per Page</span>
+                                            <span class="ss-info-value" id="ss-info-items-per-page">10</span>
+                                        </div>
+                                        <div class="ss-info-item">
+                                            <span class="ss-info-label">Maintenance Mode</span>
+                                            <span class="ss-info-value" id="ss-info-maintenance-mode">Disabled (Inactive)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 2: SECURITY -->
+                            <div class="ss-tab-panel" id="ss-tab-security" style="display:none;">
+                                <!-- Password & Authentication Policy -->
+                                <div class="ss-card">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Password & Authentication Policy</h3>
+                                            <p class="ss-card-subtitle">Configure password requirements, failed attempt limits, and lockout rules.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-security-policy')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Min Password Length</span><span class="ss-info-value" id="ss-info-pwd-min-len">8 Characters</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Password Expiration</span><span class="ss-info-value" id="ss-info-pwd-exp-days">90 Days</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Max Failed Logins</span><span class="ss-info-value" id="ss-info-max-failed-logins">5 Failed Attempts</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Lockout Duration</span><span class="ss-info-value" id="ss-info-lockout-duration">30 Minutes</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Enforce Reset on First Login</span><span class="ss-info-value" id="ss-info-enforce-pwd-reset">Enabled</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Require Special Chars & Numbers</span><span class="ss-info-value" id="ss-info-pwd-special-chars">Enabled</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- Session Security & Token Expiration -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Session Security & Token Expiration</h3>
+                                            <p class="ss-card-subtitle">Manage JWT expiration, idle session timeouts, and concurrent access.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-session-security')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Session Idle Timeout</span><span class="ss-info-value" id="ss-info-session-timeout">60 Minutes</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">JWT Token Expiration</span><span class="ss-info-value" id="ss-info-jwt-exp">24 Hours</span></div>
+                                        <div class="ss-info-item full-width"><span class="ss-info-label">Single Active Session</span><span class="ss-info-value" id="ss-info-single-session">Disabled</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- Multi-Factor Authentication (2FA) -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Multi-Factor Authentication (2FA)</h3>
+                                            <p class="ss-card-subtitle">Enforce two-factor authentication for administrative and recruiter access.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-mfa-security')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">2FA For Super Admins</span><span class="ss-info-value" id="ss-info-2fa-admin">Enforced (Required)</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">2FA For Employer Accounts</span><span class="ss-info-value" id="ss-info-2fa-employer">Optional</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 3: AUTHENTICATION -->
+                            <div class="ss-tab-panel" id="ss-tab-authentication" style="display:none;">
+                                <!-- User Registration & Onboarding Policies -->
+                                <div class="ss-card">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">User Registration & Onboarding Policies</h3>
+                                            <p class="ss-card-subtitle">Control public registration, default roles, and email verification rules.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-reg-policies')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Default Role For Signups</span><span class="ss-info-value" id="ss-info-default-user-role">CANDIDATE (Job Seeker)</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Public Registration</span><span class="ss-info-value" id="ss-info-allow-public-reg">Enabled</span></div>
+                                        <div class="ss-info-item full-width"><span class="ss-info-label">Email Verification</span><span class="ss-info-value" id="ss-info-require-email-ver">Enabled</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- OAuth 2.0 Single Sign-On (SSO) -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">OAuth 2.0 Single Sign-On (SSO)</h3>
+                                            <p class="ss-card-subtitle">Configure Google and Microsoft social authentication integrations.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-sso-config')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Google OAuth 2.0</span><span class="ss-info-value" id="ss-info-oauth-google">Enabled</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Google Client ID</span><span class="ss-info-value" id="ss-info-google-client-id">158117323537-...</span></div>
+                                        <div class="ss-info-item full-width"><span class="ss-info-label">Redirect URI</span><span class="ss-info-value" id="ss-info-google-redirect-uri">http://localhost:8080/oauth-callback.html?provider=google</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 4: EMAIL & NOTIFICATIONS -->
+                            <div class="ss-tab-panel" id="ss-tab-email" style="display:none;">
+                                <!-- Outgoing SMTP Server Configuration -->
+                                <div class="ss-card">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Outgoing SMTP Server Configuration</h3>
+                                            <p class="ss-card-subtitle">Configure outgoing mail servers, TLS security, and connection credentials.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-smtp-config')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">SMTP Host</span><span class="ss-info-value" id="ss-info-smtp-host">smtp.gmail.com</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">SMTP Port</span><span class="ss-info-value" id="ss-info-smtp-port">587</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">SMTP Username</span><span class="ss-info-value" id="ss-info-smtp-username">koramyashwanthr@gmail.com</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">STARTTLS Security</span><span class="ss-info-value" id="ss-info-smtp-tls">Enabled (STARTTLS)</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- System Email Dispatcher Details -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">System Email Dispatcher Details</h3>
+                                            <p class="ss-card-subtitle">Set sender name, dispatch address, and reply-to details.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-dispatcher-config')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Sender Email Address</span><span class="ss-info-value" id="ss-info-sender-email">koramyashwanthr@gmail.com</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Sender Display Name</span><span class="ss-info-value" id="ss-info-sender-name">Hyrr System Admin</span></div>
+                                        <div class="ss-info-item full-width"><span class="ss-info-label">Reply-To Address</span><span class="ss-info-value" id="ss-info-reply-to">support@hyrrapp.com</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 5: INTEGRATIONS -->
+                            <div class="ss-tab-panel" id="ss-tab-integrations" style="display:none;">
+                                <!-- Calendar & Scheduling Integrations -->
+                                <div class="ss-card">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Calendar & Scheduling Integrations</h3>
+                                            <p class="ss-card-subtitle">Synchronize interview schedules with Google Calendar and Microsoft Outlook.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-calendar-config')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Google Calendar Sync</span><span class="ss-info-value" id="ss-info-gcal-sync">Active (Auto-Sync)</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">MS Outlook Calendar Sync</span><span class="ss-info-value" id="ss-info-mscal-sync">Inactive</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- System Webhooks & APIs -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">System Webhooks & APIs</h3>
+                                            <p class="ss-card-subtitle">Broadcast real-time recruitment events to external webhooks.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-webhook-config')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item full-width"><span class="ss-info-label">Webhook Dispatch URL</span><span class="ss-info-value" id="ss-info-webhook-url">https://api.hyrrapp.com/v1/events/webhook</span></div>
+                                        <div class="ss-info-item full-width"><span class="ss-info-label">Secret Signing Key</span><span class="ss-info-value" id="ss-info-webhook-secret">••••••••1e7d23a5</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 6: FEATURES -->
+                            <div class="ss-tab-panel" id="ss-tab-features" style="display:none;">
+                                <!-- AI & Machine Learning Features -->
+                                <div class="ss-card">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">AI & Machine Learning Features</h3>
+                                            <p class="ss-card-subtitle">Toggle automated resume scoring, AI matching, and question generation.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-ai-features')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">AI Resume Screening</span><span class="ss-info-value" id="ss-info-ff-ai-screen">Enabled</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">AI Question Generator</span><span class="ss-info-value" id="ss-info-ff-ai-questions">Enabled</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- Recruitment & Automation Workflows -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Recruitment & Automation Workflows</h3>
+                                            <p class="ss-card-subtitle">Control scheduling automation, background checks, and audit engines.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-workflow-features')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Candidate Self-Scheduling</span><span class="ss-info-value" id="ss-info-ff-auto-sched">Enabled</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Applications Kanban Pipeline</span><span class="ss-info-value" id="ss-info-ff-kanban-audit">Enabled</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 7: DATA & BACKUP -->
+                            <div class="ss-tab-panel" id="ss-tab-data" style="display:none;">
+                                <!-- Automated Database Backups -->
+                                <div class="ss-card">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Automated Database Backups</h3>
+                                            <p class="ss-card-subtitle">Configure scheduled snapshots, backup retention, and vault destinations.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-backup-config')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Daily Automated Backups</span><span class="ss-info-value" id="ss-info-auto-backup">Enabled (Daily)</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Cron Expression</span><span class="ss-info-value" id="ss-info-backup-cron">0 0 2 * * ?</span></div>
+                                        <div class="ss-info-item full-width"><span class="ss-info-label">Backup Retention</span><span class="ss-info-value" id="ss-info-backup-retention">30 Snapshots</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- Log Purging & Storage Cleanup -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Log Purging & Storage Cleanup</h3>
+                                            <p class="ss-card-subtitle">Set audit log retention limits and vacuum temporary database files.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-log-cleanup')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Audit Log Retention</span><span class="ss-info-value" id="ss-info-log-retention">90 Days</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Diagnostics Retention</span><span class="ss-info-value" id="ss-info-diag-retention">30 Days</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 8: APPEARANCE -->
+                            <div class="ss-tab-panel" id="ss-tab-appearance" style="display:none;">
+                                <!-- Platform Theme & Color Styling -->
+                                <div class="ss-card">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Platform Theme & Color Styling</h3>
+                                            <p class="ss-card-subtitle">Configure theme mode, primary accent color, and navigation styling.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-theme-config')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Platform Theme Mode</span><span class="ss-info-value" id="ss-info-theme-mode">Light Mode (Recommended)</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Primary Brand Accent Color</span><span class="ss-info-value" id="ss-info-primary-color">#2563EB</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- Brand Assets & Logo Settings -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Brand Assets & Logo Settings</h3>
+                                            <p class="ss-card-subtitle">Set brand logo, favicon, and console display text.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-brand-assets')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Brand Logo Image URL</span><span class="ss-info-value" id="ss-info-logo-url">assets/logo.png</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Favicon Image URL</span><span class="ss-info-value" id="ss-info-favicon-url">assets/favicon.png</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB 9: ADVANCED -->
+                            <div class="ss-tab-panel" id="ss-tab-advanced" style="display:none;">
+                                <!-- System Performance & Concurrency -->
+                                <div class="ss-card">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">System Performance & Concurrency</h3>
+                                            <p class="ss-card-subtitle">Configure database connection pool sizes, API rate limiting, and HTTP timeouts.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-performance-config')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Database Pool Size</span><span class="ss-info-value" id="ss-info-db-pool-size">20 Connections</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">API Rate Limit</span><span class="ss-info-value" id="ss-info-rate-limit-rpm">100 req/min</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">Auth Rate Limit</span><span class="ss-info-value" id="ss-info-auth-rate-limit-rpm">15 req/min</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">HTTP Max Inactive</span><span class="ss-info-value" id="ss-info-session-max-inactive">1800 Seconds</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- Memory & Cache Management -->
+                                <div class="ss-card" style="margin-top:20px;">
+                                    <div class="ss-card-header">
+                                        <div class="ss-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></div>
+                                        <div class="ss-card-title-group">
+                                            <h3 class="ss-card-title">Memory & Cache Management</h3>
+                                            <p class="ss-card-subtitle">Configure cache expiration TTL and flush in-memory entity caches.</p>
+                                        </div>
+                                        <button type="button" class="ss-card-edit-btn" onclick="window.openSsModal('ss-modal-cache-config')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            <span>Edit Settings</span>
+                                        </button>
+                                    </div>
+                                    <div class="ss-info-grid">
+                                        <div class="ss-info-item"><span class="ss-info-label">Default Cache TTL</span><span class="ss-info-value" id="ss-info-cache-ttl">3600 Seconds</span></div>
+                                        <div class="ss-info-item"><span class="ss-info-label">In-Memory Caching</span><span class="ss-info-value" id="ss-info-enable-cache">Enabled (Active)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT PANE: SIDEBAR WIDGETS -->
+                        <div class="ss-right-pane">
+                            <!-- System Status Widget -->
+                            <div class="ss-card">
+                                <div class="ss-card-header" style="margin-bottom:14px; padding-bottom:12px;">
+                                    <div class="ss-card-icon" style="width:32px; height:32px;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                    </div>
+                                    <div class="ss-card-title-group">
+                                        <h3 class="ss-card-title" style="font-size:0.95rem;">System Status</h3>
+                                        <p class="ss-card-subtitle">Current configuration status.</p>
+                                    </div>
+                                </div>
+                                <div class="ss-status-list">
+                                    <div class="ss-status-item">
+                                        <div class="ss-status-left">
+                                            <span class="ss-status-dot"></span>
+                                            <span class="ss-status-label">Platform Configuration</span>
+                                        </div>
+                                        <span class="ss-status-badge">Configured</span>
+                                    </div>
+                                    <div class="ss-status-item">
+                                        <div class="ss-status-left">
+                                            <span class="ss-status-dot"></span>
+                                            <span class="ss-status-label">Email Service</span>
+                                        </div>
+                                        <span class="ss-status-badge">Configured</span>
+                                    </div>
+                                    <div class="ss-status-item">
+                                        <div class="ss-status-left">
+                                            <span class="ss-status-dot"></span>
+                                            <span class="ss-status-label">Authentication</span>
+                                        </div>
+                                        <span class="ss-status-badge">Configured</span>
+                                    </div>
+                                    <div class="ss-status-item">
+                                        <div class="ss-status-left">
+                                            <span class="ss-status-dot"></span>
+                                            <span class="ss-status-label">Integrations</span>
+                                        </div>
+                                        <span class="ss-status-badge">Configured</span>
+                                    </div>
+                                    <div class="ss-status-item">
+                                        <div class="ss-status-left">
+                                            <span class="ss-status-dot"></span>
+                                            <span class="ss-status-label">Backup System</span>
+                                        </div>
+                                        <span class="ss-status-badge">Configured</span>
+                                    </div>
+                                    <div class="ss-status-item">
+                                        <div class="ss-status-left">
+                                            <span class="ss-status-dot"></span>
+                                            <span class="ss-status-label">Feature Flags</span>
+                                        </div>
+                                        <span class="ss-status-badge">Configured</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Quick Actions Widget -->
+                            <div class="ss-card">
+                                <div class="ss-card-header" style="margin-bottom:14px; padding-bottom:12px;">
+                                    <div class="ss-card-icon yellow" style="width:32px; height:32px;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                    </div>
+                                    <div class="ss-card-title-group">
+                                        <h3 class="ss-card-title" style="font-size:0.95rem;">Quick Actions</h3>
+                                        <p class="ss-card-subtitle">Common system configuration tasks.</p>
+                                    </div>
+                                </div>
+                                <div class="ss-quick-actions-list">
+                                    <div class="ss-action-row" onclick="window.switchSsTab('email')">
+                                        <div class="ss-action-left">
+                                            <div class="ss-action-icon-box">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                            </div>
+                                            <div class="ss-action-text">
+                                                <span class="ss-action-title">Manage Email Templates</span>
+                                                <span class="ss-action-sub">Edit system email templates</span>
+                                            </div>
+                                        </div>
+                                        <svg class="ss-action-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+
+                                    <div class="ss-action-row" onclick="window.switchSsTab('features')">
+                                        <div class="ss-action-left">
+                                            <div class="ss-action-icon-box">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                                            </div>
+                                            <div class="ss-action-text">
+                                                <span class="ss-action-title">Configure Feature Flags</span>
+                                                <span class="ss-action-sub">Enable/disable platform features</span>
+                                            </div>
+                                        </div>
+                                        <svg class="ss-action-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+
+                                    <div class="ss-action-row" onclick="window.switchSsTab('integrations')">
+                                        <div class="ss-action-left">
+                                            <div class="ss-action-icon-box">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                            </div>
+                                            <div class="ss-action-text">
+                                                <span class="ss-action-title">Set Up Integrations</span>
+                                                <span class="ss-action-sub">Configure third-party services</span>
+                                            </div>
+                                        </div>
+                                        <svg class="ss-action-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+
+                                    <div class="ss-action-row" onclick="window.switchSsTab('advanced')">
+                                        <div class="ss-action-left">
+                                            <div class="ss-action-icon-box">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+                                            </div>
+                                            <div class="ss-action-text">
+                                                <span class="ss-action-title">Manage System Variables</span>
+                                                <span class="ss-action-sub">View and edit environment variables</span>
+                                            </div>
+                                        </div>
+                                        <svg class="ss-action-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+
+                                    <div class="ss-action-row" onclick="window.switchAdminView('audit-logs')">
+                                        <div class="ss-action-left">
+                                            <div class="ss-action-icon-box">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                            </div>
+                                            <div class="ss-action-text">
+                                                <span class="ss-action-title">View System Logs</span>
+                                                <span class="ss-action-sub">Check recent configuration changes</span>
+                                            </div>
+                                        </div>
+                                        <svg class="ss-action-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Danger Zone Card: Reset to Defaults -->
+                            <div class="ss-danger-card" onclick="window.resetSystemSettingsToDefaults()">
+                                <div class="ss-danger-left">
+                                    <div class="ss-danger-icon-box">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                                    </div>
+                                    <div class="ss-danger-text">
+                                        <span class="ss-danger-title">Reset to Defaults</span>
+                                        <span class="ss-danger-sub">Reset all settings to factory defaults.</span>
+                                    </div>
+                                </div>
+                                <svg class="ss-danger-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                            </div>
+                        </div><!-- /.ss-right-pane -->
+                    </div><!-- /.ss-main-grid -->
+
+                <!-- SYSTEM SETTINGS POP-UP MODAL OVERLAYS -->
+                <!-- 1. Platform Information Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-platform-info" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-platform-info')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Platform Information</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-platform-info')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <label class="ss-form-label">Platform Name</label>
+                                    <input type="text" class="ss-input-text" id="ss-platform-name" value="Hyrr">
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <label class="ss-form-label">Platform Tagline</label>
+                                    <input type="text" class="ss-input-text" id="ss-platform-tagline" value="Hire Smarter. Build Brighter.">
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <label class="ss-form-label">Platform Description</label>
+                                    <textarea class="ss-input-textarea" id="ss-platform-desc">Hyrr is a modern recruitment platform that helps job seekers manage their career journey and enables companies to hire top talent efficiently.</textarea>
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <label class="ss-form-label">Platform URL</label>
+                                    <input type="text" class="ss-input-text" id="ss-platform-url" value="https://hyrrapp.com">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-platform-info')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-platform-info')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Contact Information Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-contact-info" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-contact-info')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Contact Information</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-contact-info')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Support Email</label>
+                                    <input type="email" class="ss-input-text" id="ss-support-email" value="support@hyrrapp.com">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Contact Phone</label>
+                                    <input type="text" class="ss-input-text" id="ss-contact-phone" value="+91 98765 43210">
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <label class="ss-form-label">Company Address</label>
+                                    <textarea class="ss-input-textarea" id="ss-company-address">Hyderabad, Telangana, India</textarea>
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <label class="ss-form-label">Time Zone</label>
+                                    <select class="ss-input-select" id="ss-timezone">
+                                        <option value="Asia/Kolkata" selected>(UTC+05:30) Asia/Kolkata</option>
+                                        <option value="UTC">(UTC+00:00) UTC Universal Time</option>
+                                        <option value="America/New_York">(UTC-05:00) America/New_York (EST)</option>
+                                        <option value="Europe/London">(UTC+00:00) Europe/London (GMT)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-contact-info')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-contact-info')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Platform Preferences Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-preferences" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-preferences')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Platform Preferences</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-preferences')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Default Language</label>
+                                    <select class="ss-input-select" id="ss-default-lang">
+                                        <option value="en" selected>English (EN)</option>
+                                        <option value="es">Spanish (ES)</option>
+                                        <option value="fr">French (FR)</option>
+                                        <option value="de">German (DE)</option>
+                                    </select>
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Default Currency</label>
+                                    <select class="ss-input-select" id="ss-default-currency">
+                                        <option value="INR" selected>INR - Indian Rupee (₹)</option>
+                                        <option value="USD">USD - US Dollar ($)</option>
+                                        <option value="EUR">EUR - Euro (€)</option>
+                                        <option value="GBP">GBP - British Pound (£)</option>
+                                    </select>
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Default Date Format</label>
+                                    <select class="ss-input-select" id="ss-date-format">
+                                        <option value="DD MMM YYYY" selected>DD MMM YYYY (e.g., 04 Sep 2026)</option>
+                                        <option value="YYYY-MM-DD">YYYY-MM-DD (e.g., 2026-09-04)</option>
+                                        <option value="MM/DD/YYYY">MM/DD/YYYY (e.g., 09/04/2026)</option>
+                                    </select>
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Default Time Format</label>
+                                    <select class="ss-input-select" id="ss-time-format">
+                                        <option value="12h" selected>12 Hour (e.g., 10:24 PM)</option>
+                                        <option value="24h">24 Hour (e.g., 22:24)</option>
+                                    </select>
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Items Per Page</label>
+                                    <select class="ss-input-select" id="ss-items-per-page">
+                                        <option value="10" selected>10</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info">
+                                            <span class="ss-toggle-title">Enable Maintenance Mode</span>
+                                            <span class="ss-toggle-sub">Temporarily restrict access to the platform.</span>
+                                        </div>
+                                        <label class="ss-switch">
+                                            <input type="checkbox" id="ss-maintenance-mode">
+                                            <span class="ss-slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-preferences')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-preferences')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Security Policy Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-security-policy" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-security-policy')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Password & Authentication Policy</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-security-policy')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Minimum Password Length</label>
+                                    <input type="number" class="ss-input-text" id="ss-pwd-min-len" value="8" min="6" max="32">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Password Expiration (Days)</label>
+                                    <input type="number" class="ss-input-text" id="ss-pwd-exp-days" value="90">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Max Failed Login Attempts</label>
+                                    <input type="number" class="ss-input-text" id="ss-max-failed-logins" value="5" min="3" max="20">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Lockout Duration (Minutes)</label>
+                                    <input type="number" class="ss-input-text" id="ss-lockout-duration" value="30">
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info">
+                                            <span class="ss-toggle-title">Enforce Password Reset on First Login</span>
+                                            <span class="ss-toggle-sub">Require users to set a new password upon initial sign-in.</span>
+                                        </div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-enforce-pwd-reset" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info">
+                                            <span class="ss-toggle-title">Require Special Characters & Numbers</span>
+                                            <span class="ss-toggle-sub">Enforce complex passwords containing uppercase, lowercase, numbers, and symbols.</span>
+                                        </div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-pwd-special-chars" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-security-policy')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-security-policy')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Session Security Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-session-security" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-session-security')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Session Security & Token Expiration</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-session-security')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Session Idle Timeout (Minutes)</label>
+                                    <input type="number" class="ss-input-text" id="ss-session-timeout" value="60">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">JWT Token Expiration (Hours)</label>
+                                    <input type="number" class="ss-input-text" id="ss-jwt-exp" value="24">
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info">
+                                            <span class="ss-toggle-title">Single Active Session Per User</span>
+                                            <span class="ss-toggle-sub">Log out existing sessions when logging in from a new device.</span>
+                                        </div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-single-session"><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-session-security')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-session-security')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. MFA Security Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-mfa-security" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-mfa-security')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Multi-Factor Authentication (2FA)</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-mfa-security')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info">
+                                            <span class="ss-toggle-title">Require 2FA For Super Admin Users</span>
+                                            <span class="ss-toggle-sub">Enforce TOTP multi-factor authentication for administrative logins.</span>
+                                        </div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-2fa-admin" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info">
+                                            <span class="ss-toggle-title">Require 2FA For Employer Accounts</span>
+                                            <span class="ss-toggle-sub">Enforce TOTP for company admins and recruiter team members.</span>
+                                        </div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-2fa-employer"><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-mfa-security')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-mfa-security')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. Registration Policies Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-reg-policies" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-reg-policies')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Registration & Onboarding Policies</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-reg-policies')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Default Role For Direct Signups</label>
+                                    <select class="ss-input-select" id="ss-default-user-role">
+                                        <option value="CANDIDATE" selected>CANDIDATE (Job Seeker)</option>
+                                        <option value="RECRUITER">RECRUITER (Company Admin)</option>
+                                    </select>
+                                </div>
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Allow Public Candidate Registration</span><span class="ss-toggle-sub">Enable new job seekers to create accounts directly on the platform.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-allow-public-reg" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Require Email Verification Before Login</span><span class="ss-toggle-sub">Users must click an activation link sent via email before signing in.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-require-email-ver" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-reg-policies')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-reg-policies')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 8. SSO Config Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-sso-config" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-sso-config')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit OAuth 2.0 Single Sign-On (SSO)</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-sso-config')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Enable Google OAuth 2.0 Login</span><span class="ss-toggle-sub">Allow candidates and employers to sign in with Google accounts.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-oauth-google" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Google Client ID</label>
+                                    <input type="text" class="ss-input-text" id="ss-google-client-id" value="158117323537-ddg6c54hu2e2u29ebbf657uibmr9lno8.apps.googleusercontent.com">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Google Redirect URI</label>
+                                    <input type="text" class="ss-input-text" id="ss-google-redirect-uri" value="http://localhost:8080/oauth-callback.html?provider=google">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-sso-config')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-sso-config')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 9. SMTP Config Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-smtp-config" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-smtp-config')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Outgoing SMTP Server Configuration</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-smtp-config')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">SMTP Host</label>
+                                    <input type="text" class="ss-input-text" id="ss-smtp-host" value="smtp.gmail.com">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">SMTP Port</label>
+                                    <input type="number" class="ss-input-text" id="ss-smtp-port" value="587">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">SMTP Username Account</label>
+                                    <input type="email" class="ss-input-text" id="ss-smtp-username" value="koramyashwanthr@gmail.com">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">SMTP Password / App Password</label>
+                                    <input type="password" class="ss-input-text" id="ss-smtp-password" value="rgrvioeuxvhlejxb">
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Enable STARTTLS Security</span><span class="ss-toggle-sub">Encrypt outgoing mail payload connections via TLS.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-smtp-tls" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-smtp-config')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-smtp-config')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 10. Email Dispatcher Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-dispatcher-config" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-dispatcher-config')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit System Email Dispatcher Details</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-dispatcher-config')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Sender Email Address</label>
+                                    <input type="email" class="ss-input-text" id="ss-sender-email" value="koramyashwanthr@gmail.com">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Sender Display Name</label>
+                                    <input type="text" class="ss-input-text" id="ss-sender-name" value="Hyrr System Admin">
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <label class="ss-form-label">Reply-To Address</label>
+                                    <input type="email" class="ss-input-text" id="ss-reply-to" value="support@hyrrapp.com">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-dispatcher-config')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-dispatcher-config')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 11. Calendar Integrations Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-calendar-config" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-calendar-config')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Calendar & Scheduling Integrations</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-calendar-config')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Google Calendar API Sync</span><span class="ss-toggle-sub">Auto-create Google Meet invites when scheduling candidate interviews.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-gcal-sync" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Microsoft Outlook / Teams Calendar Sync</span><span class="ss-toggle-sub">Auto-create Microsoft Teams video meeting links for interviews.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-mscal-sync"><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-calendar-config')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-calendar-config')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 12. Webhook Config Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-webhook-config" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-webhook-config')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit System Webhooks & APIs</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-webhook-config')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">System Webhook Dispatch URL</label>
+                                    <input type="text" class="ss-input-text" id="ss-webhook-url" value="https://api.hyrrapp.com/v1/events/webhook">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Webhook Secret Signing Key</label>
+                                    <input type="text" class="ss-input-text" id="ss-webhook-secret" value="whsec_98f7a62b1049c81e7d23a5">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-webhook-config')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-webhook-config')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 13. AI Features Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-ai-features" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-ai-features')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit AI & Machine Learning Features</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-ai-features')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">AI Resume Screening & Match Scoring</span><span class="ss-toggle-sub">Extract candidate skills and compute relevance scores automatically.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-ff-ai-screen" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">AI Interview Question Generator</span><span class="ss-toggle-sub">Generate technical and behavioral interview questions based on job description.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-ff-ai-questions" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-ai-features')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-ai-features')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 14. Workflow Features Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-workflow-features" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-workflow-features')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Recruitment & Automation Workflows</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-workflow-features')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Automated Candidate Self-Scheduling</span><span class="ss-toggle-sub">Allow shortlisted candidates to choose available interview slots automatically.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-ff-auto-sched" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="ss-form-group">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Applications Audit Kanban Pipeline</span><span class="ss-toggle-sub">Enable drag-and-drop stage updates on the applications audit board.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-ff-kanban-audit" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-workflow-features')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-workflow-features')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 15. Backup Config Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-backup-config" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-backup-config')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Automated Database Backups</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-backup-config')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Enable Daily Automated Backups</span><span class="ss-toggle-sub">Take full database snapshots daily at scheduled low-traffic hours.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-auto-backup" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Backup Schedule Cron</label>
+                                    <input type="text" class="ss-input-text" id="ss-backup-cron" value="0 0 2 * * ?">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Backup Retention (Snapshots)</label>
+                                    <input type="number" class="ss-input-text" id="ss-backup-retention" value="30">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-backup-config')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-backup-config')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 16. Log Cleanup Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-log-cleanup" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-log-cleanup')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Log Purging & Storage Cleanup</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-log-cleanup')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Audit Log Retention (Days)</label>
+                                    <input type="number" class="ss-input-text" id="ss-log-retention" value="90">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Diagnostics Retention (Days)</label>
+                                    <input type="number" class="ss-input-text" id="ss-diag-retention" value="30">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-log-cleanup')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-log-cleanup')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 17. Theme Config Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-theme-config" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-theme-config')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Platform Theme & Color Styling</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-theme-config')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Platform Theme Mode</label>
+                                    <select class="ss-input-select" id="ss-theme-mode">
+                                        <option value="light" selected>Light Mode (Recommended)</option>
+                                        <option value="dark">Dark Mode</option>
+                                        <option value="system">System Synchronized</option>
+                                    </select>
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Primary Brand Accent Color</label>
+                                    <input type="color" class="ss-input-text" id="ss-primary-color" value="#2563EB" style="height:42px; cursor:pointer;">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-theme-config')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-theme-config')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 18. Brand Assets Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-brand-assets" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-brand-assets')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Brand Assets & Logo Settings</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-brand-assets')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Platform Logo Image URL</label>
+                                    <input type="text" class="ss-input-text" id="ss-logo-url" value="assets/logo.png">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Favicon Image URL</label>
+                                    <input type="text" class="ss-input-text" id="ss-favicon-url" value="assets/favicon.png">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-brand-assets')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-brand-assets')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 19. Performance Config Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-performance-config" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-performance-config')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Performance & Concurrency</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-performance-config')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">DB Connection Pool Size</label>
+                                    <input type="number" class="ss-input-text" id="ss-db-pool-size" value="20" min="5" max="200">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">API Rate Limit (Req/Min)</label>
+                                    <input type="number" class="ss-input-text" id="ss-rate-limit-rpm" value="100">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Auth Rate Limit (Req/Min)</label>
+                                    <input type="number" class="ss-input-text" id="ss-auth-rate-limit-rpm" value="15">
+                                </div>
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Session Max Inactive (Sec)</label>
+                                    <input type="number" class="ss-input-text" id="ss-session-max-inactive" value="1800">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-performance-config')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-performance-config')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 20. Cache Config Modal -->
+                <div class="ss-modal-overlay" id="ss-modal-cache-config" style="display:none;" onclick="if(event.target===this) window.closeSsModal('ss-modal-cache-config')">
+                    <div class="ss-modal-card">
+                        <div class="ss-modal-header">
+                            <h3 class="ss-modal-title">Edit Memory & Cache Management</h3>
+                            <button type="button" class="ss-modal-close-btn" onclick="window.closeSsModal('ss-modal-cache-config')">✕</button>
+                        </div>
+                        <div class="ss-modal-body">
+                            <div class="ss-form-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div class="ss-form-group">
+                                    <label class="ss-form-label">Default Cache TTL (Seconds)</label>
+                                    <input type="number" class="ss-input-text" id="ss-cache-ttl" value="3600">
+                                </div>
+                                <div class="ss-form-group" style="grid-column:1/-1;">
+                                    <div class="ss-toggle-wrapper">
+                                        <div class="ss-toggle-info"><span class="ss-toggle-title">Enable In-Memory Entity Caching</span><span class="ss-toggle-sub">Cache user permissions, roles, and system metadata for faster performance.</span></div>
+                                        <label class="ss-switch"><input type="checkbox" id="ss-enable-cache" checked><span class="ss-slider"></span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ss-modal-footer">
+                            <button type="button" class="ss-btn-cancel" onclick="window.closeSsModal('ss-modal-cache-config')">Cancel</button>
+                            <button type="button" class="ss-btn-save" onclick="window.saveSsModalForm('ss-modal-cache-config')">Save Changes</button>
+                        </div>
+                    </div>
+                </div>
+            

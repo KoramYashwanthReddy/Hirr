@@ -20,6 +20,8 @@ public class AutomationRuleRequest {
     @NotBlank(message = "Rule name is required")
     private String name;
 
+    private String description;
+
     @NotNull(message = "eventType is required")
     private EventType eventType;
 
@@ -35,4 +37,20 @@ public class AutomationRuleRequest {
     private String conditions;
 
     private String actionConfig;
+
+    private String module;
+    private String ruleType;
+    private String priorityStr;
+    private String triggerEvent;
+    private String triggerMode;
+    private String scope;
+    private Integer delayMinutes;
+    private String conditionStrategy;
+    private String recipients;
+    private String emailTemplate;
+    private String calendarIntegration;
+    private String tags;
+    private String appliesTo;
+    private String createdBy;
+    private String status;
 }

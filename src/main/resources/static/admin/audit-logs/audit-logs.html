@@ -1,0 +1,482 @@
+<!-- AUDIT LOGS HEADER ROW -->
+<div class="al-header-row">
+    <div class="al-title-area">
+        <span class="al-tag-cat">AUDIT LOGS</span>
+        <h1 class="al-title">Audit Logs</h1>
+        <p class="al-subtitle">Track and review all important activities, changes, and security events across the Hyrr platform.</p>
+    </div>
+    <div class="al-header-actions">
+        <div class="al-date-pill-container" style="position:relative;">
+            <div class="al-date-pill" id="al-date-pill-btn" onclick="window.toggleAlDatePopup(event)" style="cursor:pointer;" title="Click to select date range">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <div>
+                    <div class="al-date-main" id="al-date-main-text">All Time</div>
+                    <div class="al-date-sub" id="al-date-sub-text">Click to filter by date</div>
+                </div>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:6px;"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+
+            <!-- TOP DATE RANGE PICKER OVERLAY POPUP -->
+            <div class="al-date-popover" id="al-date-range-popup" onclick="event.stopPropagation()">
+                <div class="al-date-popover-header">
+                    <span>Select Date Range</span>
+                    <button type="button" class="al-filter-popup-close" onclick="window.closeAlDatePopup()" title="Close Date Picker">✕</button>
+                </div>
+                <div class="al-date-popover-body">
+                    <div class="al-date-presets">
+                        <button type="button" class="al-date-preset-btn active" data-preset="all" onclick="window.applyAlDatePreset('all')">All Time</button>
+                        <button type="button" class="al-date-preset-btn" data-preset="today" onclick="window.applyAlDatePreset('today')">Today</button>
+                        <button type="button" class="al-date-preset-btn" data-preset="yesterday" onclick="window.applyAlDatePreset('yesterday')">Yesterday</button>
+                        <button type="button" class="al-date-preset-btn" data-preset="7d" onclick="window.applyAlDatePreset('7d')">Last 7 Days</button>
+                        <button type="button" class="al-date-preset-btn" data-preset="30d" onclick="window.applyAlDatePreset('30d')">Last 30 Days</button>
+                        <button type="button" class="al-date-preset-btn" data-preset="month" onclick="window.applyAlDatePreset('month')">This Month</button>
+                    </div>
+                    <div class="al-date-custom-divider"><span>OR CUSTOM RANGE</span></div>
+                    <div class="al-date-custom-inputs">
+                        <div class="al-date-input-field">
+                            <label for="al-date-start-input">Start Date</label>
+                            <input type="date" id="al-date-start-input" class="al-input-date">
+                        </div>
+                        <div class="al-date-input-field">
+                            <label for="al-date-end-input">End Date</label>
+                            <input type="date" id="al-date-end-input" class="al-input-date">
+                        </div>
+                    </div>
+                </div>
+                <div class="al-date-popover-footer">
+                    <button type="button" class="al-btn-reset-sm" onclick="window.applyAlDatePreset('all')">Reset</button>
+                    <button type="button" class="al-btn-apply-sm" onclick="window.applyAlCustomDateRange()">Apply Range</button>
+                </div>
+            </div>
+        </div>
+        <button type="button" class="al-btn-export" onclick="window.exportAuditLogs()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Export Logs</span>
+        </button>
+    </div>
+</div>
+
+<!-- 5 KPI CARDS GRID -->
+<div class="al-kpi-grid">
+    <!-- Total Events -->
+    <div class="al-kpi-card">
+        <div class="al-kpi-top">
+            <div class="al-kpi-icon-box blue">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </div>
+            <div class="al-kpi-content">
+                <span class="al-kpi-label">Total Events</span>
+                <span class="al-kpi-num" id="al-stat-total">1,248</span>
+            </div>
+        </div>
+        <div class="al-kpi-bottom">
+            <span class="al-trend-up">↑ +18% <span class="al-trend-sub">from last month</span></span>
+            <svg class="al-sparkline" viewBox="0 0 100 25"><path d="M0,20 Q30,18 60,10 T100,2" fill="none" stroke="#3B82F6" stroke-width="2"/></svg>
+        </div>
+    </div>
+
+    <!-- User Actions -->
+    <div class="al-kpi-card">
+        <div class="al-kpi-top">
+            <div class="al-kpi-icon-box green">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div class="al-kpi-content">
+                <span class="al-kpi-label">User Actions</span>
+                <span class="al-kpi-num" id="al-stat-user">620</span>
+            </div>
+        </div>
+        <div class="al-kpi-bottom">
+            <span class="al-trend-up">↑ +12% <span class="al-trend-sub">from last month</span></span>
+            <svg class="al-sparkline" viewBox="0 0 100 25"><path d="M0,18 Q40,16 70,12 T100,5" fill="none" stroke="#10B981" stroke-width="2"/></svg>
+        </div>
+    </div>
+
+    <!-- System Changes -->
+    <div class="al-kpi-card">
+        <div class="al-kpi-top">
+            <div class="al-kpi-icon-box orange">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </div>
+            <div class="al-kpi-content">
+                <span class="al-kpi-label">System Changes</span>
+                <span class="al-kpi-num" id="al-stat-system">312</span>
+            </div>
+        </div>
+        <div class="al-kpi-bottom">
+            <span class="al-trend-up">↑ +25% <span class="al-trend-sub">from last month</span></span>
+            <svg class="al-sparkline" viewBox="0 0 100 25"><path d="M0,22 Q30,19 60,14 T100,4" fill="none" stroke="#F59E0B" stroke-width="2"/></svg>
+        </div>
+    </div>
+
+    <!-- Security Events -->
+    <div class="al-kpi-card">
+        <div class="al-kpi-top">
+            <div class="al-kpi-icon-box red">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="al-kpi-content">
+                <span class="al-kpi-label">Security Events</span>
+                <span class="al-kpi-num" id="al-stat-security">56</span>
+            </div>
+        </div>
+        <div class="al-kpi-bottom">
+            <span class="al-trend-down">♥ -8% <span class="al-trend-sub">from last month</span></span>
+            <svg class="al-sparkline" viewBox="0 0 100 25"><path d="M0,10 Q30,12 60,18 T100,22" fill="none" stroke="#EF4444" stroke-width="2"/></svg>
+        </div>
+    </div>
+
+    <!-- Failed Actions -->
+    <div class="al-kpi-card">
+        <div class="al-kpi-top">
+            <div class="al-kpi-icon-box purple">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="al-kpi-content">
+                <span class="al-kpi-label">Failed Actions</span>
+                <span class="al-kpi-num" id="al-stat-failed">24</span>
+            </div>
+        </div>
+        <div class="al-kpi-bottom">
+            <span class="al-trend-down">↓ -40% <span class="al-trend-sub">from last month</span></span>
+            <svg class="al-sparkline" viewBox="0 0 100 25"><path d="M0,8 Q40,12 70,18 T100,24" fill="none" stroke="#A855F7" stroke-width="2"/></svg>
+        </div>
+    </div>
+</div>
+
+<!-- FILTER TOOLBAR ROW -->
+<div class="al-filter-bar">
+    <div class="al-search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="al-search-input" placeholder="Search by user, action, resource, or details..." oninput="window.filterAlLogs()">
+    </div>
+    
+    <div class="al-filter-controls-group">
+        <!-- FILTER POPUP TOGGLE BUTTON CONTAINER -->
+        <div class="al-filter-popup-container" style="position: relative;">
+            <button type="button" class="al-btn-filter-toggle" id="al-filter-toggle-btn" onclick="window.toggleAlFilterPopup(event)" title="Click to filter audit logs">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                <span>Filter Logs</span>
+                <span class="al-filter-badge" id="al-filter-badge" style="display:none;">0</span>
+                <svg class="al-filter-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <!-- FILTER POPUP HOVER / CLICK CARD -->
+            <div class="al-filter-popup-overlay" id="al-filter-popup" onclick="event.stopPropagation()">
+                <div class="al-filter-popup-header">
+                    <div class="al-filter-popup-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                        <span>Filter Options</span>
+                    </div>
+                    <button type="button" class="al-filter-popup-close" onclick="window.closeAlFilterPopup()" title="Close Filter Popup">✕</button>
+                </div>
+                <div class="al-filter-popup-body">
+                    <div class="al-filter-field">
+                        <label class="al-filter-label" for="al-filter-event-type">Event Type</label>
+                        <select id="al-filter-event-type" class="al-select" onchange="window.filterAlLogs()">
+                            <option value="ALL" selected>All Event Types</option>
+                            <option value="USER">USER</option>
+                            <option value="SYSTEM">SYSTEM</option>
+                            <option value="APPLICATION">APPLICATION</option>
+                            <option value="INTERVIEW">INTERVIEW</option>
+                            <option value="SECURITY">SECURITY</option>
+                            <option value="AUTOMATION">AUTOMATION</option>
+                        </select>
+                    </div>
+                    <div class="al-filter-field">
+                        <label class="al-filter-label" for="al-filter-users">User</label>
+                        <select id="al-filter-users" class="al-select" onchange="window.filterAlLogs()">
+                            <option value="ALL" selected>All Users</option>
+                            <option value="Koram Charanya">Koram Charanya</option>
+                            <option value="Koram suguna">Koram suguna</option>
+                            <option value="System">System</option>
+                            <option value="yashwanth">yashwanth</option>
+                            <option value="Rahul Mehta">Rahul Mehta</option>
+                            <option value="Priya Nair">Priya Nair</option>
+                            <option value="Interview Bot">Interview Bot</option>
+                        </select>
+                    </div>
+                    <div class="al-filter-field">
+                        <label class="al-filter-label" for="al-filter-modules">Module</label>
+                        <select id="al-filter-modules" class="al-select" onchange="window.filterAlLogs()">
+                            <option value="ALL" selected>All Modules</option>
+                            <option value="Authentication">Authentication</option>
+                            <option value="User Management">User Management</option>
+                            <option value="System Settings">System Settings</option>
+                            <option value="Applications">Applications</option>
+                            <option value="Interviews">Interviews</option>
+                            <option value="Automation">Automation</option>
+                        </select>
+                    </div>
+                    <div class="al-filter-field">
+                        <label class="al-filter-label" for="al-filter-status">Status</label>
+                        <select id="al-filter-status" class="al-select" onchange="window.filterAlLogs()">
+                            <option value="ALL" selected>All Status</option>
+                            <option value="Success">Success</option>
+                            <option value="Failed">Failed</option>
+                        </select>
+                    </div>
+                    <div class="al-filter-field">
+                        <label class="al-filter-label" for="al-filter-date">Timeframe</label>
+                        <select id="al-filter-date" class="al-select" onchange="window.filterAlLogs()">
+                            <option value="ALL">All Time</option>
+                            <option value="30d" selected>Last 30 Days</option>
+                            <option value="7d">Last 7 Days</option>
+                            <option value="24h">Last 24 Hours</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="al-filter-popup-footer">
+                    <button type="button" class="al-btn-reset-sm" onclick="window.resetAlFilters()">Reset All</button>
+                    <button type="button" class="al-btn-apply-sm" onclick="window.closeAlFilterPopup()">Apply & Close</button>
+                </div>
+            </div>
+        </div>
+
+        <button type="button" class="al-btn-reset" onclick="window.resetAlFilters()" title="Reset Filters">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>Reset</span>
+        </button>
+    </div>
+</div>
+
+<!-- MAIN WORKSPACE -->
+<div class="al-workspace-grid">
+    <!-- AUDIT LOGS TABLE & PAGINATION FOOTER -->
+    <div class="al-left-col">
+        <div class="al-card">
+            <div class="al-table-wrapper">
+                <table class="al-table">
+                    <thead>
+                        <tr>
+                            <th style="width:30px;"></th>
+                            <th>TIMESTAMP</th>
+                            <th>USER</th>
+                            <th>EVENT TYPE</th>
+                            <th>ACTION</th>
+                            <th>RESOURCE</th>
+                            <th>STATUS</th>
+                            <th>DETAILS</th>
+                            <th style="text-align:right;">ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbl-al-logs">
+                        <!-- Dynamically Rendered Audit Logs -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="al-pagination-footer">
+                <div class="al-pagination-info" id="al-pagination-info">Showing 0 of 0 logs</div>
+                <div class="al-pagination-controls" id="al-pagination-controls">
+                    <!-- Dynamically Rendered Pagination Controls -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LOG DETAILS POPUP MODAL OVERLAY -->
+<!-- AUDIT LOG DETAILS POP-UP MODAL OVERLAY (MATCHING REFERENCE DESIGN) -->
+<div class="al-details-modal-overlay" id="al-details-modal" onclick="if(event.target===this) window.closeAlDetails()">
+    <div class="al-details-card wide-layout">
+        <!-- MODAL HEADER -->
+        <div class="al-modal-header-row">
+            <div class="al-modal-header-left">
+                <div class="al-modal-header-icon blue">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                </div>
+                <div>
+                    <h3 class="al-modal-title">Audit Log Details</h3>
+                    <div class="al-modal-subtitle">Complete information about this audit event</div>
+                </div>
+            </div>
+            <button type="button" class="al-close-btn" onclick="window.closeAlDetails()">✕</button>
+        </div>
+
+        <!-- NAVIGATION TABS -->
+        <div class="al-details-tabs">
+            <button type="button" class="al-det-tab-btn active" data-tab="overview" onclick="window.switchAlDetTab(this, 'overview')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span>Overview</span>
+            </button>
+            <button type="button" class="al-det-tab-btn" data-tab="timeline" onclick="window.switchAlDetTab(this, 'timeline')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Timeline</span>
+            </button>
+            <button type="button" class="al-det-tab-btn" data-tab="raw" onclick="window.switchAlDetTab(this, 'raw')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span>Raw JSON</span>
+            </button>
+            <button type="button" class="al-det-tab-btn" data-tab="related" onclick="window.switchAlDetTab(this, 'related')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Related Logs</span>
+            </button>
+        </div>
+
+        <!-- TAB PANES CONTAINER -->
+        <div class="al-tab-panes-body">
+            <!-- TAB 1: OVERVIEW PANE (2-Column Split) -->
+            <div class="al-tab-pane active" id="al-det-pane-overview">
+                <div class="al-modal-grid-2col">
+                    <!-- LEFT COLUMN: SUMMARY & ATTRIBUTES -->
+                    <div class="al-modal-col-left">
+                        <!-- EVENT SUMMARY HERO CARD -->
+                        <div class="al-event-hero-card">
+                            <div class="al-event-hero-icon green" id="al-det-hero-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                            </div>
+                            <div class="al-event-hero-meta">
+                                <div class="al-event-hero-title-row">
+                                    <h4 class="al-event-hero-title" id="al-det-title">Login Successful</h4>
+                                    <span class="al-status-badge green" id="al-det-status-badge">● Success</span>
+                                </div>
+                                <p class="al-event-hero-desc" id="al-det-hero-desc">User logged in successfully using email and password authentication.</p>
+                            </div>
+                        </div>
+
+                        <!-- KEY-VALUE ATTRIBUTES -->
+                        <div class="al-attr-table">
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Timestamp</span></div>
+                                <div class="al-attr-val"><span id="al-det-time">4 September 2026, 10:24 PM (IST)</span> <span class="al-rel-time-badge" id="al-det-rel-time">9 hours ago</span></div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>User</span></div>
+                                <div class="al-attr-val" id="al-det-user"><strong>Koram Charanya (KC)</strong><span style="display:block; font-size:0.72rem; color:#64748B;">koramcharanya@gmail.com</span></div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><span>Event Type</span></div>
+                                <div class="al-attr-val" id="al-det-event-type"><span class="al-type-tag user">USER</span></div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Action</span></div>
+                                <div class="al-attr-val" id="al-det-action" style="font-weight:700;">Login</div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>Resource</span></div>
+                                <div class="al-attr-val" id="al-det-resource">-</div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg><span>Status</span></div>
+                                <div class="al-attr-val" id="al-det-status"><span class="al-status-badge green">● Success</span></div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>IP Address</span></div>
+                                <div class="al-attr-val" id="al-det-ip" style="font-family:monospace;">192.168.1.10</div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span>User Agent</span></div>
+                                <div class="al-attr-val" id="al-det-ua">Chrome 142.0.7444.235 (Windows 10)</div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Location</span></div>
+                                <div class="al-attr-val" id="al-det-location">Bengaluru, India 🇮🇳</div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>Session ID</span></div>
+                                <div class="al-attr-val code-flex"><span id="al-det-session-id">f3e2c8b0-9d4a-4b7e-a6c3-2f9e8c1d4a7b</span> <button type="button" class="al-btn-copy-sm" onclick="window.copyAlText(document.getElementById('al-det-session-id').textContent)" title="Copy Session ID"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+                            </div>
+
+                            <div class="al-attr-row">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg><span>Request ID</span></div>
+                                <div class="al-attr-val code-flex"><span id="al-det-request-id">req_01H9Z8Y6K3P4N7Q2R5T8V1M0</span> <button type="button" class="al-btn-copy-sm" onclick="window.copyAlText(document.getElementById('al-det-request-id').textContent)" title="Copy Request ID"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+                            </div>
+
+                            <div class="al-attr-row block-details">
+                                <div class="al-attr-key"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span>Details</span></div>
+                                <div class="al-det-desc-box" id="al-det-desc">User logged in successfully using email and password authentication.</div>
+                            </div>
+                        </div>
+
+                        <!-- LEFT BOTTOM ACTION BUTTON -->
+                        <div style="margin-top:14px;">
+                            <button type="button" class="al-btn-outline-action" onclick="window.downloadAlJsonPayload()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Download as JSON</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN: OVERVIEW SUMMARY / PREVIEWS -->
+                    <div class="al-modal-col-right">
+                        <!-- EVENT TIMELINE BOX -->
+                        <div class="al-right-section">
+                            <div class="al-right-section-header">
+                                <h4 class="al-right-section-title">Event Timeline</h4>
+                                <a href="javascript:void(0)" class="al-link-view-all" onclick="window.switchAlDetTab(document.querySelector('.al-det-tab-btn[data-tab=timeline]'), 'timeline')">View Full Timeline →</a>
+                            </div>
+                            <div class="al-timeline-container" id="al-det-timeline-list-overview">
+                                <!-- Dynamically populated timeline steps -->
+                            </div>
+                        </div>
+
+                        <!-- RELATED LOGS BOX -->
+                        <div class="al-right-section" style="margin-top:16px;">
+                            <div class="al-right-section-header">
+                                <h4 class="al-right-section-title">Related Logs</h4>
+                                <a href="javascript:void(0)" class="al-link-view-all" onclick="window.switchAlDetTab(document.querySelector('.al-det-tab-btn[data-tab=related]'), 'related')">View All →</a>
+                            </div>
+                            <div class="al-related-logs-list" id="al-det-related-list-overview">
+                                <!-- Dynamically populated related log items -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: TIMELINE PANE -->
+            <div class="al-tab-pane" id="al-det-pane-timeline">
+                <div class="al-right-section">
+                    <h4 class="al-right-section-title" style="margin-bottom:14px;">Full Event Execution Timeline</h4>
+                    <div class="al-timeline-container" id="al-det-timeline-list">
+                        <!-- Dynamically populated timeline steps -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: RAW JSON PANE -->
+            <div class="al-tab-pane" id="al-det-pane-raw">
+                <div class="al-raw-json-box">
+                    <div class="al-raw-header">
+                        <span>Full Audit Log JSON Object</span>
+                        <button type="button" class="al-btn-copy-sm" style="color:#94A3B8;" onclick="window.copyAlText(document.getElementById('al-det-raw-json').textContent)">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            <span style="margin-left:4px;">Copy JSON Payload</span>
+                        </button>
+                    </div>
+                    <pre class="al-json-code"><code id="al-det-raw-json">{ ... }</code></pre>
+                </div>
+            </div>
+
+            <!-- TAB 4: RELATED LOGS PANE -->
+            <div class="al-tab-pane" id="al-det-pane-related">
+                <div class="al-right-section">
+                    <div class="al-right-section-header">
+                        <h4 class="al-right-section-title">All Related User & Session Activity Logs</h4>
+                        <a href="javascript:void(0)" class="al-link-view-all" onclick="window.filterAlLogsByRelatedUser()">Filter Audit Table →</a>
+                    </div>
+                    <div class="al-related-logs-list" id="al-det-related-list">
+                        <!-- Dynamically populated related logs -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL FOOTER -->
+        <div class="al-modal-footer">
+            <button type="button" class="al-btn-modal-close" onclick="window.closeAlDetails()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST NOTIFICATION CONTAINER FOR AUDIT LOGS -->
+<div id="al-toast-container" class="al-toast-container"></div>

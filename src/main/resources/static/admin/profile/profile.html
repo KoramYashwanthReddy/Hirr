@@ -1,0 +1,357 @@
+<!-- PROFILE HERO BANNER & USER HEADER -->
+                    <!-- ADMIN PROFILE VIEW SECTION -->
+                    <div class="ap-hero-card">
+                        <div class="ap-hero-cover"></div>
+                        <div class="ap-hero-content">
+                            <div class="ap-avatar-wrapper">
+                                <div class="ap-avatar-circle" id="ap-display-avatar">KC</div>
+                                <button type="button" class="ap-avatar-edit-btn" title="Upload Avatar Photo" onclick="document.getElementById('ap-file-input').click()">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                </button>
+                                <input type="file" id="ap-file-input" style="display:none;" accept="image/*" onchange="window.handleApAvatarUpload(event)">
+                            </div>
+
+                            <div class="ap-user-meta">
+                                <div class="ap-name-row">
+                                    <h2 class="ap-user-name" id="ap-display-name">Koram Charanya</h2>
+                                    <span class="ap-role-pill" id="ap-display-role">ADMINISTRATOR</span>
+                                    <span class="ap-status-badge"><span class="dot-green"></span> Active Session</span>
+                                </div>
+                                <p class="ap-user-sub" id="ap-display-sub">Enterprise Administrator &bull; SuperAdmin Governance Level</p>
+                                <div class="ap-meta-chips">
+                                    <div class="ap-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><span id="ap-chip-email">koramcharanya@gmail.com</span></div>
+                                    <div class="ap-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Joined September 2024</span></div>
+                                    <div class="ap-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>ID: #ADM-1082</span></div>
+                                </div>
+                            </div>
+
+                            <div class="ap-hero-actions" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <button type="button" class="ap-btn-primary" onclick="window.openApEditModal()">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    <span>Edit Profile</span>
+                                </button>
+                                <button type="button" class="ap-btn-outline" onclick="window.openApSecurityModal()">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <span>Security</span>
+                                </button>
+                                <button type="button" class="ap-btn-outline" onclick="window.switchApTab('ap-tab-activity')">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                    <span>Activity Logs</span>
+                                </button>
+                                <button type="button" class="ap-btn-outline" onclick="window.openApApiKeysModal()">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.778-7.778zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                                    <span>API Keys</span>
+                                </button>
+                                <button type="button" class="ap-btn-outline" onclick="window.exportAdminProfileSummary()">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    <span>Export Summary</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- READ-ONLY INFORMATION PANELS SYSTEM -->
+                    <div class="ap-tabs-wrapper">
+                        <div class="ap-tabs-bar">
+                            <button type="button" class="ap-tab-btn active" data-tab="ap-tab-personal" onclick="window.switchApTab('ap-tab-personal')">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                <span>Personal Information</span>
+                            </button>
+                            <button type="button" class="ap-tab-btn" data-tab="ap-tab-security" onclick="window.switchApTab('ap-tab-security')">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                <span>Security & Password</span>
+                            </button>
+                            <button type="button" class="ap-tab-btn" data-tab="ap-tab-permissions" onclick="window.switchApTab('ap-tab-permissions')">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                <span>Admin Governance</span>
+                            </button>
+                            <button type="button" class="ap-tab-btn" data-tab="ap-tab-preferences" onclick="window.switchApTab('ap-tab-preferences')">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                <span>Notification Preferences</span>
+                            </button>
+                            <button type="button" class="ap-tab-btn" data-tab="ap-tab-activity" onclick="window.switchApTab('ap-tab-activity')">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                <span>Activity History</span>
+                            </button>
+                            <button type="button" class="ap-tab-btn" data-tab="ap-tab-api" onclick="window.switchApTab('ap-tab-api')">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.778-7.778zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                                <span>API Keys & Tokens</span>
+                            </button>
+                        </div>
+
+                        <!-- TAB 1: PERSONAL INFORMATION (DISPLAY CARDS) -->
+                        <div class="ap-tab-content active" id="ap-tab-personal">
+                            <div class="ap-card">
+                                <div class="ap-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <h3>Account Profile Overview</h3>
+                                        <p>Personal credentials, employment info, and system governance profile.</p>
+                                    </div>
+                                    <button type="button" class="ap-btn-outline sm" onclick="window.openApEditModal()">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                        <span>Edit Details</span>
+                                    </button>
+                                </div>
+                                <div class="ap-info-grid">
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">First Name</span>
+                                        <div class="ap-info-val" id="ap-info-firstname">Koram</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Last Name</span>
+                                        <div class="ap-info-val" id="ap-info-lastname">Charanya</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Full Display Name</span>
+                                        <div class="ap-info-val highlight" id="ap-info-fullname">Koram Charanya</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Work Email Address</span>
+                                        <div class="ap-info-val" id="ap-info-email">koramcharanya@gmail.com</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Phone Number</span>
+                                        <div class="ap-info-val" id="ap-info-phone">+1 (555) 019-2834</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Administrator Title</span>
+                                        <div class="ap-info-val" id="ap-info-title">Enterprise System Administrator</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Department / Unit</span>
+                                        <div class="ap-info-val">Enterprise Infrastructure & Platform Security</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Work Location</span>
+                                        <div class="ap-info-val">Bangalore HQ (IN) • Hybrid</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">System Timezone</span>
+                                        <div class="ap-info-val">Asia/Kolkata (IST • UTC+5:30)</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Employee / Admin ID</span>
+                                        <div class="ap-info-val blue">#ADM-1082-HYRR</div>
+                                    </div>
+                                    <div class="ap-info-item full-width" style="margin-top: 8px;">
+                                        <span class="ap-info-label">Administrator Bio & Governance Notes</span>
+                                        <div class="ap-info-val bio-text" id="ap-info-bio">Enterprise System Administrator managing Hyrr recruitment workflows, audit logs, and automation engine.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: SECURITY & PASSWORD OVERVIEW -->
+                        <div class="ap-tab-content" id="ap-tab-security" style="display:none;">
+                            <div class="ap-card">
+                                <div class="ap-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <h3>Account Protection & Authentication</h3>
+                                        <p>Current password status, multi-factor authentication, and active device sessions.</p>
+                                    </div>
+                                    <button type="button" class="ap-btn-primary sm" onclick="window.openApSecurityModal()">
+                                        <span>Change Password</span>
+                                    </button>
+                                </div>
+                                <div class="ap-info-grid">
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Password Status</span>
+                                        <div class="ap-info-val green">✓ Password Active (Updated 12 days ago)</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Two-Factor Auth (2FA)</span>
+                                        <div class="ap-info-val green">✓ 2FA Authenticator App Enabled</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Current Session IP</span>
+                                        <div class="ap-info-val" id="ap-current-session-ip">Fetching IP...</div>
+                                    </div>
+                                    <div class="ap-info-item">
+                                        <span class="ap-info-label">Security Clearance</span>
+                                        <div class="ap-info-val blue">Level 4 - Full Platform Governance</div>
+                                    </div>
+                                </div>
+
+                                <div style="margin-top: 24px;">
+                                    <h4 style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin-bottom: 12px;">Active Administrator Sessions</h4>
+                                    <div class="ap-toggle-list" id="ap-active-sessions-list">
+                                        <div style="padding:16px; color:#64748b; font-size:0.85rem;">Loading active login sessions...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: ADMIN GOVERNANCE -->
+                        <div class="ap-tab-content" id="ap-tab-permissions" style="display:none;">
+                            <div class="ap-card">
+                                <div class="ap-card-header">
+                                    <h3>Assigned Roles & Module Privileges</h3>
+                                    <p>Current system access rights granted to your admin account.</p>
+                                </div>
+                                <div class="ap-perm-grid">
+                                    <div class="ap-perm-card active">
+                                        <div class="ap-perm-icon green">✓</div>
+                                        <div>
+                                            <h4>User Directory Governance</h4>
+                                            <p>Full Read, Edit, Create, Suspend, and Role Elevation access.</p>
+                                        </div>
+                                    </div>
+                                    <div class="ap-perm-card active">
+                                        <div class="ap-perm-icon green">✓</div>
+                                        <div>
+                                            <h4>Automation Engine Manager</h4>
+                                            <p>Create, activate, modify, and purge automated workflow triggers.</p>
+                                        </div>
+                                    </div>
+                                    <div class="ap-perm-card active">
+                                        <div class="ap-perm-icon green">✓</div>
+                                        <div>
+                                            <h4>System Health & Diagnostics</h4>
+                                            <p>View cluster telemetry, database status, and error log traces.</p>
+                                        </div>
+                                    </div>
+                                    <div class="ap-perm-card active">
+                                        <div class="ap-perm-icon green">✓</div>
+                                        <div>
+                                            <h4>Audit Log Compliance</h4>
+                                            <p>Export system access history and inspect admin actions audit trails.</p>
+                                        </div>
+                                    </div>
+                                    <div class="ap-perm-card active">
+                                        <div class="ap-perm-icon green">✓</div>
+                                        <div>
+                                            <h4>Recruitment Workflow Governance</h4>
+                                            <p>Manage job posts, application pipelines, and interviewer assignments.</p>
+                                        </div>
+                                    </div>
+                                    <div class="ap-perm-card active">
+                                        <div class="ap-perm-icon green">✓</div>
+                                        <div>
+                                            <h4>Enterprise API & Integrations</h4>
+                                            <p>Generate production API keys, webhooks, and third-party integrations.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 4: NOTIFICATION PREFERENCES -->
+                        <div class="ap-tab-content" id="ap-tab-preferences" style="display:none;">
+                            <div class="ap-card">
+                                <div class="ap-card-header">
+                                    <h3>Notification & System Alert Settings</h3>
+                                    <p>Choose which alerts and diagnostic digests you want to receive.</p>
+                                </div>
+                                <div class="ap-toggle-list">
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Critical Security & Auth Alerts</strong>
+                                            <p>Immediate email notifications on unauthorized access or rule changes.</p>
+                                        </div>
+                                        <input type="checkbox" checked class="ap-switch">
+                                    </div>
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>System Health & Performance Degradation</strong>
+                                            <p>Alerts when CPU, Memory, or database latency exceeds safety threshold.</p>
+                                        </div>
+                                        <input type="checkbox" checked class="ap-switch">
+                                    </div>
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Daily Recruitment Engine Digest</strong>
+                                            <p>Summary of completed interviews, automation actions, and active jobs.</p>
+                                        </div>
+                                        <input type="checkbox" checked class="ap-switch">
+                                    </div>
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Failed Login & Suspicious Auth Alerts</strong>
+                                            <p>Instant notification whenever 3+ failed logins occur from a new IP.</p>
+                                        </div>
+                                        <input type="checkbox" checked class="ap-switch">
+                                    </div>
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Weekly Governance Compliance Digest</strong>
+                                            <p>Weekly executive report of admin privilege changes and user elevation.</p>
+                                        </div>
+                                        <input type="checkbox" class="ap-switch">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 5: ACTIVITY HISTORY -->
+                        <div class="ap-tab-content" id="ap-tab-activity" style="display:none;">
+                            <div class="ap-card">
+                                <div class="ap-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                                    <div>
+                                        <h3>Admin Activity History</h3>
+                                        <p>Audit trail of actions performed by your administrator account.</p>
+                                    </div>
+                                    <button type="button" class="ap-btn-outline sm" onclick="window.switchAdminView('audit-logs')">View Full Audit Logs</button>
+                                </div>
+                                <div class="ap-toggle-list">
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Elevated User Role <span style="font-size:0.7rem; background:#eff6ff; color:#2563eb; padding:2px 6px; border-radius:4px; margin-left:6px; font-weight:700;">USER_ELEVATION</span></strong>
+                                            <p>Promoted candidate account <code>user@example.com</code> to Recruiter role.</p>
+                                        </div>
+                                        <span style="font-size:0.75rem; color:#64748b;">12 minutes ago</span>
+                                    </div>
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Ran Cluster Health Diagnostics <span style="font-size:0.7rem; background:#dcfce7; color:#16a34a; padding:2px 6px; border-radius:4px; margin-left:6px; font-weight:700;">SYSTEM_SCAN</span></strong>
+                                            <p>Initiated telemetry check on PostgreSQL DB cluster and Redis cache node.</p>
+                                        </div>
+                                        <span style="font-size:0.75rem; color:#64748b;">1 hour ago</span>
+                                    </div>
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Updated Automation Engine Rule <span style="font-size:0.7rem; background:#fef3c7; color:#d97706; padding:2px 6px; border-radius:4px; margin-left:6px; font-weight:700;">AUTOMATION_EDIT</span></strong>
+                                            <p>Modified rule <code>#RULE-204</code> trigger condition for email digests.</p>
+                                        </div>
+                                        <span style="font-size:0.75rem; color:#64748b;">3 hours ago</span>
+                                    </div>
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Exported Candidate Applications Audit <span style="font-size:0.7rem; background:#f3e8ff; color:#7e22ce; padding:2px 6px; border-radius:4px; margin-left:6px; font-weight:700;">AUDIT_EXPORT</span></strong>
+                                            <p>Generated CSV report for Q3 candidate evaluation scores.</p>
+                                        </div>
+                                        <span style="font-size:0.75rem; color:#64748b;">Yesterday at 04:20 PM</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 6: API KEYS & DEVELOPER TOKENS -->
+                        <div class="ap-tab-content" id="ap-tab-api" style="display:none;">
+                            <div class="ap-card">
+                                <div class="ap-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                                    <div>
+                                        <h3>API Credentials & Developer Access</h3>
+                                        <p>Manage secret tokens and webhook integrations for platform REST APIs.</p>
+                                    </div>
+                                    <button type="button" class="ap-btn-primary sm" onclick="window.openApApiKeysModal()">+ Generate New Token</button>
+                                </div>
+                                <div class="ap-toggle-list">
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Production Live Token <span style="font-size:0.7rem; background:#dcfce7; color:#16a34a; padding:2px 6px; border-radius:4px; margin-left:6px; font-weight:700;">Active</span></strong>
+                                            <p>Key: <code>hyrr_live_9f82a17b4c9e8021...</code> • Scope: Full Platform Read/Write</p>
+                                        </div>
+                                        <button type="button" class="ap-btn-outline sm" onclick="window.aeShowToast('API Token copied to clipboard', 'success')">Copy Key</button>
+                                    </div>
+                                    <div class="ap-toggle-row">
+                                        <div>
+                                            <strong>Staging Sandbox Token <span style="font-size:0.7rem; background:#eff6ff; color:#2563eb; padding:2px 6px; border-radius:4px; margin-left:6px; font-weight:700;">Staging</span></strong>
+                                            <p>Key: <code>hyrr_test_3c71b09e1d2a4582...</code> • Scope: Read Only</p>
+                                        </div>
+                                        <button type="button" class="ap-btn-outline sm" onclick="window.aeShowToast('API Token copied to clipboard', 'success')">Copy Key</button>
+                                    </div>
+                                </div>
+                                    </div>
+                            </div>
+                        </div>
+                    

@@ -22,4 +22,8 @@ public interface UserService {
     UserResponse updateUserStatus(Long targetUserId, UpdateUserStatusRequest request, String currentAdminEmail);
 
     void deleteUser(Long targetUserId, String currentAdminEmail);
+
+    UserResponse restoreUser(Long targetUserId, String currentAdminEmail);
+
+    void purgeUser(Long targetUserId, String currentAdminEmail);
 }

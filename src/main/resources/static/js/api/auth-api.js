@@ -102,5 +102,41 @@ export const authApi = {
             storage.clearAuth();
             window.location.href = '/login.html';
         }
+    },
+
+    async updateProfile(profileData) {
+        const response = await apiClient.request('/api/users/me', {
+            method: 'PUT',
+            body: profileData
+        });
+
+        if (response && response.success && response.data) {
+            storage.setUser(response.data);
+        }
+
+        return response;
+    },
+
+    async changePassword(currentPassword, newPassword) {
+        const response = await apiClient.request('/api/users/me/password', {
+            method: 'PUT',
+            body: { currentPassword, newPassword }
+        });
+
+        return response;
+    },
+
+    async getActiveSessions() {
+        const response = await apiClient.request('/api/auth/sessions', {
+            method: 'GET'
+        });
+        return response;
+    },
+
+    async revokeSession(sessionId) {
+        const response = await apiClient.request(`/api/auth/sessions/${encodeURIComponent(sessionId)}`, {
+            method: 'DELETE'
+        });
+        return response;
     }
 };

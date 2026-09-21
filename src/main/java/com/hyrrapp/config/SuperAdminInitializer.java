@@ -36,6 +36,10 @@ public class SuperAdminInitializer implements CommandLineRunner {
             jdbcTemplate.execute("ALTER TABLE email_messages DROP CONSTRAINT IF EXISTS email_messages_email_type_check");
             jdbcTemplate.execute("ALTER TABLE company_invitations DROP CONSTRAINT IF EXISTS company_invitations_role_check");
             jdbcTemplate.execute("ALTER TABLE company_members DROP CONSTRAINT IF EXISTS company_members_role_check");
+            jdbcTemplate.execute("ALTER TABLE automation_executions DROP CONSTRAINT IF EXISTS automation_executions_action_type_check");
+            jdbcTemplate.execute("ALTER TABLE automation_executions DROP CONSTRAINT IF EXISTS automation_executions_status_check");
+            jdbcTemplate.execute("ALTER TABLE automation_rules DROP CONSTRAINT IF EXISTS automation_rules_action_type_check");
+            jdbcTemplate.execute("ALTER TABLE automation_rules DROP CONSTRAINT IF EXISTS automation_rules_event_type_check");
         } catch (Exception e) {
             log.debug("Could not drop enum check constraints: {}", e.getMessage());
         }

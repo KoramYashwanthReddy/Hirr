@@ -28,6 +28,13 @@ public class UserDetailResponse {
     private String email;
     private Role role;
     private boolean active;
+    private String phone;
+    private String department;
+    private String title;
+    private String workLocation;
+    private String timezone;
+    private String employeeId;
+    private Boolean twoFactorEnabled;
 
     // ── Timestamps ─────────────────────────────────────────────────────────────
     private LocalDateTime createdAt;
@@ -87,6 +94,13 @@ public class UserDetailResponse {
                 .email(user.getEmail())
                 .role(user.getRole())
                 .active(user.isActive())
+                .phone(user.getPhone())
+                .department(user.getDepartment())
+                .title(user.getTitle())
+                .workLocation(user.getWorkLocation())
+                .timezone(user.getTimezone())
+                .employeeId(user.getEmployeeId())
+                .twoFactorEnabled(user.getTwoFactorEnabled())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .accountType(accountType)
@@ -94,7 +108,7 @@ public class UserDetailResponse {
                 .accountAgeDays(ageDays)
                 .loginCount(loginCount)
                 .lastLogin(lastLogin)
-                .timeZone("Asia/Kolkata (IST)")
+                .timeZone(user.getTimezone() != null ? user.getTimezone() : "Asia/Kolkata (IST)")
                 .recentActivity(recentActivity)
                 .build();
     }

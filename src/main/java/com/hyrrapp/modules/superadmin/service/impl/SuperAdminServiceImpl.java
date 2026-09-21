@@ -199,9 +199,15 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                 "Created new " + assignedRole + " administrator account with email: " + savedUser.getEmail()
         );
 
-        // Send 3 Notifications: Welcome, Credentials, Account Active Emails
+        // Send 3 Notifications: Welcome, Credentials, Account Active Emails (Async to avoid blocking HTTP response)
         if (savedUser.isActive()) {
-            sendAdminCreationEmails(savedUser, request.getPassword(), assignedRole);
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    sendAdminCreationEmails(savedUser, request.getPassword(), assignedRole);
+                } catch (Exception ex) {
+                    log.warn("Async admin creation email error for {}: {}", savedUser.getEmail(), ex.getMessage());
+                }
+            });
         }
 
         return SuperAdminUserResponse.fromEntity(savedUser);
@@ -438,13 +444,19 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                 "Created new user account (" + savedUser.getRole() + ")" + deptInfo
         );
 
-        // Send Email Notifications
+        // Send Email Notifications (Async to avoid blocking HTTP response)
         if (savedUser.isActive()) {
-            if (savedUser.getRole() == Role.ADMIN || savedUser.getRole() == Role.SUPER_ADMIN || savedUser.getRole() == Role.MODERATOR) {
-                sendAdminCreationEmails(savedUser, request.getPassword(), savedUser.getRole());
-            } else {
-                sendUserCreationEmails(savedUser, request.getPassword());
-            }
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    if (savedUser.getRole() == Role.ADMIN || savedUser.getRole() == Role.SUPER_ADMIN || savedUser.getRole() == Role.MODERATOR) {
+                        sendAdminCreationEmails(savedUser, request.getPassword(), savedUser.getRole());
+                    } else {
+                        sendUserCreationEmails(savedUser, request.getPassword());
+                    }
+                } catch (Exception ex) {
+                    log.warn("Async user creation email error for {}: {}", savedUser.getEmail(), ex.getMessage());
+                }
+            });
         }
 
         return SuperAdminUserResponse.fromEntity(savedUser);

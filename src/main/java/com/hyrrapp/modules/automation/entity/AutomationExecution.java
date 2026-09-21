@@ -52,9 +52,9 @@ public class AutomationExecution {
     @Builder.Default
     private ExecutionStatus status = ExecutionStatus.PENDING;
 
-    @Column(name = "attempt_count", nullable = false)
+    @Column(name = "attempt_count")
     @Builder.Default
-    private int attemptCount = 0;
+    private Integer attemptCount = 0;
 
     @Column(name = "next_attempt_at")
     private LocalDateTime nextAttemptAt;
@@ -74,12 +74,19 @@ public class AutomationExecution {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    public int getAttemptCount() {
+        return attemptCount != null ? attemptCount : 0;
+    }
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
         if (this.status == null) {
             this.status = ExecutionStatus.PENDING;
+        }
+        if (this.attemptCount == null) {
+            this.attemptCount = 0;
         }
     }
 

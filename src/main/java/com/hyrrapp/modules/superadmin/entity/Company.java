@@ -24,6 +24,7 @@ public class Company {
     private String domain;
 
     private String website;
+    private String logoUrl;
     private String industry;
     private String companySize;
     private String email;
@@ -49,6 +50,13 @@ public class Company {
 
     @Builder.Default
     private String verification = "VERIFIED";
+
+    @Column(name = "deleted", columnDefinition = "boolean default false")
+    @Builder.Default
+    private Boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     @Column(length = 1000)
     private String adminNotes;

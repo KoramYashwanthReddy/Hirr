@@ -13,707 +13,7 @@
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/sections.css">
     <link rel="stylesheet" href="css/responsive.css">
-
-    <style>
-        :root {
-            --primary: #2563EB;
-            --primary-hover: #1D4ED8;
-            --primary-light: #EFF6FF;
-            --primary-ring: rgba(37, 99, 235, 0.18);
-            --surface: #FFFFFF;
-            --bg-page: #F8FAFC;
-            --border: #E2E8F0;
-            --text-main: #0F172A;
-            --text-muted: #64748B;
-            --text-light: #94A3B8;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            background-color: var(--bg-page);
-            color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            margin: 0;
-            min-height: 100vh;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .split-layout {
-            display: grid;
-            grid-template-columns: 440px 1fr;
-            min-height: 100vh;
-        }
-
-        @media (max-width: 1024px) {
-            .split-layout {
-                grid-template-columns: 1fr;
-            }
-            .brand-sidebar {
-                display: none;
-            }
-        }
-
-        /* LEFT BRAND SIDEBAR */
-        .brand-sidebar {
-            background: linear-gradient(180deg, #090D16 0%, #0F172A 50%, #0D1322 100%);
-            color: #FFFFFF;
-            padding: 56px 44px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            border-right: 1px solid rgba(255, 255, 255, 0.08);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .brand-sidebar::before {
-            content: '';
-            position: absolute;
-            top: -100px;
-            left: -100px;
-            width: 350px;
-            height: 350px;
-            background: radial-gradient(circle, rgba(37, 99, 235, 0.25) 0%, transparent 70%);
-            pointer-events: none;
-        }
-
-        .brand-header-logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-            color: #FFFFFF;
-            font-weight: 800;
-            font-size: 1.5rem;
-            letter-spacing: -0.02em;
-            position: relative;
-            z-index: 2;
-        }
-
-        .brand-header-logo svg {
-            filter: drop-shadow(0 4px 12px rgba(37, 99, 235, 0.4));
-        }
-
-        .sidebar-pill-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(37, 99, 235, 0.12);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            color: #60A5FA;
-            font-size: 0.75rem;
-            font-weight: 700;
-            padding: 6px 14px;
-            border-radius: 9999px;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            margin-bottom: 24px;
-        }
-
-        .sidebar-pill-badge .dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: #60A5FA;
-            box-shadow: 0 0 8px #60A5FA;
-        }
-
-        .sidebar-title {
-            font-size: 2.1rem;
-            font-weight: 800;
-            line-height: 1.2;
-            color: #FFFFFF;
-            margin: 0 0 16px 0;
-            letter-spacing: -0.02em;
-        }
-
-        .sidebar-title .gradient-span {
-            background: linear-gradient(135deg, #60A5FA 0%, #93C5FD 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .sidebar-description {
-            color: #94A3B8;
-            font-size: 0.975rem;
-            line-height: 1.65;
-            margin: 0 0 40px 0;
-            font-weight: 400;
-        }
-
-        .benefit-cards-group {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            position: relative;
-            z-index: 2;
-        }
-
-        .benefit-card-box {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            border-radius: 14px;
-            padding: 18px 20px;
-            display: flex;
-            align-items: flex-start;
-            gap: 14px;
-            backdrop-filter: blur(10px);
-            transition: transform 0.2s, border-color 0.2s;
-        }
-
-        .benefit-card-box:hover {
-            transform: translateY(-2px);
-            border-color: rgba(59, 130, 246, 0.3);
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        .benefit-icon-circle {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #FFFFFF;
-            font-size: 0.9rem;
-            font-weight: bold;
-            flex-shrink: 0;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-        }
-
-        .benefit-card-title {
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: #FFFFFF;
-            margin-bottom: 4px;
-        }
-
-        .benefit-card-sub {
-            font-size: 0.825rem;
-            color: #94A3B8;
-            line-height: 1.45;
-        }
-
-        .sidebar-footer-badge {
-            font-size: 0.8rem;
-            color: #64748B;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            position: relative;
-            z-index: 2;
-        }
-
-        /* RIGHT MAIN CONTENT AREA */
-        .main-workspace {
-            max-width: 860px;
-            margin: 0 auto;
-            padding: 48px 40px;
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        /* PROGRESS STEPPER HEADER */
-        .stepper-progress-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 40px;
-            position: relative;
-            padding: 0 12px;
-        }
-
-        .stepper-progress-bar::before {
-            content: '';
-            position: absolute;
-            top: 20px;
-            left: 48px;
-            right: 48px;
-            height: 3px;
-            background: #E2E8F0;
-            z-index: 1;
-        }
-
-        .step-node-item {
-            position: relative;
-            z-index: 2;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 8px;
-            background: var(--bg-page);
-            padding: 0 10px;
-            cursor: pointer;
-        }
-
-        .step-node-circle {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            background: #FFFFFF;
-            border: 2px solid #CBD5E1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 0.95rem;
-            color: var(--text-muted);
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-        }
-
-        .step-node-item.active .step-node-circle {
-            border-color: var(--primary);
-            background: var(--primary);
-            color: #FFFFFF;
-            box-shadow: 0 0 0 4px var(--primary-ring), 0 4px 12px rgba(37, 99, 235, 0.35);
-        }
-
-        .step-node-item.completed .step-node-circle {
-            border-color: #10B981;
-            background: #10B981;
-            color: #FFFFFF;
-            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
-        }
-
-        .step-node-label {
-            font-size: 0.8125rem;
-            font-weight: 700;
-            color: var(--text-muted);
-            letter-spacing: -0.01em;
-            transition: color 0.2s;
-        }
-
-        .step-node-item.active .step-node-label {
-            color: var(--primary);
-        }
-
-        /* FORM CARD */
-        .form-card-container {
-            background: var(--surface);
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            border-radius: 20px;
-            padding: 44px 48px;
-            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(226, 232, 240, 0.6);
-        }
-
-        .step-header-tag {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: var(--primary-light);
-            color: var(--primary);
-            font-size: 0.75rem;
-            font-weight: 800;
-            padding: 4px 12px;
-            border-radius: 6px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 12px;
-        }
-
-        .step-form-heading {
-            font-size: 1.5rem;
-            font-weight: 800;
-            color: var(--text-main);
-            margin: 0 0 6px 0;
-            letter-spacing: -0.02em;
-        }
-
-        .step-form-subheading {
-            color: var(--text-muted);
-            font-size: 0.925rem;
-            margin: 0 0 32px 0;
-            line-height: 1.5;
-        }
-
-        /* FORM INPUT GRID LAYOUT */
-        .input-grid-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px 24px;
-        }
-
-        .input-group {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .input-group.full-width {
-            grid-column: span 2;
-        }
-
-        @media (max-width: 640px) {
-            .input-grid-row {
-                grid-template-columns: 1fr;
-            }
-            .input-group.full-width {
-                grid-column: span 1;
-            }
-            .form-card-container {
-                padding: 28px 24px;
-            }
-        }
-
-        .custom-label {
-            font-size: 0.875rem;
-            font-weight: 700;
-            color: #1E293B;
-            margin-bottom: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .custom-label .req {
-            color: #EF4444;
-            margin-left: 2px;
-        }
-
-        .custom-input, .custom-select, .custom-textarea {
-            width: 100%;
-            height: 48px;
-            padding: 0 16px;
-            border: 1px solid #CBD5E1;
-            border-radius: 10px;
-            font-size: 0.95rem;
-            color: var(--text-main);
-            background: #FFFFFF;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            font-family: inherit;
-        }
-
-        .custom-textarea {
-            height: auto;
-            padding: 14px 16px;
-            resize: vertical;
-        }
-
-        .custom-input:focus, .custom-select:focus, .custom-textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 4px var(--primary-ring);
-        }
-
-        .custom-input::placeholder {
-            color: #94A3B8;
-        }
-
-        /* PASSWORD STRENGTH & TOGGLE */
-        .password-wrapper {
-            position: relative;
-        }
-
-        .toggle-password-btn {
-            position: absolute;
-            right: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            cursor: pointer;
-            padding: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 6px;
-            transition: all 0.2s ease;
-        }
-
-        .toggle-password-btn:hover {
-            color: var(--text-main);
-            background: rgba(0, 0, 0, 0.05);
-        }
-
-        .password-strength-container {
-            margin-top: 8px;
-        }
-
-        .password-meter-bg {
-            height: 5px;
-            background: #E2E8F0;
-            border-radius: 3px;
-            overflow: hidden;
-        }
-
-        .password-meter-fill {
-            height: 100%;
-            width: 0%;
-            transition: width 0.3s ease, background-color 0.3s ease;
-        }
-
-        .password-strength-label {
-            font-size: 0.775rem;
-            color: var(--text-muted);
-            margin-top: 4px;
-            font-weight: 600;
-        }
-
-        .pw-req-item {
-            color: #64748B;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.2s ease;
-        }
-
-        .pw-req-item.met {
-            color: #059669 !important;
-            font-weight: 700;
-        }
-
-        .pw-req-item.met .req-icon {
-            color: #10B981 !important;
-        }
-
-        /* SIGNAL BADGES */
-        .signal-indicator-box {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            margin-top: 8px;
-        }
-
-        .signal-indicator-box.match {
-            background: #D1FAE5;
-            color: #065F46;
-            border: 1px solid #A7F3D0;
-        }
-
-        .signal-indicator-box.mismatch {
-            background: #FEF3C7;
-            color: #92400E;
-            border: 1px solid #FDE68A;
-        }
-
-        /* BUTTON ACTIONS GROUP */
-        .actions-btn-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-top: 40px;
-            padding-top: 24px;
-            border-top: 1px solid var(--border);
-        }
-
-        .btn-cta-primary {
-            background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
-            color: #FFFFFF;
-            border: none;
-            height: 48px;
-            padding: 0 28px;
-            border-radius: 10px;
-            font-size: 0.95rem;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .btn-cta-primary:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
-        }
-
-        .btn-cta-secondary {
-            background: #F1F5F9;
-            color: #334155;
-            border: 1px solid #CBD5E1;
-            height: 48px;
-            padding: 0 24px;
-            border-radius: 10px;
-            font-size: 0.95rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .btn-cta-secondary:hover {
-            background: #E2E8F0;
-            color: #0F172A;
-        }
-
-        .hidden-step {
-            display: none !important;
-        }
-
-        .alert-banner {
-            padding: 16px 20px;
-            border-radius: 12px;
-            margin-bottom: 24px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .alert-banner-error {
-            background: #FEF2F2;
-            border: 1px solid #FCA5A5;
-            color: #991B1B;
-        }
-
-        /* INLINE FIELD VALIDATION ERROR STYLING */
-        .custom-input.is-invalid, 
-        .custom-select.is-invalid, 
-        .custom-textarea.is-invalid {
-            border-color: #EF4444 !important;
-            background-color: #FFF5F5 !important;
-            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.15) !important;
-            animation: fieldShake 0.35s ease-in-out;
-        }
-
-        @keyframes fieldShake {
-            0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-4px); }
-            40%, 80% { transform: translateX(4px); }
-        }
-
-        .field-error-msg {
-            display: none;
-            align-items: center;
-            gap: 6px;
-            color: #DC2626;
-            font-size: 0.8rem;
-            font-weight: 600;
-            margin-top: 6px;
-            animation: fadeInError 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .field-error-msg.visible {
-            display: flex;
-        }
-
-        @keyframes fadeInError {
-            from {
-                opacity: 0;
-                transform: translateY(-4px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* =========================================
-           ENTER COMPANY WORKSPACE — PREMIUM BUTTON
-           ========================================= */
-        .btn-enter-workspace {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            padding: 0 40px;
-            height: 58px;
-            background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 60%, #1E40AF 100%);
-            color: #FFFFFF;
-            border: none;
-            border-radius: 14px;
-            font-size: 1.05rem;
-            font-weight: 800;
-            letter-spacing: 0.01em;
-            cursor: pointer;
-            box-shadow:
-                0 8px 24px rgba(37, 99, 235, 0.45),
-                0 2px 8px rgba(37, 99, 235, 0.25),
-                inset 0 1px 0 rgba(255, 255, 255, 0.15);
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            overflow: hidden;
-        }
-
-        /* Shimmer sweep on hover */
-        .btn-enter-workspace::before {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%;
-            width: 60%;
-            height: 100%;
-            background: linear-gradient(
-                90deg,
-                transparent,
-                rgba(255, 255, 255, 0.18),
-                transparent
-            );
-            transition: left 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .btn-enter-workspace:hover::before {
-            left: 160%;
-        }
-
-        .btn-enter-workspace:hover {
-            transform: translateY(-3px);
-            box-shadow:
-                0 16px 40px rgba(37, 99, 235, 0.55),
-                0 4px 16px rgba(37, 99, 235, 0.35),
-                inset 0 1px 0 rgba(255, 255, 255, 0.2);
-            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 60%, #1D4ED8 100%);
-        }
-
-        .btn-enter-workspace:active {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
-        }
-
-        .btn-enter-workspace:disabled {
-            cursor: not-allowed;
-            opacity: 0.85;
-            transform: none;
-        }
-
-        .btn-workspace-icon {
-            display: flex;
-            align-items: center;
-            opacity: 0.85;
-            flex-shrink: 0;
-        }
-
-        .btn-workspace-text {
-            flex: 1;
-        }
-
-        .btn-workspace-arrow {
-            display: flex;
-            align-items: center;
-            flex-shrink: 0;
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .btn-enter-workspace:hover .btn-workspace-arrow {
-            transform: translateX(5px);
-        }
-
-        /* Loading state */
-        .btn-enter-workspace.loading .btn-workspace-icon svg {
-            animation: workspaceIconSpin 0.9s linear infinite;
-            opacity: 0.7;
-        }
-
-        .btn-enter-workspace.loading .btn-workspace-arrow {
-            display: none;
-        }
-
-        @keyframes workspaceIconSpin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-    </style>
+    <link rel="stylesheet" href="css/company-register.css">
 </head>
 <body>
 
@@ -798,10 +98,14 @@
             </div>
             <div class="step-node-item" id="step-nav-4" onclick="goToStep(4)">
                 <div class="step-node-circle">4</div>
-                <div class="step-node-label">Verification</div>
+                <div class="step-node-label">Documents</div>
             </div>
             <div class="step-node-item" id="step-nav-5" onclick="goToStep(5)">
                 <div class="step-node-circle">5</div>
+                <div class="step-node-label">Verification</div>
+            </div>
+            <div class="step-node-item" id="step-nav-6" onclick="goToStep(6)">
+                <div class="step-node-circle">6</div>
                 <div class="step-node-label">Review</div>
             </div>
         </div>
@@ -811,7 +115,7 @@
         <div class="form-card-container">
             <!-- STEP 1: OWNER ACCOUNT -->
             <form id="step-1-form" class="wizard-step-form">
-                <div class="step-header-tag">STEP 1 OF 5 • OWNER ACCOUNT</div>
+                <div class="step-header-tag">STEP 1 OF 6 • OWNER ACCOUNT</div>
                 <h3 class="step-form-heading">Create Owner Account</h3>
                 <p class="step-form-subheading">Create your primary administrator account to manage the organization workspace.</p>
 
@@ -935,7 +239,7 @@
 
             <!-- STEP 2: COMPANY DETAILS -->
             <form id="step-2-form" class="wizard-step-form hidden-step">
-                <div class="step-header-tag">STEP 2 OF 5 • COMPANY INFORMATION</div>
+                <div class="step-header-tag">STEP 2 OF 6 • COMPANY INFORMATION</div>
                 <h3 class="step-form-heading">Company Information</h3>
                 <p class="step-form-subheading">Provide your legal business identity and website for domain verification.</p>
 
@@ -1060,7 +364,7 @@
 
             <!-- STEP 3: BUSINESS DETAILS -->
             <form id="step-3-form" class="wizard-step-form hidden-step">
-                <div class="step-header-tag">STEP 3 OF 5 • BUSINESS METRICS</div>
+                <div class="step-header-tag">STEP 3 OF 6 • BUSINESS METRICS</div>
                 <h3 class="step-form-heading">Business & Hiring Metrics</h3>
                 <p class="step-form-subheading">Set expected recruiting volume to tailor your organization dashboard.</p>
 
@@ -1103,13 +407,211 @@
 
                 <div class="actions-btn-bar">
                     <button type="button" class="btn-cta-secondary" onclick="goToStep(2)">&larr; Back</button>
-                    <button type="button" class="btn-cta-primary" onclick="goToStep(4)">Continue to Verification &rarr;</button>
+                    <button type="button" class="btn-cta-primary" onclick="goToStep(4)">Continue to Documents &rarr;</button>
                 </div>
             </form>
 
-            <!-- STEP 4: VERIFICATION -->
-            <div id="step-4-form" class="wizard-step-form hidden-step">
-                <div class="step-header-tag">STEP 4 OF 5 • SECURITY SIGNALS</div>
+            <!-- STEP 4: REQUIRED DOCUMENTS -->
+            <form id="step-4-form" class="wizard-step-form hidden-step">
+                <div class="step-header-tag">STEP 4 OF 6 • REQUIRED DOCUMENTS</div>
+                <h3 class="step-form-heading">Upload Verification Documents</h3>
+                <p class="step-form-subheading">Upload official business documents to verify your organization identity and expedite workspace approval.</p>
+
+                <div class="input-grid-row">
+                    <!-- Document 1: Certificate of Incorporation (Required) -->
+                    <div class="input-group">
+                        <label class="custom-label">Certificate of Incorporation / License<span class="req">*</span></label>
+                        <div class="file-upload-card" id="card-incorporationDoc" onclick="triggerFileInput('incorporationDoc')">
+                            <input type="file" id="incorporationDoc" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" style="display:none;" onchange="handleFileSelect('incorporationDoc', this)">
+                            
+                            <!-- Empty State -->
+                            <div class="upload-empty-state">
+                                <div class="file-upload-icon">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                </div>
+                                <div class="file-upload-title" id="title-incorporationDoc">Upload Incorporation Certificate</div>
+                                <div class="file-upload-sub">PDF, PNG, JPG up to 10MB</div>
+                            </div>
+
+                            <!-- Uploaded State -->
+                            <div class="upload-file-state">
+                                <div class="file-preview-header">
+                                    <div class="file-type-icon-box">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                    </div>
+                                    <div class="file-details">
+                                        <span class="file-name-text" id="name-incorporationDoc" title="">file.pdf</span>
+                                        <div class="file-meta-text">
+                                            <span id="size-incorporationDoc" class="meta-size">0 KB</span>
+                                            <span>•</span>
+                                            <span>✓ Ready</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="file-actions-row">
+                                    <button type="button" class="btn-file-change" onclick="event.stopPropagation(); triggerFileInput('incorporationDoc')">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                                        Change
+                                    </button>
+                                    <button type="button" class="btn-file-remove" onclick="removeUploadedFile(event, 'incorporationDoc')">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field-error-msg" id="err-incorporationDoc">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            <span>Certificate of Incorporation is required</span>
+                        </div>
+                    </div>
+
+                    <!-- Document 2: Tax / EIN Document (Required) -->
+                    <div class="input-group">
+                        <label class="custom-label">Tax ID / EIN Verification Document<span class="req">*</span></label>
+                        <div class="file-upload-card" id="card-taxDoc" onclick="triggerFileInput('taxDoc')">
+                            <input type="file" id="taxDoc" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" style="display:none;" onchange="handleFileSelect('taxDoc', this)">
+                            
+                            <!-- Empty State -->
+                            <div class="upload-empty-state">
+                                <div class="file-upload-icon">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                </div>
+                                <div class="file-upload-title" id="title-taxDoc">Upload Tax / EIN Document</div>
+                                <div class="file-upload-sub">IRS letter, W-9, or VAT certificate up to 10MB</div>
+                            </div>
+
+                            <!-- Uploaded State -->
+                            <div class="upload-file-state">
+                                <div class="file-preview-header">
+                                    <div class="file-type-icon-box">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                    </div>
+                                    <div class="file-details">
+                                        <span class="file-name-text" id="name-taxDoc" title="">file.pdf</span>
+                                        <div class="file-meta-text">
+                                            <span id="size-taxDoc" class="meta-size">0 KB</span>
+                                            <span>•</span>
+                                            <span>✓ Ready</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="file-actions-row">
+                                    <button type="button" class="btn-file-change" onclick="event.stopPropagation(); triggerFileInput('taxDoc')">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                                        Change
+                                    </button>
+                                    <button type="button" class="btn-file-remove" onclick="removeUploadedFile(event, 'taxDoc')">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field-error-msg" id="err-taxDoc">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            <span>Tax ID / EIN verification document is required</span>
+                        </div>
+                    </div>
+
+                    <!-- Document 3: Proof of Address (Optional) -->
+                    <div class="input-group">
+                        <label class="custom-label">Proof of Business Address</label>
+                        <div class="file-upload-card" id="card-addressDoc" onclick="triggerFileInput('addressDoc')">
+                            <input type="file" id="addressDoc" accept=".pdf,.png,.jpg,.jpeg" style="display:none;" onchange="handleFileSelect('addressDoc', this)">
+                            
+                            <!-- Empty State -->
+                            <div class="upload-empty-state">
+                                <div class="file-upload-icon">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                </div>
+                                <div class="file-upload-title" id="title-addressDoc">Upload Proof of Address</div>
+                                <div class="file-upload-sub">Utility bill, lease, or bank statement (Optional)</div>
+                            </div>
+
+                            <!-- Uploaded State -->
+                            <div class="upload-file-state">
+                                <div class="file-preview-header">
+                                    <div class="file-type-icon-box">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    </div>
+                                    <div class="file-details">
+                                        <span class="file-name-text" id="name-addressDoc" title="">file.pdf</span>
+                                        <div class="file-meta-text">
+                                            <span id="size-addressDoc" class="meta-size">0 KB</span>
+                                            <span>•</span>
+                                            <span>✓ Ready</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="file-actions-row">
+                                    <button type="button" class="btn-file-change" onclick="event.stopPropagation(); triggerFileInput('addressDoc')">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                                        Change
+                                    </button>
+                                    <button type="button" class="btn-file-remove" onclick="removeUploadedFile(event, 'addressDoc')">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Document 4: Company Logo (Optional) -->
+                    <div class="input-group">
+                        <label class="custom-label">Company Logo</label>
+                        <div class="file-upload-card" id="card-logoDoc" onclick="triggerFileInput('logoDoc')">
+                            <input type="file" id="logoDoc" accept=".png,.jpg,.jpeg,.svg" style="display:none;" onchange="handleFileSelect('logoDoc', this)">
+                            
+                            <!-- Empty State -->
+                            <div class="upload-empty-state">
+                                <div class="file-upload-icon">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                </div>
+                                <div class="file-upload-title" id="title-logoDoc">Upload Company Logo</div>
+                                <div class="file-upload-sub">PNG, JPG, or SVG up to 5MB (Optional)</div>
+                            </div>
+
+                            <!-- Uploaded State -->
+                            <div class="upload-file-state">
+                                <div class="file-preview-header">
+                                    <div class="file-type-icon-box">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                    </div>
+                                    <div class="file-details">
+                                        <span class="file-name-text" id="name-logoDoc" title="">file.png</span>
+                                        <div class="file-meta-text">
+                                            <span id="size-logoDoc" class="meta-size">0 KB</span>
+                                            <span>•</span>
+                                            <span>✓ Ready</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="file-actions-row">
+                                    <button type="button" class="btn-file-change" onclick="event.stopPropagation(); triggerFileInput('logoDoc')">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                                        Change
+                                    </button>
+                                    <button type="button" class="btn-file-remove" onclick="removeUploadedFile(event, 'logoDoc')">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="actions-btn-bar">
+                    <button type="button" class="btn-cta-secondary" onclick="goToStep(3)">&larr; Back</button>
+                    <button type="button" class="btn-cta-primary" onclick="goToStep(5)">Continue to Verification &rarr;</button>
+                </div>
+            </form>
+
+            <!-- STEP 5: VERIFICATION -->
+            <div id="step-5-form" class="wizard-step-form hidden-step">
+                <div class="step-header-tag">STEP 5 OF 6 • SECURITY SIGNALS</div>
                 <h3 class="step-form-heading">Automated Compliance Signals</h3>
                 <p class="step-form-subheading">HirrApp evaluates domain matching and risk indicators for auto-approval.</p>
 
@@ -1146,14 +648,14 @@
                 </div>
 
                 <div class="actions-btn-bar">
-                    <button type="button" class="btn-cta-secondary" onclick="goToStep(3)">&larr; Back</button>
-                    <button type="button" class="btn-cta-primary" onclick="goToStep(5)">Review & Confirm Submission &rarr;</button>
+                    <button type="button" class="btn-cta-secondary" onclick="goToStep(4)">&larr; Back</button>
+                    <button type="button" class="btn-cta-primary" onclick="goToStep(6)">Review & Confirm Submission &rarr;</button>
                 </div>
             </div>
 
-            <!-- STEP 5: REVIEW & CONFIRM -->
-            <div id="step-5-form" class="wizard-step-form hidden-step">
-                <div class="step-header-tag">STEP 5 OF 5 • FINAL REVIEW</div>
+            <!-- STEP 6: REVIEW & CONFIRM -->
+            <div id="step-6-form" class="wizard-step-form hidden-step">
+                <div class="step-header-tag">STEP 6 OF 6 • FINAL REVIEW</div>
                 <h3 class="step-form-heading">Review & Submit Registration</h3>
                 <p class="step-form-subheading">Please review your organization details before launching your workspace.</p>
 
@@ -1162,12 +664,12 @@
                 </div>
 
                 <div class="actions-btn-bar">
-                    <button type="button" class="btn-cta-secondary" onclick="goToStep(4)">&larr; Back</button>
+                    <button type="button" class="btn-cta-secondary" onclick="goToStep(5)">&larr; Back</button>
                     <button type="button" class="btn-cta-primary" id="submit-btn" onclick="submitCompanyRegistration()">Submit & Launch Workspace &rarr;</button>
                 </div>
             </div>
 
-            <!-- STEP 6: COMPLETION STATUS -->
+            <!-- STEP 7: COMPLETION STATUS -->
             <div id="step-6-completion" class="wizard-step-form hidden-step" style="text-align: center; padding: 24px 0;">
                 <div id="completion-status-icon" style="width: 72px; height: 72px; border-radius: 50%; background: #D1FAE5; color: #10B981; font-size: 2.2rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.25);">✓</div>
 

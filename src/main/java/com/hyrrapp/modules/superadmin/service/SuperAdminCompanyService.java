@@ -8,6 +8,8 @@ public interface SuperAdminCompanyService {
 
     SuperAdminCompanyResponse createCompany(CreateCompanyRequest request, String actorEmail);
 
+    SuperAdminCompanyResponse createCompany(CreateCompanyRequest request, org.springframework.web.multipart.MultipartFile[] files, String[] docTypes, String actorEmail);
+
     PageResponse<SuperAdminCompanyResponse> getCompanies(String query, String status, String verification,
                                                          String industry, String location, Pageable pageable);
 
@@ -20,6 +22,10 @@ public interface SuperAdminCompanyService {
     SuperAdminCompanyResponse toggleVerification(Long id, String actorEmail);
 
     void deleteCompany(Long id, String actorEmail);
+
+    SuperAdminCompanyResponse restoreCompany(Long id, String actorEmail);
+
+    void purgeCompany(Long id, String actorEmail);
 
     CompanyStatsResponse getCompanyStats();
 

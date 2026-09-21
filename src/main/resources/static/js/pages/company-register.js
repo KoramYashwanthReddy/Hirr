@@ -4,11 +4,13 @@
 
 let currentStep = 1;
 let registrationData = {};
+let uploadedFiles = {};
 
 document.addEventListener('DOMContentLoaded', () => {
     setupPasswordStrengthMeter();
     setupAutosaveListener();
     setupLiveValidation();
+    setupFileDropZones();
     evaluateDomainSignal();
 
     document.querySelectorAll('.wizard-step-form').forEach(form => {
@@ -35,7 +37,7 @@ function goToStep(stepNumber) {
         targetStep.classList.remove('hidden');
     }
 
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= 6; i++) {
         const item = document.getElementById(`step-nav-${i}`);
         if (!item) continue;
         if (i < stepNumber) {
@@ -51,9 +53,9 @@ function goToStep(stepNumber) {
 
     currentStep = stepNumber;
 
-    if (stepNumber === 4) {
+    if (stepNumber === 5) {
         updateStep4Verification();
-    } else if (stepNumber === 5) {
+    } else if (stepNumber === 6) {
         buildReviewSummary();
     }
 
@@ -226,10 +228,19 @@ function validateCurrentStep() {
             if (!firstInvalidInput) firstInvalidInput = cityEl;
             isValid = false;
         }
+    } else if (currentStep === 4) {
+        if (!uploadedFiles['incorporationDoc']) {
+            showFieldError('incorporationDoc', 'Certificate of Incorporation is required.');
+            isValid = false;
+        }
+        if (!uploadedFiles['taxDoc']) {
+            showFieldError('taxDoc', 'Tax ID / EIN verification document is required.');
+            isValid = false;
+        }
     }
 
     if (!isValid) {
-        showAlert('Please fill in all highlighted required fields before continuing.', 'error');
+        showAlert('Please fill in all highlighted required fields and upload mandatory documents before continuing.', 'error');
         if (firstInvalidInput) {
             firstInvalidInput.focus();
         }
@@ -280,7 +291,12 @@ function saveStepData() {
         annualHiringVolume: getVal('annualHiringVolume'),
         expectedRecruiters: parseInt(getVal('expectedRecruiters')) || 2,
         expectedInterviewers: parseInt(getVal('expectedInterviewers')) || 5,
-        primaryHiringRegions: getVal('primaryHiringRegions')
+        primaryHiringRegions: getVal('primaryHiringRegions'),
+
+        documents: Object.keys(uploadedFiles).reduce((acc, key) => {
+            acc[key] = { name: uploadedFiles[key].name, size: uploadedFiles[key].size };
+            return acc;
+        }, {})
     };
 }
 
@@ -353,6 +369,16 @@ function buildReviewSummary() {
             <div style="color: var(--color-subtext); margin-top: 4px;">Type: ${registrationData.companyType || 'Privately Owned'} • Volume: ${registrationData.annualHiringVolume || '1-10 hires/year'}</div>
             <div style="color: var(--color-subtext); margin-top: 2px;">Recruiters: ${registrationData.expectedRecruiters} • Interviewers: ${registrationData.expectedInterviewers}</div>
         </div>
+        <hr style="border: 0; border-top: 1px solid var(--color-border);">
+        <div>
+            <strong style="color: var(--color-primary); font-size: 0.85rem; text-transform: uppercase;">Uploaded Verification Documents</strong>
+            <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem;">
+                <div>✓ Incorporation: <strong>${uploadedFiles['incorporationDoc'] ? uploadedFiles['incorporationDoc'].name : 'Not uploaded'}</strong></div>
+                <div>✓ Tax / EIN: <strong>${uploadedFiles['taxDoc'] ? uploadedFiles['taxDoc'].name : 'Not uploaded'}</strong></div>
+                ${uploadedFiles['addressDoc'] ? `<div>✓ Address Proof: <strong>${uploadedFiles['addressDoc'].name}</strong></div>` : ''}
+                ${uploadedFiles['logoDoc'] ? `<div>✓ Company Logo: <strong>${uploadedFiles['logoDoc'].name}</strong></div>` : ''}
+            </div>
+        </div>
     `;
 }
 
@@ -364,10 +390,28 @@ async function submitCompanyRegistration() {
     clearAlert();
 
     try {
+        const formData = new FormData();
+
+        // Append all text/scalar fields from registrationData
+        Object.keys(registrationData).forEach(key => {
+            if (key !== 'documents' && registrationData[key] !== null && registrationData[key] !== undefined) {
+                formData.append(key, registrationData[key]);
+            }
+        });
+
+        // Append verification files
+        const docKeys = ['incorporationDoc', 'taxDoc', 'addressDoc', 'logoDoc'];
+        docKeys.forEach(docKey => {
+            if (uploadedFiles[docKey] && uploadedFiles[docKey].file) {
+                formData.append('files', uploadedFiles[docKey].file);
+                formData.append('docTypes', docKey);
+                formData.append(docKey, uploadedFiles[docKey].file);
+            }
+        });
+
         const response = await fetch('/api/company/register', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(registrationData)
+            body: formData
         });
 
         const result = await response.json();
@@ -402,13 +446,14 @@ async function submitCompanyRegistration() {
             completionEl.classList.remove('hidden-step');
             completionEl.classList.remove('hidden');
         }
-        // Mark as step 6 so the beforeunload guard (steps 1-5) no longer fires
-        currentStep = 6;
+        // Mark as step 7 so the beforeunload guard (steps 1-6) no longer fires
+        currentStep = 7;
 
         const titleEl = document.getElementById('completion-title');
         const msgEl = document.getElementById('completion-message');
         const detailsEl = document.getElementById('completion-details-box');
         const iconEl = document.getElementById('completion-status-icon');
+        const docsCount = data.uploadedDocumentsCount != null ? data.uploadedDocumentsCount : Object.keys(uploadedFiles).length;
 
         if (data.status === 'ACTIVE' || data.verificationStatus === 'APPROVED') {
             iconEl.style.background = '#D1FAE5';
@@ -421,7 +466,8 @@ async function submitCompanyRegistration() {
             detailsEl.innerHTML = `
                 <div style="margin-bottom: 8px;"><strong>Organization:</strong> ${data.companyName}</div>
                 <div style="margin-bottom: 8px;"><strong>Status:</strong> <span style="color:#059669; font-weight:700;">ACTIVE (VERIFIED)</span></div>
-                <div><strong>Domain Match:</strong> <span style="color:#059669; font-weight:700;">${data.domainMatched ? 'VERIFIED' : 'PENDING'}</span></div>
+                <div style="margin-bottom: 8px;"><strong>Domain Match:</strong> <span style="color:#059669; font-weight:700;">${data.domainMatched ? 'VERIFIED' : 'PENDING'}</span></div>
+                <div><strong>Verification Documents:</strong> <span style="color:#059669; font-weight:700;">${docsCount} Stored Securely</span></div>
             `;
         } else {
             iconEl.style.background = '#FEF3C7';
@@ -435,6 +481,7 @@ async function submitCompanyRegistration() {
                 <div style="margin-bottom: 8px;"><strong>Organization:</strong> ${data.companyName}</div>
                 <div style="margin-bottom: 8px;"><strong>Status:</strong> <span style="color:#D97706; font-weight:700;">UNDER REVIEW</span></div>
                 <div style="margin-bottom: 8px;"><strong>Risk Level:</strong> ${data.riskLevel || 'MEDIUM'}</div>
+                <div style="margin-bottom: 8px;"><strong>Verification Documents:</strong> <span style="color:#2563EB; font-weight:700;">${docsCount} Stored for Compliance Review</span></div>
                 <div><strong>Next Step:</strong> You will receive an email once Super Admin review is completed.</div>
             `;
         }
@@ -529,7 +576,7 @@ function updateReqItem(el, isMet, text) {
 
 function setupAutosaveListener() {
     window.addEventListener('beforeunload', (e) => {
-        if (currentStep > 1 && currentStep < 6) {
+        if (currentStep > 1 && currentStep < 7) {
             e.preventDefault();
             e.returnValue = '';
         }
@@ -538,7 +585,7 @@ function setupAutosaveListener() {
 
 function enterCompanyWorkspace() {
     // Remove all beforeunload guards before navigating — no "Leave site?" dialog
-    currentStep = 6;
+    currentStep = 7;
     const btn = document.getElementById('btn-enter-workspace');
     if (btn) {
         btn.disabled = true;
@@ -570,3 +617,95 @@ function clearAlert() {
     const container = document.getElementById('alert-container');
     if (container) container.innerHTML = '';
 }
+
+/* =========================================
+   FILE UPLOAD HANDLERS
+   ========================================= */
+
+function triggerFileInput(id) {
+    const input = document.getElementById(id);
+    if (input) input.click();
+}
+
+function handleFileSelect(docType, input) {
+    if (!input || !input.files || !input.files[0]) return;
+    const file = input.files[0];
+
+    // Max 10MB limit
+    if (file.size > 10 * 1024 * 1024) {
+        showFieldError(docType, 'File size exceeds 10MB limit. Please choose a smaller file.');
+        input.value = '';
+        return;
+    }
+
+    clearFieldError(docType);
+    uploadedFiles[docType] = {
+        name: file.name,
+        size: file.size,
+        file: file
+    };
+
+    const card = document.getElementById(`card-${docType}`);
+    const nameEl = document.getElementById(`name-${docType}`);
+    const sizeEl = document.getElementById(`size-${docType}`);
+
+    if (card) card.classList.add('has-file');
+    if (nameEl) {
+        nameEl.textContent = file.name;
+        nameEl.title = file.name;
+    }
+    if (sizeEl) sizeEl.textContent = formatFileSize(file.size);
+}
+
+function removeUploadedFile(event, docType) {
+    if (event) event.stopPropagation();
+    delete uploadedFiles[docType];
+
+    const input = document.getElementById(docType);
+    if (input) input.value = '';
+
+    const card = document.getElementById(`card-${docType}`);
+    if (card) card.classList.remove('has-file');
+}
+
+function formatFileSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    else if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    else return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function setupFileDropZones() {
+    const docTypes = ['incorporationDoc', 'taxDoc', 'addressDoc', 'logoDoc'];
+    docTypes.forEach(docType => {
+        const card = document.getElementById(`card-${docType}`);
+        const input = document.getElementById(docType);
+        if (!card || !input) return;
+
+        card.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.add('drag-over');
+        });
+
+        card.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.remove('drag-over');
+        });
+
+        card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            card.classList.remove('drag-over');
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                input.files = e.dataTransfer.files;
+                handleFileSelect(docType, input);
+            }
+        });
+    });
+}
+
+window.triggerFileInput = triggerFileInput;
+window.handleFileSelect = handleFileSelect;
+window.removeUploadedFile = removeUploadedFile;
+

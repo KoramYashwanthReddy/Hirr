@@ -1,0 +1,697 @@
+<!-- ==========================================================================
+     HYRR ENTERPRISE ADMIN CONSOLE — USER MANAGEMENT VIEW TEMPLATE
+     ========================================================================== -->
+<div class="admin-view" id="view-users">
+
+    <!-- USER MANAGEMENT SECTION HEADER -->
+    <div class="um-section-header">
+        <div class="um-header-left">
+            <span class="um-breadcrumb">USER MANAGEMENT</span>
+            <h1 class="um-title">Manage Users</h1>
+            <p class="um-subtitle">View registered accounts, toggle active status, and assign roles.</p>
+        </div>
+        <div class="um-header-right">
+            <div class="um-date-card">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <div class="um-date-text">
+                    <span id="um-live-date">Thursday, 4 September 2026</span>
+                    <span id="um-live-time">10:24 PM (IST)</span>
+                </div>
+            </div>
+            <button class="um-btn-primary" id="btn-um-add-user">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Add User</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 4 SUMMARY STAT CARDS GRID -->
+    <div class="um-stats-grid">
+        <!-- Stat 1: Total Users -->
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-card-title">Total Users</span>
+                <div class="stat-icon-box icon-blue">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+            </div>
+            <div class="stat-value" id="um-stat-total">18</div>
+            <div class="stat-footer">
+                <span class="stat-badge badge-blue">↑ +0%</span>
+                <span class="stat-subtext">from last month</span>
+            </div>
+        </div>
+
+        <!-- Stat 2: Active Users -->
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-card-title">Active Users</span>
+                <div class="stat-icon-box icon-green">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+                </div>
+            </div>
+            <div class="stat-value" id="um-stat-active">8</div>
+            <div class="stat-footer">
+                <span class="stat-badge badge-green">100%</span>
+                <span class="stat-subtext">activation rate</span>
+            </div>
+        </div>
+
+        <!-- Stat 3: Admins & System Roles -->
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-card-title">Admins & Staff</span>
+                <div class="stat-icon-box icon-purple">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+            </div>
+            <div class="stat-value" id="um-stat-admins">4</div>
+            <div class="stat-footer">
+                <span class="stat-badge badge-purple">Privileged</span>
+                <span class="stat-subtext">system roles</span>
+            </div>
+        </div>
+
+        <!-- Stat 4: Inactive Accounts -->
+        <div class="stat-card">
+            <div class="stat-card-header">
+                <span class="stat-card-title">Inactive Users</span>
+                <div class="stat-icon-box icon-orange">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                </div>
+            </div>
+            <div class="stat-value" id="um-stat-inactive">0</div>
+            <div class="stat-footer">
+                <span class="stat-badge badge-orange">Pending</span>
+                <span class="stat-subtext">activation</span>
+            </div>
+        </div>
+
+        <!-- Stat 5: Deleted Pool -->
+        <div class="stat-card" style="cursor: pointer;" onclick="window.setUmStatusTab('DELETED')">
+            <div class="stat-card-header">
+                <span class="stat-card-title">Deleted Pool</span>
+                <div class="stat-icon-box icon-red" style="background:#fef2f2; color:#dc2626;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </div>
+            </div>
+            <div class="stat-value" id="um-stat-deleted" style="color:#dc2626;">0</div>
+            <div class="stat-footer">
+                <span class="stat-badge badge-red" style="background:#fef2f2; color:#dc2626;">Restorable</span>
+                <span class="stat-subtext">soft-deleted accounts</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN DIRECTORY TABLE CARD -->
+    <div class="um-card">
+        <!-- STATUS QUICK TABS BAR -->
+        <div class="um-status-tabs-bar">
+            <button type="button" class="um-status-tab-btn active" id="tab-um-status-all" data-status="all" onclick="window.setUmStatusTab('all')">All Accounts</button>
+            <button type="button" class="um-status-tab-btn" id="tab-um-status-active" data-status="active" onclick="window.setUmStatusTab('active')">Active Accounts</button>
+            <button type="button" class="um-status-tab-btn" id="tab-um-status-inactive" data-status="inactive" onclick="window.setUmStatusTab('inactive')">Inactive Accounts</button>
+            <button type="button" class="um-status-tab-btn deleted-tab" id="tab-um-status-deleted" data-status="deleted" onclick="window.setUmStatusTab('deleted')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px; margin-right:3px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Deleted Pool</span>
+                <span class="um-tab-count-badge" id="um-tab-deleted-count">0</span>
+            </button>
+        </div>
+
+        <!-- TOOLBAR & FILTERS -->
+        <div class="um-toolbar">
+            <div class="um-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="um-search-input" placeholder="Search by name, email, or user ID..." autocomplete="off">
+            </div>
+
+            <div class="um-filters-right">
+                <!-- Date Range Selection Dropdown -->
+                <div class="um-date-filter-box">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <select id="um-date-range-select" class="um-date-select">
+                        <option value="all" selected>All Time</option>
+                        <option value="today">Today</option>
+                        <option value="7d">Last 7 Days</option>
+                        <option value="30d">Last 30 Days</option>
+                        <option value="90d">Last 90 Days</option>
+                        <option value="this_month">This Month</option>
+                    </select>
+                </div>
+
+                <!-- Role Filter Dropdown -->
+                <div class="um-role-filter-box">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <select id="um-role-select" class="um-role-select">
+                        <option value="all" selected>All Roles</option>
+                        <option value="USER">User</option>
+                        <option value="COMPANY_OWNER">Company Owner</option>
+                        <option value="ADMIN">System Admin</option>
+                        <option value="SUPER_ADMIN">Super Admin</option>
+                    </select>
+                </div>
+
+                <button type="button" class="um-btn-outline" id="btn-export" onclick="window.openExportModal()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- DIRECTORY DATA TABLE -->
+        <div class="table-responsive">
+            <table class="um-table">
+                <thead>
+                    <tr>
+                        <th class="um-col-checkbox" style="width:38px; text-align:center; display:none;"><input type="checkbox" id="um-select-all"></th>
+                        <th style="width: 80px;">User ID</th>
+                        <th style="width: 22%;">User Info</th>
+                        <th style="width: 24%;">Email Address</th>
+                        <th style="width: 14%;">Role</th>
+                        <th style="width: 12%;">Status</th>
+                        <th style="width: 14%;">Joined</th>
+                        <th style="width: 120px; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbl-users-directory">
+                    <!-- Populated dynamically via JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TABLE FOOTER / PAGINATION -->
+        <div class="um-pagination">
+            <div class="um-pagination-left">
+                <span class="um-pagination-count" id="um-pagination-count">Showing 1 to 10 of 18 users</span>
+            </div>
+
+            <div class="um-pagination-right">
+                <div class="um-rows-per-page">
+                    <span>Rows per page:</span>
+                    <select id="um-page-size" class="um-select-sm" onchange="window.changeUmPageSize(this.value)">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
+
+                <div class="um-page-btns">
+                    <button type="button" class="um-page-btn" id="um-page-prev" onclick="window.changeUmPage(-1)">Previous</button>
+                    <div id="um-page-numbers" class="um-page-numbers-group"></div>
+                    <button type="button" class="um-page-btn" id="um-page-next" onclick="window.changeUmPage(1)">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         USER MANAGEMENT MODALS & FLOATING 3-DOTS ACTION DROPDOWN
+         ========================================================================== -->
+
+    <!-- 1. VIEW USER DETAILS MODAL (CENTERED POPUP) -->
+    <div class="um-modal-overlay" id="um-modal-view" style="display:none;">
+        <div class="um-modal-card" style="max-width: 680px; width: 92vw; padding: 24px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden;">
+            <div id="um-view-detail-body" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+                <!-- Dynamically populated via openUmViewDetail() -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. ADD NEW USER ACCOUNT MODAL (SINGLE COLUMN ENTERPRISE UI) -->
+    <div class="um-modal-overlay" id="um-modal-create" style="display:none;">
+        <div class="um-modal-card" style="max-width: 640px; width: 95vw; padding: 24px;">
+            <!-- Header -->
+            <div class="um-modal-header" style="margin-bottom: 20px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="um-icon-badge-blue">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="um-modal-title" style="font-size: 1.25rem;">Add New User</h3>
+                        <p class="um-modal-subtitle">Create a new user account and assign role, permissions, and access.</p>
+                    </div>
+                </div>
+                <button type="button" class="um-modal-close" onclick="window.closeUmModal('um-modal-create')">✕</button>
+            </div>
+
+            <form id="form-um-create" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+                <div id="um-create-error-banner" style="display:none; background-color:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:10px 14px; border-radius:8px; font-size:13px; font-weight:600; margin-bottom:12px; flex-shrink:0;"></div>
+                <!-- Single Column Body Layout -->
+                <div class="um-modal-single-col">
+                    
+                    <!-- CARD 1: Basic Information -->
+                    <div class="um-form-section-card">
+                        <div class="um-section-card-header">
+                            <div class="um-card-icon icon-blue">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            </div>
+                            <div>
+                                <h4 class="um-section-card-title">Basic Information</h4>
+                                <p class="um-section-card-subtitle">Enter the user's basic details.</p>
+                            </div>
+                        </div>
+                        <div class="um-form-grid-2">
+                            <div class="um-form-group">
+                                <label class="um-form-label">Full Name <span class="required">*</span></label>
+                                <div class="um-input-icon-group">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    <input type="text" id="um-create-name" class="um-form-control" placeholder="Enter full name" required>
+                                </div>
+                            </div>
+                            <div class="um-form-group">
+                                <label class="um-form-label">Email Address <span class="required">*</span></label>
+                                <div class="um-input-icon-group">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                    <input type="email" id="um-create-email" class="um-form-control" placeholder="Enter email address" required>
+                                </div>
+                            </div>
+                            <div class="um-form-group">
+                                <label class="um-form-label">Phone Number</label>
+                                <div class="um-input-icon-group">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    <input type="text" id="um-create-phone" class="um-form-control" placeholder="+91 98765 43210">
+                                </div>
+                            </div>
+                            <div class="um-form-group">
+                                <label class="um-form-label">Department</label>
+                                <div class="um-input-icon-group">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+                                    <select id="um-create-dept" class="um-form-control um-select-control">
+                                        <option value="" selected>Select department</option>
+                                        <option value="Engineering">Engineering</option>
+                                        <option value="Product">Product</option>
+                                        <option value="Design">Design</option>
+                                        <option value="Marketing">Marketing</option>
+                                        <option value="Sales">Sales</option>
+                                        <option value="HR">HR & Recruitment</option>
+                                        <option value="Finance">Finance</option>
+                                        <option value="Operations">Operations</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: Account & Access -->
+                    <div class="um-form-section-card">
+                        <div class="um-section-card-header">
+                            <div class="um-card-icon icon-blue">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <div>
+                                <h4 class="um-section-card-title">Account & Access</h4>
+                                <p class="um-section-card-subtitle">Set the user's role, status, and access permissions.</p>
+                            </div>
+                        </div>
+                        <div class="um-form-grid-2">
+                            <div class="um-form-group">
+                                <label class="um-form-label">Role <span class="required">*</span></label>
+                                <div class="um-input-icon-group">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                    <select id="um-create-role" class="um-form-control um-select-control" required>
+                                        <option value="ADMIN" selected>ADMIN</option>
+                                        <option value="COMPANY_OWNER">COMPANY_OWNER</option>
+                                        <option value="COMPANY_ADMIN">COMPANY_ADMIN</option>
+                                        <option value="RECRUITER">RECRUITER</option>
+                                        <option value="HIRING_MANAGER">HIRING_MANAGER</option>
+                                        <option value="INTERVIEWER">INTERVIEWER</option>
+                                        <option value="USER">USER</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="um-form-group">
+                                <label class="um-form-label">Status <span class="required">*</span></label>
+                                <div class="um-toggle-row">
+                                    <label class="um-toggle-switch">
+                                        <input type="checkbox" id="um-create-active" checked>
+                                        <span class="um-toggle-slider"></span>
+                                    </label>
+                                    <div class="um-toggle-info">
+                                        <span class="um-toggle-title">Active</span>
+                                        <span class="um-toggle-desc">User can log in and access the system</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="um-form-group" style="margin-top: 12px;">
+                            <label class="um-form-label">Temporary Password <span class="required">*</span></label>
+                            <div class="um-input-with-btn">
+                                <div class="um-input-icon-group" style="flex: 1;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-1.5 1.5l-3 3m-2 2l-3 3m-2 2l-3 3M3 21l4-4 2 2 2-2-2-2 4-4"/></svg>
+                                    <input type="password" id="um-create-password" class="um-form-control" value="Hyrr@1234" required>
+                                    <button type="button" class="um-icon-btn-inside" id="btn-um-toggle-pass-visibility">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </button>
+                                </div>
+                                <button type="button" class="um-btn-blue-action" id="btn-um-generate-pass">Generate</button>
+                            </div>
+                        </div>
+
+                        <div class="um-info-alert">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            <span>The user will be required to change their password on first login.</span>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: Additional Settings -->
+                    <div class="um-form-section-card">
+                        <div class="um-section-card-header">
+                            <div class="um-card-icon icon-blue">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                            </div>
+                            <div>
+                                <h4 class="um-section-card-title">Additional Settings</h4>
+                                <p class="um-section-card-subtitle">Optional settings for the user account.</p>
+                            </div>
+                        </div>
+                        <div class="um-form-grid-2">
+                            <div class="um-form-group">
+                                <label class="um-form-label">Send Welcome Email</label>
+                                <div class="um-toggle-row">
+                                    <label class="um-toggle-switch">
+                                        <input type="checkbox" id="um-create-send-email" checked>
+                                        <span class="um-toggle-slider"></span>
+                                    </label>
+                                    <div class="um-toggle-info">
+                                        <span class="um-toggle-desc">Send account details and login instructions</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="um-form-group">
+                                <label class="um-form-label">Account Expiry (Optional)</label>
+                                <div class="um-input-icon-group">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <input type="date" id="um-create-expiry" class="um-form-control">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="um-form-group" style="margin-top: 12px;">
+                            <label class="um-form-label">Additional Notes (Optional)</label>
+                            <div class="um-input-icon-group align-top">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-top: 10px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                <textarea id="um-create-notes" class="um-form-control" rows="2" maxlength="500" placeholder="Add any notes about this user..."></textarea>
+                            </div>
+                            <span class="um-char-count" id="um-notes-count">0/500</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Footer Buttons -->
+                <div class="um-modal-footer" style="margin-top: 20px; padding-top: 16px;">
+                    <button type="button" class="um-btn-outline" onclick="window.closeUmModal('um-modal-create')">Cancel</button>
+                    <button type="submit" class="um-btn-primary" id="btn-um-submit-create" style="padding: 9px 20px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Create User</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. EDIT USER ACCOUNT MODAL -->
+    <div class="um-modal-overlay" id="um-modal-edit" style="display:none;">
+        <div class="um-modal-card" style="max-width: 520px; width: 95vw;">
+            <div class="um-modal-header">
+                <div>
+                    <h3 class="um-modal-title">Edit User Account</h3>
+                    <p class="um-modal-subtitle">Update account details, role permissions, and active status.</p>
+                </div>
+                <button type="button" class="um-modal-close" onclick="window.closeUmModal('um-modal-edit')">✕</button>
+            </div>
+            <form id="form-um-edit">
+                <input type="hidden" id="um-edit-id">
+                <div class="um-modal-body">
+                    <div class="um-form-group">
+                        <label class="um-form-label">Full Name</label>
+                        <input type="text" id="um-edit-name" class="um-form-control" required>
+                    </div>
+                    <div class="um-form-group">
+                        <label class="um-form-label">Email Address</label>
+                        <input type="email" id="um-edit-email" class="um-form-control" required>
+                    </div>
+                    <div class="um-form-group">
+                        <label class="um-form-label">System Role</label>
+                        <select id="um-edit-role" class="um-form-control">
+                            <option value="USER">User</option>
+                            <option value="COMPANY_OWNER">Company Owner</option>
+                            <option value="ADMIN">System Admin</option>
+                            <option value="SUPER_ADMIN">Super Admin</option>
+                        </select>
+                    </div>
+                    <div class="um-form-group">
+                        <label class="um-checkbox-label">
+                            <input type="checkbox" id="um-edit-active" checked>
+                            <span>Account Active & Enabled</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="um-modal-footer">
+                    <button type="button" class="um-btn-secondary" onclick="window.closeUmModal('um-modal-edit')">Cancel</button>
+                    <button type="submit" class="um-btn-primary" id="btn-um-submit-edit">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. SEND EMAIL NOTIFICATION MODAL -->
+    <div class="um-modal-overlay" id="um-modal-email" style="display:none;">
+        <div class="um-modal-card" style="max-width: 520px; width: 95vw;">
+            <div class="um-modal-header">
+                <div>
+                    <h3 class="um-modal-title">Send Email Notification</h3>
+                    <p class="um-modal-subtitle">Send a direct system message or notification to the user.</p>
+                </div>
+                <button type="button" class="um-modal-close" onclick="window.closeUmModal('um-modal-email')">✕</button>
+            </div>
+            <form id="form-um-email">
+                <input type="hidden" id="um-email-user-id">
+                <div class="um-modal-body">
+                    <div class="um-form-group">
+                        <label class="um-form-label">Recipient</label>
+                        <input type="text" id="um-email-recipient" class="um-form-control" readonly style="background:#F8FAFC;">
+                    </div>
+                    <div class="um-form-group">
+                        <label class="um-form-label">Subject</label>
+                        <input type="text" id="um-email-subject" class="um-form-control" placeholder="Enter email subject..." required>
+                    </div>
+                    <div class="um-form-group">
+                        <label class="um-form-label">Message Body</label>
+                        <textarea id="um-email-message" class="um-form-control" rows="4" placeholder="Write your message here..." required></textarea>
+                    </div>
+                </div>
+                <div class="um-modal-footer">
+                    <button type="button" class="um-btn-secondary" onclick="window.closeUmModal('um-modal-email')">Cancel</button>
+                    <button type="submit" class="um-btn-primary" id="btn-um-submit-email">Send Email</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. CONFIRM STATUS TOGGLE MODAL -->
+    <div class="um-modal-overlay" id="um-modal-confirm-status" style="display:none;">
+        <div class="um-modal-card" style="max-width: 440px; width: 95vw; text-align: center;">
+            <div class="um-modal-icon-box orange"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+            <h3 class="um-modal-title" id="um-confirm-status-title">Toggle Account Status</h3>
+            <p class="um-modal-subtitle">Are you sure you want to change status for <strong id="um-confirm-status-name">User</strong>?</p>
+            <div style="margin: 14px 0;"><span class="bs-status-pill" id="um-confirm-status-badge">STATUS</span></div>
+            <div class="um-modal-footer" style="justify-content: center; margin-top: 20px;">
+                <button type="button" class="um-btn-secondary" onclick="window.closeUmModal('um-modal-confirm-status')">Cancel</button>
+                <button type="button" class="um-btn-primary" id="btn-um-execute-status">Confirm Change</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. CONFIRM RESET PASSWORD MODAL -->
+    <div class="um-modal-overlay" id="um-modal-confirm-reset" style="display:none;">
+        <div class="um-modal-card" style="max-width: 440px; width: 95vw; text-align: center;">
+            <div class="um-modal-icon-box blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-1.5 1.5l-3 3m-2 2l-3 3m-2 2l-3 3M3 21l4-4 2 2 2-2-2-2 4-4"/></svg></div>
+            <h3 class="um-modal-title">Reset User Password</h3>
+            <p class="um-modal-subtitle">Reset password for <strong id="um-confirm-reset-name">User</strong>.</p>
+            <div class="um-form-group" style="text-align:left; margin-top:14px;">
+                <label class="um-form-label">New Password (Optional write-in)</label>
+                <input type="text" id="um-reset-custom-pass" class="um-form-control" placeholder="Leave empty for auto-generated password">
+            </div>
+            <div class="um-modal-footer" style="justify-content: center; margin-top: 20px;">
+                <button type="button" class="um-btn-secondary" onclick="window.closeUmModal('um-modal-confirm-reset')">Cancel</button>
+                <button type="button" class="um-btn-primary" id="btn-um-execute-reset">Reset Password</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. CONFIRM MOVE TO DELETED POOL MODAL -->
+    <div class="um-modal-overlay" id="um-modal-confirm-delete" style="display:none;">
+        <div class="um-modal-card" style="max-width: 460px; width: 95vw; text-align: center;">
+            <div class="um-modal-icon-box orange" style="background:#FFF7ED; color:#EA580C;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+            <h3 class="um-modal-title">Move User to Deleted Pool</h3>
+            <p class="um-modal-subtitle">Are you sure you want to move <strong id="um-confirm-del-name">User</strong> (<span id="um-confirm-del-email"></span>) to the Deleted Pool? The user will lose access, but can be restored at any time.</p>
+            <div class="um-modal-footer" style="justify-content: center; margin-top: 20px;">
+                <button type="button" class="um-btn-secondary" onclick="window.closeUmModal('um-modal-confirm-delete')">Cancel</button>
+                <button type="button" class="um-btn-danger" id="btn-um-execute-delete" style="background:#EA580C; border-color:#EA580C;">Move to Deleted Pool</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7.1 CONFIRM PERMANENT PURGE MODAL -->
+    <div class="um-modal-overlay" id="um-modal-confirm-purge" style="display:none;">
+        <div class="um-modal-card" style="max-width: 460px; width: 95vw; text-align: center;">
+            <div class="um-modal-icon-box red"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+            <h3 class="um-modal-title">Permanently Purge User Account</h3>
+            <p class="um-modal-subtitle">Are you sure you want to permanently purge <strong id="um-confirm-purge-name">User</strong>? <span style="color:#DC2626; font-weight:700;">This action CANNOT be undone</span> and will permanently remove all record from the database.</p>
+            <div class="um-modal-footer" style="justify-content: center; margin-top: 20px;">
+                <button type="button" class="um-btn-secondary" onclick="window.closeUmModal('um-modal-confirm-purge')">Cancel</button>
+                <button type="button" class="um-btn-danger" id="btn-um-execute-purge">Purge Permanently</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7.5 CONFIRM EXPORT FORMAT MODAL -->
+    <div class="um-modal-overlay" id="um-modal-export" style="display:none;">
+        <div class="um-modal-card um-modal-export-card">
+            <div class="um-modal-header">
+                <div class="um-modal-title-group" style="display: flex; align-items: center; gap: 12px;">
+                    <div class="um-modal-icon-badge blue" style="width: 40px; height: 40px; border-radius: 10px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="um-modal-title" style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0F172A;">Export User Data</h3>
+                        <p class="um-modal-subtitle" style="margin: 2px 0 0 0; font-size: 0.8125rem; color: #64748B;">Confirm file format and data scope before downloading</p>
+                    </div>
+                </div>
+                <button type="button" class="um-modal-close" onclick="window.closeExportModal()">&times;</button>
+            </div>
+
+            <div class="um-modal-body" style="padding: 4px 0 16px 0;">
+                <!-- Format Selection Grid -->
+                <div class="um-export-section">
+                    <label class="um-export-section-label">Select File Format</label>
+                    <div class="um-export-formats-grid">
+                        
+                        <div class="um-format-card selected" data-format="csv" onclick="window.selectExportFormat('csv')">
+                            <input type="radio" name="exportFormat" value="csv" checked hidden>
+                            <div class="um-format-badge csv">CSV</div>
+                            <div class="um-format-info">
+                                <div class="um-format-name">Comma Separated (.csv)</div>
+                                <div class="um-format-desc">Standard spreadsheet format compatible with Excel & Google Sheets</div>
+                            </div>
+                            <div class="um-format-check">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="um-format-card" data-format="excel" onclick="window.selectExportFormat('excel')">
+                            <input type="radio" name="exportFormat" value="excel" hidden>
+                            <div class="um-format-badge excel">XLSX</div>
+                            <div class="um-format-info">
+                                <div class="um-format-name">Excel Workbook (.xls)</div>
+                                <div class="um-format-desc">Formatted Excel report with 5 analytics tabs & executive badges</div>
+                            </div>
+                            <div class="um-format-check">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="um-format-card" data-format="json" onclick="window.selectExportFormat('json')">
+                            <input type="radio" name="exportFormat" value="json" hidden>
+                            <div class="um-format-badge json">JSON</div>
+                            <div class="um-format-info">
+                                <div class="um-format-name">Structured JSON (.json)</div>
+                                <div class="um-format-desc">Raw JSON data array for developer integrations & database imports</div>
+                            </div>
+                            <div class="um-format-check">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="um-format-card" data-format="pdf" onclick="window.selectExportFormat('pdf')">
+                            <input type="radio" name="exportFormat" value="pdf" hidden>
+                            <div class="um-format-badge pdf">PDF</div>
+                            <div class="um-format-info">
+                                <div class="um-format-name">PDF Document (.pdf)</div>
+                                <div class="um-format-desc">Printable executive report with header, summary metrics & table</div>
+                            </div>
+                            <div class="um-format-check">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Export Scope & Options -->
+                <div class="um-export-options-grid">
+                    <div class="um-form-group">
+                        <label class="um-label" style="font-size: 0.78125rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em;">Data Scope</label>
+                        <select id="um-export-scope" class="um-select" style="width: 100%; border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 12px; font-size: 0.84375rem; color: #0F172A; background: #FFFFFF;" onchange="window.updateExportPreview()">
+                            <option value="all" selected>All Database Records (Full Export)</option>
+                            <option value="filtered">Currently Filtered Table Results</option>
+                        </select>
+                    </div>
+                    <div class="um-form-group">
+                        <label class="um-label" style="font-size: 0.78125rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em;">Include Attributes</label>
+                        <div style="padding-top: 8px;">
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; color: #334155; cursor: pointer;">
+                                <input type="checkbox" id="um-export-meta" checked style="accent-color: #2563EB;">
+                                <span>Include timestamps & role metadata</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- File Preview Summary Box -->
+                <div class="um-export-preview-box">
+                    <div class="um-preview-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    </div>
+                    <div class="um-preview-details">
+                        <div class="um-preview-title" id="um-export-filename-preview">users_export_2026-09-21.csv</div>
+                        <div class="um-preview-subtitle" id="um-export-info-preview">Exporting all user fields in UTF-8 format</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="um-modal-footer" style="display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 16px; border-top: 1px solid #F1F5F9;">
+                <button type="button" class="um-btn-secondary" onclick="window.closeExportModal()">Cancel</button>
+                <button type="button" class="um-btn-primary" id="btn-confirm-export" onclick="window.confirmAndExportUsers()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Download File</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. FLOATING 3-DOTS ACTION DROPDOWN MENU -->
+    <div id="um-action-dropdown" class="um-dropdown-menu" style="display:none;">
+        <button type="button" class="um-dropdown-item" onclick="window.handleUmAction('view')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>View Details</span>
+        </button>
+        <button type="button" class="um-dropdown-item" onclick="window.handleUmAction('edit')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <span>Edit Account</span>
+        </button>
+        <button type="button" class="um-dropdown-item" onclick="window.handleUmAction('reset-pass')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Reset Password</span>
+        </button>
+        <button type="button" class="um-dropdown-item" onclick="window.handleUmAction('email')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <span>Send Email</span>
+        </button>
+        <button type="button" class="um-dropdown-item" onclick="window.handleUmAction('login-as')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <span>Login As User</span>
+        </button>
+        <div class="um-dropdown-divider"></div>
+        <button type="button" class="um-dropdown-item" onclick="window.handleUmAction('toggle-status')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+            <span id="um-txt-toggle-status">Deactivate Account</span>
+        </button>
+        <button type="button" class="um-dropdown-item danger" onclick="window.handleUmAction('delete')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>Delete Account</span>
+        </button>
+    </div>
+
+</div>

@@ -4,4 +4,5 @@ import com.hyrrapp.modules.user.dto.AdminDashboardStatsResponse;
 
 public interface AdminDashboardService {
     AdminDashboardStatsResponse getDashboardStats();
+    AdminDashboardStatsResponse getDashboardStats(String range);
 }

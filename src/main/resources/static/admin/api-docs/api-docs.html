@@ -1,0 +1,526 @@
+<!-- HEADER BAR & TOP ACTIONS -->
+<div class="api-doc-header-row">
+    <div>
+        <div class="api-doc-category-tag">API DOCUMENTATION</div>
+        <h1 class="api-doc-main-title">API Documentation</h1>
+        <p class="api-doc-main-subtitle">Explore and test Hyrr APIs to integrate and build powerful solutions.</p>
+    </div>
+    <div class="api-doc-header-actions">
+        <div class="api-doc-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="api-global-search" placeholder="Search endpoints, tags, or keywords..." oninput="window.filterApiEndpoints(this.value)">
+        </div>
+        <select class="api-doc-version-select" id="api-version-select">
+            <option value="1.0">v1.0</option>
+            <option value="2.0">v2.0 (Beta)</option>
+        </select>
+        <button type="button" class="api-doc-btn-try" onclick="window.tryApiInBrowser()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span>Try in Browser</span>
+        </button>
+    </div>
+</div>
+
+<!-- 4 METRIC KPI CARDS ROW -->
+<div class="api-doc-metrics-grid">
+    <div class="api-metric-card">
+        <div class="api-metric-icon purple">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </div>
+        <div class="api-metric-content">
+            <div class="api-metric-label">Total Endpoints</div>
+            <div class="api-metric-value">48</div>
+            <div class="api-metric-sub">Across 8 modules</div>
+        </div>
+    </div>
+
+    <div class="api-metric-card">
+        <div class="api-metric-icon green">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <div class="api-metric-content">
+            <div class="api-metric-label">Active APIs</div>
+            <div class="api-metric-value">45</div>
+            <div class="api-metric-sub">93.8% operational</div>
+        </div>
+    </div>
+
+    <div class="api-metric-card">
+        <div class="api-metric-icon blue">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </div>
+        <div class="api-metric-content">
+            <div class="api-metric-label">Base URL</div>
+            <div class="api-metric-url-pill">
+                <span id="api-base-url-text">https://api.hyrrapp.com/v1</span>
+                <button type="button" class="api-copy-btn-sm" onclick="window.copyAlText(document.getElementById('api-base-url-text').textContent)" title="Copy Base URL">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+            </div>
+            <div class="api-metric-sub status-online">● All systems operational</div>
+        </div>
+    </div>
+
+    <div class="api-metric-card">
+        <div class="api-metric-icon orange">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div class="api-metric-content">
+            <div class="api-metric-label">Last Updated</div>
+            <div class="api-metric-value text-md">4 Sept 2026</div>
+            <div class="api-metric-sub">Version 1.0.0</div>
+        </div>
+    </div>
+</div>
+
+<!-- 3-COLUMN MAIN BODY SPLIT -->
+<div class="api-doc-grid-3col">
+    <!-- COLUMN 1: LEFT SIDEBAR NAVIGATION MENU -->
+    <div class="api-doc-sidebar">
+        <div class="api-sidebar-search-container">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="api-sidebar-search-input" placeholder="Search API endpoints..." oninput="window.filterApiEndpoints(this.value)">
+        </div>
+
+        <div class="api-sidebar-nav-tree" id="api-sidebar-tree">
+            <!-- GROUP 1: GETTING STARTED -->
+            <div class="api-nav-group active">
+                <div class="api-nav-group-header" onclick="window.toggleApiNavGroup(this)">
+                    <div class="api-nav-header-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <span>Getting Started</span>
+                    </div>
+                    <svg class="api-group-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
+                <div class="api-nav-subitems">
+                    <a href="javascript:void(0)" class="api-nav-subitem active" data-doc="intro" onclick="window.loadApiDocTopic('intro', this)">Introduction</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" data-doc="auth" onclick="window.loadApiDocTopic('auth', this)">Authentication</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" data-doc="rate-limits" onclick="window.loadApiDocTopic('rate-limits', this)">Rate Limits</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" data-doc="errors" onclick="window.loadApiDocTopic('errors', this)">Error Handling</a>
+                </div>
+            </div>
+
+            <!-- GROUP 2: AUTHENTICATION & OAUTH -->
+            <div class="api-nav-group">
+                <div class="api-nav-group-header" onclick="window.toggleApiNavGroup(this)">
+                    <div class="api-nav-header-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Authentication</span>
+                    </div>
+                    <div class="api-nav-header-right">
+                        <span class="api-nav-count">8</span>
+                        <svg class="api-group-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+                <div class="api-nav-subitems">
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/auth/login', 'POST', 'User Login', 'Authenticate user credentials and receive JWT access token.', this)"><span class="api-tag-sm blue">POST</span> /api/auth/login</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/auth/register', 'POST', 'Register Account', 'Create new candidate or recruiter user account.', this)"><span class="api-tag-sm blue">POST</span> /api/auth/register</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/auth/send-otp', 'POST', 'Send OTP', 'Dispatch email verification OTP code to user.', this)"><span class="api-tag-sm blue">POST</span> /api/auth/send-otp</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/auth/verify-otp', 'POST', 'Verify OTP', 'Validate 6-digit OTP code for email verification.', this)"><span class="api-tag-sm blue">POST</span> /api/auth/verify-otp</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/auth/forgot-password', 'POST', 'Forgot Password', 'Request password reset token via email.', this)"><span class="api-tag-sm blue">POST</span> /api/auth/forgot-password</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/auth/reset-password', 'POST', 'Reset Password', 'Reset user password using token.', this)"><span class="api-tag-sm blue">POST</span> /api/auth/reset-password</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/auth/me', 'GET', 'Current User Session', 'Fetch authenticated user session and role profile.', this)"><span class="api-tag-sm green">GET</span> /api/auth/me</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/auth/logout', 'POST', 'Logout', 'Invalidate active JWT bearer token session.', this)"><span class="api-tag-sm blue">POST</span> /api/auth/logout</a>
+                </div>
+            </div>
+
+            <!-- GROUP 3: USERS & ACCOUNTS -->
+            <div class="api-nav-group">
+                <div class="api-nav-group-header" onclick="window.toggleApiNavGroup(this)">
+                    <div class="api-nav-header-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <span>Users</span>
+                    </div>
+                    <div class="api-nav-header-right">
+                        <span class="api-nav-count">7</span>
+                        <svg class="api-group-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+                <div class="api-nav-subitems">
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/users', 'GET', 'List Admin Users', 'Retrieve paginated user directory with role and status filters.', this)"><span class="api-tag-sm green">GET</span> /api/admin/users</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/users', 'POST', 'Create User', 'Provision new admin, recruiter, or interviewer user account.', this)"><span class="api-tag-sm blue">POST</span> /api/admin/users</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/users/{id}', 'GET', 'Get User Details', 'Fetch detailed user profile metadata by ID.', this)"><span class="api-tag-sm green">GET</span> /api/admin/users/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/users/{id}', 'PUT', 'Update User Account', 'Modify user details, assigned role, or contact info.', this)"><span class="api-tag-sm orange">PUT</span> /api/admin/users/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/users/{id}', 'DELETE', 'Delete User', 'Permanently remove a user account from system.', this)"><span class="api-tag-sm red">DELETE</span> /api/admin/users/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/users/{id}/status', 'PATCH', 'Toggle Status', 'Enable or disable account access for specified user.', this)"><span class="api-tag-sm purple">PATCH</span> /api/admin/users/{id}/status</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/users/profile', 'GET', 'Get Profile', 'Fetch logged-in user profile details.', this)"><span class="api-tag-sm green">GET</span> /api/users/profile</a>
+                </div>
+            </div>
+
+            <!-- GROUP 4: APPLICATIONS & PIPELINE -->
+            <div class="api-nav-group">
+                <div class="api-nav-group-header" onclick="window.toggleApiNavGroup(this)">
+                    <div class="api-nav-header-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        <span>Applications</span>
+                    </div>
+                    <div class="api-nav-header-right">
+                        <span class="api-nav-count">7</span>
+                        <svg class="api-group-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+                <div class="api-nav-subitems">
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/applications', 'GET', 'List Applications', 'Retrieve job applications list with stage filtering.', this)"><span class="api-tag-sm green">GET</span> /api/applications</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/applications', 'POST', 'Create Application', 'Submit candidate job application for an open position.', this)"><span class="api-tag-sm blue">POST</span> /api/applications</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/applications/{id}', 'GET', 'Application Details', 'Fetch candidate resume, notes, and evaluation history.', this)"><span class="api-tag-sm green">GET</span> /api/applications/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/applications/{id}', 'PUT', 'Update Application', 'Update application details or candidate submission.', this)"><span class="api-tag-sm orange">PUT</span> /api/applications/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/applications/{id}', 'DELETE', 'Delete Application', 'Remove candidate job application entry.', this)"><span class="api-tag-sm red">DELETE</span> /api/applications/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/applications/{id}/status', 'PATCH', 'Update Pipeline Stage', 'Advance or modify application stage (e.g. SCREENING, OFFER).', this)"><span class="api-tag-sm purple">PATCH</span> /api/applications/{id}/status</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/applications/pipeline/summary', 'GET', 'Pipeline Summary', 'Fetch candidate count per stage across active jobs.', this)"><span class="api-tag-sm green">GET</span> /api/applications/pipeline/summary</a>
+                </div>
+            </div>
+
+            <!-- GROUP 5: INTERVIEWS & MEETINGS -->
+            <div class="api-nav-group">
+                <div class="api-nav-group-header" onclick="window.toggleApiNavGroup(this)">
+                    <div class="api-nav-header-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        <span>Interviews</span>
+                    </div>
+                    <div class="api-nav-header-right">
+                        <span class="api-nav-count">6</span>
+                        <svg class="api-group-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+                <div class="api-nav-subitems">
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/interviews', 'GET', 'Audit Interviews', 'List scheduled and completed interviews across organization.', this)"><span class="api-tag-sm green">GET</span> /api/admin/interviews</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/interviews', 'POST', 'Schedule Interview', 'Book interview slot and generate Google Meet/Zoom link.', this)"><span class="api-tag-sm blue">POST</span> /api/interviews</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/interviews/{id}', 'GET', 'Interview Details', 'Fetch panel scorecards, video call details, and time.', this)"><span class="api-tag-sm green">GET</span> /api/interviews/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/interviews/{id}', 'PUT', 'Reschedule Interview', 'Change time slot or interviewer assignment.', this)"><span class="api-tag-sm orange">PUT</span> /api/interviews/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/interviews/{id}', 'DELETE', 'Cancel Interview', 'Cancel scheduled interview session.', this)"><span class="api-tag-sm red">DELETE</span> /api/interviews/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/calendar/events', 'GET', 'Calendar Events Sync', 'Get calendar events for Google/Outlook sync.', this)"><span class="api-tag-sm green">GET</span> /api/calendar/events</a>
+                </div>
+            </div>
+
+            <!-- GROUP 6: AUTOMATION ENGINE -->
+            <div class="api-nav-group">
+                <div class="api-nav-group-header" onclick="window.toggleApiNavGroup(this)">
+                    <div class="api-nav-header-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span>Automation</span>
+                    </div>
+                    <div class="api-nav-header-right">
+                        <span class="api-nav-count">6</span>
+                        <svg class="api-group-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+                <div class="api-nav-subitems">
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/automations', 'GET', 'List Automation Rules', 'Retrieve configured event-driven automation rules.', this)"><span class="api-tag-sm green">GET</span> /api/admin/automations</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/automations', 'POST', 'Create Automation', 'Define trigger event and automated action sequence.', this)"><span class="api-tag-sm blue">POST</span> /api/admin/automations</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/automations/{id}', 'GET', 'Automation Rule Details', 'Fetch triggers, actions, and historical success rates.', this)"><span class="api-tag-sm green">GET</span> /api/admin/automations/{id}</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/automations/{id}/enable', 'POST', 'Enable Automation', 'Activate target workflow rule for live trigger processing.', this)"><span class="api-tag-sm blue">POST</span> /api/admin/automations/{id}/enable</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/automations/{id}/disable', 'POST', 'Disable Automation', 'Pause workflow rule execution without deleting.', this)"><span class="api-tag-sm blue">POST</span> /api/admin/automations/{id}/disable</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/automations/executions', 'GET', 'Execution History', 'Audit real-time execution logs and failure payloads.', this)"><span class="api-tag-sm green">GET</span> /api/admin/automations/executions</a>
+                </div>
+            </div>
+
+            <!-- GROUP 7: ANALYTICS & REPORTS -->
+            <div class="api-nav-group">
+                <div class="api-nav-group-header" onclick="window.toggleApiNavGroup(this)">
+                    <div class="api-nav-header-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        <span>Analytics & Reports</span>
+                    </div>
+                    <div class="api-nav-header-right">
+                        <span class="api-nav-count">5</span>
+                        <svg class="api-group-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+                <div class="api-nav-subitems">
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/analytics/overview', 'GET', 'Overview Metrics', 'Fetch platform conversion rates, total hiring volume, and KPIs.', this)"><span class="api-tag-sm green">GET</span> /api/admin/analytics/overview</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/analytics/funnel', 'GET', 'Recruitment Funnel', 'Analyze candidate progression through stages.', this)"><span class="api-tag-sm green">GET</span> /api/admin/analytics/funnel</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/analytics/time-to-hire', 'GET', 'Time to Hire', 'Calculate average days taken from application to offer.', this)"><span class="api-tag-sm green">GET</span> /api/admin/analytics/time-to-hire</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/reports/generate', 'GET', 'Generate Report', 'Export custom PDF or Excel analytics snapshot.', this)"><span class="api-tag-sm green">GET</span> /api/admin/reports/generate</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/reports/scheduled', 'GET', 'Scheduled Reports', 'List automated email report schedules.', this)"><span class="api-tag-sm green">GET</span> /api/admin/reports/scheduled</a>
+                </div>
+            </div>
+
+            <!-- GROUP 8: SYSTEM & HEALTH -->
+            <div class="api-nav-group">
+                <div class="api-nav-group-header" onclick="window.toggleApiNavGroup(this)">
+                    <div class="api-nav-header-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span>System & Health</span>
+                    </div>
+                    <div class="api-nav-header-right">
+                        <span class="api-nav-count">6</span>
+                        <svg class="api-group-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+                <div class="api-nav-subitems">
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/system/health', 'GET', 'System Health', 'Check Spring Boot actuator health & DB connections.', this)"><span class="api-tag-sm green">GET</span> /api/admin/system/health</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/admin/system/metrics', 'GET', 'System Metrics', 'Inspect JVM memory, threads, and CPU load metrics.', this)"><span class="api-tag-sm green">GET</span> /api/admin/system/metrics</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/notifications', 'GET', 'User Notifications', 'Fetch active user notifications and system alerts.', this)"><span class="api-tag-sm green">GET</span> /api/notifications</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/notifications/mark-read', 'POST', 'Mark Notifications Read', 'Batch mark unread notifications as read.', this)"><span class="api-tag-sm blue">POST</span> /api/notifications/mark-read</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/emails', 'GET', 'Email Logs', 'List dispatched system email notifications and statuses.', this)"><span class="api-tag-sm green">GET</span> /api/emails</a>
+                    <a href="javascript:void(0)" class="api-nav-subitem" onclick="window.loadApiEndpointDoc('/api/emails/{id}/retry', 'POST', 'Retry Email', 'Re-trigger failed email dispatch attempt.', this)"><span class="api-tag-sm blue">POST</span> /api/emails/{id}/retry</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COLUMN 2: MIDDLE MAIN DOCUMENTATION CONTENT -->
+    <div class="api-doc-main-content">
+        <!-- SECTION HEADER -->
+        <h2 class="api-main-section-title" id="api-doc-section-title">Getting Started</h2>
+        <h3 class="api-main-topic-title" id="api-doc-topic-title">Introduction</h3>
+        <p class="api-main-paragraph" id="api-doc-paragraph">
+            Welcome to the Hyrr API documentation. Our REST APIs allow you to integrate with the Hyrr platform and automate your recruitment workflows.
+        </p>
+
+        <!-- BLUE CALLOUT BANNER -->
+        <div class="api-callout-blue">
+            <div class="api-callout-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            </div>
+            <div class="api-callout-content">
+                <h4 class="api-callout-title">Base URL</h4>
+                <p class="api-callout-desc">All API endpoints are relative to the base URL below:</p>
+                <div class="api-code-banner">
+                    <code id="api-callout-url">https://api.hyrrapp.com/v1</code>
+                    <button type="button" class="api-copy-btn-sm" onclick="window.copyAlText(document.getElementById('api-callout-url').textContent)" title="Copy Base URL">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUBSECTION 1: AUTHENTICATION -->
+        <div class="api-doc-subsection">
+            <h3 class="api-sub-title">Authentication</h3>
+            <p class="api-sub-desc">
+                Hyrr uses JWT (JSON Web Token) based authentication. Include your access token in the Authorization header for all requests.
+            </p>
+            <div class="api-light-code-box">
+                <div class="api-code-header">
+                    <span>HTTP</span>
+                    <button type="button" class="api-copy-btn-light" onclick="window.copyAlText(document.getElementById('api-auth-header-code').textContent)">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <pre class="api-code-pre"><code id="api-auth-header-code">Authorization: Bearer &lt;your_access_token&gt;</code></pre>
+            </div>
+        </div>
+
+        <!-- SUBSECTION 2: RESPONSE FORMAT -->
+        <div class="api-doc-subsection">
+            <h3 class="api-sub-title">Response Format</h3>
+            <p class="api-sub-desc">All API responses are returned in JSON format.</p>
+            <div class="api-light-code-box">
+                <div class="api-code-header">
+                    <span>JSON</span>
+                    <button type="button" class="api-copy-btn-light" onclick="window.copyAlText(document.getElementById('api-resp-fmt-code').textContent)">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <pre class="api-code-pre"><code id="api-resp-fmt-code">{
+  "success": true,
+  "message": "Request successful",
+  "data": {}
+}</code></pre>
+            </div>
+        </div>
+
+        <!-- NEED HELP FOOTER SECTION -->
+        <div class="api-need-help-card">
+            <h4 class="api-help-title">Need Help?</h4>
+            <p class="api-help-desc">Check out our support resources or contact our dedicated developer support team.</p>
+            <div class="api-help-btns-row">
+                <button type="button" class="api-btn-outline" onclick="window.handleApiSupportDocs()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span>View Support Docs</span>
+                </button>
+                <button type="button" class="api-btn-outline-blue" onclick="window.handleApiContactSupport()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    <span>Contact Support</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- COLUMN 3: RIGHT INTERACTIVE PLAYGROUND / EXAMPLES -->
+    <div class="api-doc-right-panel">
+        <!-- EXAMPLE REQUEST SECTION -->
+        <div class="api-right-card">
+            <h4 class="api-right-card-title">Example Request</h4>
+            
+            <!-- METHOD PILLS -->
+            <div class="api-method-pills">
+                <button type="button" class="api-method-pill get active" data-method="GET" onclick="window.selectApiMethod('GET')">GET</button>
+                <button type="button" class="api-method-pill post" data-method="POST" onclick="window.selectApiMethod('POST')">POST</button>
+                <button type="button" class="api-method-pill put" data-method="PUT" onclick="window.selectApiMethod('PUT')">PUT</button>
+                <button type="button" class="api-method-pill delete" data-method="DELETE" onclick="window.selectApiMethod('DELETE')">DELETE</button>
+            </div>
+
+            <!-- ENDPOINT SELECT DROPDOWN -->
+            <select class="api-endpoint-dropdown" id="api-endpoint-select" onchange="window.selectApiEndpoint(this.value)">
+                <option value="/users">/users</option>
+                <option value="/users/{id}">/users/{id}</option>
+                <option value="/applications">/applications</option>
+                <option value="/interviews">/interviews</option>
+                <option value="/automations">/automations</option>
+            </select>
+            <p class="api-endpoint-subtext" id="api-endpoint-desc-text">Retrieve a list of users from the platform.</p>
+
+            <!-- CURL CODE BOX -->
+            <div class="api-light-code-box">
+                <div class="api-code-header">
+                    <span>cURL</span>
+                    <button type="button" class="api-copy-btn-light" onclick="window.copyAlText(document.getElementById('api-curl-code').textContent)">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <pre class="api-code-pre"><code id="api-curl-code">curl -X GET "https://api.hyrrapp.com/v1/users" \
+  -H "Authorization: Bearer &lt;your_token&gt;" \
+  -H "Content-Type: application/json"</code></pre>
+            </div>
+        </div>
+
+        <!-- SAMPLE RESPONSE SECTION -->
+        <div class="api-right-card">
+            <div class="api-right-card-header">
+                <h4 class="api-right-card-title">Sample Response</h4>
+                <span class="api-status-badge-green" id="api-response-status-tag">200 OK</span>
+            </div>
+
+            <div class="api-light-code-box">
+                <div class="api-code-header">
+                    <span>JSON</span>
+                    <button type="button" class="api-copy-btn-light" onclick="window.copyAlText(document.getElementById('api-response-json-code').textContent)">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <pre class="api-code-pre"><code id="api-response-json-code">{
+  "success": true,
+  "data": {
+    "id": 1,
+    "name": "John Doe",
+    "email": "john@example.com",
+    "role": "RECRUITER",
+    "status": "ACTIVE"
+  },
+  "message": "Users retrieved successfully"
+}</code></pre>
+            </div>
+        </div>
+
+        <!-- RELATED ENDPOINTS SECTION -->
+        <div class="api-right-card">
+            <h4 class="api-right-card-title">Related Endpoints</h4>
+            <div class="api-related-list">
+                <div class="api-related-item" onclick="window.selectApiEndpoint('/users/{id}', 'GET')">
+                    <div class="api-related-left">
+                        <span class="api-tag-method green">GET</span>
+                        <code class="api-related-path">/users/{id}</code>
+                        <span class="api-related-label">Get user by ID</span>
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+
+                <div class="api-related-item" onclick="window.selectApiEndpoint('/users', 'POST')">
+                    <div class="api-related-left">
+                        <span class="api-tag-method blue">POST</span>
+                        <code class="api-related-path">/users</code>
+                        <span class="api-related-label">Create a new user</span>
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+
+                <div class="api-related-item" onclick="window.selectApiEndpoint('/users/{id}', 'PUT')">
+                    <div class="api-related-left">
+                        <span class="api-tag-method orange">PUT</span>
+                        <code class="api-related-path">/users/{id}</code>
+                        <span class="api-related-label">Update user details</span>
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LIVE INTERACTIVE API BROWSER & SANDBOX MODAL -->
+<div class="um-modal-overlay" id="api-browser-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); z-index: 10000; align-items: center; justify-content: center; padding: 20px;">
+    <div class="um-modal-card-lg" style="background: #FFFFFF; border-radius: 16px; width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border: 1px solid #E2E8F0; padding: 24px; display: flex; flex-direction: column; gap: 18px;">
+        <!-- MODAL HEADER -->
+        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E2E8F0; padding-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 38px; height: 38px; border-radius: 10px; background: #2563EB; color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                </div>
+                <div>
+                    <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0F172A;">Interactive API Browser & Sandbox</h3>
+                    <p style="margin: 2px 0 0 0; font-size: 0.8rem; color: #64748B;">Execute live HTTP API requests directly in browser sandbox environment.</p>
+                </div>
+            </div>
+            <button type="button" onclick="window.closeApiBrowserModal()" style="background: #F1F5F9; border: none; border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #64748B;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        <!-- REQUEST CONFIG ROW -->
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <select id="sandbox-method-select" style="padding: 10px 12px; border-radius: 8px; border: 1px solid #CBD5E1; font-weight: 700; font-size: 0.84rem; background: #F8FAFC; color: #1E293B; cursor: pointer;">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+            </select>
+            <input type="text" id="sandbox-url-input" value="https://api.hyrrapp.com/v1/api/auth/me" style="flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 0.84rem; font-family: monospace; color: #0F172A; background: #FFFFFF;" placeholder="https://api.hyrrapp.com/v1/...">
+            <button type="button" onclick="window.executeApiSandboxRequest()" style="background: #2563EB; color: #FFFFFF; border: none; border-radius: 8px; padding: 10px 20px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <span>Send Request</span>
+            </button>
+        </div>
+
+        <!-- REQUEST HEADERS & BODY GRID -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 6px;">Request Headers</label>
+                <textarea id="sandbox-headers-input" rows="4" style="width: 100%; border-radius: 8px; border: 1px solid #CBD5E1; padding: 10px; font-family: monospace; font-size: 0.78rem; background: #F8FAFC; color: #334155; resize: none;">Authorization: Bearer hyrr_token_8a92f01
+Content-Type: application/json</textarea>
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 6px;">Request Body (JSON)</label>
+                <textarea id="sandbox-body-input" rows="4" style="width: 100%; border-radius: 8px; border: 1px solid #CBD5E1; padding: 10px; font-family: monospace; font-size: 0.78rem; background: #F8FAFC; color: #334155; resize: none;">{
+  "email": "admin@hyrr.com",
+  "status": "ACTIVE"
+}</textarea>
+            </div>
+        </div>
+
+        <!-- LIVE RESPONSE PANEL -->
+        <div style="border-top: 1px solid #E2E8F0; padding-top: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                <span style="font-size: 0.84rem; font-weight: 800; color: #0F172A;">Response Payload</span>
+                <span id="sandbox-status-badge" style="background: #DCFCE7; color: #15803D; font-size: 0.75rem; font-weight: 800; padding: 3px 8px; border-radius: 6px;">200 OK — 14ms</span>
+            </div>
+            <div class="api-light-code-box">
+                <div class="api-code-header">
+                    <span>JSON Response Body</span>
+                    <button type="button" class="api-copy-btn-light" onclick="window.copyAlText(document.getElementById('sandbox-response-json').textContent)">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <pre class="api-code-pre" style="max-height: 200px; overflow-y: auto;"><code id="sandbox-response-json">{
+  "success": true,
+  "statusCode": 200,
+  "message": "Live API Browser request executed successfully",
+  "data": {
+    "user": "Koram yashwanth Reddy",
+    "role": "SUPER_ADMIN",
+    "authenticated": true,
+    "activeSession": "sess_8940291a"
+  },
+  "timestamp": "2026-09-17T19:36:28.000Z"
+}</code></pre>
+            </div>
+        </div>
+    </div>
+</div>

@@ -5,45 +5,365 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Company Verification Approved — HirrApp</title>
 </head>
-<body style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 620px; margin: 0 auto; padding: 20px; background-color: #f8fafc;">
-    <!-- Header Banner -->
-    <div style="background: linear-gradient(135deg, #065f46 0%, #059669 50%, #10b981 100%); color: #ffffff; padding: 32px 28px; text-align: center; border-radius: 12px 12px 0 0; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.2);">
-        <div style="display: inline-block; width: 48px; height: 48px; background: rgba(255, 255, 255, 0.2); border-radius: 12px; margin-bottom: 12px; line-height: 48px; font-size: 24px;">
-            🎉
-        </div>
-        <h1 style="margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #ffffff;">Verification Approved!</h1>
-        <p style="margin: 6px 0 0 0; font-size: 14px; color: #d1fae5;">Your company workspace is fully active and verified on HirrApp.</p>
-    </div>
+<body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+    <!-- Top Metadata Bar -->
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f6f8; padding: 20px 10px 0 10px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="640" border="0" cellspacing="0" cellpadding="0" style="max-width: 640px; width: 100%;">
+                    <tr>
+                        <td style="padding: 0 0 12px 0; font-size: 12px; color: #64748b;">
+                            <span style="display: inline-block; background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 12px; font-weight: 600; margin-right: 8px;">
+                                <span style="display: inline-block; width: 6px; height: 6px; background-color: #10b981; border-radius: 50%; margin-right: 4px;"></span> Verified Delivery
+                            </span>
+                            <span style="color: #475569;">From: <strong>HirrApp Trust & Safety</strong> &lt;compliance@hirrapp.com&gt;</span>
+                            <div style="margin-top: 4px; color: #94a3b8; font-size: 11px;">
+                                To: <span style="color: #64748b;">{{toEmail != null ? toEmail : 'sarah.jenkins@lumina-tech.io'}} (Admin)</span>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 
-    <!-- Main Body Container -->
-    <div style="border: 1px solid #e2e8f0; border-top: none; padding: 28px; border-radius: 0 0 12px 12px; background-color: #ffffff; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
-        <p style="font-size: 15px; margin-top: 0;">Hi <strong>{{name}}</strong>,</p>
-        <p style="font-size: 14px; color: #475569;">Great news! <strong>{{companyName}}</strong> has passed all compliance checks and is now <strong>VERIFIED & FULLY ACTIVE</strong> on HirrApp.</p>
+    <!-- Main Container Outer -->
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f6f8; padding: 0 10px 40px 10px;">
+        <tr>
+            <td align="center">
+                <!-- Main Card -->
+                <table role="presentation" width="640" border="0" cellspacing="0" cellpadding="0" style="max-width: 640px; width: 100%; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.01); overflow: hidden;">
+                    
+                    <!-- Header Section: Logo + Status Badge -->
+                    <tr>
+                        <td style="padding: 32px 36px 20px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <td valign="middle">
+                                        <table role="presentation" border="0" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td style="width: 40px; height: 40px; background-color: #0f172a; border-radius: 10px; text-align: center; color: #ffffff; font-weight: 900; font-size: 20px; line-height: 40px; font-family: Arial, sans-serif;">
+                                                    H
+                                                </td>
+                                                <td style="padding-left: 12px;">
+                                                    <div style="font-size: 18px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; line-height: 1.2;">HirrApp</div>
+                                                    <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.08em; text-transform: uppercase;">TRUST & SAFETY COMPLIANCE</div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                    <td align="right" valign="middle">
+                                        <span style="display: inline-block; background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;">
+                                            ✓ VERIFICATION APPROVED
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
 
-        <!-- Verification Details Box -->
-        <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 18px; margin: 20px 0;">
-            <h3 style="margin: 0 0 10px 0; font-size: 14px; font-weight: 800; color: #065f46;">✓ Unlocked Features for {{companyName}}</h3>
-            <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #047857;">
-                <li style="margin-bottom: 4px;">Post job openings & reach thousands of qualified candidates.</li>
-                <li style="margin-bottom: 4px;">Invite recruiters, hiring managers, and interviewers to your workspace.</li>
-                <li style="margin-bottom: 4px;">Access real-time interview scheduling & conversion analytics.</li>
-                <li>Display the <strong>Verified Employer Badge</strong> on job listings.</li>
-            </ul>
-        </div>
+                    <!-- Verification Banner Box -->
+                    <tr>
+                        <td style="padding: 0 36px 28px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 20px;">
+                                <tr>
+                                    <td valign="top" style="width: 40px;">
+                                        <div style="width: 34px; height: 34px; background-color: #10b981; border-radius: 50%; text-align: center; line-height: 34px; color: #ffffff; font-size: 16px; font-weight: bold;">
+                                            ✓
+                                        </div>
+                                    </td>
+                                    <td valign="top" style="padding-left: 12px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td>
+                                                    <span style="font-size: 16px; font-weight: 800; color: #064e3b; letter-spacing: -0.01em;">Official Employer Verification Complete</span>
+                                                </td>
+                                                <td align="right" valign="top">
+                                                    <span style="background-color: #d1fae5; color: #047857; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;">
+                                                        Badge: Verified Employer
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <div style="font-size: 12px; color: #065f46; margin-top: 6px; line-height: 1.4;">
+                                            Verification Ref: <strong style="color: #047857;">{{verificationRef != null ? verificationRef : '#HIRR-VERIF-992140-OK'}}</strong> • Full hiring, job publishing, and talent search permissions are now permanently active.
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
 
-        <!-- Action Button -->
-        <div style="text-align: center; margin: 28px 0;">
-            <a href="{{portalUrl}}" style="background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">Go to Company Workspace &rarr;</a>
-        </div>
+                    <!-- Main Headline & Body Text -->
+                    <tr>
+                        <td style="padding: 0 36px 24px 36px;">
+                            <h1 style="margin: 0 0 16px 0; font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.25; letter-spacing: -0.02em;">
+                                Congratulations! {{companyName != null ? companyName : 'Lumina Technologies Inc.'}} is officially verified on HirrApp.
+                            </h1>
+                            <p style="margin: 0 0 14px 0; font-size: 14px; color: #475569; line-height: 1.6;">
+                                Hi {{name != null ? name : 'Sarah'}}, our Trust & Safety compliance officers have thoroughly audited and validated your corporate documentation. <strong>{{companyName != null ? companyName : 'Lumina Technologies, Inc.'}}</strong> has achieved verified employer standing across the HirrApp global hiring network.
+                            </p>
+                            <p style="margin: 0 0 24px 0; font-size: 14px; color: #475569; line-height: 1.6;">
+                                Your company profile now carries the prestigious <span style="display: inline-block; background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 700;">✓ Verified Employer</span> trust mark. All workspace limitations have been lifted, enabling immediate job postings, applicant pipeline reviews, and direct talent sourcing.
+                            </p>
 
-        <p style="font-size: 13px; color: #64748b; border-top: 1px solid #f1f5f9; padding-top: 16px; margin-bottom: 0;">
-            Thank you for joining HirrApp! If you have any questions, feel free to reply to this email.
-        </p>
+                            <!-- CTA Buttons (Side-by-side table) -->
+                            <table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 12px;">
+                                <tr>
+                                    <td style="padding-right: 12px;">
+                                        <a href="{{portalUrl != null ? portalUrl : '#'}}" style="background-color: #0f172a; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);">
+                                            Launch Employer Dashboard &rarr;
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <a href="{{jobPublishUrl != null ? jobPublishUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block;">
+                                            + Publish Your First Job
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
 
-        <p style="font-size: 13px; color: #0f172a; margin-top: 16px; font-weight: 600;">
-            Best regards,<br>
-            <span style="color: #475569; font-weight: 500;">The HirrApp Onboarding & Verification Team</span>
-        </p>
-    </div>
+                            <div style="font-size: 11px; color: #94a3b8; display: flex; align-items: center;">
+                                <span style="font-size: 12px; margin-right: 4px;">🔒</span> Enterprise single sign-on & corporate workspace active at <strong style="color: #64748b;">{{workspaceDomain != null ? workspaceDomain : 'lumina-tech.hirrapp.com'}}</strong>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Final Compliance Audit Status Box -->
+                    <tr>
+                        <td style="padding: 0 36px 32px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px;">
+                                <tr>
+                                    <td style="padding-bottom: 16px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td>
+                                                    <span style="font-size: 12px; font-weight: 800; color: #334155; letter-spacing: 0.05em; text-transform: uppercase;">
+                                                        ✓ FINAL COMPLIANCE AUDIT STATUS
+                                                    </span>
+                                                </td>
+                                                <td align="right">
+                                                    <span style="font-size: 11px; color: #94a3b8;">
+                                                        Validated on {{validationDate != null ? validationDate : 'June 29, 2026'}}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                                <!-- Audit Item 1 -->
+                                <tr>
+                                    <td style="padding-bottom: 10px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px;">
+                                            <tr>
+                                                <td valign="middle" style="width: 28px;">
+                                                    <div style="width: 22px; height: 22px; background-color: #d1fae5; border-radius: 50%; text-align: center; line-height: 22px; color: #059669; font-size: 12px; font-weight: bold;">
+                                                        ✓
+                                                    </div>
+                                                </td>
+                                                <td valign="middle" style="padding-left: 10px;">
+                                                    <div style="font-size: 13px; font-weight: 700; color: #1e293b;">Corporate Domain Ownership & DNS</div>
+                                                    <div style="font-size: 11px; color: #64748b;">lumina-tech.io • SPF, DKIM, DMARC passed</div>
+                                                </td>
+                                                <td align="right" valign="middle">
+                                                    <span style="background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #059669; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 4px; letter-spacing: 0.04em;">
+                                                        VERIFIED
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                                <!-- Audit Item 2 -->
+                                <tr>
+                                    <td style="padding-bottom: 10px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px;">
+                                            <tr>
+                                                <td valign="middle" style="width: 28px;">
+                                                    <div style="width: 22px; height: 22px; background-color: #d1fae5; border-radius: 50%; text-align: center; line-height: 22px; color: #059669; font-size: 12px; font-weight: bold;">
+                                                        ✓
+                                                    </div>
+                                                </td>
+                                                <td valign="middle" style="padding-left: 10px;">
+                                                    <div style="font-size: 13px; font-weight: 700; color: #1e293b;">Legal Entity & State Incorporation</div>
+                                                    <div style="font-size: 11px; color: #64748b;">Delaware Division of Corp Filing #7492109 • Active & Good Standing</div>
+                                                </td>
+                                                <td align="right" valign="middle">
+                                                    <span style="background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #059669; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 4px; letter-spacing: 0.04em;">
+                                                        VERIFIED
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                                <!-- Audit Item 3 -->
+                                <tr>
+                                    <td style="padding-bottom: 10px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px;">
+                                            <tr>
+                                                <td valign="middle" style="width: 28px;">
+                                                    <div style="width: 22px; height: 22px; background-color: #d1fae5; border-radius: 50%; text-align: center; line-height: 22px; color: #059669; font-size: 12px; font-weight: bold;">
+                                                        ✓
+                                                    </div>
+                                                </td>
+                                                <td valign="middle" style="padding-left: 10px;">
+                                                    <div style="font-size: 13px; font-weight: 700; color: #1e293b;">Federal Tax ID (EIN) Cross-Validation</div>
+                                                    <div style="font-size: 11px; color: #64748b;">IRS CP 575 Confirmation matched to Lumina Technologies, Inc.</div>
+                                                </td>
+                                                <td align="right" valign="middle">
+                                                    <span style="background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #059669; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 4px; letter-spacing: 0.04em;">
+                                                        VERIFIED
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                                <!-- Audit Item 4 -->
+                                <tr>
+                                    <td>
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px;">
+                                            <tr>
+                                                <td valign="middle" style="width: 28px;">
+                                                    <div style="width: 22px; height: 22px; background-color: #d1fae5; border-radius: 50%; text-align: center; line-height: 22px; color: #059669; font-size: 12px; font-weight: bold;">
+                                                        ✓
+                                                    </div>
+                                                </td>
+                                                <td valign="middle" style="padding-left: 10px;">
+                                                    <div style="font-size: 13px; font-weight: 700; color: #1e293b;">Primary Admin Security Clearance</div>
+                                                    <div style="font-size: 11px; color: #64748b;">sarah.jenkins@lumina-tech.io • Role: Head of People & Talent</div>
+                                                </td>
+                                                <td align="right" valign="middle">
+                                                    <span style="background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #059669; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 4px; letter-spacing: 0.04em;">
+                                                        VERIFIED
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- WHAT'S UNLOCKED IN YOUR WORKSPACE Grid -->
+                    <tr>
+                        <td style="padding: 0 36px 32px 36px;">
+                            <div style="font-size: 11px; font-weight: 800; color: #64748b; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 16px;">
+                                WHAT'S UNLOCKED IN YOUR WORKSPACE
+                            </div>
+
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+                                <tr>
+                                    <!-- Column 1 -->
+                                    <td valign="top" width="31%" style="padding-right: 12px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 14px; min-height: 180px;">
+                                            <tr>
+                                                <td valign="top">
+                                                    <div style="width: 32px; height: 32px; background-color: #eff6ff; border-radius: 8px; text-align: center; line-height: 32px; color: #3b82f6; font-size: 16px; font-weight: bold; margin-bottom: 12px;">
+                                                        +
+                                                    </div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Instant Job Publishing</div>
+                                                    <div style="font-size: 11px; color: #64748b; line-height: 1.5;">
+                                                        Post open roles to 450,000+ pre-vetted design, engineering, and product candidates.
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+
+                                    <!-- Column 2 -->
+                                    <td valign="top" width="31%" style="padding-right: 12px;">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 14px; min-height: 180px;">
+                                            <tr>
+                                                <td valign="top">
+                                                    <div style="width: 32px; height: 32px; background-color: #f5f3ff; border-radius: 8px; text-align: center; line-height: 32px; color: #8b5cf6; font-size: 16px; font-weight: bold; margin-bottom: 12px;">
+                                                        ⚙
+                                                    </div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Invite Hiring Teams</div>
+                                                    <div style="font-size: 11px; color: #64748b; line-height: 1.5;">
+                                                        Add hiring managers and interviewers with customized scorecard and pipeline roles.
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+
+                                    <!-- Column 3 -->
+                                    <td valign="top" width="31%">
+                                        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 14px; min-height: 180px;">
+                                            <tr>
+                                                <td valign="top">
+                                                    <div style="width: 32px; height: 32px; background-color: #ecfdf5; border-radius: 8px; text-align: center; line-height: 32px; color: #10b981; font-size: 15px; font-weight: bold; margin-bottom: 12px;">
+                                                        🔍
+                                                    </div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Direct Talent Search</div>
+                                                    <div style="font-size: 11px; color: #64748b; line-height: 1.5;">
+                                                        Source active jobseekers, view portfolio dossiers, and send personalized interview invites.
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- VIP Setup Lead Callout -->
+                    <tr>
+                        <td style="padding: 0 36px 36px 36px;">
+                            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px;">
+                                <tr>
+                                    <td valign="middle" style="width: 44px;">
+                                        <div style="width: 38px; height: 38px; background-color: #e2e8f0; border-radius: 50%; text-align: center; line-height: 38px; color: #475569; font-weight: 700; font-size: 12px;">
+                                            DJ
+                                        </div>
+                                    </td>
+                                    <td valign="middle" style="padding-left: 12px;">
+                                        <div style="font-size: 13px; font-weight: 700; color: #0f172a;">
+                                            Your Enterprise Onboarding Lead: David Jin
+                                        </div>
+                                        <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
+                                            Need help integrating your ATS (Greenhouse, Lever, Ashby)? Schedule a 15-min VIP setup.
+                                        </div>
+                                    </td>
+                                    <td align="right" valign="middle" style="padding-left: 12px;">
+                                        <a href="{{bookCallUrl != null ? bookCallUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 11px; display: inline-block; whitespace: nowrap;">
+                                            Book Setup Call &rarr;
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Footer Row -->
+                    <tr>
+                        <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 24px 36px; text-align: center;">
+                            <div style="font-size: 11px; color: #64748b; margin-bottom: 12px; font-weight: 500;">
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Employer Dashboard</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Hiring Guidelines</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Security & Compliance</a> •
+                                <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Support Desk</a>
+                            </div>
+                            <div style="font-size: 11px; color: #94a3b8; line-height: 1.5; max-width: 500px; margin: 0 auto 8px auto;">
+                                You are receiving this official operational notification because {{companyName != null ? companyName : 'Lumina Technologies, Inc.'}} completed enterprise employer verification on HirrApp.
+                            </div>
+                            <div style="font-size: 11px; color: #cbd5e1;">
+                                © 2026 HirrApp Technologies Inc. All rights reserved. 500 Howard Street, Suite 400, San Francisco, CA 94105.
+                            </div>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>
