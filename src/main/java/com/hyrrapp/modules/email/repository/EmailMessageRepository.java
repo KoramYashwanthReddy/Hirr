@@ -27,4 +27,6 @@ public interface EmailMessageRepository extends JpaRepository<EmailMessage, Long
     long countByUserIdAndStatus(Long userId, EmailStatus status);
 
     List<EmailMessage> findByStatusOrderByCreatedAtAsc(EmailStatus status, Pageable pageable);
+
+    List<EmailMessage> findByRecipientEmailOrderByCreatedAtDesc(String recipientEmail);
 }

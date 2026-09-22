@@ -96,6 +96,7 @@ public class SecurityConfig {
                                 "/api/company/register/**",
                                 "/api/company/invitations/accept",
                                 "/api/company/invitations/verify",
+                                "/api/invitations/**",
                                 "/api/calendar/*/callback",
                                 "/api/skills/**",
                                 "/ws/**",

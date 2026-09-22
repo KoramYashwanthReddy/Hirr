@@ -1,0 +1,177 @@
+package com.hyrrapp.modules.company.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hyrrapp.common.exception.BadRequestException;
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.security.JwtTokenProvider;
+import com.hyrrapp.modules.company.dto.*;
+import com.hyrrapp.modules.company.entity.*;
+import com.hyrrapp.modules.company.repository.CompanyInvitationRepository;
+import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
+import com.hyrrapp.modules.company.repository.RoleActivationProfileRepository;
+import com.hyrrapp.modules.email.service.EmailCommunicationService;
+import com.hyrrapp.modules.superadmin.entity.Company;
+import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
+import com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class RoleActivationServiceTest {
+
+    @Mock
+    private RoleActivationProfileRepository activationRepository;
+    @Mock
+    private CompanyInvitationRepository invitationRepository;
+    @Mock
+    private CompanyMemberRepository memberRepository;
+    @Mock
+    private CompanyRepository companyRepository;
+    @Mock
+    private UserRepository userRepository;
+    @Spy
+    private ObjectMapper objectMapper = new ObjectMapper();
+    @Mock
+    private JwtTokenProvider tokenProvider;
+    @Mock
+    private EmailCommunicationService emailService;
+    @Mock
+    private SuperAdminAuditLogService auditLogService;
+    @Mock
+    private CompanyActivityLogService activityLogService;
+
+    @InjectMocks
+    private RoleActivationService roleActivationService;
+
+    private User testUser;
+    private Company testCompany;
+    private CompanyInvitation testInvitation;
+
+    @BeforeEach
+    void setUp() {
+        testUser = User.builder()
+                .id(100L)
+                .email("sarah@example.com")
+                .firstName("Sarah")
+                .lastName("Williams")
+                .name("Sarah Williams")
+                .role(Role.USER)
+                .build();
+
+        testCompany = Company.builder()
+                .id(50L)
+                .name("ABC Technologies")
+                .email("info@abctech.com")
+                .membersCount(5)
+                .build();
+
+        testInvitation = CompanyInvitation.builder()
+                .id(1L)
+                .token("SECURE_INVITE_TOKEN_123")
+                .company(testCompany)
+                .email("sarah@example.com")
+                .fullName("Sarah Williams")
+                .department("Engineering")
+                .role(CompanyRole.RECRUITER)
+                .status(InvitationStatus.PENDING)
+                .expiresAt(LocalDateTime.now().plusDays(7))
+                .build();
+    }
+
+    @Test
+    @DisplayName("Initiate Role Activation with Valid Token - Success")
+    void initiateActivation_Success() {
+        when(invitationRepository.findByToken("SECURE_INVITE_TOKEN_123")).thenReturn(Optional.of(testInvitation));
+        when(activationRepository.findByInvitationId(1L)).thenReturn(Optional.empty());
+
+        when(activationRepository.save(any(RoleActivationProfile.class))).thenAnswer(inv -> {
+            RoleActivationProfile p = inv.getArgument(0);
+            p.setId(200L);
+            return p;
+        });
+
+        RoleActivationResponse response = roleActivationService.initiateActivation("SECURE_INVITE_TOKEN_123", testUser);
+
+        assertNotNull(response);
+        assertEquals(200L, response.getActivationId());
+        assertEquals(CompanyRole.RECRUITER, response.getTargetRole());
+        assertEquals("ABC Technologies", response.getCompanyName());
+        assertEquals(ActivationStatus.IN_PROGRESS, response.getStatus());
+
+        verify(activationRepository).save(any(RoleActivationProfile.class));
+    }
+
+    @Test
+    @DisplayName("Initiate Role Activation with Email Mismatch - Fails")
+    void initiateActivation_EmailMismatch() {
+        User anotherUser = User.builder()
+                .id(101L)
+                .email("wrong@example.com")
+                .build();
+
+        when(invitationRepository.findByToken("SECURE_INVITE_TOKEN_123")).thenReturn(Optional.of(testInvitation));
+
+        assertThrows(BadRequestException.class, () -> {
+            roleActivationService.initiateActivation("SECURE_INVITE_TOKEN_123", anotherUser);
+        });
+    }
+
+    @Test
+    @DisplayName("Confirm and Activate Role - Success & Atomic Transaction")
+    void confirmAndActivateRole_Success() {
+        RoleActivationProfile profile = RoleActivationProfile.builder()
+                .id(200L)
+                .user(testUser)
+                .company(testCompany)
+                .invitation(testInvitation)
+                .targetRole(CompanyRole.RECRUITER)
+                .status(ActivationStatus.READY_FOR_REVIEW)
+                .currentStep(4)
+                .completionPercentage(100)
+                .roleData("{\"jobTitle\":\"Senior Recruiter\",\"department\":\"Engineering\"}")
+                .build();
+
+        when(activationRepository.findById(200L)).thenReturn(Optional.of(profile));
+        when(memberRepository.findByCompanyIdAndUserId(50L, 100L)).thenReturn(Optional.empty());
+        when(memberRepository.save(any(CompanyMember.class))).thenAnswer(i -> {
+            CompanyMember m = i.getArgument(0);
+            m.setId(300L);
+            return m;
+        });
+
+        when(tokenProvider.generateToken(any())).thenReturn("MOCK_JWT_TOKEN");
+
+        ConfirmActivationRequest req = new ConfirmActivationRequest(true);
+        Map<String, Object> result = roleActivationService.confirmAndActivateRole(200L, req, testUser);
+
+        assertNotNull(result);
+        assertEquals("MOCK_JWT_TOKEN", result.get("token"));
+        assertEquals("ABC Technologies", result.get("companyName"));
+        assertEquals("RECRUITER", result.get("role"));
+        assertEquals("/app/recruiter/index.html", result.get("redirectUrl"));
+
+        assertEquals(InvitationStatus.ACCEPTED, testInvitation.getStatus());
+        assertEquals(ActivationStatus.COMPLETED, profile.getStatus());
+        assertTrue(profile.getVerified());
+
+        verify(memberRepository).save(any(CompanyMember.class));
+        verify(invitationRepository).save(testInvitation);
+        verify(activationRepository).save(profile);
+    }
+}

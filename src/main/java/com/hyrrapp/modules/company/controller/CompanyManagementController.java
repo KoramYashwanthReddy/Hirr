@@ -359,6 +359,31 @@ public class CompanyManagementController {
         return ResponseEntity.ok(ApiResponse.success("Invitation resent successfully", response));
     }
 
+    @GetMapping("/{companyId}/invitations/{invitationId}/emails")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.company.dto.InvitationEmailLogResponse>>> getInvitationEmailLogs(
+            @PathVariable Long companyId,
+            @PathVariable Long invitationId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        List<com.hyrrapp.modules.company.dto.InvitationEmailLogResponse> logs = invitationService.getInvitationEmailLogs(companyId, invitationId, currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Invitation email logs retrieved successfully", logs));
+    }
+
+    @PostMapping("/{companyId}/invitations/{invitationId}/emails/{emailId}/retry")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.email.dto.EmailResponse>> retryInvitationEmail(
+            @PathVariable Long companyId,
+            @PathVariable Long invitationId,
+            @PathVariable Long emailId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        com.hyrrapp.modules.email.dto.EmailResponse response = invitationService.retryInvitationEmail(companyId, invitationId, emailId, currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Email retry initiated successfully", response));
+    }
+
     @PostMapping("/{companyId}/ownership-transfer")
     @PreAuthorize("hasAnyRole('COMPANY_OWNER')")
     public ResponseEntity<ApiResponse<OwnershipTransferResponse>> initiateOwnershipTransfer(

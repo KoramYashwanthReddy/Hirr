@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Role Activation Onboarding — HirrApp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app/onboarding/role-activation.css">
+</head>
+<body>
+    <div class="activation-wrapper">
+        <!-- Top Navbar -->
+        <header class="activation-header">
+            <div class="brand">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">HirrApp</span>
+            </div>
+            <div class="company-badge" id="headerCompanyName">Loading Company...</div>
+        </header>
+
+        <main class="activation-card">
+            <!-- Progress Tracker Bar -->
+            <div class="progress-section">
+                <div class="progress-info">
+                    <span class="step-label" id="currentStepLabel">Step 1 of 4: Confirm Identity</span>
+                    <span class="progress-percent" id="progressPercentText">25% Complete</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progressBarFill" style="width: 25%;"></div>
+                </div>
+
+                <div class="steps-nav">
+                    <div class="step-node active" id="nodeStep1">
+                        <div class="node-circle">1</div>
+                        <span class="node-text">Identity</span>
+                    </div>
+                    <div class="step-node" id="nodeStep2">
+                        <div class="node-circle">2</div>
+                        <span class="node-text">Professional</span>
+                    </div>
+                    <div class="step-node" id="nodeStep3">
+                        <div class="node-circle">3</div>
+                        <span class="node-text">Role Details</span>
+                    </div>
+                    <div class="step-node" id="nodeStep4">
+                        <div class="node-circle">4</div>
+                        <span class="node-text">Review</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Content Steps -->
+            <form id="activationForm" onsubmit="return false;">
+                
+                <!-- STEP 1: CONFIRM IDENTITY -->
+                <div class="step-pane active" id="paneStep1">
+                    <h2 class="pane-title">Confirm Your Identity</h2>
+                    <p class="pane-subtitle">Verify your personal account details for company role setup.</p>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="firstName">First Name *</label>
+                            <input type="text" id="firstName" required placeholder="Sarah">
+                        </div>
+                        <div class="form-group">
+                            <label for="lastName">Last Name *</label>
+                            <input type="text" id="lastName" required placeholder="Williams">
+                        </div>
+                        <div class="form-group span-2">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" readonly class="readonly-input">
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">Phone Number</label>
+                            <input type="tel" id="phone" placeholder="+1 (555) 000-0000">
+                        </div>
+                        <div class="form-group">
+                            <label for="targetRoleDisplay">Assigned Company Role</label>
+                            <input type="text" id="targetRoleDisplay" readonly class="readonly-input font-bold">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: PROFESSIONAL INFORMATION -->
+                <div class="step-pane hidden" id="paneStep2">
+                    <h2 class="pane-title">Professional Profile Information</h2>
+                    <p class="pane-subtitle">Provide baseline professional details for your organization workspace.</p>
+
+                    <div class="form-grid">
+                        <div class="form-group span-2">
+                            <label for="jobTitle">Current Job Title *</label>
+                            <input type="text" id="jobTitle" required placeholder="e.g. Senior Talent Acquisition Specialist">
+                        </div>
+                        <div class="form-group">
+                            <label for="department">Department *</label>
+                            <input type="text" id="department" required placeholder="e.g. Engineering Recruiting">
+                        </div>
+                        <div class="form-group">
+                            <label for="yearsOfExperience">Years of Experience</label>
+                            <select id="yearsOfExperience">
+                                <option value="0-2">0–2 Years</option>
+                                <option value="3-5" selected>3–5 Years</option>
+                                <option value="6-10">6–10 Years</option>
+                                <option value="10+">10+ Years</option>
+                            </select>
+                        </div>
+                        <div class="form-group span-2">
+                            <label for="linkedinUrl">LinkedIn Profile URL</label>
+                            <input type="url" id="linkedinUrl" placeholder="https://linkedin.com/in/yourprofile">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: ROLE-SPECIFIC INFORMATION -->
+                <div class="step-pane hidden" id="paneStep3">
+                    <h2 class="pane-title" id="roleStepTitle">Role-Specific Profile Details</h2>
+                    <p class="pane-subtitle" id="roleStepSubtitle">Collect key domain specifics to activate your role permissions.</p>
+
+                    <div id="dynamicRoleFieldsContainer">
+                        <!-- Dynamically populated based on targetRole -->
+                    </div>
+                </div>
+
+                <!-- STEP 4: REVIEW & CONFIRM -->
+                <div class="step-pane hidden" id="paneStep4">
+                    <h2 class="pane-title">Review & Confirm Role Activation</h2>
+                    <p class="pane-subtitle">Please double check your information before activating your company membership.</p>
+
+                    <div class="review-cards-container">
+                        <div class="review-card">
+                            <div class="card-header-row">
+                                <h3>Identity & Account</h3>
+                                <button type="button" class="btn-edit-link" onclick="goToStep(1)">Edit</button>
+                            </div>
+                            <div class="review-list" id="reviewIdentity"></div>
+                        </div>
+
+                        <div class="review-card">
+                            <div class="card-header-row">
+                                <h3>Professional Details</h3>
+                                <button type="button" class="btn-edit-link" onclick="goToStep(2)">Edit</button>
+                            </div>
+                            <div class="review-list" id="reviewProfessional"></div>
+                        </div>
+
+                        <div class="review-card">
+                            <div class="card-header-row">
+                                <h3>Role Specifics</h3>
+                                <button type="button" class="btn-edit-link" onclick="goToStep(3)">Edit</button>
+                            </div>
+                            <div class="review-list" id="reviewRoleSpecific"></div>
+                        </div>
+                    </div>
+
+                    <div class="confirmation-box">
+                        <label class="checkbox-container">
+                            <input type="checkbox" id="confirmationAccepted" required>
+                            <span class="checkmark"></span>
+                            <span class="label-text">I confirm that the information provided is accurate and correct.</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Status Feedback Message -->
+                <div id="statusAlert" class="alert-box hidden"></div>
+
+                <!-- Footer Navigation Buttons -->
+                <div class="footer-actions">
+                    <button type="button" class="btn btn-secondary hidden" id="btnBack">Back</button>
+                    <div class="right-buttons">
+                        <button type="button" class="btn btn-outline" id="btnSaveDraft">Save Draft</button>
+                        <button type="button" class="btn btn-primary" id="btnContinue">Continue</button>
+                        <button type="button" class="btn btn-primary hidden" id="btnConfirm">Confirm & Activate Role &rarr;</button>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <script src="/app/onboarding/role-activation.js"></script>
+</body>
+</html>

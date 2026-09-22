@@ -1,23 +1,6 @@
 import { storage } from './storage.js';
 
-export function initLogoutGuard() {
-    if (!window.location.pathname.startsWith('/app/')) return;
-    if (!storage.getToken()) return;
-
-    try {
-        history.pushState({ guard: 'app_session' }, document.title, window.location.href);
-    } catch (e) {}
-
-    window.addEventListener('popstate', (event) => {
-        try {
-            history.pushState({ guard: 'app_session' }, document.title, window.location.href);
-        } catch (e) {}
-
-        showLogoutModal();
-    });
-}
-
-function showLogoutModal() {
+export function showLogoutModal(onConfirm) {
     let modal = document.getElementById('global-logout-guard-modal');
     if (!modal) {
         modal = document.createElement('div');
@@ -33,7 +16,7 @@ function showLogoutModal() {
                         </svg>
                     </div>
                     <h3 class="lg-title">Do you want to log out?</h3>
-                    <p class="lg-desc">You clicked back to leave your workspace. Would you like to sign out of your session or remain logged in?</p>
+                    <p class="lg-desc">Are you sure you want to sign out of your session?</p>
                     <div class="lg-actions">
                         <button type="button" class="lg-btn-logout" id="lg-btn-confirm-logout">Log Out & Exit</button>
                         <button type="button" class="lg-btn-cancel" id="lg-btn-cancel-logout">Stay in Workspace</button>
@@ -43,6 +26,7 @@ function showLogoutModal() {
         `;
 
         const style = document.createElement('style');
+        style.id = 'lg-modal-styles';
         style.textContent = `
             .lg-backdrop {
                 position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
@@ -85,20 +69,55 @@ function showLogoutModal() {
             }
             .lg-btn-cancel:hover { background: #E5E7EB; color: #111827; }
         `;
-        document.head.appendChild(style);
+        if (!document.getElementById('lg-modal-styles')) {
+            document.head.appendChild(style);
+        }
         document.body.appendChild(modal);
-
-        modal.querySelector('#lg-btn-confirm-logout').addEventListener('click', () => {
-            storage.clearAuth();
-            window.location.replace('/auth/login/');
-        });
 
         modal.querySelector('#lg-btn-cancel-logout').addEventListener('click', () => {
             modal.style.display = 'none';
         });
     }
 
+    const oldBtn = modal.querySelector('#lg-btn-confirm-logout');
+    const newBtn = oldBtn.cloneNode(true);
+    oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+
+    newBtn.addEventListener('click', async () => {
+        modal.style.display = 'none';
+        if (typeof onConfirm === 'function') {
+            await onConfirm();
+        } else {
+            try {
+                if (window.authApi && typeof window.authApi.logout === 'function') {
+                    await window.authApi.logout();
+                }
+            } catch (e) {}
+            storage.clearAuth();
+            window.location.replace('/auth/login/');
+        }
+    });
+
     modal.style.display = 'flex';
+}
+
+if (typeof window !== 'undefined') {
+    window.showLogoutModal = showLogoutModal;
+}
+
+export function initLogoutGuard() {
+    if (!window.location.pathname.startsWith('/app/')) return;
+    if (!storage.getToken()) return;
+
+    // Attach click handler for explicit logout buttons
+    document.addEventListener('click', (e) => {
+        const logoutTrigger = e.target.closest('#btn-logout, #btn-signout, #btn-admin-logout, #popover-item-logout, .co-popover-item-logout, .sa-btn-signout, .topbar-signout-btn, [data-action="logout"]');
+        if (logoutTrigger) {
+            e.preventDefault();
+            e.stopPropagation();
+            showLogoutModal();
+        }
+    }, true);
 }
 
 if (document.readyState === 'loading') {
@@ -106,3 +125,4 @@ if (document.readyState === 'loading') {
 } else {
     initLogoutGuard();
 }
+

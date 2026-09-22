@@ -43,10 +43,13 @@ public class CompanyInvitationService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final EmailCommunicationService emailService;
+    private final com.hyrrapp.modules.notification.service.NotificationService notificationService;
     private final SuperAdminAuditLogService auditLogService;
     private final CompanyActivityLogService activityLogService;
+    private final com.hyrrapp.modules.email.repository.EmailMessageRepository emailMessageRepository;
 
     private static final java.time.format.DateTimeFormatter DATE_FORMATTER = java.time.format.DateTimeFormatter.ofPattern("MMM dd, yyyy");
+    private static final java.time.format.DateTimeFormatter DATETIME_FORMATTER = java.time.format.DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm");
 
     @Transactional
     public InvitationResponse createInvitation(Long companyId, String email, CompanyRole role, User inviter) {
@@ -229,6 +232,7 @@ public class CompanyInvitationService {
         Company company = invitation.getCompany();
 
         // Load or create user
+        boolean isNewUser = false;
         User user = userRepository.findByEmail(email).orElse(null);
         if (user == null) {
             if (password == null || password.isBlank()) {
@@ -240,7 +244,6 @@ public class CompanyInvitationService {
             String lName = (lastName != null) ? lastName.trim() :
                     (invFullName != null && invFullName.contains(" ") ? invFullName.substring(invFullName.indexOf(" ") + 1).trim() : "");
 
-            // Set role matching company role or USER
             Role platformRole = switch (invitation.getRole()) {
                 case COMPANY_ADMIN -> Role.COMPANY_ADMIN;
                 case RECRUITER -> Role.RECRUITER;
@@ -259,8 +262,8 @@ public class CompanyInvitationService {
                     .active(true)
                     .build();
             user = userRepository.save(user);
+            isNewUser = true;
         } else {
-            // Update user role if user role is default USER
             if (user.getRole() == Role.USER) {
                 Role platformRole = switch (invitation.getRole()) {
                     case COMPANY_ADMIN -> Role.COMPANY_ADMIN;
@@ -290,7 +293,6 @@ public class CompanyInvitationService {
                     .build();
             memberRepository.save(member);
 
-            // Increment company member count
             company.setMembersCount((company.getMembersCount() != null ? company.getMembersCount() : 0) + 1);
             companyRepository.save(company);
         }
@@ -298,7 +300,6 @@ public class CompanyInvitationService {
         invitation.setStatus(InvitationStatus.ACCEPTED);
         invitationRepository.save(invitation);
 
-        // Update onboarding status
         onboardingRepository.findByCompanyId(company.getId()).ifPresent(onboarding -> {
             onboarding.setTeamInvited(true);
             onboardingRepository.save(onboarding);
@@ -306,7 +307,63 @@ public class CompanyInvitationService {
 
         auditLogService.logAction(user.getId(), user.getEmail(), company.getId(), company.getEmail(), "INVITATION_ACCEPTED", "Accepted invitation to join " + company.getName() + " as " + invitation.getRole());
 
-        // Generate authentication token
+        // Dispatch Welcome/Account Created email if new user
+        if (isNewUser) {
+            try {
+                Map<String, Object> welcomeVars = new HashMap<>();
+                welcomeVars.put("firstName", user.getFirstName() != null ? user.getFirstName() : user.getEmail());
+                welcomeVars.put("companyName", company.getName());
+                welcomeVars.put("role", invitation.getRole().getDisplayName());
+                welcomeVars.put("activationUrl", "http://localhost:8080/app/onboarding/role-activation.html?token=" + invitation.getToken());
+                welcomeVars.put("currentYear", LocalDateTime.now().getYear());
+
+                emailService.sendEmail(SendEmailRequest.builder()
+                        .userId(user.getId())
+                        .recipientEmail(user.getEmail())
+                        .recipientName(user.getName())
+                        .emailType(EmailType.INVITED_USER_ACCOUNT_CREATED)
+                        .templateVariables(welcomeVars)
+                        .idempotencyKey("INVITED_ACCOUNT_CREATED:" + user.getId())
+                        .build());
+            } catch (Exception ex) {
+                log.warn("Failed to dispatch INVITED_USER_ACCOUNT_CREATED email: {}", ex.getMessage());
+            }
+        }
+
+        // Dispatch INVITATION_ACCEPTED email to inviter
+        User inviter = invitation.getInvitedBy();
+        if (inviter != null && inviter.getEmail() != null) {
+            try {
+                Map<String, Object> acceptedVars = new HashMap<>();
+                acceptedVars.put("userName", user.getName() != null ? user.getName() : user.getEmail());
+                acceptedVars.put("email", user.getEmail());
+                acceptedVars.put("companyName", company.getName());
+                acceptedVars.put("role", invitation.getRole().getDisplayName());
+                acceptedVars.put("department", invitation.getDepartment() != null ? invitation.getDepartment() : "General");
+                acceptedVars.put("dashboardUrl", "http://localhost:8080/app/company/index.html#team");
+                acceptedVars.put("currentYear", LocalDateTime.now().getYear());
+
+                emailService.sendEmail(SendEmailRequest.builder()
+                        .userId(inviter.getId())
+                        .recipientEmail(inviter.getEmail())
+                        .recipientName(inviter.getName())
+                        .emailType(EmailType.INVITATION_ACCEPTED)
+                        .templateVariables(acceptedVars)
+                        .idempotencyKey("INVITATION_ACCEPTED:" + invitation.getId())
+                        .build());
+
+                // In-App Notification for Inviter
+                notificationService.createNotification(com.hyrrapp.modules.notification.dto.CreateNotificationCommand.builder()
+                        .userId(inviter.getId())
+                        .type(com.hyrrapp.modules.notification.entity.NotificationType.INVITATION_ACCEPTED)
+                        .title("Invitation Accepted")
+                        .message(user.getName() + " accepted your invitation to join " + company.getName() + " as " + invitation.getRole().getDisplayName() + ".")
+                        .build());
+            } catch (Exception ex) {
+                log.warn("Failed to dispatch INVITATION_ACCEPTED email/notification: {}", ex.getMessage());
+            }
+        }
+
         UserPrincipal principal = UserPrincipal.create(user);
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
         String jwtToken = tokenProvider.generateToken(authentication);
@@ -324,7 +381,6 @@ public class CompanyInvitationService {
 
     @Transactional(readOnly = true)
     public List<InvitationResponse> getCompanyInvitations(Long companyId, User currentUser) {
-        // Multi-tenant check with Platform ADMIN / SUPER_ADMIN bypass
         if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN) {
             Optional<CompanyMember> memberOpt = memberRepository.findByCompanyIdAndUserId(companyId, currentUser.getId());
             if (memberOpt.isEmpty()) {
@@ -376,6 +432,36 @@ public class CompanyInvitationService {
 
         auditLogService.logAction(actor.getId(), actor.getEmail(), companyId, invitation.getCompany().getEmail(), "INVITATION_REVOKED", "Revoked invitation for " + invitation.getEmail());
         activityLogService.logActivity(companyId, actor, "INVITATION_REVOKED", "Revoked invitation for " + invitation.getEmail(), null, invitation.getEmail(), invitation.getRole().name());
+
+        // Dispatch INVITATION_REVOKED email to invited recipient
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                Map<String, Object> vars = new HashMap<>();
+                vars.put("recipientName", invitation.getFullName() != null ? invitation.getFullName() : invitation.getEmail());
+                vars.put("companyName", invitation.getCompany().getName());
+                vars.put("role", invitation.getRole().getDisplayName());
+                vars.put("currentYear", LocalDateTime.now().getYear());
+
+                emailService.sendEmail(SendEmailRequest.builder()
+                        .recipientEmail(invitation.getEmail())
+                        .recipientName(invitation.getFullName())
+                        .emailType(EmailType.INVITATION_REVOKED)
+                        .templateVariables(vars)
+                        .idempotencyKey("INVITATION_REVOKED:" + invitation.getId())
+                        .build());
+
+                userRepository.findByEmail(invitation.getEmail()).ifPresent(invitedUser -> {
+                    notificationService.createNotification(com.hyrrapp.modules.notification.dto.CreateNotificationCommand.builder()
+                            .userId(invitedUser.getId())
+                            .type(com.hyrrapp.modules.notification.entity.NotificationType.INVITATION_REVOKED)
+                            .title("Invitation Revoked")
+                            .message("Your invitation to join " + invitation.getCompany().getName() + " has been revoked.")
+                            .build());
+                });
+            } catch (Exception ex) {
+                log.warn("Failed to dispatch INVITATION_REVOKED email/notification: {}", ex.getMessage());
+            }
+        });
     }
 
     @Transactional
@@ -407,7 +493,6 @@ public class CompanyInvitationService {
             throw new BadRequestException("Invitation does not belong to this company");
         }
 
-        // Reset expiration timer & refresh token
         invitation.setToken(UUID.randomUUID().toString());
         invitation.setExpiresAt(LocalDateTime.now().plusDays(7));
         invitation.setStatus(InvitationStatus.PENDING);
@@ -433,149 +518,46 @@ public class CompanyInvitationService {
     private void dispatchInvitationEmails(Company company, CompanyInvitation invitation, User inviter, String email, String fullName, String department, String accessType, List<String> permissions, String token) {
         String recipientName = (fullName != null && !fullName.isBlank()) ? fullName.trim() : email.substring(0, email.indexOf('@'));
         String inviterDisplayName = (inviter != null && inviter.getName() != null && !inviter.getName().isBlank()) ? inviter.getName().trim() : (inviter != null ? inviter.getEmail() : "Administrator");
-        String acceptUrl = "http://localhost:8080/auth/register/?inviteToken=" + token;
-        String loginUrl = "http://localhost:8080/auth/login/";
-        String formattedRole = invitation.getRole() != null ? invitation.getRole().name() : "TEAM_MEMBER";
-        String accessMode = (accessType != null && !accessType.isBlank()) ? accessType : "FULL";
-        String permSummary = permissions != null && !permissions.isEmpty() ? String.join(", ", permissions) : "Standard Role Permissions";
-        String tempPasscode = token.length() >= 8 ? token.substring(0, 8).toUpperCase() : "INVITE2026";
+        String acceptUrl = "http://localhost:8080/auth/invitation/index.html?token=" + token;
+        String formattedRole = invitation.getRole() != null ? invitation.getRole().getDisplayName() : "TEAM_MEMBER";
+        String expDateFmt = invitation.getExpiresAt() != null ? invitation.getExpiresAt().format(DATE_FORMATTER) : "7 Days";
 
-        // 1. Welcome & Team Invitation Email (SMTP)
         try {
-            Map<String, Object> vars1 = new HashMap<>();
-            vars1.put("companyName", company.getName());
-            vars1.put("role", formattedRole);
-            vars1.put("inviterName", inviterDisplayName);
-            vars1.put("inviteToken", token);
-            vars1.put("acceptUrl", acceptUrl);
-            vars1.put("department", department != null ? department : "General");
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("companyName", company.getName());
+            vars.put("role", formattedRole);
+            vars.put("inviterName", inviterDisplayName);
+            vars.put("recipientName", recipientName);
+            vars.put("invitedEmail", email);
+            vars.put("department", department != null ? department : "General");
+            vars.put("expirationDate", expDateFmt);
+            vars.put("acceptUrl", acceptUrl);
+            vars.put("currentYear", LocalDateTime.now().getYear());
 
-            SendEmailRequest req1 = SendEmailRequest.builder()
+            SendEmailRequest req = SendEmailRequest.builder()
                     .recipientEmail(email)
                     .recipientName(recipientName)
-                    .subject("Welcome to " + company.getName() + " Team on HirrApp — Official Invitation")
-                    .emailType(EmailType.COMPANY_TEAM_INVITATION)
-                    .templateVariables(vars1)
+                    .subject("You're invited to join " + company.getName() + " on HirrApp")
+                    .emailType(EmailType.COMPANY_INVITATION)
+                    .templateVariables(vars)
+                    .idempotencyKey("INVITATION_CREATED:" + invitation.getId() + ":" + token)
                     .build();
-            emailService.sendEmail(req1);
+            emailService.sendEmail(req);
+
+            invitation.setLastEmailSentAt(LocalDateTime.now());
+            invitationRepository.save(invitation);
+
+            // In-App Notification if user already registered
+            userRepository.findByEmail(email).ifPresent(existingUser -> {
+                notificationService.createNotification(com.hyrrapp.modules.notification.dto.CreateNotificationCommand.builder()
+                        .userId(existingUser.getId())
+                        .type(com.hyrrapp.modules.notification.entity.NotificationType.COMPANY_INVITATION)
+                        .title("New Company Invitation")
+                        .message(inviterDisplayName + " invited you to join " + company.getName() + " as " + formattedRole + ".")
+                        .build());
+            });
         } catch (Exception e) {
-            log.warn("Failed to dispatch Email 1 (Welcome & Invitation) to {}: {}", email, e.getMessage(), e);
-        }
-
-        // 2. Account Status & Role Access Scope Notice Email (SMTP)
-        try {
-            Map<String, Object> vars2 = new HashMap<>();
-            vars2.put("name", recipientName);
-            vars2.put("subject", "Account Status Notice: " + formattedRole + " Access Configured for " + company.getName());
-            String htmlMsg2 = "<p style=\"margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #475569; line-height: 1.6;\">Your account status for <strong style=\"color: #0f172a;\">" + company.getName() + "</strong> has been configured.</p>"
-                    + "<div style=\"background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 20px 0 24px 0;\">"
-                    + "<div style=\"font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;\">Role & Access Summary</div>"
-                    + "<table style=\"width: 100%; border-collapse: collapse; font-size: 13.5px;\">"
-                    + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600; width: 35%;\">Organization:</td><td style=\"padding: 6px 0; font-weight: 700; color: #0f172a;\">" + company.getName() + "</td></tr>"
-                    + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Configured Role:</td><td style=\"padding: 6px 0;\"><span style=\"background: #eff6ff; color: #2563eb; font-weight: 700; font-size: 11.5px; padding: 4px 10px; border-radius: 6px; border: 1px solid #bfdbfe; display: inline-block;\">" + formattedRole + "</span></td></tr>"
-                    + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Access Mode:</td><td style=\"padding: 6px 0;\"><span style=\"background: #ecfdf5; color: #059669; font-weight: 700; font-size: 11.5px; padding: 4px 10px; border-radius: 6px; border: 1px solid #a7f3d0; display: inline-block;\">" + accessMode + " Access</span></td></tr>"
-                    + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600; vertical-align: top;\">Permissions:</td><td style=\"padding: 6px 0; color: #334155; font-size: 13px; line-height: 1.5;\">" + permSummary + "</td></tr>"
-                    + "</table></div>"
-                    + "<div style=\"text-align: center; margin: 28px 0;\"><a href=\"" + acceptUrl + "\" style=\"background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color: #ffffff; padding: 13px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);\">Accept Invitation & Activate Account &rarr;</a></div>";
-            vars2.put("htmlMessage", htmlMsg2);
-
-            SendEmailRequest req2 = SendEmailRequest.builder()
-                    .recipientEmail(email)
-                    .recipientName(recipientName)
-                    .subject("Account Status Notice: " + formattedRole + " Access Configured for " + company.getName())
-                    .emailType(EmailType.GENERAL)
-                    .templateVariables(vars2)
-                    .build();
-            emailService.sendEmail(req2);
-        } catch (Exception e) {
-            log.warn("Failed to dispatch Email 2 (Account Status Notice) to {}: {}", email, e.getMessage(), e);
-        }
-
-        // 3. Default Credentials & Initial Setup Instructions Email (SMTP)
-        try {
-            Map<String, Object> vars3 = new HashMap<>();
-            vars3.put("name", recipientName);
-            vars3.put("subject", "Your Initial Account Access & Credentials for HirrApp");
-            String htmlMsg3 = "<p style=\"margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #475569; line-height: 1.6;\">Your initial account access has been setup for <strong style=\"color: #0f172a;\">" + company.getName() + "</strong> on HirrApp. Please find your login credentials below:</p>"
-                    + "<div style=\"background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 20px 0 24px 0;\">"
-                    + "<div style=\"font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;\">Account Credentials Summary</div>"
-                    + "<table style=\"width: 100%; border-collapse: collapse; font-size: 13.5px;\">"
-                    + "<tr><td style=\"padding: 8px 0; color: #64748b; font-weight: 600; width: 40%;\">Account Email:</td><td style=\"padding: 8px 0; font-weight: 700; color: #0f172a;\">" + email + "</td></tr>"
-                    + "<tr><td style=\"padding: 8px 0; color: #64748b; font-weight: 600;\">Temporary Passcode:</td><td style=\"padding: 8px 0;\"><span style=\"background: #f1f5f9; border: 1px dashed #cbd5e1; color: #0f172a; font-family: monospace; font-weight: 800; font-size: 15px; padding: 6px 14px; border-radius: 8px; letter-spacing: 0.08em; display: inline-block;\">" + tempPasscode + "</span></td></tr>"
-                    + "<tr><td style=\"padding: 8px 0; color: #64748b; font-weight: 600;\">Access Scope:</td><td style=\"padding: 8px 0; font-weight: 600; color: #2563eb;\">" + formattedRole + "</td></tr>"
-                    + "</table></div>"
-                    + "<div style=\"text-align: center; margin: 28px 0;\"><a href=\"" + acceptUrl + "\" style=\"background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color: #ffffff; padding: 13px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);\">Activate Account & Set Password &rarr;</a></div>"
-                    + "<p style=\"font-size: 12.5px; color: #64748b; margin-top: 16px; margin-bottom: 0;\">Note: For security reasons, please activate your account and change your temporary password immediately upon your first sign in.</p>";
-            vars3.put("htmlMessage", htmlMsg3);
-
-            SendEmailRequest req3 = SendEmailRequest.builder()
-                    .recipientEmail(email)
-                    .recipientName(recipientName)
-                    .subject("Your Initial Account Access & Credentials for HirrApp")
-                    .emailType(EmailType.GENERAL)
-                    .templateVariables(vars3)
-                    .build();
-            emailService.sendEmail(req3);
-        } catch (Exception e) {
-            log.warn("Failed to dispatch Email 3 (Default Credentials) to {}: {}", email, e.getMessage(), e);
-        }
-
-        // 4. Team Onboarding & Workspace Quick Start Guide Email (SMTP)
-        try {
-            Map<String, Object> vars4 = new HashMap<>();
-            vars4.put("name", recipientName);
-            vars4.put("subject", "Getting Started Guide: Onboarding & Team Workspace Instructions for " + company.getName());
-            String htmlMsg4 = "<p style=\"margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #475569; line-height: 1.6;\">Welcome to <strong style=\"color: #0f172a;\">" + company.getName() + "</strong> on HirrApp! Here are 3 quick steps to get started:</p>"
-                    + "<div style=\"background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 20px 0 24px 0;\">"
-                    + "<div style=\"font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;\">3-Step Quick Start Guide</div>"
-                    + "<div style=\"margin-bottom: 14px;\"><div style=\"font-weight: 700; color: #0f172a; font-size: 13.5px; margin-bottom: 2px;\">1. Activate Your Invitation Link</div><div style=\"font-size: 13px; color: #475569;\">Click the button below to activate your team membership.</div></div>"
-                    + "<div style=\"margin-bottom: 14px;\"><div style=\"font-weight: 700; color: #0f172a; font-size: 13.5px; margin-bottom: 2px;\">2. Set Password & Profile</div><div style=\"font-size: 13px; color: #475569;\">Set your secure password and complete your member profile details.</div></div>"
-                    + "<div><div style=\"font-weight: 700; color: #0f172a; font-size: 13.5px; margin-bottom: 2px;\">3. Access Role Workspace</div><div style=\"font-size: 13px; color: #475569;\">Access your <strong style=\"color: #2563eb;\">" + formattedRole + "</strong> workspace to publish jobs, review candidate applications, and collaborate with your hiring team.</div></div>"
-                    + "</div>"
-                    + "<div style=\"text-align: center; margin: 28px 0;\"><a href=\"" + acceptUrl + "\" style=\"background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color: #ffffff; padding: 13px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-block; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);\">Start Onboarding & Join Team &rarr;</a></div>"
-                    + "<p style=\"font-size: 13px; color: #64748b; margin-top: 16px; margin-bottom: 0;\">Need assistance? Contact your administrator <strong style=\"color: #0f172a;\">" + inviterDisplayName + "</strong>.</p>";
-            vars4.put("htmlMessage", htmlMsg4);
-
-            SendEmailRequest req4 = SendEmailRequest.builder()
-                    .recipientEmail(email)
-                    .recipientName(recipientName)
-                    .subject("Getting Started Guide: Onboarding & Team Workspace Instructions for " + company.getName())
-                    .emailType(EmailType.GENERAL)
-                    .templateVariables(vars4)
-                    .build();
-            emailService.sendEmail(req4);
-        } catch (Exception e) {
-            log.warn("Failed to dispatch Email 4 (Onboarding Guide) to {}: {}", email, e.getMessage(), e);
-        }
-
-        // 5. Inviter Confirmation / Audit Receipt Email (SMTP)
-        if (inviter != null && inviter.getEmail() != null) {
-            try {
-                Map<String, Object> vars5 = new HashMap<>();
-                vars5.put("name", inviterDisplayName);
-                vars5.put("subject", "[Audit Receipt] Team Member Invitation Dispatched to " + email);
-                String htmlMsg5 = "<p style=\"margin-top: 0; margin-bottom: 20px; font-size: 14px; color: #475569; line-height: 1.6;\">The team invitation suite was successfully dispatched to <strong style=\"color: #0f172a;\">" + recipientName + "</strong> (<a href=\"mailto:" + email + "\" style=\"color: #2563eb; text-decoration: none;\">" + email + "</a>).</p>"
-                        + "<div style=\"background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin: 20px 0 24px 0;\">"
-                        + "<div style=\"font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;\">Dispatch Details</div>"
-                        + "<table style=\"width: 100%; border-collapse: collapse; font-size: 13.5px;\">"
-                        + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600; width: 40%;\">Recipient Name:</td><td style=\"padding: 6px 0; font-weight: 700; color: #0f172a;\">" + recipientName + "</td></tr>"
-                        + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Recipient Email:</td><td style=\"padding: 6px 0; font-weight: 600; color: #2563eb;\">" + email + "</td></tr>"
-                        + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Assigned Role:</td><td style=\"padding: 6px 0;\"><span style=\"background: #eff6ff; color: #2563eb; font-weight: 700; font-size: 11.5px; padding: 4px 10px; border-radius: 6px; border: 1px solid #bfdbfe; display: inline-block;\">" + formattedRole + "</span></td></tr>"
-                        + "<tr><td style=\"padding: 6px 0; color: #64748b; font-weight: 600;\">Organization:</td><td style=\"padding: 6px 0; font-weight: 700; color: #0f172a;\">" + company.getName() + "</td></tr>"
-                        + "</table></div>";
-                vars5.put("htmlMessage", htmlMsg5);
-
-                SendEmailRequest req5 = SendEmailRequest.builder()
-                        .recipientEmail(inviter.getEmail())
-                        .recipientName(inviterDisplayName)
-                        .subject("[Audit Receipt] Team Member Invitation Dispatched to " + email)
-                        .emailType(EmailType.GENERAL)
-                        .templateVariables(vars5)
-                        .build();
-                emailService.sendEmail(req5);
-            } catch (Exception e) {
-                log.warn("Failed to dispatch Email 5 (Inviter Audit Receipt) to {}: {}", inviter.getEmail(), e.getMessage(), e);
-            }
+            log.warn("Failed to dispatch COMPANY_INVITATION email to {}: {}", email, e.getMessage(), e);
         }
     }
 
@@ -593,6 +575,46 @@ public class CompanyInvitationService {
         }
 
         return mapToResponse(invitation);
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.hyrrapp.modules.company.dto.InvitationEmailLogResponse> getInvitationEmailLogs(Long companyId, Long invitationId, User actor) {
+        CompanyInvitation invitation = invitationRepository.findById(invitationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
+
+        if (!invitation.getCompany().getId().equals(companyId)) {
+            throw new BadRequestException("Invitation does not belong to this company");
+        }
+
+        List<com.hyrrapp.modules.email.entity.EmailMessage> logs = emailMessageRepository.findByRecipientEmailOrderByCreatedAtDesc(invitation.getEmail());
+
+        return logs.stream().map(msg -> com.hyrrapp.modules.company.dto.InvitationEmailLogResponse.builder()
+                .id(msg.getId())
+                .emailType(msg.getEmailType())
+                .emailTypeFormatted(msg.getEmailType() != null ? msg.getEmailType().name() : "EMAIL")
+                .subject(msg.getSubject())
+                .recipientEmail(msg.getRecipientEmail())
+                .status(msg.getStatus())
+                .errorMessage(msg.getFailureReason())
+                .retryCount(msg.getAttemptCount())
+                .createdAt(msg.getCreatedAt())
+                .createdAtFormatted(msg.getCreatedAt() != null ? msg.getCreatedAt().format(DATETIME_FORMATTER) : "N/A")
+                .sentAt(msg.getSentAt())
+                .sentAtFormatted(msg.getSentAt() != null ? msg.getSentAt().format(DATETIME_FORMATTER) : "Pending")
+                .build()
+        ).collect(Collectors.toList());
+    }
+
+    @Transactional
+    public com.hyrrapp.modules.email.dto.EmailResponse retryInvitationEmail(Long companyId, Long invitationId, Long emailId, User actor) {
+        CompanyInvitation invitation = invitationRepository.findById(invitationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
+
+        if (!invitation.getCompany().getId().equals(companyId)) {
+            throw new BadRequestException("Invitation does not belong to this company");
+        }
+
+        return emailService.retryFailedEmail(emailId, invitation.getEmail());
     }
 
     private InvitationResponse mapToResponse(CompanyInvitation invitation) {
@@ -623,6 +645,9 @@ public class CompanyInvitationService {
         Long compId = invitation.getCompany() != null ? invitation.getCompany().getId() : null;
         String compName = (invitation.getCompany() != null && invitation.getCompany().getName() != null) ? invitation.getCompany().getName() : "Organization";
 
+        LocalDateTime lastEmailSent = invitation.getLastEmailSentAt() != null ? invitation.getLastEmailSentAt() : invitation.getCreatedAt();
+        String lastEmailSentFmt = lastEmailSent != null ? lastEmailSent.format(DATETIME_FORMATTER) : createdFmt;
+
         return InvitationResponse.builder()
                 .id(invitation.getId())
                 .companyId(compId)
@@ -640,6 +665,9 @@ public class CompanyInvitationService {
                 .invitedByEmail(invitedByEmail)
                 .expiresAt(invitation.getExpiresAt())
                 .expiresAtFormatted(expFmt)
+                .lastEmailSentAt(lastEmailSent)
+                .lastEmailSentAtFormatted(lastEmailSentFmt)
+                .lastEmailStatus("Sent")
                 .createdAt(invitation.getCreatedAt())
                 .createdAtFormatted(createdFmt)
                 .build();

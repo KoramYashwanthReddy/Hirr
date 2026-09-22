@@ -24,4 +24,10 @@ public interface CompanyInvitationRepository extends JpaRepository<CompanyInvita
     boolean existsByCompanyIdAndEmailAndStatus(Long companyId, String email, InvitationStatus status);
 
     long countByCompanyIdAndStatus(Long companyId, InvitationStatus status);
+
+    List<CompanyInvitation> findAllByStatusAndCreatedAtBeforeAndReminderSentAtIsNull(InvitationStatus status, java.time.LocalDateTime dateTime);
+
+    List<CompanyInvitation> findAllByStatusAndExpiresAtBeforeAndExpiringSoonSentAtIsNull(InvitationStatus status, java.time.LocalDateTime dateTime);
+
+    List<CompanyInvitation> findAllByStatusAndExpiresAtBefore(InvitationStatus status, java.time.LocalDateTime dateTime);
 }

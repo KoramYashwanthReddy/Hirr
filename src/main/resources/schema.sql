@@ -639,5 +639,30 @@ CREATE TABLE IF NOT EXISTS user_onboarding_progress (
 CREATE INDEX IF NOT EXISTS idx_user_onboarding_user_id ON user_onboarding_progress (user_id);
 CREATE INDEX IF NOT EXISTS idx_user_onboarding_status ON user_onboarding_progress (status);
 
+-- 35. ROLE ACTIVATION PROFILES TABLE
+CREATE TABLE IF NOT EXISTS role_activation_profiles (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    invitation_id BIGINT NOT NULL,
+    target_role VARCHAR(30) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'IN_PROGRESS',
+    current_step INTEGER NOT NULL DEFAULT 1,
+    completion_percentage INTEGER NOT NULL DEFAULT 25,
+    role_data TEXT,
+    verified BOOLEAN DEFAULT FALSE,
+    verified_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_role_activation_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_role_activation_company FOREIGN KEY (company_id) REFERENCES superadmin_companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_role_activation_invitation FOREIGN KEY (invitation_id) REFERENCES company_invitations(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_role_activation_user_company ON role_activation_profiles (user_id, company_id);
+CREATE INDEX IF NOT EXISTS idx_role_activation_invitation ON role_activation_profiles (invitation_id);
+CREATE INDEX IF NOT EXISTS idx_role_activation_status ON role_activation_profiles (status);
+
+
 
 

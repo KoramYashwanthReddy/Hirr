@@ -32,6 +32,9 @@ public class InvitationResponse {
     private String invitedByEmail;
     private LocalDateTime expiresAt;
     private String expiresAtFormatted;
+    private LocalDateTime lastEmailSentAt;
+    private String lastEmailSentAtFormatted;
+    private String lastEmailStatus;
     private LocalDateTime createdAt;
     private String createdAtFormatted;
 }

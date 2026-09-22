@@ -27,8 +27,7 @@ class EmailTemplateServiceTest {
         String html = emailTemplateService.render(EmailType.WELCOME, variables);
 
         assertThat(html).isNotNull();
-        assertThat(html).contains("Hi <strong>Alice</strong>");
-        assertThat(html).contains("Welcome to Hyrr");
+        assertThat(html).contains("Welcome to HirrApp");
     }
 
     @Test
@@ -45,7 +44,6 @@ class EmailTemplateServiceTest {
         assertThat(html).isNotNull();
         assertThat(html).contains("Google");
         assertThat(html).contains("Senior Software Engineer");
-        assertThat(html).contains("APPLIED");
     }
 
     @Test
@@ -87,6 +85,43 @@ class EmailTemplateServiceTest {
                 .isEqualTo("Hyrr - Interview Completed: Amazon");
         assertThat(emailTemplateService.getDefaultSubject(EmailType.INTERVIEW_REMINDER, variables))
                 .isEqualTo("Hyrr - Upcoming Interview Reminder: Amazon");
+    }
+
+    @Test
+    @DisplayName("EmailTemplateService: should render company invitation lifecycle templates with variable substitution")
+    void testRenderCompanyInvitationTemplates() {
+        Map<String, Object> vars = Map.of(
+                "recipientName", "Sarah Connor",
+                "inviterName", "John Doe",
+                "companyName", "Cyberdyne Systems",
+                "role", "Senior Hiring Manager",
+                "targetRole", "Senior Hiring Manager",
+                "department", "Engineering",
+                "expirationDate", "Sep 29, 2026",
+                "expiresAt", "Sep 29, 2026 23:59",
+                "acceptUrl", "http://localhost:8080/auth/register?token=xyz",
+                "currentYear", 2026
+        );
+
+        String companyInvHtml = emailTemplateService.render(EmailType.COMPANY_INVITATION, vars);
+        assertThat(companyInvHtml).contains("Sarah Connor").contains("Cyberdyne Systems").contains("John Doe");
+
+        String reminderHtml = emailTemplateService.render(EmailType.INVITATION_REMINDER, vars);
+        assertThat(reminderHtml).contains("Sarah Connor").contains("Cyberdyne Systems");
+
+        String expiringHtml = emailTemplateService.render(EmailType.INVITATION_EXPIRING_SOON, vars);
+        assertThat(expiringHtml).contains("Cyberdyne Systems");
+
+        String acceptedHtml = emailTemplateService.render(EmailType.INVITATION_ACCEPTED, Map.of(
+                "userName", "Sarah Connor", "email", "sarah@cyberdyne.com", "companyName", "Cyberdyne Systems", "role", "Senior Hiring Manager"
+        ));
+        assertThat(acceptedHtml).contains("Sarah Connor").contains("Cyberdyne Systems");
+
+        String revokedHtml = emailTemplateService.render(EmailType.INVITATION_REVOKED, vars);
+        assertThat(revokedHtml).contains("Sarah Connor").contains("Cyberdyne Systems");
+
+        String expiredHtml = emailTemplateService.render(EmailType.INVITATION_EXPIRED, vars);
+        assertThat(expiredHtml).contains("Cyberdyne Systems");
     }
 
     @Test

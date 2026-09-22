@@ -68,6 +68,15 @@ public class CompanyInvitation {
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
+    @Column(name = "reminder_sent_at")
+    private LocalDateTime reminderSentAt;
+
+    @Column(name = "expiring_soon_sent_at")
+    private LocalDateTime expiringSoonSentAt;
+
+    @Column(name = "last_email_sent_at")
+    private LocalDateTime lastEmailSentAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

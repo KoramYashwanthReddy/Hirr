@@ -4500,11 +4500,11 @@ body.company-owner-body {
 }
 
 .tm-confirm-modal-title {
-    font-size: 1.2rem;
-    font-weight: 800;
+    font-size: 1.15rem;
+    font-weight: 600;
     color: #0F172A;
     margin: 0;
-    line-height: 1.2;
+    line-height: 1.25;
 }
 
 .tm-confirm-modal-sub {
@@ -4530,8 +4530,8 @@ body.company-owner-body {
 }
 
 .tm-confirm-section-title {
-    font-size: 0.75rem;
-    font-weight: 700;
+    font-size: 0.725rem;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: #64748B;
@@ -4564,13 +4564,13 @@ body.company-owner-body {
 
 .tm-confirm-item .val {
     font-size: 0.875rem;
-    font-weight: 700;
-    color: #0F172A;
+    font-weight: 600;
+    color: #1E293B;
 }
 
 .tm-confirm-item .val.highlight {
-    color: #4F46E5;
-    font-weight: 800;
+    color: #4338CA;
+    font-weight: 600;
 }
 
 .tm-confirm-perms-chips {
@@ -4583,11 +4583,11 @@ body.company-owner-body {
 .tm-perm-chip {
     padding: 4px 12px;
     background-color: #EEF2FF;
-    color: #4338CA;
+    color: #3730A3;
     border: 1px solid #DBEAFE;
     border-radius: 8px;
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -4615,7 +4615,7 @@ body.company-owner-body {
     gap: 12px;
     font-size: 0.8125rem;
     color: #1E40AF;
-    font-weight: 500;
+    font-weight: 450;
 }
 
 .tm-confirm-modal-footer {
@@ -4628,6 +4628,23 @@ body.company-owner-body {
     gap: 12px;
 }
 
+.tm-btn-cancel-modal {
+    padding: 10px 18px;
+    background-color: #FFFFFF;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.84375rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.tm-btn-cancel-modal:hover {
+    background-color: #F8FAFC;
+    color: #1E293B;
+}
+
 .tm-btn-edit-modal {
     padding: 10px 18px;
     background-color: #F8FAFC;
@@ -4635,7 +4652,7 @@ body.company-owner-body {
     border: 1px solid #CBD5E1;
     border-radius: 8px;
     font-size: 0.84375rem;
-    font-weight: 700;
+    font-weight: 500;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -4646,6 +4663,27 @@ body.company-owner-body {
 .tm-btn-edit-modal:hover {
     background-color: #E2E8F0;
     color: #0F172A;
+}
+
+.tm-btn-send-invite {
+    padding: 10px 22px;
+    background-color: #4F46E5;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    transition: all 0.15s ease;
+}
+
+.tm-btn-send-invite:hover {
+    background-color: #4338CA;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
 }
 
 /* View Button & Action Dropdown Styles */

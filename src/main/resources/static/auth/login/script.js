@@ -55,6 +55,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function getRoleRedirectUrl(role) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const inviteToken = urlParams.get('inviteToken') || urlParams.get('token');
+        if (inviteToken) {
+            return `/app/onboarding/role-activation.html?token=${encodeURIComponent(inviteToken)}`;
+        }
         switch (role) {
             case 'SUPER_ADMIN':   return '/app/superadmin/';
             case 'ADMIN':         return '/app/admin/';

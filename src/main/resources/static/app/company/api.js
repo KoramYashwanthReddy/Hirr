@@ -77,6 +77,16 @@ export const companyApi = {
         });
     },
 
+    async getInvitationEmailLogs(companyId, invitationId) {
+        return await apiClient.request(`/api/company/${companyId}/invitations/${invitationId}/emails`, { method: 'GET' });
+    },
+
+    async retryInvitationEmail(companyId, invitationId, emailId) {
+        return await apiClient.request(`/api/company/${companyId}/invitations/${invitationId}/emails/${emailId}/retry`, {
+            method: 'POST'
+        });
+    },
+
     async getDeletedMembers(companyId) {
         return await apiClient.request(`/api/company/${companyId}/team/deleted`, { method: 'GET' });
     },

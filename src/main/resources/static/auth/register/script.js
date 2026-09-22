@@ -483,7 +483,13 @@ function showStep3(email) {
 
     function goToWorkspace() {
         clearInterval(redirectCountdown);
-        window.location.href = '/onboarding';
+        const urlParams = new URLSearchParams(window.location.search);
+        const inviteToken = urlParams.get('inviteToken') || urlParams.get('token');
+        if (inviteToken) {
+            window.location.href = `/app/onboarding/role-activation.html?token=${encodeURIComponent(inviteToken)}`;
+        } else {
+            window.location.href = '/onboarding';
+        }
     }
 
     const goBtn = document.getElementById('btnGoWorkspace');

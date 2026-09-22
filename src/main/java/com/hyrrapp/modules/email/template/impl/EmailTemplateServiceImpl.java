@@ -88,9 +88,35 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case COMPANY_REGISTRATION_RECEIVED -> "Welcome to HirrApp — Company Registration Received";
             case COMPANY_VERIFICATION_APPROVED -> "HirrApp — Company Verification Approved!";
             case COMPANY_VERIFICATION_ACTION_REQUIRED -> "HirrApp — Action Required: Company Verification Updates Needed";
-            case COMPANY_TEAM_INVITATION -> company.isEmpty()
-                    ? "Invitation to join team on HirrApp"
-                    : "You've been invited to join " + company + " on HirrApp";
+            case COMPANY_TEAM_INVITATION, COMPANY_INVITATION -> {
+                String compName = variables != null && variables.get("companyName") != null
+                        ? String.valueOf(variables.get("companyName")).trim()
+                        : company;
+                yield compName.isEmpty()
+                        ? "You're invited to join a company workspace on HirrApp"
+                        : "You're invited to join " + compName + " on HirrApp";
+            }
+            case INVITATION_REMINDER -> "Reminder: Your HirrApp invitation is waiting";
+            case INVITATION_EXPIRING_SOON -> "Your HirrApp invitation expires soon";
+            case INVITATION_ACCEPTED -> {
+                String uName = variables != null && variables.get("userName") != null
+                        ? String.valueOf(variables.get("userName")).trim()
+                        : "A user";
+                yield uName + " accepted your HirrApp invitation";
+            }
+            case INVITATION_REVOKED -> "Your HirrApp invitation has been revoked";
+            case INVITATION_EXPIRED -> "Your HirrApp invitation has expired";
+            case ROLE_ACTIVATION_RESUME -> "Complete your HirrApp role setup";
+            case ROLE_ACTIVATED -> {
+                String rName = variables != null && variables.get("role") != null
+                        ? String.valueOf(variables.get("role")).trim()
+                        : "Team";
+                String cName = variables != null && variables.get("companyName") != null
+                        ? String.valueOf(variables.get("companyName")).trim()
+                        : "the workspace";
+                yield "Your " + rName + " role at " + cName + " is now active";
+            }
+            case INVITED_USER_ACCOUNT_CREATED -> "Welcome to HirrApp";
             case GENERAL -> variables != null && variables.get("subject") != null
                     ? String.valueOf(variables.get("subject")).trim()
                     : "Hyrr Notification";
@@ -114,7 +140,15 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case COMPANY_REGISTRATION_RECEIVED -> "templates/email/company-registration-received.html";
             case COMPANY_VERIFICATION_APPROVED -> "templates/email/company-verification-approved.html";
             case COMPANY_VERIFICATION_ACTION_REQUIRED -> "templates/email/company-verification-action-required.html";
-            case COMPANY_TEAM_INVITATION -> "templates/email/company-team-invitation.html";
+            case COMPANY_TEAM_INVITATION, COMPANY_INVITATION -> "templates/email/company-invitation.html";
+            case INVITATION_REMINDER -> "templates/email/invitation-reminder.html";
+            case INVITATION_EXPIRING_SOON -> "templates/email/invitation-expiring-soon.html";
+            case INVITATION_ACCEPTED -> "templates/email/invitation-accepted.html";
+            case INVITATION_REVOKED -> "templates/email/invitation-revoked.html";
+            case INVITATION_EXPIRED -> "templates/email/invitation-expired.html";
+            case ROLE_ACTIVATION_RESUME -> "templates/email/role-activation-resume.html";
+            case ROLE_ACTIVATED -> "templates/email/role-activated.html";
+            case INVITED_USER_ACCOUNT_CREATED -> "templates/email/invited-user-account-created.html";
             case GENERAL -> "templates/email/general.html";
         };
     }

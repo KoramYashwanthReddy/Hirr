@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accept Organization Invitation — HirrApp</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/auth/invitation/style.css">
+</head>
+<body>
+    <div class="invitation-container">
+        <!-- Header Brand -->
+        <div class="brand-header">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">HirrApp</span>
+            </div>
+            <span class="enterprise-badge">Enterprise Workspace</span>
+        </div>
+
+        <!-- Dynamic Card Wrapper -->
+        <div id="invitationCard" class="card-content">
+            <!-- Loading State -->
+            <div id="loadingState" class="state-container">
+                <div class="spinner"></div>
+                <p>Verifying invitation token...</p>
+            </div>
+
+            <!-- Valid Invitation View -->
+            <div id="validState" class="state-container hidden">
+                <div class="invitation-hero">
+                    <div class="company-avatar" id="companyAvatar">C</div>
+                    <div class="hero-text">
+                        <span class="sub-label">You've Been Invited 🎉</span>
+                        <h1 id="companyName">Organization Name</h1>
+                        <p class="role-invite-text">has invited you to join their HirrApp team as</p>
+                        <div class="role-badge-pill" id="targetRoleBadge">RECRUITER</div>
+                    </div>
+                </div>
+
+                <div class="invitation-details-grid">
+                    <div class="detail-item">
+                        <span class="detail-label">Invited By</span>
+                        <span class="detail-value" id="invitedByName">Administrator</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Department</span>
+                        <span class="detail-value" id="departmentName">Talent Acquisition</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Invitation Email</span>
+                        <span class="detail-value" id="invitedEmail">person@example.com</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Expires On</span>
+                        <span class="detail-value" id="expiresAtDate">October 01, 2026</span>
+                    </div>
+                </div>
+
+                <!-- Account Match Notice area -->
+                <div id="accountNotice" class="account-notice-box hidden"></div>
+
+                <!-- Action Button Group -->
+                <div class="action-footer" id="actionButtons">
+                    <!-- Injected dynamically via script -->
+                </div>
+            </div>
+
+            <!-- Error / Expired / Revoked View -->
+            <div id="errorState" class="state-container hidden">
+                <div class="error-icon">⚠️</div>
+                <h2 id="errorTitle">Invitation Invalid</h2>
+                <p id="errorMessage" class="error-desc">This invitation is no longer active or could not be verified.</p>
+                <div class="action-footer">
+                    <a href="/auth/login/index.html" class="btn btn-secondary">Go to Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/auth/invitation/script.js"></script>
+</body>
+</html>
