@@ -55,6 +55,7 @@ public class SecurityConfig {
                         .frameOptions(frame -> frame.deny())
                         .xssProtection(Customizer.withDefaults())
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .cacheControl(Customizer.withDefaults())
                 )
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -69,6 +70,13 @@ public class SecurityConfig {
                                 "/",
                                 "/index.html",
                                 "/*.html",
+                                "/*.js",
+                                "/*.css",
+                                "/**/*.js",
+                                "/**/*.css",
+                                "/auth/**",
+                                "/landing/**",
+                                "/app/**",
                                 "/css/**",
                                 "/js/**",
                                 "/assets/**",
@@ -77,15 +85,19 @@ public class SecurityConfig {
                                 "/favicon.ico",
                                 "/api/auth/register",
                                 "/api/auth/login",
+                                "/api/auth/logout",
                                 "/api/auth/send-otp",
                                 "/api/auth/verify-otp",
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
                                 "/api/auth/oauth/**",
+                                "/api/auth/2fa/verify",
+                                "/api/auth/2fa/resend",
                                 "/api/company/register/**",
                                 "/api/company/invitations/accept",
                                 "/api/company/invitations/verify",
                                 "/api/calendar/*/callback",
+                                "/api/skills/**",
                                 "/ws/**",
                                 "/error",
                                 "/actuator/health",

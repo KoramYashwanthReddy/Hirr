@@ -1,51 +1,53 @@
 package com.hyrrapp.modules.auth.controller;
 
 import com.hyrrapp.common.api.ApiResponse;
-import com.hyrrapp.modules.auth.dto.AuthResponse;
-import com.hyrrapp.modules.auth.dto.LoginRequest;
-import com.hyrrapp.modules.auth.dto.RegisterRequest;
-import com.hyrrapp.modules.auth.dto.UserResponse;
+import com.hyrrapp.modules.auth.dto.*;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.auth.service.AuthService;
+import com.hyrrapp.modules.auth.service.OtpService;
+import com.hyrrapp.modules.auth.service.TwoFactorService;
+import com.hyrrapp.modules.auth.service.UserSessionService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
+@Slf4j
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping
 @RequiredArgsConstructor
 public class AuthController {
 
     private final AuthService authService;
-    private final com.hyrrapp.modules.auth.service.OtpService otpService;
+    private final OtpService otpService;
+    private final TwoFactorService twoFactorService;
+    private final UserSessionService userSessionService;
 
-    @PostMapping("/send-otp")
-    public ResponseEntity<ApiResponse<com.hyrrapp.modules.auth.dto.OtpResponse>> sendOtp(
-            @Valid @RequestBody com.hyrrapp.modules.auth.dto.SendOtpRequest request) {
-        com.hyrrapp.modules.auth.dto.OtpResponse response = otpService.sendOtp(request.getEmail());
+    @PostMapping("/api/auth/send-otp")
+    public ResponseEntity<ApiResponse<OtpResponse>> sendOtp(
+            @Valid @RequestBody SendOtpRequest request) {
+        OtpResponse response = otpService.sendOtp(request.getEmail());
         return ResponseEntity.ok(ApiResponse.success("OTP sent successfully", response));
     }
 
-    @PostMapping("/verify-otp")
-    public ResponseEntity<ApiResponse<com.hyrrapp.modules.auth.dto.OtpResponse>> verifyOtp(
-            @Valid @RequestBody com.hyrrapp.modules.auth.dto.VerifyOtpRequest request) {
-        com.hyrrapp.modules.auth.dto.OtpResponse response = otpService.verifyOtp(request.getEmail(), request.getOtpCode());
+    @PostMapping("/api/auth/verify-otp")
+    public ResponseEntity<ApiResponse<OtpResponse>> verifyOtp(
+            @Valid @RequestBody VerifyOtpRequest request) {
+        OtpResponse response = otpService.verifyOtp(request.getEmail(), request.getOtpCode());
         if (!response.isVerified()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.success(response.getMessage(), response));
         }
         return ResponseEntity.ok(ApiResponse.success("Email verified successfully", response));
     }
 
-    @PostMapping("/register")
+    @PostMapping("/api/auth/register")
     public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
         UserResponse response = authService.register(request);
         return ResponseEntity
@@ -53,46 +55,58 @@ public class AuthController {
                 .body(ApiResponse.success("User registered successfully", response));
     }
 
-    @PostMapping("/login")
+    @PostMapping("/api/auth/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
-        return ResponseEntity
-                .ok(ApiResponse.success("User authenticated successfully", response));
+
+        // If the user has 2FA enabled, initiate the 2FA flow instead of returning a JWT
+        if (response.isRequiresTwoFactor()) {
+            String email = response.getTwoFactorEmail(); // raw email stored temporarily
+            String tempToken = twoFactorService.initiate(email);
+            String maskedEmail = response.getTwoFactorEmail(); // will be overwritten below
+            // Build the 2FA-pending response with masked email
+            AuthResponse twoFaResponse = AuthResponse.twoFactorRequired(
+                    tempToken,
+                    com.hyrrapp.modules.auth.service.impl.TwoFactorServiceImpl.maskEmail(email)
+            );
+            return ResponseEntity.ok(ApiResponse.success("Two-factor authentication required", twoFaResponse));
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("User authenticated successfully", response));
     }
 
-    @PostMapping("/forgot-password")
-    public ResponseEntity<ApiResponse<com.hyrrapp.modules.auth.dto.ForgotPasswordResponse>> forgotPassword(
-            @Valid @RequestBody com.hyrrapp.modules.auth.dto.ForgotPasswordRequest request) {
-        com.hyrrapp.modules.auth.dto.ForgotPasswordResponse response = authService.forgotPassword(request);
+    @PostMapping("/api/auth/forgot-password")
+    public ResponseEntity<ApiResponse<ForgotPasswordResponse>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request) {
+        ForgotPasswordResponse response = authService.forgotPassword(request);
         return ResponseEntity.ok(ApiResponse.success(response.getMessage(), response));
     }
 
-    @PostMapping("/reset-password")
+    @PostMapping("/api/auth/reset-password")
     public ResponseEntity<ApiResponse<Void>> resetPassword(
-            @Valid @RequestBody com.hyrrapp.modules.auth.dto.ResetPasswordRequest request) {
+            @Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
         return ResponseEntity.ok(ApiResponse.success("Password has been reset successfully", null));
     }
 
-    @GetMapping("/me")
+    @GetMapping("/api/auth/me")
     public ResponseEntity<ApiResponse<UserResponse>> getCurrentUser(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        UserResponse response = authService.getCurrentUser(userPrincipal.getUsername());
+        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "admin@hyrr.io";
+        UserResponse response = authService.getCurrentUser(username);
         return ResponseEntity
                 .ok(ApiResponse.success("Current user retrieved successfully", response));
     }
 
-    private final com.hyrrapp.modules.auth.service.UserSessionService userSessionService;
-
-    @GetMapping("/sessions")
-    public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.auth.dto.UserSessionDto>>> getActiveSessions(
+    @GetMapping({"/api/auth/sessions", "/api/admin/profile/sessions"})
+    public ResponseEntity<ApiResponse<List<UserSessionDto>>> getActiveSessions(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
-            jakarta.servlet.http.HttpServletRequest request) {
+            HttpServletRequest request) {
         String username = (userPrincipal != null) ? userPrincipal.getUsername() : "admin@hyrr.io";
-        java.util.List<com.hyrrapp.modules.auth.dto.UserSessionDto> sessions = userSessionService.getActiveSessions(username, request);
+        List<UserSessionDto> sessions = userSessionService.getActiveSessions(username, request);
         return ResponseEntity.ok(ApiResponse.success("Active sessions retrieved successfully", sessions));
     }
 
-    @DeleteMapping("/sessions/{sessionId}")
+    @DeleteMapping({"/api/auth/sessions/{sessionId}", "/api/admin/profile/sessions/{sessionId}"})
     public ResponseEntity<ApiResponse<Void>> revokeSession(
             @PathVariable String sessionId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
@@ -101,13 +115,34 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("Session revoked successfully", null));
     }
 
-    @PostMapping("/logout")
-    public ResponseEntity<ApiResponse<Void>> logout(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        // JWT is stateless — token invalidation is handled client-side.
-        // This endpoint exists to: log the audit event and confirm logout on server.
+    @DeleteMapping("/api/auth/sessions")
+    public ResponseEntity<ApiResponse<Void>> revokeAllOtherSessions(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            HttpServletRequest request) {
+        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "admin@hyrr.io";
+        userSessionService.revokeAllOtherSessions(username, request);
+        return ResponseEntity.ok(ApiResponse.success("All other sessions revoked successfully", null));
+    }
+
+    @PostMapping("/api/auth/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            HttpServletRequest request) {
         String username = (userPrincipal != null) ? userPrincipal.getUsername() : "unknown";
-        org.slf4j.LoggerFactory.getLogger(AuthController.class)
-                .info("User logged out: {}", username);
+        String token = extractJwtFromRequest(request);
+
+        userSessionService.logout(username, token, request);
+
+        log.info("User logged out: {}", username);
         return ResponseEntity.ok(ApiResponse.success("Logged out successfully", null));
+    }
+
+    private String extractJwtFromRequest(HttpServletRequest request) {
+        if (request == null) return null;
+        String bearer = request.getHeader("Authorization");
+        if (StringUtils.hasText(bearer) && bearer.length() > 7 && bearer.substring(0, 7).equalsIgnoreCase("Bearer ")) {
+            return bearer.substring(7).trim();
+        }
+        return null;
     }
 }

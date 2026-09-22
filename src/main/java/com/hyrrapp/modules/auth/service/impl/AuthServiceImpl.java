@@ -122,6 +122,17 @@ public class AuthServiceImpl implements AuthService {
                 new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
         );
 
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
+
+        if (user.isTwoFactorEnabled()) {
+            log.info("User {} has 2FA enabled. Requiring 2FA verification.", normalizedEmail);
+            return AuthResponse.builder()
+                    .requiresTwoFactor(true)
+                    .twoFactorEmail(user.getEmail())
+                    .build();
+        }
+
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         String token = tokenProvider.generateToken(authentication);
@@ -159,7 +170,7 @@ public class AuthServiceImpl implements AuthService {
         Instant expiresAt = Instant.now().plusSeconds(900); // 15 minutes validity
         resetTokenCache.put(token, new ResetTokenEntry(normalizedEmail, token, expiresAt));
 
-        String resetLink = "http://localhost:8080/reset-password.html?token=" + token + "&email=" + normalizedEmail;
+        String resetLink = "http://localhost:8080/auth/reset-password/?token=" + token + "&email=" + normalizedEmail;
 
         if (optionalUser.isPresent()) {
             User user = optionalUser.get();

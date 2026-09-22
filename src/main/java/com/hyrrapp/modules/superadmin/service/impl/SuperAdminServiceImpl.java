@@ -50,6 +50,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     private final com.hyrrapp.modules.superadmin.repository.JobPostingRepository jobPostingRepository;
     private final com.hyrrapp.modules.application.repository.JobApplicationRepository jobApplicationRepository;
     private final com.hyrrapp.modules.email.service.EmailCommunicationService emailCommunicationService;
+    private final jakarta.persistence.EntityManager entityManager;
 
     @Override
     @Transactional(readOnly = true)
@@ -201,9 +202,10 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         // Send 3 Notifications: Welcome, Credentials, Account Active Emails (Async to avoid blocking HTTP response)
         if (savedUser.isActive()) {
+            final Role finalAssignedRole = assignedRole;
             java.util.concurrent.CompletableFuture.runAsync(() -> {
                 try {
-                    sendAdminCreationEmails(savedUser, request.getPassword(), assignedRole);
+                    sendAdminCreationEmails(savedUser, request.getPassword(), finalAssignedRole);
                 } catch (Exception ex) {
                     log.warn("Async admin creation email error for {}: {}", savedUser.getEmail(), ex.getMessage());
                 }
@@ -622,17 +624,106 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         String targetEmail = user.getEmail();
+        Long actorId = actor != null ? actor.getId() : null;
 
-        userRepository.delete(user);
+        if (actor != null && actor.getId().equals(id)) {
+            throw new BadRequestException("You cannot purge your own account");
+        }
+
+        try {
+            entityManager.flush();
+        } catch (Exception e) {
+            log.debug("Pre-purge flush warning: {}", e.getMessage());
+        }
+        entityManager.clear();
+
+        purgeUserNative(id, targetEmail);
 
         auditLogService.logAction(
-                actor != null ? actor.getId() : null,
+                actorId,
                 actorEmail,
                 id,
                 targetEmail,
                 "USER_PERMANENTLY_PURGED",
                 "Permanently purged user account with email: " + targetEmail
         );
+    }
+
+    private void purgeUserNative(Long userId, String userEmail) {
+        String normalizedEmail = userEmail != null ? userEmail.trim().toLowerCase() : "";
+
+        String[] nativeQueries = new String[] {
+            // 1. Job Preference element collections
+            "DELETE FROM user_preferred_job_titles WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
+            "DELETE FROM user_preferred_work_modes WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
+            "DELETE FROM user_preferred_locations WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
+            "DELETE FROM user_preferred_employment_types WHERE job_preference_id IN (SELECT id FROM user_job_preferences WHERE user_id = :id)",
+
+            // 2. User profile sub-entities
+            "DELETE FROM user_job_preferences WHERE user_id = :id",
+            "DELETE FROM user_profiles WHERE user_id = :id",
+            "DELETE FROM user_skills WHERE user_id = :id",
+            "DELETE FROM user_experience_profiles WHERE user_id = :id",
+            "DELETE FROM user_career_goals WHERE user_id = :id",
+            "DELETE FROM user_onboarding_progress WHERE user_id = :id",
+            "DELETE FROM user_preferences WHERE user_id = :id",
+
+            // 3. Notifications & Notification Preferences
+            "DELETE FROM notifications WHERE user_id = :id",
+            "DELETE FROM notification_preferences WHERE user_id = :id",
+
+            // 4. External Accounts, Calendar Connections & OAuth
+            "DELETE FROM external_identities WHERE user_id = :id",
+            "DELETE FROM oauth_states WHERE user_id = :id",
+            "DELETE FROM email_messages WHERE user_id = :id",
+            "DELETE FROM automation_executions WHERE user_id = :id",
+            "DELETE FROM outbox_events WHERE user_id = :id",
+
+            // 5. Applications, Interviews & Calendar Events
+            "DELETE FROM external_calendar_events WHERE user_id = :id OR interview_id IN (SELECT i.id FROM interviews i JOIN job_applications ja ON i.application_id = ja.id WHERE ja.user_id = :id)",
+            "DELETE FROM calendar_connections WHERE user_id = :id",
+            "DELETE FROM interview_evaluations WHERE interviewer_id = :id OR interview_id IN (SELECT i.id FROM interviews i JOIN job_applications ja ON i.application_id = ja.id WHERE ja.user_id = :id)",
+            "DELETE FROM interview_status_history WHERE changed_by_user_id = :id OR interview_id IN (SELECT i.id FROM interviews i JOIN job_applications ja ON i.application_id = ja.id WHERE ja.user_id = :id)",
+            "UPDATE interviews SET interviewer_id = NULL WHERE interviewer_id = :id",
+            "DELETE FROM interviews WHERE application_id IN (SELECT id FROM job_applications WHERE user_id = :id)",
+            "DELETE FROM application_status_history WHERE changed_by_user_id = :id OR application_id IN (SELECT id FROM job_applications WHERE user_id = :id)",
+            "DELETE FROM job_applications WHERE user_id = :id",
+
+            // 6. Company references & memberships
+            "UPDATE companies SET members_count = GREATEST(0, members_count - 1) WHERE id IN (SELECT company_id FROM company_members WHERE user_id = :id)",
+            "UPDATE company_members SET invited_by_user_id = NULL WHERE invited_by_user_id = :id",
+            "UPDATE company_members SET removed_by_user_id = NULL WHERE removed_by_user_id = :id",
+            "DELETE FROM company_members WHERE user_id = :id",
+            "DELETE FROM company_invitations WHERE invited_by_user_id = :id OR LOWER(email) = :email",
+            "UPDATE company_verifications SET reviewed_by_user_id = NULL WHERE reviewed_by_user_id = :id",
+            "UPDATE company_activity_logs SET actor_id = NULL WHERE actor_id = :id",
+            "DELETE FROM company_ownership_transfers WHERE current_owner_id = :id OR proposed_owner_id = :id",
+
+            // 7. Audit logs, Moderation & Communications
+            "UPDATE super_admin_audit_logs SET target_id = NULL WHERE target_id = :id",
+            "UPDATE super_admin_audit_logs SET actor_id = NULL WHERE actor_id = :id",
+            "DELETE FROM moderation_reports WHERE target_id = :id OR LOWER(target_email) = :email OR LOWER(reporter) = :email",
+            "DELETE FROM communication_messages WHERE LOWER(email) = :email",
+
+            // 8. Delete user record
+            "DELETE FROM users WHERE id = :id"
+        };
+
+        for (String sql : nativeQueries) {
+            try {
+                jakarta.persistence.Query query = entityManager.createNativeQuery(sql);
+                if (sql.contains(":id")) {
+                    query.setParameter("id", userId);
+                }
+                if (sql.contains(":email")) {
+                    query.setParameter("email", normalizedEmail);
+                }
+                query.executeUpdate();
+            } catch (Exception e) {
+                log.warn("Purge user statement failed for SQL [{}]: {}", sql, e.getMessage());
+                throw e;
+            }
+        }
     }
 
     @Override

@@ -1,5 +1,20 @@
 import { storage } from '../core/storage.js';
-import { authApi } from '../api/auth-api.js';
+import { authApi } from '/auth/login/api.js';
+
+function getRoleWorkspaceUrl(role) {
+    switch (role) {
+        case 'SUPER_ADMIN':   return '/app/superadmin/';
+        case 'ADMIN':         return '/app/admin/';
+        case 'COMPANY_OWNER': return '/app/company/';
+        case 'COMPANY_ADMIN': return '/app/company-admin/';
+        case 'RECRUITER':     return '/app/recruiter/';
+        case 'HIRING_MANAGER':return '/app/hiring-manager/';
+        case 'INTERVIEWER':   return '/app/interviewer/';
+        case 'USER':          return '/app/dashboard/';
+        case 'CANDIDATE':     return '/app/dashboard/';
+        default:              return '/app/dashboard/';
+    }
+}
 
 export function initNavbar() {
     const navbar = document.querySelector('.navbar');
@@ -14,6 +29,10 @@ export function initNavbar() {
     });
 
     updateAuthNav();
+
+    window.addEventListener('pageshow', () => {
+        updateAuthNav();
+    });
 }
 
 export async function updateAuthNav() {
@@ -32,27 +51,33 @@ export async function updateAuthNav() {
             }
         } catch {
             storage.clearAuth();
+            currentUser = null;
         }
     }
 
     if (token && currentUser) {
+        const workspaceUrl = getRoleWorkspaceUrl(currentUser.role);
         const authHtml = `
-            <span style="font-size: 0.875rem; color: var(--color-text-secondary);">Welcome, <strong>${escapeHtml(currentUser.firstName || currentUser.name)}</strong></span>
-            <button id="btn-signout" class="btn btn-secondary btn-sm">Sign Out</button>
+            <a href="${workspaceUrl}" class="btn btn-primary btn-sm" style="display:inline-flex;align-items:center;gap:6px;font-weight:600;">
+                <span>Go to Workspace</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <button id="btn-signout" class="btn btn-ghost btn-sm" style="color:var(--color-text-secondary);">Sign Out</button>
         `;
         navActions.innerHTML = authHtml;
         if (mobileActions) mobileActions.innerHTML = authHtml;
 
         document.querySelectorAll('#btn-signout').forEach(btn => {
-            btn.addEventListener('click', () => {
-                authApi.logout();
-                updateAuthNav();
+            btn.addEventListener('click', async () => {
+                try { await authApi.logout(); } catch(e){}
+                storage.clearAuth();
+                window.location.reload();
             });
         });
     } else {
         const unauthHtml = `
-            <a href="login.html" class="btn btn-ghost btn-sm">Log In</a>
-            <a href="register.html" class="btn btn-primary btn-sm">Get Started</a>
+            <a href="/auth/login/" class="btn btn-ghost btn-sm">Log In</a>
+            <a href="/auth/register/" class="btn btn-primary btn-sm">Get Started</a>
         `;
         navActions.innerHTML = unauthHtml;
         if (mobileActions) mobileActions.innerHTML = unauthHtml;

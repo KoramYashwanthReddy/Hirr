@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiring Manager Workstation — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Immediate Synchronous Auth Guard & BFCache Defense -->
+    <script>
+        (function() {
+            function checkAuth() {
+                try {
+                    var token = localStorage.getItem('hyrr_access_token') || 
+                                localStorage.getItem('auth_token') || 
+                                localStorage.getItem('token') || 
+                                localStorage.getItem('hyrr_auth_token') || 
+                                localStorage.getItem('hyrr_token') || 
+                                localStorage.getItem('careertrack_token') || 
+                                localStorage.getItem('jwt') || 
+                                sessionStorage.getItem('token');
+                    if (!token) {
+                        // window.location.replace('/auth/login/');
+                        window.location.replace('/auth/login/');
+                        return false;
+                    }
+                } catch(e) {
+                    // window.location.replace('/auth/login/');
+                    window.location.replace('/auth/login/');
+                    return false;
+                }
+                return true;
+            }
+            if (!checkAuth()) return;
+            window.addEventListener('pageshow', function(event) {
+                checkAuth();
+            });
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/components.css">
+
+    
+<link rel="stylesheet" href="/app/hiring-manager/style.css">
+</head>
+<body>
+
+    <header class="hm-nav">
+        <a href="/" style="color:white; text-decoration:none; font-weight:800; font-size:1.25rem; display:flex; align-items:center; gap:10px;">
+            <span>HirrApp</span>
+            <span class="badge-hm">HIRING MANAGER</span>
+        </a>
+        <div id="user-info" style="font-size: 0.875rem; color: #94A3B8;">Hiring Manager Console</div>
+    </header>
+
+    <main class="container">
+        <div class="grid-3">
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Open Positions</div>
+                <div class="stat-num" id="stat-positions">0</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Pending Decisions</div>
+                <div class="stat-num" id="stat-pending">0</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Total Interviews</div>
+                <div class="stat-num" id="stat-interviews">0</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Candidates Needing Hiring Decisions</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Application ID</th>
+                        <th>Job Title</th>
+                        <th>Company</th>
+                        <th>Current Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="candidates-body">
+                    <tr><td colspan="5" style="text-align:center;">Loading applications...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    
+<script type="module" src="/app/hiring-manager/script.js"></script>
+</body>
+</html>

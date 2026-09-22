@@ -26,6 +26,7 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
     private final com.hyrrapp.modules.superadmin.repository.SuperAdminAuditLogRepository auditLogRepository;
     private final SuperAdminAuditLogService auditLogService;
     private final com.hyrrapp.modules.company.repository.CompanyDocumentRepository companyDocumentRepository;
+    private final jakarta.persistence.EntityManager entityManager;
 
     @Override
     @Transactional
@@ -225,9 +226,47 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
                 .orElseThrow(() -> new RuntimeException("Company not found with id: " + id));
         String name = company.getName();
         String email = company.getEmail();
-        companyRepository.delete(company);
+
+        try {
+            entityManager.flush();
+        } catch (Exception e) {
+            log.debug("Pre-purge company flush warning: {}", e.getMessage());
+        }
+        entityManager.clear();
+
+        purgeCompanyNative(id);
+
         auditSafe(null, actorEmail, id, email,
                 "PURGE_COMPANY", "Permanently purged company: " + name + " (id=" + id + ")");
+    }
+
+    private void purgeCompanyNative(Long companyId) {
+        String[] nativeQueries = new String[] {
+            "DELETE FROM company_members WHERE company_id = :id",
+            "DELETE FROM company_documents WHERE company_id = :id",
+            "DELETE FROM company_invitations WHERE company_id = :id",
+            "DELETE FROM company_activity_logs WHERE company_id = :id",
+            "DELETE FROM company_change_requests WHERE company_id = :id",
+            "DELETE FROM company_onboardings WHERE company_id = :id",
+            "DELETE FROM company_ownership_transfers WHERE company_id = :id",
+            "DELETE FROM company_role_permissions WHERE company_id = :id",
+            "DELETE FROM verification_events WHERE company_id = :id",
+            "DELETE FROM company_verifications WHERE company_id = :id",
+            "DELETE FROM job_postings WHERE company_id = :id",
+            "UPDATE super_admin_audit_logs SET target_id = NULL WHERE target_id = :id",
+            "DELETE FROM companies WHERE id = :id"
+        };
+
+        for (String sql : nativeQueries) {
+            try {
+                entityManager.createNativeQuery(sql)
+                        .setParameter("id", companyId)
+                        .executeUpdate();
+            } catch (Exception e) {
+                log.warn("Purge native company statement warning for SQL [{}]: {}", sql, e.getMessage());
+                throw e;
+            }
+        }
     }
 
     @Override

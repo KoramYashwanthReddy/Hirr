@@ -433,8 +433,8 @@ public class CompanyInvitationService {
     private void dispatchInvitationEmails(Company company, CompanyInvitation invitation, User inviter, String email, String fullName, String department, String accessType, List<String> permissions, String token) {
         String recipientName = (fullName != null && !fullName.isBlank()) ? fullName.trim() : email.substring(0, email.indexOf('@'));
         String inviterDisplayName = (inviter != null && inviter.getName() != null && !inviter.getName().isBlank()) ? inviter.getName().trim() : (inviter != null ? inviter.getEmail() : "Administrator");
-        String acceptUrl = "http://localhost:8080/register.html?inviteToken=" + token;
-        String loginUrl = "http://localhost:8080/login.html";
+        String acceptUrl = "http://localhost:8080/auth/register/?inviteToken=" + token;
+        String loginUrl = "http://localhost:8080/auth/login/";
         String formattedRole = invitation.getRole() != null ? invitation.getRole().name() : "TEAM_MEMBER";
         String accessMode = (accessType != null && !accessType.isBlank()) ? accessType : "FULL";
         String permSummary = permissions != null && !permissions.isEmpty() ? String.join(", ", permissions) : "Standard Role Permissions";

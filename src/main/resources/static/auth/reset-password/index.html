@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set New Password &mdash; Hyrr</title>
+    <meta name="description" content="Create a new secure password for your Hyrr account.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/auth/reset-password/style.css">
+</head>
+<body>
+
+
+    <header class="auth-topbar">
+        <a href="/landing/home/" class="topbar-brand" title="Hyrr Home">
+            <div class="brand-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M7 4V20M17 4V20M7 12H17" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <span class="brand-text">Hyrr</span>
+            <span class="brand-tag-divider">|</span>
+            <span class="brand-tag-text">ENTERPRISE</span>
+        </a>
+        <div class="topbar-actions">
+            <span class="topbar-divider">/</span>
+            <span class="topbar-text">Remembered your password?</span>
+            <a href="../login/" class="topbar-link">Sign in</a>
+        </div>
+    </header>
+
+
+    <main class="auth-main">
+        <div class="auth-card">
+
+            <!-- Icon -->
+            <div class="auth-icon-circle">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </div>
+
+            <!-- INVALID TOKEN VIEW -->
+            <div id="invalid-token-container" style="display:none;" class="invalid-token-card">
+                <div class="warn-icon-circle">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+                <h1 class="auth-title" style="font-size:1.6rem;">Invalid Reset Link</h1>
+                <p class="auth-subtitle">This password reset link is invalid or has expired. Please request a new one.</p>
+                <a href="../forgot-password/" class="btn-auth-submit" style="text-decoration:none;">
+                    <span>Request New Link</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </a>
+            </div>
+
+            <!-- FORM VIEW -->
+            <div id="view-reset-form">
+                <h1 class="auth-title">Set new password</h1>
+                <p class="auth-subtitle">Create a strong password for your account. You&rsquo;ll use it to sign in next time.</p>
+
+                <div class="auth-alert-error" id="reset-error-banner" role="alert" style="margin-bottom:16px;"></div>
+
+                <form id="reset-password-form" class="auth-form" autocomplete="on">
+
+                    <!-- New Password -->
+                    <div class="form-field-group">
+                        <label class="form-field-label" for="reset-password-input">New password</label>
+                        <div class="input-wrapper">
+                            <input type="password" id="reset-password-input" class="auth-input input-with-eye" placeholder="At least 8 characters" minlength="8" required autocomplete="new-password">
+                            <button type="button" class="toggle-password-btn" data-target="reset-password-input" aria-label="Toggle password visibility">
+                                <svg id="eye-reset-show" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg id="eye-reset-hide" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </button>
+                        </div>
+                        <!-- Password strength meter — slides in on focus -->
+                        <div class="pass-strength-wrap" id="reset-strength-wrap">
+                            <div class="strength-bar-row">
+                                <div class="strength-seg" id="rs0"></div>
+                                <div class="strength-seg" id="rs1"></div>
+                                <div class="strength-seg" id="rs2"></div>
+                                <div class="strength-seg" id="rs3"></div>
+                            </div>
+                            <div class="strength-label" id="reset-strength-label">Type a password&hellip;</div>
+                            <div class="req-item" id="rr-len"><svg viewBox="0 0 24 24" fill="none" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>8+ characters</span></div>
+                            <div class="req-item" id="rr-upper"><svg viewBox="0 0 24 24" fill="none" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>Uppercase (A&ndash;Z)</span></div>
+                            <div class="req-item" id="rr-lower"><svg viewBox="0 0 24 24" fill="none" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>Lowercase (a&ndash;z)</span></div>
+                            <div class="req-item" id="rr-num"><svg viewBox="0 0 24 24" fill="none" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>Number (0&ndash;9)</span></div>
+                            <div class="req-item" id="rr-special"><svg viewBox="0 0 24 24" fill="none" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>Special character</span></div>
+                        </div>
+                        <div class="field-msg" id="msgResetPass"></div>
+                    </div>
+
+                    <!-- Confirm Password -->
+                    <div class="form-field-group">
+                        <label class="form-field-label" for="reset-confirm-input">Confirm new password</label>
+                        <div class="input-wrapper">
+                            <input type="password" id="reset-confirm-input" class="auth-input input-with-eye" placeholder="Re-enter your password" minlength="8" required autocomplete="new-password">
+                            <button type="button" class="toggle-password-btn" data-target="reset-confirm-input" aria-label="Toggle confirm password visibility">
+                                <svg id="eye-confirm-show" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg id="eye-confirm-hide" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="field-msg" id="msgResetConfirm"></div>
+                    </div>
+
+                    <button type="submit" class="btn-auth-submit" id="btn-reset-submit">
+                        <div class="spinner"></div>
+                        <span class="btn-label">
+                            <span>Reset Password</span>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </span>
+                    </button>
+                </form>
+
+                <div style="text-align:center;">
+                    <a href="../login/" class="back-link">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        Back to Sign In
+                    </a>
+                </div>
+            </div>
+
+            <!-- SUCCESS VIEW -->
+            <div id="view-reset-success" style="display:none; text-align:center;">
+                <div style="width:52px;height:52px;background:#DCFCE7;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <h1 class="auth-title" style="font-size:1.75rem;">Password updated!</h1>
+                <p class="auth-subtitle">Your password has been reset successfully. You can now sign in with your new credentials.</p>
+                <a href="../login/" class="btn-goto-signin">
+                    <span>Go to Sign In</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </a>
+            </div>
+
+        </div>
+
+
+        <div class="compliance-wrapper">
+            <div class="compliance-features">
+                <div class="compliance-item">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0D9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    <span>256-bit SOC-2 Encrypted</span>
+                </div>
+                <span class="compliance-bullet">&bull;</span>
+                <div class="compliance-item">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
+                    <span>100% Carbon Neutral Servers</span>
+                </div>
+            </div>
+            <p class="compliance-footnote">Hyrr adheres to EU-GDPR and ISO 27001 enterprise compliance standards.</p>
+        </div>
+
+    </main>
+
+
+    <footer class="auth-footer">
+        <div class="footer-copyright">
+            <span>&copy; 2025 Hyrr Technologies, Inc.</span>
+            <span style="color:#D1D5DB;">&mdash;</span>
+            <span>Minimalist Talent Infrastructure</span>
+        </div>
+        <div class="footer-links-group">
+            <a href="../../privacy.html" class="footer-link">Privacy</a>
+            <a href="../../terms.html" class="footer-link">Terms</a>
+            <a href="../../trust-center.html" class="footer-link">Security</a>
+            <a href="../../system-status.html" class="system-status-indicator">
+                <span class="status-dot-pulse"></span>
+                <span>All systems operational</span>
+            </a>
+        </div>
+    </footer>
+    <!-- SUCCESS POPUP MODAL -->
+    <div id="reset-success-modal" class="modal-backdrop" style="display:none;">
+        <div class="modal-card">
+            <div class="modal-success-badge">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+            </div>
+            <h2 class="modal-title">Password Changed! 🎉</h2>
+            <p class="modal-description">
+                Your password has been changed successfully. You can now use your new password to sign in to your Hyrr workspace.
+            </p>
+            <div class="modal-timer-badge">
+                <span id="modal-countdown-num">5</span>s auto-redirecting to sign in
+            </div>
+            <a href="/auth/login/" class="modal-btn-primary" id="btn-modal-signin">
+                <span>Proceed to Sign In</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <script type="module" src="/auth/reset-password/script.js"></script>
+</body>
+</html>

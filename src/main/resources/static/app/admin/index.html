@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hyrr — Enterprise Admin Console</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Immediate Synchronous Auth Guard & BFCache Defense -->
+    <script>
+        (function() {
+            function checkAuth() {
+                try {
+                    var token = localStorage.getItem('hyrr_access_token') || 
+                                localStorage.getItem('auth_token') || 
+                                localStorage.getItem('token') || 
+                                localStorage.getItem('hyrr_auth_token') || 
+                                localStorage.getItem('hyrr_token') || 
+                                localStorage.getItem('careertrack_token') || 
+                                localStorage.getItem('jwt') || 
+                                sessionStorage.getItem('token');
+                    if (!token) {
+                        // window.location.replace('/auth/login/');
+                        window.location.replace('/auth/login/');
+                        return false;
+                    }
+                } catch(e) {
+                    // window.location.replace('/auth/login/');
+                    window.location.replace('/auth/login/');
+                    return false;
+                }
+                return true;
+            }
+            if (!checkAuth()) return;
+            window.addEventListener('pageshow', function(event) {
+                checkAuth();
+            });
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/app/admin/style.css">
+    <link rel="stylesheet" href="/app/admin/navigation/style.css">
+    <link rel="stylesheet" href="/app/admin/dashboard/style.css">
+    <link rel="stylesheet" href="/app/admin/users/style.css">
+    <link rel="stylesheet" href="/app/admin/companies/style.css">
+    <link rel="stylesheet" href="/app/admin/applications/style.css">
+    <link rel="stylesheet" href="/app/admin/interviews/style.css">
+    <link rel="stylesheet" href="/app/admin/automation/style.css">
+    <link rel="stylesheet" href="/app/admin/billing/style.css">
+    <link rel="stylesheet" href="/app/admin/reports/style.css">
+    <link rel="stylesheet" href="/app/admin/roles-permissions/style.css">
+    <link rel="stylesheet" href="/app/admin/features/style.css">
+    <link rel="stylesheet" href="/app/admin/system-health/style.css">
+    <link rel="stylesheet" href="/app/admin/security/style.css">
+    <link rel="stylesheet" href="/app/admin/integrations/style.css">
+    <link rel="stylesheet" href="/app/admin/support/style.css">
+    <link rel="stylesheet" href="/app/admin/communications/style.css">
+    <link rel="stylesheet" href="/app/admin/profile/style.css">
+    <link rel="stylesheet" href="/app/admin/settings/style.css">
+    <link rel="stylesheet" href="/app/admin/audit-logs/style.css">
+    <link rel="stylesheet" href="/app/admin/api-docs/style.css">
+
+    <!-- Chart.js for Enterprise Admin Analytics -->
+    
+
+    <!-- Global Inline Admin View Switcher -->
+    <script>
+        window.switchAdminView = function(targetView) {
+            if (!targetView) return;
+
+            window.scrollTo(0, 0);
+            if (document.body) document.body.scrollTop = 0;
+            if (document.documentElement) document.documentElement.scrollTop = 0;
+
+            var navItems = document.querySelectorAll('.admin-nav-item');
+            navItems.forEach(function(nav) {
+                if (nav.getAttribute('data-view') === targetView) {
+                    nav.classList.add('active');
+                } else {
+                    nav.classList.remove('active');
+                }
+            });
+
+            var views = document.querySelectorAll('.admin-view[id^="view-"]');
+            views.forEach(function(view) {
+                if (view.id === 'view-' + targetView) {
+                    view.classList.add('active');
+                    view.style.setProperty('display', 'block', 'important');
+                    view.style.setProperty('visibility', 'visible', 'important');
+                    view.style.setProperty('opacity', '1', 'important');
+                } else {
+                    view.classList.remove('active');
+                    view.style.setProperty('display', 'none', 'important');
+                }
+            });
+
+            var fnMap = {
+                'dashboard': function() { if (typeof window.ensureDashboardViewLoaded === 'function') window.ensureDashboardViewLoaded(); else if (typeof window.loadDashboardData === 'function') window.loadDashboardData(); },
+                'users': function() { if (typeof window.ensureUsersViewLoaded === 'function') window.ensureUsersViewLoaded(); else if (typeof window.loadUsersView === 'function') window.loadUsersView(); },
+                'companies': function() { if (typeof window.ensureCompaniesViewLoaded === 'function') { window.ensureCompaniesViewLoaded(); } if (typeof window.loadCompaniesView === 'function') { window.loadCompaniesView(); } },
+                'applications': function() { if (typeof window.ensureApplicationsViewLoaded === 'function') window.ensureApplicationsViewLoaded(); else if (typeof window.loadApplicationsView === 'function') window.loadApplicationsView(); },
+                'interviews': function() { if (typeof window.ensureInterviewsViewLoaded === 'function') window.ensureInterviewsViewLoaded(); else if (typeof window.loadInterviewsView === 'function') window.loadInterviewsView(); },
+                'automations': function() { if (typeof window.ensureAutomationsViewLoaded === 'function') window.ensureAutomationsViewLoaded(); else if (typeof window.loadAutomationsView === 'function') window.loadAutomationsView(); },
+                'reports': function() { if (typeof window.ensureReportsViewLoaded === 'function') window.ensureReportsViewLoaded(); else if (typeof window.loadReportsView === 'function') window.loadReportsView(); },
+                'billing': function() { if (typeof window.ensureBillingViewLoaded === 'function') window.ensureBillingViewLoaded(); else if (typeof window.loadBillingView === 'function') window.loadBillingView(); },
+                'roles-permissions': function() { if (typeof window.ensureRolesPermissionsViewLoaded === 'function') window.ensureRolesPermissionsViewLoaded(); else if (typeof window.loadRolesPermissionsView === 'function') window.loadRolesPermissionsView(); },
+                'features': function() { if (typeof window.ensureFeaturesViewLoaded === 'function') window.ensureFeaturesViewLoaded(); else if (typeof window.loadFeaturesView === 'function') window.loadFeaturesView(); },
+                'system-health': function() { if (typeof window.ensureSystemHealthViewLoaded === 'function') window.ensureSystemHealthViewLoaded(); else if (typeof window.loadSystemHealthView === 'function') window.loadSystemHealthView(); },
+                'security': function() { if (typeof window.ensureSecurityViewLoaded === 'function') window.ensureSecurityViewLoaded(); else if (typeof window.loadSecurityView === 'function') window.loadSecurityView(); },
+                'settings': function() { if (typeof window.ensureSettingsViewLoaded === 'function') window.ensureSettingsViewLoaded(); else if (typeof window.loadSettingsView === 'function') window.loadSettingsView(); },
+                'audit-logs': function() { if (typeof window.ensureAuditLogsViewLoaded === 'function') window.ensureAuditLogsViewLoaded(); else if (typeof window.loadAuditLogsView === 'function') window.loadAuditLogsView(); },
+                'api-docs': function() { if (typeof window.ensureApiDocsViewLoaded === 'function') window.ensureApiDocsViewLoaded(); else if (typeof window.loadApiDocsView === 'function') window.loadApiDocsView(); },
+                'integrations': function() { if (typeof window.ensureIntegrationsViewLoaded === 'function') window.ensureIntegrationsViewLoaded(); else if (typeof window.loadIntegrationsView === 'function') window.loadIntegrationsView(); },
+                'support': function() { if (typeof window.ensureSupportViewLoaded === 'function') window.ensureSupportViewLoaded(); else if (typeof window.loadSupportView === 'function') window.loadSupportView(); },
+                'communications': function() { if (typeof window.ensureCommunicationsViewLoaded === 'function') window.ensureCommunicationsViewLoaded(); else if (typeof window.loadCommunicationsView === 'function') window.loadCommunicationsView(); },
+                'profile': function() { if (typeof window.ensureProfileViewLoaded === 'function') window.ensureProfileViewLoaded(); else if (typeof window.loadAdminProfileView === 'function') window.loadAdminProfileView(); }
+            };
+
+            if (fnMap[targetView]) {
+                try { fnMap[targetView](); } catch (e) { console.warn('View switcher handler error for ' + targetView + ':', e); }
+            }
+        };
+    </script>
+</head>
+<body class="admin-body">
+
+    <div class="admin-container">
+
+        <!-- LEFT ENTERPRISE NAVIGATION SIDEBAR -->
+        <aside class="admin-sidebar" id="admin-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA & GLASSMORPHISM TOPBAR -->
+        <main class="admin-main">
+
+            <!-- TOP NAVIGATION BAR -->
+            <header class="admin-topbar"></header>
+
+            <!-- MAIN CONTENT AREA CONTAINER -->
+            <div class="admin-content">
+                <div class="admin-view active" id="view-dashboard"></div>
+                <div class="admin-view" id="view-users"></div>
+                <div class="admin-view" id="view-companies" style="min-height: auto !important; padding-bottom: 32px;"></div>
+                <div class="admin-view" id="view-applications"></div>
+                <div class="admin-view" id="view-interviews"></div>
+                <div class="admin-view" id="view-automations"></div>
+                <div class="admin-view" id="view-reports"></div>
+                <div class="admin-view" id="view-billing"></div>
+                <div class="admin-view" id="view-roles-permissions"></div>
+                <div class="admin-view" id="view-features"></div>
+                <div class="admin-view" id="view-system-health"></div>
+                <div class="admin-view" id="view-security"></div>
+                <div class="admin-view" id="view-settings"></div>
+                <div class="admin-view" id="view-audit-logs"></div>
+                <div class="admin-view" id="view-api-docs"></div>
+                <div class="admin-view" id="view-integrations"></div>
+                <div class="admin-view" id="view-support"></div>
+                <div class="admin-view" id="view-communications"></div>
+                <div class="admin-view admin-late-view" id="view-profile"></div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MAIN APP SCRIPT & ES MODULES -->
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+<script type="module" src="/app/admin/script.js"></script>
+</body>
+</html>

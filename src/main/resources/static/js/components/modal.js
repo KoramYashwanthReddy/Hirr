@@ -1,4 +1,4 @@
-import { authApi } from '../api/auth-api.js';
+import { authApi } from '/auth/login/api.js';
 import { updateAuthNav } from './navbar.js';
 
 export function initAuthModal() {
@@ -10,19 +10,27 @@ export function initAuthModal() {
     const tabRegister = document.getElementById('tab-register');
     const formError = document.querySelector('.form-error');
 
-    if (!modalOverlay) return;
-
     document.addEventListener('click', (e) => {
         const actionBtn = e.target.closest('[data-action]');
         if (actionBtn) {
             const action = actionBtn.getAttribute('data-action');
             if (action === 'open-login') {
-                openModal('login');
+                if (modalOverlay) {
+                    openModal('login');
+                } else {
+                    window.location.href = '/auth/login/';
+                }
             } else if (action === 'open-register') {
-                openModal('register');
+                if (modalOverlay) {
+                    openModal('register');
+                } else {
+                    window.location.href = '/auth/register/';
+                }
             }
         }
     });
+
+    if (!modalOverlay) return;
 
     if (modalClose) {
         modalClose.addEventListener('click', closeModal);
@@ -48,23 +56,26 @@ export function initAuthModal() {
             e.preventDefault();
             hideError();
 
-            const email = document.getElementById('login-email').value.trim();
-            const password = document.getElementById('login-password').value;
+            const email = document.getElementById('login-email')?.value.trim();
+            const password = document.getElementById('login-password')?.value;
 
             const submitBtn = formLogin.querySelector('button[type="submit"]');
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Signing in...';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Signing in...';
+            }
 
             try {
                 await authApi.login(email, password);
                 closeModal();
                 updateAuthNav();
-                alert('Authentication successful! Welcome to hyrrapp.');
             } catch (err) {
                 showError(err.message || 'Login failed. Please check credentials.');
             } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Sign In';
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Sign In';
+                }
             }
         });
     }
@@ -74,24 +85,27 @@ export function initAuthModal() {
             e.preventDefault();
             hideError();
 
-            const firstName = document.getElementById('reg-firstname').value.trim();
-            const lastName = document.getElementById('reg-lastname').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
-            const password = document.getElementById('reg-password').value;
+            const firstName = document.getElementById('reg-firstname')?.value.trim();
+            const lastName = document.getElementById('reg-lastname')?.value.trim();
+            const email = document.getElementById('reg-email')?.value.trim();
+            const password = document.getElementById('reg-password')?.value;
 
             const submitBtn = formRegister.querySelector('button[type="submit"]');
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Creating Account...';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Creating Account...';
+            }
 
             try {
                 await authApi.register(firstName, lastName, email, password);
-                alert('Registration successful! Please sign in with your credentials.');
                 switchTab('login');
             } catch (err) {
                 showError(err.message || 'Registration failed. Please try again.');
             } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Create Account';
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Create Account';
+                }
             }
         });
     }
@@ -110,12 +124,12 @@ export function initAuthModal() {
 
     function switchTab(mode) {
         hideError();
-        if (mode === 'login') {
+        if (mode === 'login' && tabLogin && tabRegister && formLogin && formRegister) {
             tabLogin.classList.add('active');
             tabRegister.classList.remove('active');
             formLogin.style.display = 'block';
             formRegister.style.display = 'none';
-        } else {
+        } else if (tabRegister && tabLogin && formRegister && formLogin) {
             tabRegister.classList.add('active');
             tabLogin.classList.remove('active');
             formRegister.style.display = 'block';

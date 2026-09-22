@@ -1,8 +1,11 @@
 package com.hyrrapp.modules.auth.service.impl;
 
 import com.hyrrapp.modules.auth.dto.UserSessionDto;
+import com.hyrrapp.modules.auth.security.JwtTokenProvider;
+import com.hyrrapp.modules.auth.service.TokenBlacklistService;
 import com.hyrrapp.modules.auth.service.UserSessionService;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -13,9 +16,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class UserSessionServiceImpl implements UserSessionService {
 
-    // Store real active sessions per user (keyed by username -> sessionId -> session)
+    private final TokenBlacklistService tokenBlacklistService;
+    private final JwtTokenProvider jwtTokenProvider;
+
+    // Store active sessions per user (keyed by username -> sessionId -> session)
     private final Map<String, Map<String, UserSessionDto>> userSessionsMap = new ConcurrentHashMap<>();
 
     @Override
@@ -35,10 +42,17 @@ public class UserSessionServiceImpl implements UserSessionService {
             }
         });
 
-        // Register/update current real session
-        userSessions.put(currentSession.getId(), currentSession);
+        // Register/update current real session if not revoked
+        if (!tokenBlacklistService.isSessionRevoked(userKey, currentSession.getId())) {
+            userSessions.put(currentSession.getId(), currentSession);
+        }
 
-        List<UserSessionDto> sessionList = new ArrayList<>(userSessions.values());
+        List<UserSessionDto> sessionList = new ArrayList<>();
+        for (UserSessionDto s : userSessions.values()) {
+            if (!tokenBlacklistService.isSessionRevoked(userKey, s.getId())) {
+                sessionList.add(s);
+            }
+        }
 
         // Sort current active session to top
         sessionList.sort((a, b) -> Boolean.compare(b.isCurrent(), a.isCurrent()));
@@ -52,8 +66,30 @@ public class UserSessionServiceImpl implements UserSessionService {
         Map<String, UserSessionDto> userSessions = userSessionsMap.get(userKey);
         if (userSessions != null) {
             userSessions.remove(sessionId);
-            log.info("Real active session {} revoked for user {}", sessionId, userKey);
         }
+        tokenBlacklistService.revokeSession(userKey, sessionId);
+        log.info("Active session {} revoked for user {}", sessionId, userKey);
+    }
+
+    @Override
+    public void revokeAllOtherSessions(String username, HttpServletRequest request) {
+        String userKey = (username != null && !username.isBlank()) ? username.toLowerCase() : "admin@hyrr.io";
+        UserSessionDto currentSession = extractCurrentSession(request);
+
+        Map<String, UserSessionDto> userSessions = userSessionsMap.get(userKey);
+        if (userSessions != null) {
+            Set<String> toRemove = new HashSet<>();
+            for (String sessId : userSessions.keySet()) {
+                if (!sessId.equals(currentSession.getId())) {
+                    toRemove.add(sessId);
+                }
+            }
+            for (String sessId : toRemove) {
+                userSessions.remove(sessId);
+                tokenBlacklistService.revokeSession(userKey, sessId);
+            }
+        }
+        log.info("Revoked all other sessions for user {}", userKey);
     }
 
     @Override
@@ -61,12 +97,42 @@ public class UserSessionServiceImpl implements UserSessionService {
         getActiveSessions(username, request);
     }
 
+    @Override
+    public void logout(String username, String jwtToken, HttpServletRequest request) {
+        String userKey = (username != null && !username.isBlank()) ? username.toLowerCase() : "unknown";
+
+        if (jwtToken != null && !jwtToken.isBlank()) {
+            long duration = jwtTokenProvider != null ? jwtTokenProvider.getExpirationMs() : 86400000L;
+            tokenBlacklistService.blacklistToken(jwtToken, duration);
+        }
+
+        if (request != null) {
+            UserSessionDto currentSession = extractCurrentSession(request);
+            revokeSession(userKey, currentSession.getId());
+        }
+
+        log.info("Logout completed & token blacklisted for user {}", userKey);
+    }
+
+    @Override
+    public boolean isSessionValid(String username, String jwtToken, HttpServletRequest request) {
+        if (jwtToken != null && tokenBlacklistService.isTokenBlacklisted(jwtToken)) {
+            return false;
+        }
+        if (username != null && request != null) {
+            UserSessionDto currentSession = extractCurrentSession(request);
+            if (tokenBlacklistService.isSessionRevoked(username, currentSession.getId())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private UserSessionDto extractCurrentSession(HttpServletRequest request) {
         String userAgent = request != null ? request.getHeader("User-Agent") : "";
         String clientIp = extractClientIp(request);
         String deviceName = parseUserAgent(userAgent);
 
-        // Create deterministic session ID derived from client IP and device signature
         String sessionId = "sess_" + Integer.toHexString(Objects.hash(clientIp, deviceName)).toLowerCase();
 
         return UserSessionDto.builder()
@@ -114,7 +180,6 @@ public class UserSessionServiceImpl implements UserSessionService {
             return "Unknown Device / Browser";
         }
 
-        // Detect OS
         String os = "Unknown OS";
         if (ua.contains("Windows NT 10.0") || ua.contains("Windows NT 11.0") || ua.contains("Windows")) {
             os = "Windows 11/10";
@@ -128,7 +193,6 @@ public class UserSessionServiceImpl implements UserSessionService {
             os = "Linux";
         }
 
-        // Detect Browser
         String browser = "Browser";
         if (ua.contains("Edg/")) {
             String version = getVersion(ua, "Edg/");

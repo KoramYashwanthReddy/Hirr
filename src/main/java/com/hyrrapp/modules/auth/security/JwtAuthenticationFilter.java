@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.auth.security;
 
+import com.hyrrapp.modules.auth.service.UserSessionService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +25,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
     private final CustomUserDetailsService customUserDetailsService;
+    private final UserSessionService userSessionService;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
@@ -42,6 +44,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
                 String email = tokenProvider.getUsernameFromToken(jwt);
 
+                if (!userSessionService.isSessionValid(email, jwt, request)) {
+                    log.warn("Rejected request for user '{}': token blacklisted or session revoked", email);
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
                 if (userDetails.isEnabled()) {
                     UsernamePasswordAuthenticationToken authentication =
@@ -49,6 +57,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+
+                    // Register/update active session
+                    userSessionService.registerSession(email, request);
                 } else {
                     log.warn("User account '{}' is disabled. Rejecting authentication.", email);
                 }

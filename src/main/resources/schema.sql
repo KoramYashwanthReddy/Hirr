@@ -497,4 +497,147 @@ CREATE TABLE IF NOT EXISTS super_admin_audit_logs (
 CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON super_admin_audit_logs (timestamp DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_action ON super_admin_audit_logs (action);
 
+-- 24. USER PROFILES TABLE (Basic Profile Foundation)
+CREATE TABLE IF NOT EXISTS user_profiles (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    country VARCHAR(100) NOT NULL,
+    state VARCHAR(100) NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    current_status VARCHAR(50) NOT NULL,
+    headline VARCHAR(255),
+    profile_photo_url TEXT,
+    phone VARCHAR(30),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_profiles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_profiles_user_id ON user_profiles (user_id);
+
+-- 25. USER EXPERIENCE PROFILES TABLE (Career Foundation)
+CREATE TABLE IF NOT EXISTS user_experience_profiles (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    experience_level VARCHAR(50) NOT NULL,
+    current_job_title VARCHAR(100),
+    current_company VARCHAR(100),
+    years_of_experience NUMERIC(4, 1),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_exp_profiles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_exp_profiles_user_id ON user_experience_profiles (user_id);
+
+-- 26. SKILLS CATALOGUE TABLE
+CREATE TABLE IF NOT EXISTS skills (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    category VARCHAR(100),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_skills_name UNIQUE (name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_skills_name ON skills (name);
+
+-- 27. USER SKILLS TABLE
+CREATE TABLE IF NOT EXISTS user_skills (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    skill_id BIGINT NOT NULL,
+    is_primary BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_skills_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_user_skills_skill FOREIGN KEY (skill_id) REFERENCES skills(id) ON DELETE CASCADE,
+    CONSTRAINT uk_user_skills_user_skill UNIQUE (user_id, skill_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_skills_user_id ON user_skills (user_id);
+CREATE INDEX IF NOT EXISTS idx_user_skills_skill_id ON user_skills (skill_id);
+
+-- 28. USER JOB PREFERENCES TABLE
+CREATE TABLE IF NOT EXISTS user_job_preferences (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    job_category VARCHAR(100) NOT NULL,
+    salary_min NUMERIC(15, 2),
+    salary_max NUMERIC(15, 2),
+    salary_currency VARCHAR(10),
+    prefer_not_to_specify_salary BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_job_pref_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT chk_salary_bounds CHECK (salary_min IS NULL OR salary_max IS NULL OR salary_min <= salary_max)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_job_pref_user_id ON user_job_preferences (user_id);
+
+-- 29. USER PREFERRED JOB TITLES
+CREATE TABLE IF NOT EXISTS user_preferred_job_titles (
+    job_preference_id BIGINT NOT NULL,
+    job_title VARCHAR(100) NOT NULL,
+    CONSTRAINT fk_user_pref_titles_pref FOREIGN KEY (job_preference_id) REFERENCES user_job_preferences(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_pref_titles_pref_id ON user_preferred_job_titles (job_preference_id);
+
+-- 30. USER PREFERRED WORK MODES
+CREATE TABLE IF NOT EXISTS user_preferred_work_modes (
+    job_preference_id BIGINT NOT NULL,
+    work_mode VARCHAR(50) NOT NULL,
+    CONSTRAINT fk_user_pref_modes_pref FOREIGN KEY (job_preference_id) REFERENCES user_job_preferences(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_pref_modes_pref_id ON user_preferred_work_modes (job_preference_id);
+
+-- 31. USER PREFERRED LOCATIONS
+CREATE TABLE IF NOT EXISTS user_preferred_locations (
+    job_preference_id BIGINT NOT NULL,
+    location VARCHAR(100) NOT NULL,
+    CONSTRAINT fk_user_pref_locs_pref FOREIGN KEY (job_preference_id) REFERENCES user_job_preferences(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_pref_locs_pref_id ON user_preferred_locations (job_preference_id);
+
+-- 32. USER PREFERRED EMPLOYMENT TYPES
+CREATE TABLE IF NOT EXISTS user_preferred_employment_types (
+    job_preference_id BIGINT NOT NULL,
+    employment_type VARCHAR(50) NOT NULL,
+    CONSTRAINT fk_user_pref_types_pref FOREIGN KEY (job_preference_id) REFERENCES user_job_preferences(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_pref_types_pref_id ON user_preferred_employment_types (job_preference_id);
+
+-- 33. USER CAREER GOALS TABLE
+CREATE TABLE IF NOT EXISTS user_career_goals (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    goal VARCHAR(150) NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_career_goals_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_user_career_goals_user_goal UNIQUE (user_id, goal)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_career_goals_user_id ON user_career_goals (user_id);
+
+-- 34. USER ONBOARDING PROGRESS TABLE
+CREATE TABLE IF NOT EXISTS user_onboarding_progress (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    status VARCHAR(30) NOT NULL DEFAULT 'NOT_STARTED',
+    current_step INTEGER NOT NULL DEFAULT 1,
+    completed_steps VARCHAR(255) NOT NULL DEFAULT '',
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_onboarding_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_onboarding_user_id ON user_onboarding_progress (user_id);
+CREATE INDEX IF NOT EXISTS idx_user_onboarding_status ON user_onboarding_progress (status);
+
+
 

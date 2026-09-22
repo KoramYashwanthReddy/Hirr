@@ -81,7 +81,7 @@ public class User {
 
     @Column(name = "two_factor_enabled")
     @Builder.Default
-    private Boolean twoFactorEnabled = true;
+    private Boolean twoFactorEnabled = false;
 
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude
@@ -166,7 +166,7 @@ public class User {
     }
 
     public Boolean getTwoFactorEnabled() {
-        return twoFactorEnabled != null ? twoFactorEnabled : Boolean.TRUE;
+        return twoFactorEnabled != null ? twoFactorEnabled : Boolean.FALSE;
     }
 
     public boolean isTwoFactorEnabled() {
@@ -178,7 +178,7 @@ public class User {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
         if (this.twoFactorEnabled == null) {
-            this.twoFactorEnabled = Boolean.TRUE;
+            this.twoFactorEnabled = Boolean.FALSE;
         }
         if (this.email != null) {
             this.email = this.email.trim().toLowerCase();

@@ -81,13 +81,13 @@ hyrrapp:
       enabled: ${HYRRAPP_OAUTH_GOOGLE_ENABLED:true}
       client-id: ${HYRRAPP_OAUTH_GOOGLE_CLIENT_ID:158117323537-ddg6c54hu2e2u29ebbf657uibmr9lno8.apps.googleusercontent.com}
       client-secret: ${HYRRAPP_OAUTH_GOOGLE_CLIENT_SECRET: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}
-      redirect-uri: ${HYRRAPP_OAUTH_GOOGLE_REDIRECT_URI:http://localhost:8080/oauth-callback.html?provider=google}
+      redirect-uri: ${HYRRAPP_OAUTH_GOOGLE_REDIRECT_URI:http://localhost:8080/auth/oauth-callback}
     microsoft:
       enabled: ${HYRRAPP_OAUTH_MICROSOFT_ENABLED:false}
       client-id: ${HYRRAPP_OAUTH_MICROSOFT_CLIENT_ID:}
       client-secret: ${HYRRAPP_OAUTH_MICROSOFT_CLIENT_SECRET:}
       tenant: ${HYRRAPP_OAUTH_MICROSOFT_TENANT:common}
-      redirect-uri: ${HYRRAPP_OAUTH_MICROSOFT_REDIRECT_URI:http://localhost:8080/oauth-callback.html?provider=microsoft}
+      redirect-uri: ${HYRRAPP_OAUTH_MICROSOFT_REDIRECT_URI:http://localhost:8080/auth/oauth-callback}
   calendar:
     enabled: ${CALENDAR_ENABLED:false}
     google:

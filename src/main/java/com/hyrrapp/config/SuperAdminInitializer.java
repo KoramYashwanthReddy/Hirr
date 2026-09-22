@@ -40,6 +40,8 @@ public class SuperAdminInitializer implements CommandLineRunner {
             jdbcTemplate.execute("ALTER TABLE automation_executions DROP CONSTRAINT IF EXISTS automation_executions_status_check");
             jdbcTemplate.execute("ALTER TABLE automation_rules DROP CONSTRAINT IF EXISTS automation_rules_action_type_check");
             jdbcTemplate.execute("ALTER TABLE automation_rules DROP CONSTRAINT IF EXISTS automation_rules_event_type_check");
+            jdbcTemplate.execute("UPDATE users SET two_factor_enabled = false WHERE two_factor_enabled IS TRUE");
+            log.info("Reset default two_factor_enabled to false for existing users.");
         } catch (Exception e) {
             log.debug("Could not drop enum check constraints: {}", e.getMessage());
         }

@@ -194,3 +194,9 @@
     margin-bottom: 18px;
     display: none;
 }
+
+callout-notice.success {
+    background-color: #F0FDF4;
+    border: 1px solid #86EFAC;
+    color: #166534;
+}

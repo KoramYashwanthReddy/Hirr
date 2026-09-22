@@ -18,7 +18,7 @@ public class OAuthController {
 
     private final OAuthService oAuthService;
 
-    @GetMapping("/{provider}")
+    @GetMapping({ "/{provider}", "/{provider}/url" })
     public ResponseEntity<ApiResponse<OAuthInitResponse>> getAuthUrl(@PathVariable("provider") String providerStr) {
         OAuthProvider provider = OAuthProvider.valueOf(providerStr.toUpperCase());
         OAuthInitResponse response = oAuthService.getAuthUrl(provider);

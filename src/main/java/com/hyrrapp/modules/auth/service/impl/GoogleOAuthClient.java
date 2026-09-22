@@ -38,8 +38,11 @@ public class GoogleOAuthClient implements OAuthProviderClient {
     public String buildAuthorizationUrl(String state, String codeChallenge) {
         OAuthProperties.ProviderConfig cfg = oAuthProperties.getGoogle();
         String redirectUri = cfg.getRedirectUri().isBlank()
-                ? "http://localhost:8080/oauth-callback.html?provider=google"
+                ? "http://localhost:8080/auth/oauth-callback"
                 : cfg.getRedirectUri();
+        if (redirectUri.endsWith("/")) {
+            redirectUri = redirectUri.substring(0, redirectUri.length() - 1);
+        }
 
         return UriComponentsBuilder.fromUriString("https://accounts.google.com/o/oauth2/v2/auth")
                 .queryParam("response_type", "code")
@@ -57,8 +60,11 @@ public class GoogleOAuthClient implements OAuthProviderClient {
     public OAuthUserInfo fetchUserInfo(String code, String codeVerifier) {
         OAuthProperties.ProviderConfig cfg = oAuthProperties.getGoogle();
         String redirectUri = cfg.getRedirectUri().isBlank()
-                ? "http://localhost:8080/oauth-callback.html?provider=google"
+                ? "http://localhost:8080/auth/oauth-callback"
                 : cfg.getRedirectUri();
+        if (redirectUri.endsWith("/")) {
+            redirectUri = redirectUri.substring(0, redirectUri.length() - 1);
+        }
 
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("code", code);

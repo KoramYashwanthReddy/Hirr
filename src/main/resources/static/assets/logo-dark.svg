@@ -1,0 +1,7 @@
+<svg width="110" height="32" viewBox="0 0 110 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Icon Mark (For Dark Backgrounds: Crisp Light Square with Dark H) -->
+  <rect width="32" height="32" rx="8" fill="#FFFFFF"/>
+  <path d="M9.5 7V25M22.5 7V25M9.5 16H22.5" stroke="#0A0A0A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Typography Wordmark -->
+  <text x="44" y="23" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.03em" fill="#FFFFFF">Hyrr</text>
+</svg>

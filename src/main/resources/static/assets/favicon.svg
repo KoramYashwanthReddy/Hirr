@@ -1,21 +1,4 @@
-<svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="hyrr-left-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0A192F" />
-      <stop offset="100%" stop-color="#1E3A8A" />
-    </linearGradient>
-    <linearGradient id="hyrr-right-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0284C7" />
-      <stop offset="100%" stop-color="#2563EB" />
-    </linearGradient>
-    <filter id="drop-shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.15"/>
-    </filter>
-  </defs>
-  <g filter="url(#drop-shadow)">
-    <!-- Left Hexagonal H Half -->
-    <path d="M47 8 L12 28 L12 72 L47 92 L47 62 L27 50 L47 38 Z" fill="url(#hyrr-left-grad)"/>
-    <!-- Right Hexagonal H Half -->
-    <path d="M53 8 L88 28 L88 72 L53 92 L53 62 L73 50 L53 38 Z" fill="url(#hyrr-right-grad)"/>
-  </g>
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="32" height="32" rx="8" fill="#0A0A0A"/>
+  <path d="M9.5 7V25M22.5 7V25M9.5 16H22.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

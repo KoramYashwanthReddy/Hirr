@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruiter Portal — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Immediate Synchronous Auth Guard & BFCache Defense -->
+    <script>
+        (function() {
+            function checkAuth() {
+                try {
+                    var token = localStorage.getItem('hyrr_access_token') || 
+                                localStorage.getItem('auth_token') || 
+                                localStorage.getItem('token') || 
+                                localStorage.getItem('hyrr_auth_token') || 
+                                localStorage.getItem('hyrr_token') || 
+                                localStorage.getItem('careertrack_token') || 
+                                localStorage.getItem('jwt') || 
+                                sessionStorage.getItem('token');
+                    if (!token) {
+                        // window.location.replace('/auth/login/');
+                        window.location.replace('/auth/login/');
+                        return false;
+                    }
+                } catch(e) {
+                    // window.location.replace('/auth/login/');
+                    window.location.replace('/auth/login/');
+                    return false;
+                }
+                return true;
+            }
+            if (!checkAuth()) return;
+            window.addEventListener('pageshow', function(event) {
+                checkAuth();
+            });
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/components.css">
+
+    
+<link rel="stylesheet" href="/app/recruiter/style.css">
+</head>
+<body>
+
+    <header class="recruiter-nav">
+        <a href="/" style="color:white; text-decoration:none; font-weight:800; font-size:1.25rem; display:flex; align-items:center; gap:10px;">
+            <span>HirrApp</span>
+            <span class="badge-recruiter">RECRUITER</span>
+        </a>
+        <div id="user-info" style="font-size: 0.875rem; color: #94A3B8;">Recruiter Workstation</div>
+    </header>
+
+    <main class="container">
+        <div class="grid-4">
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Active Jobs</div>
+                <div class="stat-num" id="stat-jobs">0</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Total Applications</div>
+                <div class="stat-num" id="stat-apps">0</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Scheduled Interviews</div>
+                <div class="stat-num" id="stat-interviews">0</div>
+            </div>
+            <div class="stat-card">
+                <div style="font-size:0.875rem; color:#64748B;">Pipeline Total</div>
+                <div class="stat-num" id="stat-pipeline">0</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2>Recruitment Jobs & Openings</h2>
+                <button class="btn-green" id="btn-create-job">+ Create Job Posting</button>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Company</th>
+                        <th>Location</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="jobs-body">
+                    <tr><td colspan="5" style="text-align:center;">Loading recruitment jobs...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2>Recent Candidates & Applications</h2>
+                <button class="btn-green" id="btn-schedule-interview">+ Schedule Interview</button>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Job Title</th>
+                        <th>Company</th>
+                        <th>Applied Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="apps-body">
+                    <tr><td colspan="4" style="text-align:center;">Loading candidate applications...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    
+<script type="module" src="/app/recruiter/script.js"></script>
+</body>
+</html>

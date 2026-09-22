@@ -7,6 +7,9 @@ export const storage = {
                    localStorage.getItem('auth_token') || 
                    localStorage.getItem('token') || 
                    localStorage.getItem('hyrr_auth_token') || 
+                   localStorage.getItem('hyrr_token') || 
+                   localStorage.getItem('careertrack_token') || 
+                   localStorage.getItem('jwt') || 
                    sessionStorage.getItem('token') || null;
         } catch {
             return null;
@@ -22,7 +25,10 @@ export const storage = {
                 localStorage.removeItem(CONFIG.TOKEN_KEY);
                 localStorage.removeItem('auth_token');
                 localStorage.removeItem('token');
+                localStorage.removeItem('hyrr_token');
                 localStorage.removeItem('hyrr_auth_token');
+                localStorage.removeItem('careertrack_token');
+                localStorage.removeItem('jwt');
                 sessionStorage.removeItem('token');
             }
         } catch {}
@@ -30,7 +36,10 @@ export const storage = {
 
     getUser() {
         try {
-            const raw = localStorage.getItem(CONFIG.USER_KEY);
+            const raw = localStorage.getItem(CONFIG.USER_KEY) || 
+                        localStorage.getItem('user') || 
+                        localStorage.getItem('hyrr_user') || 
+                        localStorage.getItem('user_info');
             return raw ? JSON.parse(raw) : null;
         } catch {
             return null;
@@ -43,6 +52,9 @@ export const storage = {
                 localStorage.setItem(CONFIG.USER_KEY, JSON.stringify(user));
             } else {
                 localStorage.removeItem(CONFIG.USER_KEY);
+                localStorage.removeItem('user');
+                localStorage.removeItem('hyrr_user');
+                localStorage.removeItem('user_info');
             }
         } catch {}
     },
@@ -53,7 +65,17 @@ export const storage = {
     },
 
     clearAuth() {
-        this.setToken(null);
-        this.setUser(null);
+        try {
+            this.setToken(null);
+            this.setUser(null);
+            localStorage.removeItem('user_email');
+            localStorage.removeItem('company_id');
+            localStorage.removeItem('user_role');
+            sessionStorage.clear();
+        } catch {}
     }
 };
+
+if (typeof window !== 'undefined') {
+    window.storage = storage;
+}

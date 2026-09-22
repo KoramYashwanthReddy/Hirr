@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trust This Device? — Hyrr Enterprise Security</title>
+    <meta name="description" content="Authorize and register your personal or trusted device for Hyrr enterprise workspace access.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/auth/device-trust/style.css">
+</head>
+<body>
+
+    <!-- TOP HEADER NAVBAR -->
+    <header class="topbar">
+        <a href="/landing/home/" class="topbar-brand" title="Hyrr Home">
+            <div class="brand-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M7 4V20M17 4V20M7 12H17" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <span class="brand-text">Hyrr</span>
+            <span class="brand-tag-divider">|</span>
+            <span class="brand-tag-text">SECURITY VAULT</span>
+        </a>
+
+        <div style="display:flex; align-items:center; gap:12px; font-size:0.8125rem; color:#4B5563;">
+            <span class="mono-tag-pill green" style="font-size:0.7rem; padding: 3px 8px; border-radius: 6px;">● SOC-2 Encrypted</span>
+        </div>
+    </header>
+
+    <!-- MAIN DEVICE TRUST AREA -->
+    <main class="device-main">
+        <div class="device-card">
+            
+            <div class="security-icon-badge">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                </svg>
+            </div>
+
+            <h1 class="card-title">Trust this device?</h1>
+            <p class="card-subtitle">Authorize this workstation so Hyrr can remember your browser session securely.</p>
+
+            <!-- Detected Device Info Badge -->
+            <div class="device-info-badge">
+                <div class="device-icon-wrapper">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                </div>
+                <div class="device-meta-col">
+                    <div class="device-name-text" id="device-detected-name">Windows 11 • Google Chrome</div>
+                    <div class="device-sub-text" id="device-detected-ip">IP: 127.0.0.1 • Local Workstation (Verified)</div>
+                </div>
+            </div>
+
+            <!-- Trust Options Grid -->
+            <form id="device-trust-form">
+                <div class="trust-options-grid">
+                    
+                    <!-- Option 1: Trust Device -->
+                    <label class="trust-option-card selected" id="opt-card-trust">
+                        <input type="radio" name="trustOption" value="TRUST" checked style="display:none;">
+                        <div class="radio-indicator"></div>
+                        <div class="option-content">
+                            <div class="option-header-row">
+                                <span class="option-title">Trust this device (Personal)</span>
+                                <span class="option-tag">RECOMMENDED</span>
+                            </div>
+                            <p class="option-desc">Remember this browser for 30 days. You won't be asked for extra security verification on this computer.</p>
+                        </div>
+                    </label>
+
+                    <!-- Option 2: Don't Trust Device -->
+                    <label class="trust-option-card" id="opt-card-distrust">
+                        <input type="radio" name="trustOption" value="DONT_TRUST" style="display:none;">
+                        <div class="radio-indicator"></div>
+                        <div class="option-content">
+                            <div class="option-header-row">
+                                <span class="option-title">Don't trust (Public or Shared)</span>
+                            </div>
+                            <p class="option-desc">Single-session access only. Require two-factor verification on every future sign in.</p>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Primary Action Button -->
+                <button type="submit" class="btn-submit-trust" id="btn-submit-trust">
+                    <span>Continue to Workspace</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </button>
+
+                <a href="/app/dashboard/" class="skip-link-btn" id="link-skip-trust">Skip for now &amp; proceed &rarr;</a>
+            </form>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div>&copy; 2026 Hyrr Technologies, Inc. — Enterprise Talent Workspace</div>
+        <div style="display:flex; gap:16px;">
+            <a href="/landing/privacy/" class="footer-link">Privacy Policy</a>
+            <a href="/landing/terms/" class="footer-link">Terms of Service</a>
+            <a href="/landing/trust-center/" class="footer-link">Security Vault</a>
+        </div>
+    </footer>
+
+    <script type="module" src="./script.js"></script>
+</body>
+</html>
