@@ -40,35 +40,56 @@ public class SmtpEmailProvider implements EmailProvider {
 
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, "UTF-8");
+            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
 
             String fromAddress = emailProperties.getFrom();
             if (fromAddress == null || fromAddress.isBlank() || fromAddress.contains("no-reply@hyrrapp.com")) {
                 fromAddress = "koramyashwanthr@gmail.com";
             }
 
-            if (emailProperties.getFromName() != null && !emailProperties.getFromName().isBlank()) {
-                helper.setFrom(new InternetAddress(fromAddress, emailProperties.getFromName(), "UTF-8"));
-            } else {
-                helper.setFrom(fromAddress);
+            String fromName = emailProperties.getFromName();
+            if (fromName == null || fromName.isBlank()) {
+                fromName = "HirrApp Enterprise Workspace";
             }
 
+            helper.setFrom(new InternetAddress(fromAddress, fromName, "UTF-8"));
             helper.setTo(emailMessage.getRecipientEmail());
             helper.setSubject(emailMessage.getSubject());
-            helper.setText(emailMessage.getRenderedBody(), true);
+            
+            String htmlBody = emailMessage.getRenderedBody() != null ? emailMessage.getRenderedBody() : "";
+            String plainText = stripHtml(htmlBody);
+            helper.setText(plainText, htmlBody);
 
             if (emailProperties.getReplyTo() != null && !emailProperties.getReplyTo().isBlank()) {
                 helper.setReplyTo(emailProperties.getReplyTo());
+            } else {
+                helper.setReplyTo(fromAddress);
             }
 
             mailSender.send(mimeMessage);
             String messageId = mimeMessage.getMessageID() != null ? mimeMessage.getMessageID() : "smtp-" + UUID.randomUUID();
-            log.info("Successfully sent email ID {} (type: {}) to {} with provider message ID: {}",
+            log.info("Successfully sent SMTP email ID {} (type: {}) to {} with provider message ID: {}",
                     emailMessage.getId(), emailMessage.getEmailType(), emailMessage.getRecipientEmail(), messageId);
             return EmailProviderResult.success(messageId);
+        } catch (org.springframework.mail.MailAuthenticationException authEx) {
+            String errorReason = "SMTP Authentication Failed (535 Bad Credentials). Ensure SPRING_MAIL_USERNAME and a valid 16-character Google App Password (SPRING_MAIL_PASSWORD) are configured, or set MAIL_ENABLED=false in development.";
+            log.warn("SMTP delivery to {} skipped/failed due to authentication failure: {}", emailMessage.getRecipientEmail(), errorReason);
+            return EmailProviderResult.failure(errorReason);
         } catch (Exception ex) {
-            log.error("Failed to send email to {}: {}", emailMessage.getRecipientEmail(), ex.getMessage(), ex);
+            log.error("Failed to send SMTP email to {}: {}", emailMessage.getRecipientEmail(), ex.getMessage());
             return EmailProviderResult.failure(ex.getMessage());
         }
+    }
+
+    private String stripHtml(String html) {
+        if (html == null) return "";
+        return html.replaceAll("<[^>]*>", " ")
+                   .replaceAll("&nbsp;", " ")
+                   .replaceAll("&amp;", "&")
+                   .replaceAll("&lt;", "<")
+                   .replaceAll("&gt;", ">")
+                   .replaceAll("&quot;", "\"")
+                   .replaceAll("\\s+", " ")
+                   .trim();
     }
 }

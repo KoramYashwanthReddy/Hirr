@@ -1,0 +1,570 @@
+/* Super Admin Dashboard Styles - Scoped to Dashboard Feature */
+
+/* Header Right Actions */
+.sa-datetime-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #475569;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    white-space: nowrap;
+}
+
+.sa-datetime-card svg {
+    color: #64748B;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.sa-btn-black {
+    background: #0F172A;
+    color: #FFFFFF;
+    border: 1px solid #0F172A;
+    border-radius: 10px;
+    padding: 0 18px;
+    height: 38px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.sa-btn-black:hover {
+    background: #1E293B;
+    border-color: #1E293B;
+    color: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+}
+
+/* Smooth Entrance Animations */
+@keyframes saCardFadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 8-Card Metrics Grid Layout (Informational Display Cards) */
+.sa-metrics-grid-8 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.15rem;
+    margin-bottom: 1.5rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 1380px) {
+    .sa-metrics-grid-8 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .sa-metrics-grid-8 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sa-metric-card-pro {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 1.25rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    color: inherit;
+    position: relative;
+    box-sizing: border-box;
+    cursor: default;
+    user-select: none;
+    animation: saCardFadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), 
+                box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), 
+                border-color 0.25s ease;
+}
+
+/* Stagger entrance of metric cards */
+.sa-metrics-grid-8 .sa-metric-card-pro:nth-child(1) { animation-delay: 0.04s; }
+.sa-metrics-grid-8 .sa-metric-card-pro:nth-child(2) { animation-delay: 0.08s; }
+.sa-metrics-grid-8 .sa-metric-card-pro:nth-child(3) { animation-delay: 0.12s; }
+.sa-metrics-grid-8 .sa-metric-card-pro:nth-child(4) { animation-delay: 0.16s; }
+.sa-metrics-grid-8 .sa-metric-card-pro:nth-child(5) { animation-delay: 0.20s; }
+.sa-metrics-grid-8 .sa-metric-card-pro:nth-child(6) { animation-delay: 0.24s; }
+.sa-metrics-grid-8 .sa-metric-card-pro:nth-child(7) { animation-delay: 0.28s; }
+.sa-metrics-grid-8 .sa-metric-card-pro:nth-child(8) { animation-delay: 0.32s; }
+
+.sa-metric-card-pro:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.06), 0 4px 12px -4px rgba(15, 23, 42, 0.03);
+    border-color: #CBD5E1;
+}
+
+.sa-metric-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.sa-metric-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #64748B;
+    white-space: nowrap;
+}
+
+.sa-metric-icon-box {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
+}
+
+.sa-metric-card-pro:hover .sa-metric-icon-box {
+    transform: scale(1.12) rotate(3deg);
+}
+
+.sa-metric-icon-box.blue {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+.sa-metric-icon-box.green {
+    background: #ECFDF5;
+    color: #059669;
+}
+
+.sa-metric-icon-box.red {
+    background: #FEF2F2;
+    color: #DC2626;
+}
+
+.sa-metric-icon-box.purple {
+    background: #F3E8FF;
+    color: #7C3AED;
+}
+
+.sa-metric-icon-box.orange {
+    background: #FFF7ED;
+    color: #EA580C;
+}
+
+.sa-metric-val {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #0F172A;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin: 12px 0 8px 0;
+}
+
+.sa-metric-subtrend {
+    font-size: 0.75rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.sa-trend-desc {
+    color: #64748B;
+    font-weight: 400;
+}
+
+.sa-trend-up {
+    color: #059669;
+}
+
+.sa-trend-down {
+    color: #DC2626;
+}
+
+.sa-trend-neutral {
+    color: #64748B;
+}
+
+/* Dashboard Section 2 Grid */
+.sa-dash-section-2 {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 1100px) {
+    .sa-dash-section-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sa-card-box {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 1.35rem 1.4rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    animation: saCardFadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: 0.35s;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), 
+                box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), 
+                border-color 0.25s ease;
+}
+
+.sa-card-box:hover {
+    box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.05);
+    border-color: #CBD5E1;
+}
+
+.sa-card-header-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.25rem;
+}
+
+.sa-card-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #0F172A;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+}
+
+.sa-card-subtitle {
+    font-size: 0.8125rem;
+    color: #64748B;
+    font-weight: 400;
+    margin-top: 3px;
+    line-height: 1.4;
+}
+
+.sa-select-pill {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    font-size: 0.78125rem;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+    outline: none;
+}
+
+.sa-link-arrow {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #DC2626;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: gap 0.2s ease;
+    white-space: nowrap;
+}
+
+.sa-link-arrow:hover {
+    gap: 7px;
+    color: #B91C1C;
+}
+
+/* Section 3 Grid (Clean 2 Column Layout) */
+.sa-dash-section-3 {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 1.25rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 1100px) {
+    .sa-dash-section-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Top Organizations Table Component */
+.sa-org-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+}
+
+.sa-org-table th {
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    color: #64748B;
+    letter-spacing: 0.04em;
+    padding: 10px 12px;
+    border-bottom: 1px solid #F1F5F9;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.sa-org-table td {
+    padding: 11px 12px;
+    font-size: 0.8125rem;
+    border-bottom: 1px solid #F8FAFC;
+    color: #334155;
+    vertical-align: middle;
+    white-space: nowrap;
+    font-weight: 400;
+}
+
+.sa-org-row {
+    transition: background 0.15s ease;
+}
+
+.sa-org-row:hover {
+    background: #F8FAFC;
+}
+
+.sa-company-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+    color: #0F172A;
+    white-space: nowrap;
+}
+
+.sa-company-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sa-status-pill-green {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #ECFDF5;
+    color: #059669;
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    white-space: nowrap;
+}
+
+.sa-status-pill-orange {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #FFF7ED;
+    color: #EA580C;
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    white-space: nowrap;
+}
+
+/* Platform Health Gauge Column */
+.sa-health-flex {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    margin-bottom: 1.25rem;
+    flex: 1;
+}
+
+.sa-gauge-wrapper {
+    position: relative;
+    width: 115px;
+    height: 115px;
+    flex-shrink: 0;
+}
+
+.sa-gauge-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+}
+
+.sa-gauge-val {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #0F172A;
+    line-height: 1;
+}
+
+.sa-gauge-lbl {
+    font-size: 0.68rem;
+    color: #64748B;
+    font-weight: 400;
+    margin-top: 3px;
+}
+
+.sa-service-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sa-service-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8125rem;
+    color: #334155;
+    padding: 2px 0;
+}
+
+.sa-service-dot-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    color: #334155;
+}
+
+.sa-dot-green {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10B981;
+    flex-shrink: 0;
+}
+
+.sa-service-status {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #059669;
+}
+
+.sa-health-alert-box {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sa-health-alert-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sa-health-alert-title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #065F46;
+    line-height: 1.2;
+}
+
+.sa-health-alert-sub {
+    font-size: 0.7rem;
+    color: #047857;
+    margin-top: 2px;
+    font-weight: 400;
+}
+
+/* Topbar Search Kbd Pill */
+.sa-search-kbd {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #E2E8F0;
+    color: #475569;
+    font-size: 0.68rem;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    font-family: inherit;
+    pointer-events: none;
+}
+
+/* Table General Base Overrides */
+.sa-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+}
+
+.sa-table th {
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    color: #64748B;
+    letter-spacing: 0.04em;
+    padding: 10px 12px;
+    border-bottom: 1px solid #F1F5F9;
+    text-align: left;
+}
+
+.sa-table td {
+    padding: 10px 12px;
+    font-size: 0.8125rem;
+    border-bottom: 1px solid #F8FAFC;
+    color: #334155;
+    vertical-align: middle;
+    font-weight: 400;
+}
+
+.sa-action-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: #475569;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    padding: 2px 7px;
+    border-radius: 5px;
+    display: inline-block;
+    letter-spacing: 0.01em;
+}

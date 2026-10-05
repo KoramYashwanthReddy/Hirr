@@ -18,7 +18,7 @@
             </button>
             <button type="button" class="bs-btn-primary" onclick="window.openBsCreateModal()">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>+ Create Subscription</span>
+                <span>Create Subscription</span>
             </button>
         </div>
     </div>
@@ -36,7 +36,6 @@
             </div>
             <div class="bs-kpi-bottom">
                 <span class="bs-trend-up">↑ +12% <span class="bs-trend-sub">from last month</span></span>
-                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,20 Q30,16 60,10 T100,3" fill="none" stroke="#2563EB" stroke-width="2"/></svg>
             </div>
         </div>
 
@@ -53,7 +52,6 @@
             </div>
             <div class="bs-kpi-bottom">
                 <span class="bs-trend-up">↑ +6% <span class="bs-trend-sub">from last month</span></span>
-                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,18 Q40,14 70,9 T100,4" fill="none" stroke="#10B981" stroke-width="2"/></svg>
             </div>
         </div>
 
@@ -70,7 +68,6 @@
             </div>
             <div class="bs-kpi-bottom">
                 <span class="bs-trend-up">↑ +14% <span class="bs-trend-sub">from last month</span></span>
-                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,22 Q30,15 60,8 T100,2" fill="none" stroke="#0D9488" stroke-width="2"/></svg>
             </div>
         </div>
 
@@ -87,7 +84,6 @@
             </div>
             <div class="bs-kpi-bottom">
                 <span class="bs-trend-down">↑ +22% <span class="bs-trend-sub">from last month</span></span>
-                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,5 Q40,12 70,18 T100,22" fill="none" stroke="#EF4444" stroke-width="2"/></svg>
             </div>
         </div>
 
@@ -104,7 +100,6 @@
             </div>
             <div class="bs-kpi-bottom">
                 <span class="bs-trend-up">↑ +10% <span class="bs-trend-sub">from last month</span></span>
-                <svg class="bs-sparkline" viewBox="0 0 100 25"><path d="M0,19 Q40,12 70,8 T100,4" fill="none" stroke="#8B5CF6" stroke-width="2"/></svg>
             </div>
         </div>
     </div>
@@ -119,112 +114,339 @@
         <button type="button" class="bs-tab-btn" onclick="window.switchBsTab(this, 'transactions')">Transactions</button>
     </div>
 
-    <!-- FILTERS BAR CARD WITH POP-UP HOVER OVERLAY -->
-    <div class="bs-filter-card" style="position: relative;">
-        <div class="bs-filter-row-top">
-            <div class="bs-search-box">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="text" id="bs-search-input" placeholder="Search companies, subscription ID, or plan..." onkeyup="window.filterBsTable()">
+    <!-- TAB PANELS CONTAINER -->
+    <!-- TAB 1: SUBSCRIPTIONS -->
+    <div class="bs-tab-panel active" id="bs-tab-subscriptions">
+        <!-- FILTERS BAR CARD WITH POP-UP HOVER OVERLAY -->
+        <div class="bs-filter-card" style="position: relative;">
+            <div class="bs-filter-row-top">
+                <div class="bs-search-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="bs-search-input" placeholder="Search companies, subscription ID, or plan..." onkeyup="window.filterBsTable()">
+                </div>
+                <div class="bs-filter-buttons-group">
+                    <button type="button" class="bs-btn-outline bs-btn-filter-toggle" id="bs-btn-filter-toggle" onclick="window.toggleBsFilterPopover(event)">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                        <span>Filters</span>
+                        <span class="bs-filter-badge" id="bs-filter-badge" style="display:none;">0</span>
+                    </button>
+                    <button type="button" class="bs-btn-outline" onclick="window.resetBsFilters()" title="Reset Filters">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        <span>Reset</span>
+                    </button>
+                </div>
             </div>
-            <div class="bs-filter-buttons-group">
-                <button type="button" class="bs-btn-outline bs-btn-filter-toggle" id="bs-btn-filter-toggle" onclick="window.toggleBsFilterPopover(event)">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                    <span>Filters</span>
-                    <span class="bs-filter-badge" id="bs-filter-badge" style="display:none;">0</span>
-                </button>
-                <button type="button" class="bs-btn-outline" onclick="window.resetBsFilters()" title="Reset Filters">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                    <span>Reset</span>
-                </button>
+
+            <!-- FLOATING FILTERS POP-UP HOVER POPOVER -->
+            <div class="bs-filter-popover" id="bs-filter-popover" style="display: none;" onclick="event.stopPropagation()">
+                <div class="bs-filter-popover-header">
+                    <div class="bs-filter-popover-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                        <span>Filter Subscriptions</span>
+                    </div>
+                    <button type="button" class="bs-popover-close-btn" onclick="window.toggleBsFilterPopover(event)">✕</button>
+                </div>
+                <div class="bs-filter-popover-body">
+                    <div class="bs-filter-field">
+                        <label class="bs-filter-label">Status</label>
+                        <select id="bs-filter-status" class="bs-select" onchange="window.updateBsFilterBadge()">
+                            <option value="all">All Statuses</option>
+                            <option value="active">Active</option>
+                            <option value="past_due">Past Due</option>
+                            <option value="cancelled">Cancelled</option>
+                            <option value="trial">Trial</option>
+                        </select>
+                    </div>
+                    <div class="bs-filter-field">
+                        <label class="bs-filter-label">Plan</label>
+                        <select id="bs-filter-plan" class="bs-select" onchange="window.updateBsFilterBadge()">
+                            <option value="all">All Plans</option>
+                            <option value="enterprise">Enterprise</option>
+                            <option value="pro">Pro</option>
+                            <option value="business">Business</option>
+                            <option value="startup">Startup</option>
+                        </select>
+                    </div>
+                    <div class="bs-filter-field">
+                        <label class="bs-filter-label">Billing Cycle</label>
+                        <select id="bs-filter-cycle" class="bs-select" onchange="window.updateBsFilterBadge()">
+                            <option value="all">All Cycles</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bs-filter-popover-footer">
+                    <button type="button" class="bs-btn-reset-pop" onclick="window.resetBsFilters()">Reset All</button>
+                    <button type="button" class="bs-btn-apply-pop" onclick="window.applyBsFiltersFromPopover()">Apply Filters</button>
+                </div>
             </div>
         </div>
 
-        <!-- FLOATING FILTERS POP-UP HOVER POPOVER -->
-        <div class="bs-filter-popover" id="bs-filter-popover" style="display: none;" onclick="event.stopPropagation()">
-            <div class="bs-filter-popover-header">
-                <div class="bs-filter-popover-title">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                    <span>Filter Subscriptions</span>
+        <!-- MAIN FULL-WIDTH TABLE VIEW -->
+        <div class="bs-main-grid">
+            <!-- SUBSCRIPTIONS TABLE CARD -->
+            <div class="bs-table-card">
+                <div class="bs-table-wrapper">
+                    <table class="bs-table" id="bs-subscriptions-table">
+                        <thead>
+                            <tr>
+                                <th>COMPANY</th>
+                                <th>PLAN</th>
+                                <th>STATUS</th>
+                                <th>BILLING CYCLE</th>
+                                <th>NEXT BILLING</th>
+                                <th>AMOUNT</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bs-table-tbody">
+                            <!-- Table Rows dynamically populated via billing.js -->
+                        </tbody>
+                    </table>
                 </div>
-                <button type="button" class="bs-popover-close-btn" onclick="window.toggleBsFilterPopover(event)">✕</button>
-            </div>
-            <div class="bs-filter-popover-body">
-                <div class="bs-filter-field">
-                    <label class="bs-filter-label">Status</label>
-                    <select id="bs-filter-status" class="bs-select" onchange="window.updateBsFilterBadge()">
-                        <option value="all">All Statuses</option>
-                        <option value="active">Active</option>
-                        <option value="past_due">Past Due</option>
-                        <option value="cancelled">Cancelled</option>
-                        <option value="trial">Trial</option>
-                    </select>
+
+                <!-- BOTTOM PAGINATION BAR -->
+                <div class="bs-pagination-bar">
+                    <span class="bs-rows-count" id="bs-showing-count">Showing 1–10 of 18 subscriptions</span>
+                    <div class="bs-pagination-controls">
+                        <label>Rows per page</label>
+                        <select class="bs-select-sm" id="bs-page-size-select" onchange="window.changeBsPageSize(this.value)">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                        </select>
+                        <div class="bs-page-btn-group">
+                            <button type="button" class="bs-page-btn" disabled>&lt;</button>
+                            <button type="button" class="bs-page-btn active">1</button>
+                            <button type="button" class="bs-page-btn">2</button>
+                            <button type="button" class="bs-page-btn">&gt;</button>
+                        </div>
+                    </div>
                 </div>
-                <div class="bs-filter-field">
-                    <label class="bs-filter-label">Plan</label>
-                    <select id="bs-filter-plan" class="bs-select" onchange="window.updateBsFilterBadge()">
-                        <option value="all">All Plans</option>
-                        <option value="enterprise">Enterprise</option>
-                        <option value="pro">Pro</option>
-                        <option value="business">Business</option>
-                        <option value="startup">Startup</option>
-                    </select>
-                </div>
-                <div class="bs-filter-field">
-                    <label class="bs-filter-label">Billing Cycle</label>
-                    <select id="bs-filter-cycle" class="bs-select" onchange="window.updateBsFilterBadge()">
-                        <option value="all">All Cycles</option>
-                        <option value="monthly">Monthly</option>
-                        <option value="yearly">Yearly</option>
-                    </select>
-                </div>
-            </div>
-            <div class="bs-filter-popover-footer">
-                <button type="button" class="bs-btn-reset-pop" onclick="window.resetBsFilters()">Reset All</button>
-                <button type="button" class="bs-btn-apply-pop" onclick="window.applyBsFiltersFromPopover()">Apply Filters</button>
             </div>
         </div>
     </div>
 
-    <!-- MAIN FULL-WIDTH TABLE VIEW -->
-    <div class="bs-main-grid">
-        <!-- SUBSCRIPTIONS TABLE CARD -->
+    <!-- TAB 2: INVOICES -->
+    <div class="bs-tab-panel" id="bs-tab-invoices" style="display: none;">
+        <div class="bs-filter-card">
+            <div class="bs-filter-row-top">
+                <div class="bs-search-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="Search invoice ID or company name..." onkeyup="window.filterBsInvoicesTable(this.value)">
+                </div>
+            </div>
+        </div>
         <div class="bs-table-card">
             <div class="bs-table-wrapper">
-                <table class="bs-table" id="bs-subscriptions-table">
+                <table class="bs-table">
                     <thead>
                         <tr>
+                            <th>INVOICE ID</th>
                             <th>COMPANY</th>
-                            <th>PLAN</th>
-                            <th>STATUS</th>
-                            <th>BILLING CYCLE</th>
-                            <th>NEXT BILLING</th>
+                            <th>ISSUE DATE</th>
+                            <th>DUE DATE</th>
                             <th>AMOUNT</th>
+                            <th>STATUS</th>
                             <th>ACTIONS</th>
                         </tr>
                     </thead>
-                    <tbody id="bs-table-tbody">
-                        <!-- Table Rows dynamically populated via billing.js -->
+                    <tbody>
+                        <tr>
+                            <td style="font-weight:600; color:#2563EB;">INV-2024-001</td>
+                            <td class="col-comp"><div class="bs-avatar blue">T</div><span class="bs-comp-name">TechNova Solutions</span></td>
+                            <td>Oct 01, 2024</td>
+                            <td>Oct 15, 2024</td>
+                            <td style="font-weight:600; color:#0F172A;">$499.00</td>
+                            <td><span class="bs-status-pill active">PAID</span></td>
+                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-1')">Download PDF</button></td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight:600; color:#2563EB;">INV-2024-002</td>
+                            <td class="col-comp"><div class="bs-avatar green">AC</div><span class="bs-comp-name">Acme Corporation</span></td>
+                            <td>Oct 02, 2024</td>
+                            <td>Oct 16, 2024</td>
+                            <td style="font-weight:600; color:#0F172A;">$199.00</td>
+                            <td><span class="bs-status-pill active">PAID</span></td>
+                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-2')">Download PDF</button>
+                        </tr>
+                        <tr>
+                            <td style="font-weight:600; color:#2563EB;">INV-2024-003</td>
+                            <td class="col-comp"><div class="bs-avatar purple">GL</div><span class="bs-comp-name">GlobalLogistics Inc</span></td>
+                            <td>Sep 15, 2024</td>
+                            <td>Sep 28, 2024</td>
+                            <td style="font-weight:600; color:#0F172A;">$199.00</td>
+                            <td><span class="bs-status-pill past_due">OVERDUE</span></td>
+                            <td><button type="button" class="bs-btn-view" onclick="window.sendBsPaymentReminder('cmp-3')">Send Reminder</button></td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight:600; color:#2563EB;">INV-2024-004</td>
+                            <td class="col-comp"><div class="bs-avatar cyan">CS</div><span class="bs-comp-name">CloudScale Labs</span></td>
+                            <td>Oct 05, 2024</td>
+                            <td>Oct 19, 2024</td>
+                            <td style="font-weight:600; color:#0F172A;">$49.00</td>
+                            <td><span class="bs-status-pill trial">PENDING</span></td>
+                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-4')">Download PDF</button></td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight:600; color:#2563EB;">INV-2024-005</td>
+                            <td class="col-comp"><div class="bs-avatar teal">CS</div><span class="bs-comp-name">CyberShield AI</span></td>
+                            <td>Oct 08, 2024</td>
+                            <td>Oct 22, 2024</td>
+                            <td style="font-weight:600; color:#0F172A;">$499.00</td>
+                            <td><span class="bs-status-pill active">PAID</span></td>
+                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-5')">Download PDF</button></td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
-
-            <!-- BOTTOM PAGINATION BAR -->
             <div class="bs-pagination-bar">
-                <span class="bs-rows-count" id="bs-showing-count">Showing 1–10 of 18 subscriptions</span>
-                <div class="bs-pagination-controls">
-                    <label>Rows per page</label>
-                    <select class="bs-select-sm" id="bs-page-size-select" onchange="window.changeBsPageSize(this.value)">
-                        <option value="10" selected>10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                    </select>
-                    <div class="bs-page-btn-group">
-                        <button type="button" class="bs-page-btn" disabled>&lt;</button>
-                        <button type="button" class="bs-page-btn active">1</button>
-                        <button type="button" class="bs-page-btn">2</button>
-                        <button type="button" class="bs-page-btn">&gt;</button>
-                    </div>
+                <span class="bs-rows-count">Showing 1–5 of 5 invoices</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: PAYMENT METHODS -->
+    <div class="bs-tab-panel" id="bs-tab-payment-methods" style="display: none;">
+        <div class="bs-panel-header-row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="font-size:1.1rem; font-weight:700; color:#0F172A; margin:0;">Saved Payment Methods & Gateways</h3>
+            <button type="button" class="bs-btn-primary" onclick="window.openBsAddPaymentModal()">+ Add Payment Method</button>
+        </div>
+        <div class="bs-grid-3" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
+            <div class="bs-card-box" style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="font-weight:700; color:#2563EB;">Visa Corporate</span>
+                    <span class="bs-status-pill active">PRIMARY DEFAULT</span>
                 </div>
+                <div style="font-size:1.2rem; font-weight:600; letter-spacing:0.1em; color:#0F172A; margin-bottom:10px;">•••• •••• •••• 4242</div>
+                <div style="font-size:0.8rem; color:#64748B;">Expires: 12/2028 | Koram Charanya</div>
+            </div>
+            <div class="bs-card-box" style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="font-weight:700; color:#0F172A;">Mastercard Business</span>
+                    <span class="bs-status-pill trial">BACKUP</span>
+                </div>
+                <div style="font-size:1.2rem; font-weight:600; letter-spacing:0.1em; color:#0F172A; margin-bottom:10px;">•••• •••• •••• 8812</div>
+                <div style="font-size:0.8rem; color:#64748B;">Expires: 09/2027 | TechNova Admin</div>
+            </div>
+            <div class="bs-card-box" style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="font-weight:700; color:#6366F1;">Stripe Connect Gateway</span>
+                    <span class="bs-status-pill active">CONNECTED</span>
+                </div>
+                <div style="font-size:0.9rem; font-weight:600; color:#0F172A; margin-bottom:10px;">Account: acct_1N9x882A</div>
+                <div style="font-size:0.8rem; color:#64748B;">Mode: Live • Auto-Charge Enabled</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: PLANS -->
+    <div class="bs-tab-panel" id="bs-tab-plans" style="display: none;">
+        <div class="bs-panel-header-row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3 style="font-size:1.1rem; font-weight:700; color:#0F172A; margin:0;">Subscription Plans & Pricing Tiers</h3>
+            <button type="button" class="bs-btn-primary" onclick="window.openBsCreatePlanModal()">+ Create New Plan</button>
+        </div>
+        <div class="bs-grid-4" id="bs-plans-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:16px;">
+            <div style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <h4 style="margin:0; font-size:1.1rem; color:#0F172A;">Startup</h4>
+                <div style="font-size:1.5rem; font-weight:700; color:#2563EB; margin:10px 0;">$49 <span style="font-size:0.8rem; font-weight:400; color:#64748B;">/mo</span></div>
+                <p style="font-size:0.8rem; color:#64748B;">10 active subscribers</p>
+                <button type="button" class="bs-btn-outline" style="width:100%; justify-content:center;" onclick="window.openBsSettingsModal()">Edit Plan</button>
+            </div>
+            <div style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <h4 style="margin:0; font-size:1.1rem; color:#0F172A;">Pro</h4>
+                <div style="font-size:1.5rem; font-weight:700; color:#2563EB; margin:10px 0;">$199 <span style="font-size:0.8rem; font-weight:400; color:#64748B;">/mo</span></div>
+                <p style="font-size:0.8rem; color:#64748B;">42 active subscribers</p>
+                <button type="button" class="bs-btn-outline" style="width:100%; justify-content:center;" onclick="window.openBsSettingsModal()">Edit Plan</button>
+            </div>
+            <div style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <h4 style="margin:0; font-size:1.1rem; color:#0F172A;">Business</h4>
+                <div style="font-size:1.5rem; font-weight:700; color:#2563EB; margin:10px 0;">$199 <span style="font-size:0.8rem; font-weight:400; color:#64748B;">/mo</span></div>
+                <p style="font-size:0.8rem; color:#64748B;">28 active subscribers</p>
+                <button type="button" class="bs-btn-outline" style="width:100%; justify-content:center;" onclick="window.openBsSettingsModal()">Edit Plan</button>
+            </div>
+            <div style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px; border-top:3px solid #2563EB;">
+                <h4 style="margin:0; font-size:1.1rem; color:#0F172A;">Enterprise</h4>
+                <div style="font-size:1.5rem; font-weight:700; color:#2563EB; margin:10px 0;">$499 <span style="font-size:0.8rem; font-weight:400; color:#64748B;">/mo</span></div>
+                <p style="font-size:0.8rem; color:#64748B;">18 active subscribers</p>
+                <button type="button" class="bs-btn-outline" style="width:100%; justify-content:center;" onclick="window.openBsSettingsModal()">Edit Plan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 5: USAGE & LIMITS -->
+    <div class="bs-tab-panel" id="bs-tab-usage-limits" style="display: none;">
+        <h3 style="font-size:1.1rem; font-weight:700; color:#0F172A; margin:0 0 16px 0;">Platform Usage & Metered Quotas</h3>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
+            <div style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span style="font-weight:600;">Team Member Seats</span><span style="font-weight:700; color:#2563EB;">18 / 25 Seats</span></div>
+                <div style="width:100%; background:#F1F5F9; height:8px; border-radius:4px; overflow:hidden;"><div style="width:72%; background:#2563EB; height:100%;"></div></div>
+            </div>
+            <div style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span style="font-weight:600;">AI Resume Parser API</span><span style="font-weight:700; color:#10B981;">14,200 / 50,000</span></div>
+                <div style="width:100%; background:#F1F5F9; height:8px; border-radius:4px; overflow:hidden;"><div style="width:28.4%; background:#10B981; height:100%;"></div></div>
+            </div>
+            <div style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span style="font-weight:600;">Cloud File Storage</span><span style="font-weight:700; color:#0D9488;">45.8 GB / 100 GB</span></div>
+                <div style="width:100%; background:#F1F5F9; height:8px; border-radius:4px; overflow:hidden;"><div style="width:45.8%; background:#0D9488; height:100%;"></div></div>
+            </div>
+            <div style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span style="font-weight:600;">Transactional Emails</span><span style="font-weight:700; color:#8B5CF6;">8,500 / 20,000</span></div>
+                <div style="width:100%; background:#F1F5F9; height:8px; border-radius:4px; overflow:hidden;"><div style="width:42.5%; background:#8B5CF6; height:100%;"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 6: TRANSACTIONS -->
+    <div class="bs-tab-panel" id="bs-tab-transactions" style="display: none;">
+        <div class="bs-table-card">
+            <div class="bs-table-wrapper">
+                <table class="bs-table">
+                    <thead>
+                        <tr>
+                            <th>TRANSACTION ID</th>
+                            <th>DATE & TIME</th>
+                            <th>COMPANY</th>
+                            <th>PAYMENT METHOD</th>
+                            <th>AMOUNT</th>
+                            <th>GATEWAY STATUS</th>
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="font-weight:600; color:#2563EB;">TXN-88412</td>
+                            <td>Oct 12, 2024, 02:14 PM</td>
+                            <td class="col-comp"><div class="bs-avatar blue">T</div><span class="bs-comp-name">TechNova Solutions</span></td>
+                            <td>Visa •••• 4242</td>
+                            <td style="font-weight:600; color:#0F172A;">$499.00</td>
+                            <td><span class="bs-status-pill active">SUCCEEDED</span></td>
+                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-1')">Receipt</button></td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight:600; color:#2563EB;">TXN-88411</td>
+                            <td>Oct 11, 2024, 11:30 AM</td>
+                            <td class="col-comp"><div class="bs-avatar green">AC</div><span class="bs-comp-name">Acme Corporation</span></td>
+                            <td>Mastercard •••• 8812</td>
+                            <td style="font-weight:600; color:#0F172A;">$199.00</td>
+                            <td><span class="bs-status-pill active">SUCCEEDED</span></td>
+                            <td><button type="button" class="bs-btn-view" onclick="window.downloadBsInvoice('cmp-2')">Receipt</button></td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight:600; color:#2563EB;">TXN-88410</td>
+                            <td>Oct 09, 2024, 09:45 AM</td>
+                            <td class="col-comp"><div class="bs-avatar purple">GL</div><span class="bs-comp-name">GlobalLogistics Inc</span></td>
+                            <td>Visa •••• 4242</td>
+                            <td style="font-weight:600; color:#0F172A;">$199.00</td>
+                            <td><span class="bs-status-pill past_due">FAILED</span></td>
+                            <td><button type="button" class="bs-btn-view" onclick="window.sendBsPaymentReminder('cmp-3')">Retry</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="bs-pagination-bar">
+                <span class="bs-rows-count">Showing 1–3 of 3 transaction logs</span>
             </div>
         </div>
     </div>
@@ -370,6 +592,1129 @@
                 <button type="button" class="bs-btn-outline" onclick="window.aeShowToast('Downloading latest invoice...', 'success')">📄 Download Invoice</button>
             </div>
             <button type="button" class="bs-btn-primary" onclick="window.closeUmModal('bs-modal-view-subscription')">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- CREATE SUBSCRIPTION WIZARD MODAL -->
+<div class="um-modal-overlay" id="bs-modal-create-subscription" style="display:none;" onclick="window.closeUmModal('bs-modal-create-subscription')">
+    <div class="bs-cs-modal-card" onclick="event.stopPropagation()">
+        <!-- MODAL HEADER -->
+        <div class="bs-cs-modal-header">
+            <div>
+                <h3 class="bs-cs-modal-title">Create Subscription</h3>
+                <p class="bs-cs-modal-subtitle">Assign a subscription plan to a company or user.</p>
+            </div>
+            <button type="button" class="bs-cs-close-btn" onclick="window.closeUmModal('bs-modal-create-subscription')">✕</button>
+        </div>
+
+        <!-- 4-STEP HORIZONTAL STEPPER -->
+        <div class="bs-cs-stepper">
+            <div class="bs-cs-step-item active" id="bs-cs-step-1" onclick="window.bsCsSetStep(1)">
+                <div class="bs-cs-step-num">1</div>
+                <div class="bs-cs-step-text">
+                    <div class="bs-cs-step-title">Customer</div>
+                    <div class="bs-cs-step-sub">Select customer</div>
+                </div>
+            </div>
+            <div class="bs-cs-step-line"></div>
+            <div class="bs-cs-step-item" id="bs-cs-step-2" onclick="window.bsCsSetStep(2)">
+                <div class="bs-cs-step-num">2</div>
+                <div class="bs-cs-step-text">
+                    <div class="bs-cs-step-title">Plan</div>
+                    <div class="bs-cs-step-sub">Choose plan</div>
+                </div>
+            </div>
+            <div class="bs-cs-step-line"></div>
+            <div class="bs-cs-step-item" id="bs-cs-step-3" onclick="window.bsCsSetStep(3)">
+                <div class="bs-cs-step-num">3</div>
+                <div class="bs-cs-step-text">
+                    <div class="bs-cs-step-title">Billing</div>
+                    <div class="bs-cs-step-sub">Configure billing</div>
+                </div>
+            </div>
+            <div class="bs-cs-step-line"></div>
+            <div class="bs-cs-step-item" id="bs-cs-step-4" onclick="window.bsCsSetStep(4)">
+                <div class="bs-cs-step-num">4</div>
+                <div class="bs-cs-step-text">
+                    <div class="bs-cs-step-title">Review</div>
+                    <div class="bs-cs-step-sub">Confirm details</div>
+                </div>
+            </div>
+        </div>
+
+        <form id="form-bs-create-subscription" onsubmit="window.submitBsCreateSubscription(event)">
+            <!-- MODAL BODY PANES -->
+            <div class="bs-cs-modal-body">
+                
+                <!-- STEP 1: CUSTOMER & PLAN SELECTION -->
+                <div class="bs-cs-pane active" id="bs-cs-pane-1">
+                    <!-- SECTION 1: CUSTOMER INFORMATION -->
+                    <div class="bs-cs-section">
+                        <div class="bs-cs-sec-header">
+                            <h4 class="bs-cs-sec-title">Customer Information</h4>
+                            <p class="bs-cs-sec-sub">Select the customer who will be assigned this subscription.</p>
+                        </div>
+
+                        <!-- Customer Type Pill Radios -->
+                        <div class="bs-cs-field">
+                            <label class="bs-cs-label">Customer Type</label>
+                            <div class="bs-cs-radio-group">
+                                <label class="bs-cs-radio-pill active" id="bs-cs-type-company-lbl">
+                                    <input type="radio" name="bsCustomerType" value="Company" checked onchange="window.handleBsCustomerTypeChange('Company')">
+                                    <span>Company</span>
+                                </label>
+                                <label class="bs-cs-radio-pill" id="bs-cs-type-user-lbl">
+                                    <input type="radio" name="bsCustomerType" value="User" onchange="window.handleBsCustomerTypeChange('User')">
+                                    <span>Individual User</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Search Company Select -->
+                        <div class="bs-cs-field">
+                            <label class="bs-cs-label">Search Company <span class="req">*</span></label>
+                            <div class="bs-cs-select-wrapper">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <select id="bs-cs-company-select" required onchange="window.handleBsCompanySelect(this.value)">
+                                    <option value="" disabled selected>Search and select a company...</option>
+                                    <option value="CMP-001">TechNova Solutions (CMP-001)</option>
+                                    <option value="CMP-002">Acme Corporation (CMP-002)</option>
+                                    <option value="CMP-003">GlobalLogistics Inc (CMP-003)</option>
+                                    <option value="CMP-004">CloudScale Labs (CMP-004)</option>
+                                    <option value="CMP-005">CyberShield AI (CMP-005)</option>
+                                    <option value="CMP-006">NexaHealth Systems (CMP-006)</option>
+                                    <option value="CMP-007">QuantumFin Analytics (CMP-007)</option>
+                                    <option value="CMP-008">DataMind Systems (CMP-008)</option>
+                                    <option value="CMP-009">BioGenetics Labs (CMP-009)</option>
+                                    <option value="CMP-010">EduSmart Portal (CMP-010)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Customer Selection Preview Box -->
+                        <div class="bs-cs-preview-box" id="bs-cs-company-preview">
+                            <div class="bs-cs-empty-icon-box">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>
+                            </div>
+                            <div>
+                                <div class="bs-cs-preview-title" id="bs-cs-comp-preview-title">No company selected</div>
+                                <div class="bs-cs-preview-sub" id="bs-cs-comp-preview-sub">Select a company to continue</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: SUBSCRIPTION PLAN -->
+                    <div class="bs-cs-section" style="margin-top: 20px;">
+                        <div class="bs-cs-sec-header">
+                            <h4 class="bs-cs-sec-title">Subscription Plan</h4>
+                            <p class="bs-cs-sec-sub">Choose the subscription plan and billing cycle.</p>
+                        </div>
+
+                        <div class="bs-cs-grid-2">
+                            <!-- Left: Plan & Cycle Selectors -->
+                            <div class="bs-cs-col">
+                                <div class="bs-cs-field">
+                                    <label class="bs-cs-label">Subscription Plan <span class="req">*</span></label>
+                                    <select id="bs-cs-plan-select" required onchange="window.handleBsPlanSelect(this.value)">
+                                        <option value="" disabled selected>Select a plan...</option>
+                                        <option value="Startup">Startup ($49.00 / mo)</option>
+                                        <option value="Pro">Pro ($199.00 / mo)</option>
+                                        <option value="Business">Business ($299.00 / mo)</option>
+                                        <option value="Enterprise">Enterprise ($499.00 / mo)</option>
+                                    </select>
+                                </div>
+
+                                <div class="bs-cs-field">
+                                    <label class="bs-cs-label">Billing Cycle <span class="req">*</span></label>
+                                    <div class="bs-cs-cycle-radios">
+                                        <label class="bs-cs-radio-inline">
+                                            <input type="radio" name="bsBillingCycle" value="Monthly" checked onchange="window.handleBsCycleChange('Monthly')">
+                                            <span>Monthly</span>
+                                        </label>
+                                        <label class="bs-cs-radio-inline">
+                                            <input type="radio" name="bsBillingCycle" value="Yearly" onchange="window.handleBsCycleChange('Yearly')">
+                                            <span>Yearly</span>
+                                            <span class="bs-save-badge">Save up to 20%</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Plan Preview Card -->
+                            <div class="bs-cs-col">
+                                <div class="bs-cs-preview-box plan-preview" id="bs-cs-plan-preview">
+                                    <div class="bs-cs-empty-icon-box">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    </div>
+                                    <div>
+                                        <div class="bs-cs-preview-title" id="bs-cs-plan-preview-title">No plan selected</div>
+                                        <div class="bs-cs-preview-sub" id="bs-cs-plan-preview-sub">Plan details will appear here</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: PLAN CUSTOMIZATION & SEATS -->
+                <div class="bs-cs-pane" id="bs-cs-pane-2">
+                    <div class="bs-cs-section">
+                        <div class="bs-cs-sec-header">
+                            <h4 class="bs-cs-sec-title">Configure User Seats & Limits</h4>
+                            <p class="bs-cs-sec-sub">Allocate user licenses and additional bandwidth for this account.</p>
+                        </div>
+                        <div class="bs-cs-field">
+                            <label class="bs-cs-label">User Seats Included</label>
+                            <input type="number" id="bs-cs-seats-input" min="1" max="500" value="25" class="bs-cs-input">
+                            <span class="bs-cs-hint">Base seats included in the selected plan. Extra seats cost $10/seat/mo.</span>
+                        </div>
+                        <div class="bs-cs-field" style="margin-top: 14px;">
+                            <label class="bs-cs-label">Add-on Modules</label>
+                            <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+                                <label style="display:flex; align-items:center; gap:8px; font-size:0.8125rem;">
+                                    <input type="checkbox" id="bs-addon-ai" checked> AI Resume Parser & Matcher (+$49/mo)
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; font-size:0.8125rem;">
+                                    <input type="checkbox" id="bs-addon-api"> Unlimited REST API Access (+$99/mo)
+                                </label>
+                                <label style="display:flex; align-items:center; gap:8px; font-size:0.8125rem;">
+                                    <input type="checkbox" id="bs-addon-support" checked> 24/7 Dedicated Phone Support (Included)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: BILLING & PAYMENT CONFIGURATION -->
+                <div class="bs-cs-pane" id="bs-cs-pane-3">
+                    <div class="bs-cs-section">
+                        <div class="bs-cs-sec-header">
+                            <h4 class="bs-cs-sec-title">Billing & Tax Details</h4>
+                            <p class="bs-cs-sec-sub">Configure tax identifiers, payment method, and invoicing contact.</p>
+                        </div>
+                        <div class="bs-cs-grid-2">
+                            <div class="bs-cs-field">
+                                <label class="bs-cs-label">GST / Tax ID</label>
+                                <input type="text" id="bs-cs-taxid" placeholder="e.g. 27AAAAA0000A1Z5" class="bs-cs-input">
+                            </div>
+                            <div class="bs-cs-field">
+                                <label class="bs-cs-label">Payment Method</label>
+                                <select id="bs-cs-payment-method" class="bs-cs-input">
+                                    <option value="CARD" selected>Credit / Debit Card (Stripe)</option>
+                                    <option value="INVOICE">Corporate Wire / Invoice (Net 30)</option>
+                                    <option value="MANUAL">Manual Admin Comp</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="bs-cs-field" style="margin-top: 12px;">
+                            <label class="bs-cs-label">Billing Address</label>
+                            <input type="text" id="bs-cs-address" placeholder="100 Enterprise Way, Suite 400, San Francisco, CA" class="bs-cs-input">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 4: REVIEW & CONFIRM -->
+                <div class="bs-cs-pane" id="bs-cs-pane-4">
+                    <div class="bs-cs-section">
+                        <div class="bs-cs-sec-header">
+                            <h4 class="bs-cs-sec-title">Review Subscription Summary</h4>
+                            <p class="bs-cs-sec-sub">Please review the configuration before issuing the subscription.</p>
+                        </div>
+                        <div class="bs-cs-summary-card">
+                            <div class="bs-cs-sum-row">
+                                <span class="lbl">Customer:</span>
+                                <span class="val bold" id="bs-cs-rev-customer">TechNova Solutions</span>
+                            </div>
+                            <div class="bs-cs-sum-row">
+                                <span class="lbl">Plan Selected:</span>
+                                <span class="val bold" id="bs-cs-rev-plan">Enterprise ($499.00 / month)</span>
+                            </div>
+                            <div class="bs-cs-sum-row">
+                                <span class="lbl">Billing Cycle:</span>
+                                <span class="val" id="bs-cs-rev-cycle">Monthly</span>
+                            </div>
+                            <div class="bs-cs-sum-row">
+                                <span class="lbl">Total Amount Due:</span>
+                                <span class="val green bold" style="font-size: 1.1rem;" id="bs-cs-rev-total">$499.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- MODAL FOOTER -->
+            <div class="bs-cs-modal-footer">
+                <button type="button" class="bs-btn-outline" id="bs-cs-btn-prev" onclick="window.bsCsGoPrev()" style="visibility: hidden;">
+                    ← Back
+                </button>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button type="button" class="bs-btn-outline" onclick="window.closeUmModal('bs-modal-create-subscription')">Cancel</button>
+                    <button type="button" class="bs-btn-primary" id="bs-cs-btn-next" onclick="window.bsCsGoNext()">
+                        Next Step →
+                    </button>
+                    <button type="submit" class="bs-btn-primary" id="bs-cs-btn-submit" style="display: none; background: #059669; border-color: #059669;">
+                        ✓ Create Subscription
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ADD PAYMENT METHOD MODAL -->
+<div class="um-modal-overlay" id="bs-modal-add-payment-method" style="display:none;" onclick="window.closeUmModal('bs-modal-add-payment-method')">
+    <div class="bs-pm-modal-card" onclick="event.stopPropagation()">
+        <!-- MODAL HEADER -->
+        <div class="bs-pm-modal-header">
+            <div>
+                <h3 class="bs-pm-modal-title">Add Payment Method</h3>
+                <p class="bs-pm-modal-subtitle">Add a new payment method or connect a payment gateway for billing and subscriptions.</p>
+            </div>
+            <button type="button" class="bs-pm-close-btn" onclick="window.closeUmModal('bs-modal-add-payment-method')">✕</button>
+        </div>
+
+        <form id="form-bs-add-payment-method" onsubmit="window.submitBsAddPaymentMethod(event)">
+            <!-- MODAL BODY (2 Columns: Left Sidebar Nav + Right Form Content) -->
+            <div class="bs-pm-modal-body">
+                
+                <!-- LEFT PAYMENT TYPE SIDEBAR NAV -->
+                <div class="bs-pm-sidebar">
+                    <div class="bs-pm-tab active" id="bs-pm-tab-card" onclick="window.switchBsPmTab('card')">
+                        <div class="bs-pm-tab-icon">💳</div>
+                        <div>
+                            <div class="bs-pm-tab-title">Credit / Debit Card</div>
+                            <div class="bs-pm-tab-sub">Visa, Mastercard, etc.</div>
+                        </div>
+                    </div>
+                    <div class="bs-pm-tab" id="bs-pm-tab-upi" onclick="window.switchBsPmTab('upi')">
+                        <div class="bs-pm-tab-icon">🔺</div>
+                        <div>
+                            <div class="bs-pm-tab-title">UPI</div>
+                            <div class="bs-pm-tab-sub">Google Pay, PhonePe, etc.</div>
+                        </div>
+                    </div>
+                    <div class="bs-pm-tab" id="bs-pm-tab-netbanking" onclick="window.switchBsPmTab('netbanking')">
+                        <div class="bs-pm-tab-icon">🏛️</div>
+                        <div>
+                            <div class="bs-pm-tab-title">Net Banking</div>
+                            <div class="bs-pm-tab-sub">All major banks</div>
+                        </div>
+                    </div>
+                    <div class="bs-pm-tab" id="bs-pm-tab-paypal" onclick="window.switchBsPmTab('paypal')">
+                        <div class="bs-pm-tab-icon">🅿️</div>
+                        <div>
+                            <div class="bs-pm-tab-title">PayPal</div>
+                            <div class="bs-pm-tab-sub">Connect PayPal account</div>
+                        </div>
+                    </div>
+                    <div class="bs-pm-tab" id="bs-pm-tab-stripe" onclick="window.switchBsPmTab('stripe')">
+                        <div class="bs-pm-tab-icon">🅂</div>
+                        <div>
+                            <div class="bs-pm-tab-title">Stripe</div>
+                            <div class="bs-pm-tab-sub">Connect Stripe account</div>
+                        </div>
+                    </div>
+                    <div class="bs-pm-tab" id="bs-pm-tab-razorpay" onclick="window.switchBsPmTab('razorpay')">
+                        <div class="bs-pm-tab-icon">🅁</div>
+                        <div>
+                            <div class="bs-pm-tab-title">Razorpay</div>
+                            <div class="bs-pm-tab-sub">Connect Razorpay account</div>
+                        </div>
+                    </div>
+                    <div class="bs-pm-tab" id="bs-pm-tab-manual" onclick="window.switchBsPmTab('manual')">
+                        <div class="bs-pm-tab-icon">📄</div>
+                        <div>
+                            <div class="bs-pm-tab-title">Manual Method</div>
+                            <div class="bs-pm-tab-sub">Add custom payment method</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT CONTENT PANE -->
+                <div class="bs-pm-content">
+                    
+                    <!-- TAB 1: CREDIT / DEBIT CARD -->
+                    <div class="bs-pm-pane active" id="bs-pm-pane-card">
+                        <div class="bs-pm-pane-header">
+                            <div>
+                                <h4 class="bs-pm-pane-title">Credit / Debit Card</h4>
+                                <p class="bs-pm-pane-sub">Add a credit or debit card for automatic payments and subscription billing.</p>
+                            </div>
+                            <div class="bs-pm-brands">
+                                <span class="brand-badge visa">VISA</span>
+                                <span class="brand-badge mc">MC</span>
+                                <span class="brand-badge amex">AMEX</span>
+                                <span class="brand-badge disc">DISC</span>
+                                <span class="brand-badge jcb">JCB</span>
+                            </div>
+                        </div>
+
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">Cardholder Name <span class="req">*</span></label>
+                            <input type="text" id="bs-pm-card-name" required value="Koram Charanya" class="bs-pm-input" placeholder="Name on card">
+                        </div>
+
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">Card Number <span class="req">*</span></label>
+                            <div class="bs-pm-input-icon">
+                                <input type="text" id="bs-pm-card-num" required maxlength="19" value="1234 5678 9012 3456" class="bs-pm-input" placeholder="1234 5678 9012 3456" oninput="window.formatBsCardNumber(this)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="bs-pm-grid-2">
+                            <div class="bs-pm-field">
+                                <label class="bs-pm-label">Expiry Date <span class="req">*</span></label>
+                                <div class="bs-pm-input-icon">
+                                    <input type="text" id="bs-pm-card-expiry" required maxlength="7" placeholder="MM / YY" value="12 / 28" class="bs-pm-input">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </div>
+                            </div>
+                            <div class="bs-pm-field">
+                                <label class="bs-pm-label">CVV <span class="req">*</span></label>
+                                <div class="bs-pm-input-icon">
+                                    <input type="password" id="bs-pm-card-cvv" required maxlength="4" placeholder="123" value="123" class="bs-pm-input">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">Billing Address <span class="req">*</span></label>
+                            <select id="bs-pm-card-address" class="bs-pm-input">
+                                <option value="company" selected>Use company address</option>
+                                <option value="user">Use primary user address</option>
+                                <option value="custom">Add custom billing address...</option>
+                            </select>
+                        </div>
+
+                        <!-- SECURITY ENCRYPTED NOTICE -->
+                        <div class="bs-pm-notice-box">
+                            <div class="bs-pm-lock-icon">🔒</div>
+                            <div>
+                                <div class="bs-pm-notice-title">Secure and Encrypted</div>
+                                <div class="bs-pm-notice-sub">Your payment information is encrypted and stored securely.</div>
+                            </div>
+                        </div>
+
+                        <!-- PRIMARY CHECKBOX -->
+                        <div class="bs-pm-checkbox-row">
+                            <label class="bs-pm-check-label">
+                                <input type="checkbox" id="bs-pm-is-primary" checked>
+                                <span class="lbl-txt">Set as primary payment method</span>
+                            </label>
+                            <span class="sub-txt">This will be used for automatic subscription renewals.</span>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: UPI -->
+                    <div class="bs-pm-pane" id="bs-pm-pane-upi">
+                        <div class="bs-pm-pane-header">
+                            <div>
+                                <h4 class="bs-pm-pane-title">UPI Payment</h4>
+                                <p class="bs-pm-pane-sub">Connect Virtual Payment Address (VPA) for quick UPI auto-debit.</p>
+                            </div>
+                        </div>
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">UPI ID / VPA <span class="req">*</span></label>
+                            <input type="text" id="bs-pm-upi-id" placeholder="e.g. username@okicici / mobile@upi" class="bs-pm-input">
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: NET BANKING -->
+                    <div class="bs-pm-pane" id="bs-pm-pane-netbanking">
+                        <div class="bs-pm-pane-header">
+                            <div>
+                                <h4 class="bs-pm-pane-title">Net Banking</h4>
+                                <p class="bs-pm-pane-sub">Select your primary bank for direct e-mandate debit.</p>
+                            </div>
+                        </div>
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">Select Bank <span class="req">*</span></label>
+                            <select id="bs-pm-bank-select" class="bs-pm-input">
+                                <option value="HDFC">HDFC Bank</option>
+                                <option value="ICICI">ICICI Bank</option>
+                                <option value="SBI">State Bank of India</option>
+                                <option value="AXIS">Axis Bank</option>
+                                <option value="KOTAK">Kotak Mahindra Bank</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: PAYPAL -->
+                    <div class="bs-pm-pane" id="bs-pm-pane-paypal">
+                        <div class="bs-pm-pane-header">
+                            <div>
+                                <h4 class="bs-pm-pane-title">PayPal Account</h4>
+                                <p class="bs-pm-pane-sub">Authorize PayPal for automatic recurring billing.</p>
+                            </div>
+                        </div>
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">PayPal Email <span class="req">*</span></label>
+                            <input type="email" id="bs-pm-paypal-email" placeholder="billing@company.com" class="bs-pm-input">
+                        </div>
+                    </div>
+
+                    <!-- TAB 5: STRIPE -->
+                    <div class="bs-pm-pane" id="bs-pm-pane-stripe">
+                        <div class="bs-pm-pane-header">
+                            <div>
+                                <h4 class="bs-pm-pane-title">Stripe Connect Gateway</h4>
+                                <p class="bs-pm-pane-sub">Connect Stripe account API keys for automated payment processing.</p>
+                            </div>
+                        </div>
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">Stripe Publishable Key</label>
+                            <input type="text" id="bs-pm-stripe-pub" placeholder="pk_live_..." class="bs-pm-input">
+                        </div>
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">Stripe Secret Key</label>
+                            <input type="password" id="bs-pm-stripe-sec" placeholder="sk_live_..." class="bs-pm-input">
+                        </div>
+                    </div>
+
+                    <!-- TAB 6: RAZORPAY -->
+                    <div class="bs-pm-pane" id="bs-pm-pane-razorpay">
+                        <div class="bs-pm-pane-header">
+                            <div>
+                                <h4 class="bs-pm-pane-title">Razorpay Gateway</h4>
+                                <p class="bs-pm-pane-sub">Connect Razorpay Key ID and Secret.</p>
+                            </div>
+                        </div>
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">Razorpay Key ID</label>
+                            <input type="text" id="bs-pm-rzp-key" placeholder="rzp_live_..." class="bs-pm-input">
+                        </div>
+                    </div>
+
+                    <!-- TAB 7: MANUAL METHOD -->
+                    <div class="bs-pm-pane" id="bs-pm-pane-manual">
+                        <div class="bs-pm-pane-header">
+                            <div>
+                                <h4 class="bs-pm-pane-title">Manual Payment Method</h4>
+                                <p class="bs-pm-pane-sub">Configure custom offline payment details or corporate PO.</p>
+                            </div>
+                        </div>
+                        <div class="bs-pm-field">
+                            <label class="bs-pm-label">Method Name</label>
+                            <input type="text" id="bs-pm-manual-name" placeholder="Corporate Wire / PO Net 30" class="bs-pm-input">
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- MODAL FOOTER -->
+            <div class="bs-pm-modal-footer">
+                <button type="button" class="bs-btn-outline" onclick="window.closeUmModal('bs-modal-add-payment-method')">Cancel</button>
+                <button type="submit" class="bs-btn-primary" style="background:#2563EB; border-color:#2563EB;">Add Payment Method</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: CREATE NEW PLAN (5-STEP WIZARD) -->
+<div class="um-modal-overlay" id="bs-modal-create-plan" style="display: none;">
+    <div class="bs-cp-modal-card">
+        <!-- MODAL HEADER -->
+        <div class="bs-cp-modal-header">
+            <div>
+                <h3 class="bs-cp-modal-title">Create New Plan</h3>
+                <p class="bs-cp-modal-subtitle">Define a new subscription plan with features, pricing, and limits.</p>
+            </div>
+            <button type="button" class="bs-cp-close-btn" onclick="window.closeUmModal('bs-modal-create-plan')">✕</button>
+        </div>
+
+        <!-- MODAL BODY: 2-COLUMN LAYOUT (VERTICAL STEPPER + CONTENT) -->
+        <form id="form-bs-create-plan" onsubmit="window.submitBsCreatePlan(event)">
+            <div class="bs-cp-modal-body">
+                
+                <!-- LEFT SIDEBAR: STEPPER -->
+                <div class="bs-cp-sidebar">
+                    <div class="bs-cp-step-item active" id="bs-cp-step-1" onclick="window.bsCpSetStep(1)">
+                        <div class="bs-cp-step-num">1</div>
+                        <div>
+                            <div class="bs-cp-step-title">Basic Details</div>
+                            <div class="bs-cp-step-sub">Name, description, pricing</div>
+                        </div>
+                    </div>
+                    <div class="bs-cp-step-item" id="bs-cp-step-2" onclick="window.bsCpSetStep(2)">
+                        <div class="bs-cp-step-num">2</div>
+                        <div>
+                            <div class="bs-cp-step-title">Features</div>
+                            <div class="bs-cp-step-sub">Define plan features</div>
+                        </div>
+                    </div>
+                    <div class="bs-cp-step-item" id="bs-cp-step-3" onclick="window.bsCpSetStep(3)">
+                        <div class="bs-cp-step-num">3</div>
+                        <div>
+                            <div class="bs-cp-step-title">Limits & Quotas</div>
+                            <div class="bs-cp-step-sub">Set usage limits</div>
+                        </div>
+                    </div>
+                    <div class="bs-cp-step-item" id="bs-cp-step-4" onclick="window.bsCpSetStep(4)">
+                        <div class="bs-cp-step-num">4</div>
+                        <div>
+                            <div class="bs-cp-step-title">Settings</div>
+                            <div class="bs-cp-step-sub">Billing, visibility, etc.</div>
+                        </div>
+                    </div>
+                    <div class="bs-cp-step-item" id="bs-cp-step-5" onclick="window.bsCpSetStep(5)">
+                        <div class="bs-cp-step-num">5</div>
+                        <div>
+                            <div class="bs-cp-step-title">Review</div>
+                            <div class="bs-cp-step-sub">Confirm and create</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT CONTENT PANE -->
+                <div class="bs-cp-content">
+                    
+                    <!-- STEP 1: BASIC DETAILS -->
+                    <div class="bs-cp-pane active" id="bs-cp-pane-1">
+                        <div class="bs-cp-section-header">
+                            <h4 class="bs-cp-sec-title">Basic Plan Details</h4>
+                            <p class="bs-cp-sec-sub">Set the essential information for this subscription plan.</p>
+                        </div>
+                        
+                        <div class="bs-cp-grid-2">
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Plan Name <span style="color:#EF4444;">*</span></label>
+                                <input type="text" id="bs-cp-name" placeholder="Pro" value="Pro" class="bs-cp-input" required>
+                                <span class="bs-cp-hint">A short, clear name for this plan (e.g., Starter, Pro, Business).</span>
+                            </div>
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Plan Code <span style="color:#EF4444;">*</span></label>
+                                <input type="text" id="bs-cp-code" placeholder="PRO" value="PRO" class="bs-cp-input" required>
+                                <span class="bs-cp-hint">A unique code (e.g., STARTER, PRO).</span>
+                            </div>
+                        </div>
+
+                        <div class="bs-cp-field" style="margin-top: 12px;">
+                            <label class="bs-cp-label">Description <span style="color:#EF4444;">*</span></label>
+                            <textarea id="bs-cp-desc" placeholder="Describe the target audience and value proposition..." class="bs-cp-textarea" maxlength="500" oninput="window.updateBsCpCharCount(this)">Everything you need to grow faster with Hirr. Perfect for growing teams.</textarea>
+                            <div style="display:flex; justify-content:flex-end;">
+                                <span class="bs-cp-char-counter" id="bs-cp-char-count">65/500</span>
+                            </div>
+                        </div>
+
+                        <div class="bs-cp-section-header" style="margin-top: 20px;">
+                            <h4 class="bs-cp-sec-title">Pricing</h4>
+                        </div>
+
+                        <div class="bs-cp-grid-3">
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Price <span style="color:#EF4444;">*</span></label>
+                                <div class="bs-cp-split-input">
+                                    <select id="bs-cp-currency" class="bs-cp-select-sm">
+                                        <option value="USD" selected>USD $</option>
+                                        <option value="EUR">EUR €</option>
+                                        <option value="GBP">GBP £</option>
+                                        <option value="INR">INR ₹</option>
+                                    </select>
+                                    <input type="number" id="bs-cp-price" step="0.01" value="199.00" class="bs-cp-input" required>
+                                </div>
+                            </div>
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Billing Cycle <span style="color:#EF4444;">*</span></label>
+                                <select id="bs-cp-cycle" class="bs-cp-select">
+                                    <option value="Monthly" selected>Monthly</option>
+                                    <option value="Yearly">Yearly</option>
+                                    <option value="Quarterly">Quarterly</option>
+                                    <option value="One-time">One-time</option>
+                                </select>
+                            </div>
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Compare At Price <span style="font-weight:400; color:#64748B;">(Optional)</span></label>
+                                <div class="bs-cp-split-input">
+                                    <select id="bs-cp-compare-currency" class="bs-cp-select-sm">
+                                        <option value="USD" selected>USD $</option>
+                                        <option value="EUR">EUR €</option>
+                                        <option value="GBP">GBP £</option>
+                                        <option value="INR">INR ₹</option>
+                                    </select>
+                                    <input type="number" id="bs-cp-compare-price" step="0.01" value="0.00" class="bs-cp-input">
+                                </div>
+                                <span class="bs-cp-hint">Original price for discounts (e.g., 299.00)</span>
+                            </div>
+                        </div>
+
+                        <div class="bs-cp-section-header" style="margin-top: 20px;">
+                            <h4 class="bs-cp-sec-title">Plan Type</h4>
+                        </div>
+
+                        <div class="bs-cp-radio-group">
+                            <label class="bs-cp-type-card active" id="bs-cp-type-label-paid" onclick="window.selectBsCpPlanType('paid')">
+                                <input type="radio" name="bs_cp_type" value="paid" checked>
+                                <div class="bs-cp-type-radio-dot"></div>
+                                <div>
+                                    <div class="bs-cp-type-title">Paid Plan</div>
+                                    <div class="bs-cp-type-sub">Users need to pay to subscribe.</div>
+                                </div>
+                            </label>
+                            <label class="bs-cp-type-card" id="bs-cp-type-label-free" onclick="window.selectBsCpPlanType('free')">
+                                <input type="radio" name="bs_cp_type" value="free">
+                                <div class="bs-cp-type-radio-dot"></div>
+                                <div>
+                                    <div class="bs-cp-type-title">Free Plan</div>
+                                    <div class="bs-cp-type-sub">No payment required.</div>
+                                </div>
+                            </label>
+                            <label class="bs-cp-type-card" id="bs-cp-type-label-custom" onclick="window.selectBsCpPlanType('custom')">
+                                <input type="radio" name="bs_cp_type" value="custom">
+                                <div class="bs-cp-type-radio-dot"></div>
+                                <div>
+                                    <div class="bs-cp-type-title">Custom Plan</div>
+                                    <div class="bs-cp-type-sub">Contact sales / custom pricing.</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: FEATURES -->
+                    <div class="bs-cp-pane" id="bs-cp-pane-2">
+                        <div class="bs-cp-section-header">
+                            <h4 class="bs-cp-sec-title">Plan Features & Capabilities</h4>
+                            <p class="bs-cp-sec-sub">Define features included in this subscription plan tier.</p>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <label class="bs-cp-feature-item">
+                                <input type="checkbox" id="bs-cp-feat-1" checked>
+                                <span>Unlimited Job Postings & Candidate Pipeline</span>
+                            </label>
+                            <label class="bs-cp-feature-item">
+                                <input type="checkbox" id="bs-cp-feat-2" checked>
+                                <span>AI Candidate Matcher & Resume Parser</span>
+                            </label>
+                            <label class="bs-cp-feature-item">
+                                <input type="checkbox" id="bs-cp-feat-3" checked>
+                                <span>Automated Interview Scheduling & Calendar Sync</span>
+                            </label>
+                            <label class="bs-cp-feature-item">
+                                <input type="checkbox" id="bs-cp-feat-4" checked>
+                                <span>Custom Portal Branding & Subdomain</span>
+                            </label>
+                            <label class="bs-cp-feature-item">
+                                <input type="checkbox" id="bs-cp-feat-5">
+                                <span>Advanced Analytics & Custom Export Reports</span>
+                            </label>
+                            <label class="bs-cp-feature-item">
+                                <input type="checkbox" id="bs-cp-feat-6">
+                                <span>24/7 Priority Phone & Email Support</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: LIMITS & QUOTAS -->
+                    <div class="bs-cp-pane" id="bs-cp-pane-3">
+                        <div class="bs-cp-section-header">
+                            <h4 class="bs-cp-sec-title">Usage Limits & Quotas</h4>
+                            <p class="bs-cp-sec-sub">Set resource consumption limits for account holders on this plan.</p>
+                        </div>
+                        <div class="bs-cp-grid-2">
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Max Active Job Posts</label>
+                                <input type="number" id="bs-cp-limit-jobs" value="25" class="bs-cp-input">
+                            </div>
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Max Team Members / Seats</label>
+                                <input type="number" id="bs-cp-limit-seats" value="10" class="bs-cp-input">
+                            </div>
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Monthly Resume Views</label>
+                                <input type="number" id="bs-cp-limit-resumes" value="1000" class="bs-cp-input">
+                            </div>
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Cloud Storage Limit (GB)</label>
+                                <input type="number" id="bs-cp-limit-storage" value="50" class="bs-cp-input">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: SETTINGS -->
+                    <div class="bs-cp-pane" id="bs-cp-pane-4">
+                        <div class="bs-cp-section-header">
+                            <h4 class="bs-cp-sec-title">Plan Settings & Visibility</h4>
+                            <p class="bs-cp-sec-sub">Configure trial options, status, and public display preferences.</p>
+                        </div>
+                        <div class="bs-cp-grid-2">
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Free Trial Period (Days)</label>
+                                <input type="number" id="bs-cp-trial-days" value="14" class="bs-cp-input">
+                            </div>
+                            <div class="bs-cp-field">
+                                <label class="bs-cp-label">Plan Status</label>
+                                <select id="bs-cp-status" class="bs-cp-select">
+                                    <option value="ACTIVE" selected>Active & Purchasing Enabled</option>
+                                    <option value="DRAFT">Draft (Internal Only)</option>
+                                    <option value="ARCHIVED">Archived</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+                            <label class="bs-cp-feature-item">
+                                <input type="checkbox" id="bs-cp-opt-public" checked>
+                                <span>Visible on Public Pricing Page</span>
+                            </label>
+                            <label class="bs-cp-feature-item">
+                                <input type="checkbox" id="bs-cp-opt-selfserve" checked>
+                                <span>Allow Self-Service Checkout</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- STEP 5: REVIEW -->
+                    <div class="bs-cp-pane" id="bs-cp-pane-5">
+                        <div class="bs-cp-section-header">
+                            <h4 class="bs-cp-sec-title">Review Plan Details</h4>
+                            <p class="bs-cp-sec-sub">Verify plan configuration before saving.</p>
+                        </div>
+                        <div class="bs-cs-summary-card">
+                            <div class="bs-cs-sum-row">
+                                <span class="lbl">Plan Name & Code:</span>
+                                <span class="val bold" id="bs-cp-rev-name">Pro (PRO)</span>
+                            </div>
+                            <div class="bs-cs-sum-row">
+                                <span class="lbl">Price & Cycle:</span>
+                                <span class="val green bold" style="font-size:1.05rem;" id="bs-cp-rev-price">$199.00 / month</span>
+                            </div>
+                            <div class="bs-cs-sum-row">
+                                <span class="lbl">Plan Type:</span>
+                                <span class="val" id="bs-cp-rev-type">Paid Plan</span>
+                            </div>
+                            <div class="bs-cs-sum-row">
+                                <span class="lbl">Description:</span>
+                                <span class="val" id="bs-cp-rev-desc" style="max-width:280px; text-align:right;">Everything you need to grow faster with Hirr. Perfect for growing teams.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- MODAL FOOTER -->
+            <div class="bs-cp-modal-footer">
+                <button type="button" class="bs-btn-outline" id="bs-cp-btn-back" onclick="window.bsCpGoPrev()" style="display:none;">Back</button>
+                <div style="margin-left:auto; display:flex; gap:10px;">
+                    <button type="button" class="bs-btn-outline" onclick="window.closeUmModal('bs-modal-create-plan')">Cancel</button>
+                    <button type="button" class="bs-btn-primary" id="bs-cp-btn-next" onclick="window.bsCpGoNext()" style="background:#2563EB; border-color:#2563EB;">Next →</button>
+                    <button type="submit" class="bs-btn-primary" id="bs-cp-btn-submit" style="background:#2563EB; border-color:#2563EB; display:none;">Confirm & Create Plan</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: BILLING SETTINGS OVERLAY -->
+<div class="um-modal-overlay" id="bs-modal-billing-settings" style="display: none;">
+    <div class="bs-set-modal-card">
+        <!-- MODAL HEADER -->
+        <div class="bs-set-modal-header">
+            <div>
+                <div class="bs-set-breadcrumb">Billing & Subscriptions &gt; <span>Billing Settings</span></div>
+                <h3 class="bs-set-modal-title">Billing Settings</h3>
+                <p class="bs-set-modal-subtitle">Configure billing, payments, taxes, invoices, and subscription preferences.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="bs-btn-outline" style="gap:6px; height:34px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span>View Billing Docs</span>
+                </button>
+                <button type="button" class="bs-cp-close-btn" onclick="window.closeUmModal('bs-modal-billing-settings')">✕</button>
+            </div>
+        </div>
+
+        <!-- SUB-TABS BAR -->
+        <div class="bs-set-tabs-bar">
+            <button type="button" class="bs-set-tab active" onclick="window.switchBsSetSubTab(this, 'general')">General</button>
+            <button type="button" class="bs-set-tab" onclick="window.switchBsSetSubTab(this, 'payments')">Payments</button>
+            <button type="button" class="bs-set-tab" onclick="window.switchBsSetSubTab(this, 'invoices')">Invoices</button>
+            <button type="button" class="bs-set-tab" onclick="window.switchBsSetSubTab(this, 'taxes')">Taxes</button>
+            <button type="button" class="bs-set-tab" onclick="window.switchBsSetSubTab(this, 'subscription')">Subscription</button>
+            <button type="button" class="bs-set-tab" onclick="window.switchBsSetSubTab(this, 'notifications')">Notifications</button>
+            <button type="button" class="bs-set-tab" onclick="window.switchBsSetSubTab(this, 'integrations')">Integrations</button>
+            <button type="button" class="bs-set-tab" onclick="window.switchBsSetSubTab(this, 'webhooks')">Webhooks</button>
+        </div>
+
+        <!-- MODAL BODY GRID (2 COLUMNS) -->
+        <div class="bs-set-modal-body">
+            <form id="form-bs-billing-settings" onsubmit="window.saveBsBillingSettings(event)">
+                <div class="bs-set-grid-2">
+                    
+                    <!-- LEFT COLUMN (70%) -->
+                    <div class="bs-set-col-main">
+                        
+                        <!-- CARD 1: ORGANIZATION DETAILS -->
+                        <div class="bs-set-card">
+                            <div class="bs-set-card-header">
+                                <div>
+                                    <h4 class="bs-set-card-title">Organization Details</h4>
+                                    <p class="bs-set-card-sub">This information will appear on invoices and payment communications.</p>
+                                </div>
+                                <button type="button" class="bs-btn-outline" style="height:32px; padding:0 12px; gap:6px;">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                                    <span>Edit</span>
+                                </button>
+                            </div>
+
+                            <div class="bs-set-org-layout">
+                                <div class="bs-set-logo-box">
+                                    <div class="bs-set-logo-icon">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
+                                    </div>
+                                    <button type="button" class="bs-btn-outline" style="font-size:0.75rem; padding:4px 10px;">Change Logo</button>
+                                    <span class="bs-set-hint" style="text-align:center;">PNG, JPG up to 2MB</span>
+                                </div>
+
+                                <div class="bs-set-org-fields">
+                                    <div class="bs-set-grid-fields">
+                                        <div class="bs-set-field">
+                                            <label class="bs-set-label">Organization Name <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="bs-set-org-name" value="Hyrr Technologies Pvt. Ltd." class="bs-set-input" required oninput="window.updateBsSetPreview()">
+                                        </div>
+                                        <div class="bs-set-field">
+                                            <label class="bs-set-label">Email <span style="color:#EF4444;">*</span></label>
+                                            <input type="email" id="bs-set-org-email" value="billing@hyrr.com" class="bs-set-input" required oninput="window.updateBsSetPreview()">
+                                        </div>
+                                        <div class="bs-set-field">
+                                            <label class="bs-set-label">Phone</label>
+                                            <input type="text" id="bs-set-org-phone" value="+91 98765 43210" class="bs-set-input" oninput="window.updateBsSetPreview()">
+                                        </div>
+                                        <div class="bs-set-field">
+                                            <label class="bs-set-label">Website</label>
+                                            <input type="text" id="bs-set-org-website" value="https://hyrr.com" class="bs-set-input" oninput="window.updateBsSetPreview()">
+                                        </div>
+                                    </div>
+                                    <div class="bs-set-field" style="margin-top:10px;">
+                                        <label class="bs-set-label">Address</label>
+                                        <textarea id="bs-set-org-address" class="bs-set-textarea" oninput="window.updateBsSetPreview()">4th Floor, Tech Park, HITEC City
+Hyderabad, Telangana 500081
+India</textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 2: BILLING PREFERENCES -->
+                        <div class="bs-set-card" style="margin-top:16px;">
+                            <div class="bs-set-card-header">
+                                <div>
+                                    <h4 class="bs-set-card-title">Billing Preferences</h4>
+                                    <p class="bs-set-card-sub">Configure your default billing settings and preferences.</p>
+                                </div>
+                            </div>
+
+                            <div class="bs-set-grid-3">
+                                <div class="bs-set-field">
+                                    <label class="bs-set-label">Default Currency</label>
+                                    <select id="bs-set-pref-currency" class="bs-set-select">
+                                        <option value="USD" selected>USD - US Dollar ($)</option>
+                                        <option value="EUR">EUR - Euro (€)</option>
+                                        <option value="GBP">GBP - British Pound (£)</option>
+                                        <option value="INR">INR - Indian Rupee (₹)</option>
+                                    </select>
+                                </div>
+                                <div class="bs-set-field">
+                                    <label class="bs-set-label">Default Billing Cycle</label>
+                                    <select id="bs-set-pref-cycle" class="bs-set-select">
+                                        <option value="Monthly" selected>Monthly</option>
+                                        <option value="Yearly">Yearly</option>
+                                        <option value="Quarterly">Quarterly</option>
+                                    </select>
+                                </div>
+                                <div class="bs-set-field">
+                                    <label class="bs-set-label">Invoice Due Days <span title="Days before invoice is past due" style="cursor:pointer; color:#94A3B8;">ⓘ</span></label>
+                                    <input type="number" id="bs-set-pref-duedays" value="30" class="bs-set-input">
+                                    <span class="bs-set-hint">Number of days after invoice issue date</span>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
+                                <div class="bs-set-toggle-item">
+                                    <label class="rp-cr-switch">
+                                        <input type="checkbox" id="bs-set-auto-renew" checked>
+                                        <span class="rp-cr-slider"></span>
+                                    </label>
+                                    <div>
+                                        <div class="bs-set-toggle-title">Auto-Renew Subscriptions</div>
+                                        <div class="bs-set-toggle-sub">Automatically renew active subscriptions at the end of each billing cycle.</div>
+                                    </div>
+                                </div>
+                                <div class="bs-set-toggle-item">
+                                    <label class="rp-cr-switch">
+                                        <input type="checkbox" id="bs-set-req-pm">
+                                        <span class="rp-cr-slider"></span>
+                                    </label>
+                                    <div>
+                                        <div class="bs-set-toggle-title">Require Payment Method</div>
+                                        <div class="bs-set-toggle-sub">Require a valid payment method for new subscriptions.</div>
+                                    </div>
+                                </div>
+                                <div class="bs-set-toggle-item">
+                                    <label class="rp-cr-switch">
+                                        <input type="checkbox" id="bs-set-receipts" checked>
+                                        <span class="rp-cr-slider"></span>
+                                    </label>
+                                    <div>
+                                        <div class="bs-set-toggle-title">Send Payment Receipts</div>
+                                        <div class="bs-set-toggle-sub">Automatically send payment receipts to customers.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 3: BILLING CONTACT -->
+                        <div class="bs-set-card" style="margin-top:16px;">
+                            <div class="bs-set-card-header">
+                                <div>
+                                    <h4 class="bs-set-card-title">Billing Contact</h4>
+                                    <p class="bs-set-card-sub">Primary contact for billing-related communications.</p>
+                                </div>
+                            </div>
+                            <div class="bs-set-grid-3">
+                                <div class="bs-set-field">
+                                    <label class="bs-set-label">Contact Name <span style="color:#EF4444;">*</span></label>
+                                    <input type="text" id="bs-set-contact-name" value="Koram Charanya" class="bs-set-input" required>
+                                </div>
+                                <div class="bs-set-field">
+                                    <label class="bs-set-label">Email <span style="color:#EF4444;">*</span></label>
+                                    <input type="email" id="bs-set-contact-email" value="billing@hyrr.com" class="bs-set-input" required>
+                                </div>
+                                <div class="bs-set-field">
+                                    <label class="bs-set-label">Phone</label>
+                                    <input type="text" id="bs-set-contact-phone" value="+91 98765 43210" class="bs-set-input">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- RIGHT SIDEBAR COLUMN (30%) -->
+                    <div class="bs-set-col-side">
+                        
+                        <!-- CARD 4: BILLING CONFIGURATION -->
+                        <div class="bs-set-card">
+                            <div class="bs-set-card-header">
+                                <div>
+                                    <h4 class="bs-set-card-title">Billing Configuration</h4>
+                                    <p class="bs-set-card-sub">Manage core billing system settings.</p>
+                                </div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:12px;">
+                                <div class="bs-set-toggle-item">
+                                    <label class="rp-cr-switch">
+                                        <input type="checkbox" id="bs-set-cfg-sub" checked>
+                                        <span class="rp-cr-slider"></span>
+                                    </label>
+                                    <div>
+                                        <div class="bs-set-toggle-title">Enable Subscriptions</div>
+                                        <div class="bs-set-toggle-sub">Allow customers to purchase subscriptions.</div>
+                                    </div>
+                                </div>
+                                <div class="bs-set-toggle-item">
+                                    <label class="rp-cr-switch">
+                                        <input type="checkbox" id="bs-set-cfg-trials" checked>
+                                        <span class="rp-cr-slider"></span>
+                                    </label>
+                                    <div>
+                                        <div class="bs-set-toggle-title">Enable Trials</div>
+                                        <div class="bs-set-toggle-sub">Allow trial periods for subscription plans.</div>
+                                    </div>
+                                </div>
+                                <div class="bs-set-toggle-item">
+                                    <label class="rp-cr-switch">
+                                        <input type="checkbox" id="bs-set-cfg-coupons" checked>
+                                        <span class="rp-cr-slider"></span>
+                                    </label>
+                                    <div>
+                                        <div class="bs-set-toggle-title">Enable Coupons</div>
+                                        <div class="bs-set-toggle-sub">Support discount codes and promotional offers.</div>
+                                    </div>
+                                </div>
+                                <div class="bs-set-toggle-item">
+                                    <label class="rp-cr-switch">
+                                        <input type="checkbox" id="bs-set-cfg-proration" checked>
+                                        <span class="rp-cr-slider"></span>
+                                    </label>
+                                    <div>
+                                        <div class="bs-set-toggle-title">Enable Proration</div>
+                                        <div class="bs-set-toggle-sub">Automatically prorate charges for plan changes.</div>
+                                    </div>
+                                </div>
+                                <div class="bs-set-toggle-item">
+                                    <label class="rp-cr-switch">
+                                        <input type="checkbox" id="bs-set-cfg-metered">
+                                        <span class="rp-cr-slider"></span>
+                                    </label>
+                                    <div>
+                                        <div class="bs-set-toggle-title">Enable Usage-Based Billing</div>
+                                        <div class="bs-set-toggle-sub">Allow metered billing for usage-based plans.</div>
+                                    </div>
+                                </div>
+                                <div class="bs-set-toggle-item">
+                                    <label class="rp-cr-switch">
+                                        <input type="checkbox" id="bs-set-cfg-multicurrency" checked>
+                                        <span class="rp-cr-slider"></span>
+                                    </label>
+                                    <div>
+                                        <div class="bs-set-toggle-title">Enable Multiple Currencies</div>
+                                        <div class="bs-set-toggle-sub">Support multiple currencies for global customers.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD 5: BILLING INFORMATION PREVIEW -->
+                        <div class="bs-set-card" style="margin-top:16px;">
+                            <div class="bs-set-card-header">
+                                <div>
+                                    <h4 class="bs-set-card-title">Billing Information Preview</h4>
+                                    <p class="bs-set-card-sub">This is how your information will appear on invoices.</p>
+                                </div>
+                            </div>
+                            <div class="bs-set-preview-card">
+                                <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                                    <div class="bs-set-logo-badge">H</div>
+                                    <span style="font-size:1.1rem; font-weight:800; color:#0F172A;">Hyrr</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#475569; line-height:1.4;">
+                                    <div>
+                                        <div style="font-weight:700; color:#0F172A;" id="bs-set-prev-name">Hyrr Technologies Pvt. Ltd.</div>
+                                        <div id="bs-set-prev-addr">4th Floor, Tech Park, HITEC City<br>Hyderabad, Telangana 500081<br>India</div>
+                                    </div>
+                                    <div style="text-align:right;">
+                                        <div id="bs-set-prev-email">billing@hyrr.com</div>
+                                        <div id="bs-set-prev-phone">+91 98765 43210</div>
+                                        <div id="bs-set-prev-web">https://hyrr.com</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ACTION BUTTONS & TIMESTAMP -->
+                        <div style="margin-top:16px; display:flex; flex-direction:column; gap:10px;">
+                            <div style="display:flex; gap:10px;">
+                                <button type="submit" class="bs-btn-primary" style="flex:1; justify-content:center; background:#2563EB; border-color:#2563EB;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                    <span>Save Changes</span>
+                                </button>
+                                <button type="button" class="bs-btn-outline" style="justify-content:center;" onclick="window.resetBsBillingSettings()">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    <span>Reset to Default</span>
+                                </button>
+                            </div>
+                            <span class="bs-set-hint" style="text-align:center;">Last updated: Oct 26, 2024 at 10:42 AM by Koram Charanya</span>
+                        </div>
+
+                    </div>
+
+                </div>
+            </form>
         </div>
     </div>
 </div>

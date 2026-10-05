@@ -1,0 +1,129 @@
+/* Candidate User Dashboard Specific Styles */
+.usr-hero-banner {
+    background: linear-gradient(135deg, #1E40AF 0%, #2563EB 50%, #3B82F6 100%);
+    border-radius: var(--usr-radius);
+    color: #FFFFFF;
+    padding: 32px 36px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.3);
+}
+
+.usr-hero-title {
+    font-size: 1.75rem;
+    font-weight: 800;
+    margin: 0 0 8px 0;
+}
+
+.usr-hero-subtitle {
+    font-size: 0.95rem;
+    color: #DBEAFE;
+    margin: 0 0 20px 0;
+    max-width: 600px;
+}
+
+.usr-hero-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.usr-hero-btn {
+    background-color: #FFFFFF;
+    color: #1E40AF;
+    font-weight: 700;
+    padding: 10px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.usr-hero-btn:hover {
+    background-color: #F8FAFC;
+    transform: translateY(-2px);
+}
+
+.usr-dashboard-dual {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.usr-activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.usr-activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    border: 1px solid var(--usr-border-light);
+}
+
+.usr-activity-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #EFF6FF;
+    color: #2563EB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.usr-activity-content {
+    flex: 1;
+}
+
+.usr-activity-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--usr-text-main);
+}
+
+.usr-activity-time {
+    font-size: 0.75rem;
+    color: var(--usr-text-muted);
+    margin-top: 2px;
+}
+
+.usr-interview-card {
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+    background: #FFFFFF;
+    border-left: 4px solid #2563EB;
+}
+
+.usr-interview-title {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #0F172A;
+}
+
+.usr-interview-meta {
+    font-size: 0.8rem;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+@media (max-width: 992px) {
+    .usr-dashboard-dual {
+        grid-template-columns: 1fr;
+    }
+    .usr-hero-banner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+    }
+}

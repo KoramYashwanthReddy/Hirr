@@ -655,13 +655,212 @@ CREATE TABLE IF NOT EXISTS role_activation_profiles (
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_role_activation_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_role_activation_company FOREIGN KEY (company_id) REFERENCES superadmin_companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_role_activation_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
     CONSTRAINT fk_role_activation_invitation FOREIGN KEY (invitation_id) REFERENCES company_invitations(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_role_activation_user_company ON role_activation_profiles (user_id, company_id);
 CREATE INDEX IF NOT EXISTS idx_role_activation_invitation ON role_activation_profiles (invitation_id);
 CREATE INDEX IF NOT EXISTS idx_role_activation_status ON role_activation_profiles (status);
+
+-- 36. COMPANY VERIFICATION CASES TABLE
+CREATE TABLE IF NOT EXISTS company_verification_cases (
+    id BIGSERIAL PRIMARY KEY,
+    case_number VARCHAR(50) NOT NULL UNIQUE,
+    company_id BIGINT NOT NULL UNIQUE,
+    owner_user_id BIGINT NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'SUBMITTED',
+    current_stage VARCHAR(50) NOT NULL DEFAULT 'COMPANY_INFORMATION',
+    priority VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',
+    notes TEXT,
+    rejection_reason TEXT,
+    submitted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_reviewed_at TIMESTAMP WITHOUT TIME ZONE,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_verif_cases_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_cases_owner FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_verif_cases_case_number ON company_verification_cases (case_number);
+CREATE INDEX IF NOT EXISTS idx_verif_cases_company_id ON company_verification_cases (company_id);
+CREATE INDEX IF NOT EXISTS idx_verif_cases_owner_id ON company_verification_cases (owner_user_id);
+CREATE INDEX IF NOT EXISTS idx_verif_cases_status ON company_verification_cases (status);
+CREATE INDEX IF NOT EXISTS idx_verif_cases_current_stage ON company_verification_cases (current_stage);
+
+-- 37. VERIFICATION STAGES TABLE
+CREATE TABLE IF NOT EXISTS verification_stages (
+    id BIGSERIAL PRIMARY KEY,
+    verification_case_id BIGINT NOT NULL,
+    stage_type VARCHAR(50) NOT NULL,
+    sequence INTEGER NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'LOCKED',
+    submitted_at TIMESTAMP WITHOUT TIME ZONE,
+    reviewed_at TIMESTAMP WITHOUT TIME ZONE,
+    reviewed_by_user_id BIGINT,
+    review_notes TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_verif_stages_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_stages_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT uk_verif_stages_case_type UNIQUE (verification_case_id, stage_type)
+);
+
+CREATE INDEX IF NOT EXISTS idx_verif_stages_case_id ON verification_stages (verification_case_id);
+CREATE INDEX IF NOT EXISTS idx_verif_stages_status ON verification_stages (status);
+
+DO $$ 
+BEGIN 
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'verification_documents' 
+          AND column_name = 'file_data' 
+          AND data_type != 'bytea'
+    ) THEN 
+        ALTER TABLE verification_documents DROP COLUMN file_data;
+        ALTER TABLE verification_documents ADD COLUMN file_data BYTEA;
+    END IF;
+END $$;
+
+-- 38. VERIFICATION DOCUMENTS TABLE
+CREATE TABLE IF NOT EXISTS verification_documents (
+    id BIGSERIAL PRIMARY KEY,
+    verification_case_id BIGINT NOT NULL,
+    verification_stage_id BIGINT,
+    document_type VARCHAR(50) NOT NULL,
+    storage_reference VARCHAR(255),
+    original_file_name VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    file_size BIGINT NOT NULL,
+    checksum VARCHAR(64),
+    status VARCHAR(50) NOT NULL DEFAULT 'SUBMITTED',
+    file_data BYTEA,
+    uploaded_by_user_id BIGINT NOT NULL,
+    uploaded_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_by_user_id BIGINT,
+    reviewed_at TIMESTAMP WITHOUT TIME ZONE,
+    review_notes TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_verif_docs_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_docs_stage FOREIGN KEY (verification_stage_id) REFERENCES verification_stages(id) ON DELETE SET NULL,
+    CONSTRAINT fk_verif_docs_uploader FOREIGN KEY (uploaded_by_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_docs_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_verif_docs_case_id ON verification_documents (verification_case_id);
+CREATE INDEX IF NOT EXISTS idx_verif_docs_status ON verification_documents (status);
+
+-- 39. VERIFICATION REVIEWS TABLE
+CREATE TABLE IF NOT EXISTS verification_reviews (
+    id BIGSERIAL PRIMARY KEY,
+    verification_case_id BIGINT NOT NULL,
+    reviewer_id BIGINT NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    stage_type VARCHAR(50),
+    notes TEXT,
+    reason TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_verif_reviews_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_reviews_reviewer FOREIGN KEY (reviewer_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_verif_reviews_case_id ON verification_reviews (verification_case_id);
+
+-- 40. VERIFICATION AUDIT EVENTS TABLE
+CREATE TABLE IF NOT EXISTS verification_audit_events (
+    id BIGSERIAL PRIMARY KEY,
+    verification_case_id BIGINT NOT NULL,
+    actor_email VARCHAR(100) NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    stage VARCHAR(50),
+    details TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_verif_audit_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_verif_audit_case_id ON verification_audit_events (verification_case_id);
+
+-- 41. VERIFICATION SIGNALS TABLE
+CREATE TABLE IF NOT EXISTS verification_signals (
+    id BIGSERIAL PRIMARY KEY,
+    verification_case_id BIGINT NOT NULL,
+    signal_type VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    details TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_verif_signals_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_verif_signals_case_id ON verification_signals (verification_case_id);
+
+-- 42. COMPANY REGISTRATION DRAFTS TABLE
+CREATE TABLE IF NOT EXISTS company_registration_drafts (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    current_step INTEGER NOT NULL DEFAULT 1,
+    draft_json TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_reg_drafts_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_reg_drafts_user_id ON company_registration_drafts (user_id);
+
+-- 43. VERIFICATION CHANGE REQUESTS TABLE
+CREATE TABLE IF NOT EXISTS verification_change_requests (
+    id BIGSERIAL PRIMARY KEY,
+    verification_case_id BIGINT NOT NULL,
+    target_stage VARCHAR(50) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    requested_fields TEXT,
+    reason TEXT NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'OPEN',
+    requested_by_user_id BIGINT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP WITHOUT TIME ZONE,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_verif_change_req_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_change_req_user FOREIGN KEY (requested_by_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_verif_change_req_case_id ON verification_change_requests (verification_case_id);
+CREATE INDEX IF NOT EXISTS idx_verif_change_req_status ON verification_change_requests (status);
+
+ALTER TABLE company_verification_cases ADD COLUMN IF NOT EXISTS assigned_reviewer_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE verification_documents ADD COLUMN IF NOT EXISTS version_number INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE verification_documents ADD COLUMN IF NOT EXISTS parent_document_id BIGINT;
+
+-- 44. COMPANY REGISTRATION EMAIL VERIFICATIONS TABLE
+CREATE TABLE IF NOT EXISTS company_registration_email_verifications (
+    id BIGSERIAL PRIMARY KEY,
+    email VARCHAR(150) NOT NULL,
+    email_hash VARCHAR(64) NOT NULL,
+    otp_hash VARCHAR(64) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    verification_method VARCHAR(30) NOT NULL DEFAULT 'EMAIL_OTP',
+    verification_session_token VARCHAR(100),
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    resend_count INTEGER NOT NULL DEFAULT 0,
+    last_resend_at TIMESTAMP WITHOUT TIME ZONE,
+    verified_at TIMESTAMP WITHOUT TIME ZONE,
+    expires_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_reg_email_verif_hash ON company_registration_email_verifications (email_hash);
+CREATE INDEX IF NOT EXISTS idx_reg_email_verif_token ON company_registration_email_verifications (verification_session_token);
+CREATE INDEX IF NOT EXISTS idx_reg_email_verif_status ON company_registration_email_verifications (status);
+
+
+
 
 
 

@@ -164,6 +164,8 @@ function initSuperAdmin() {
             loadApiIntegrationsData();
         } else if (viewName === 'company-full-profile') {
             if (typeof loadCompanyFullProfileData === 'function') loadCompanyFullProfileData();
+        } else if (viewName === 'company-verifications') {
+            if (typeof window.initVerificationCenter === 'function') window.initVerificationCenter();
         }
         // Close mobile sidebar on view switch
         const sidebar = document.querySelector('.sa-sidebar');

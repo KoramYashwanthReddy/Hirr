@@ -234,12 +234,16 @@ public class InvitationAutomationScheduler {
 
         // Send in-app notification if user already exists
         userRepository.findByEmail(invitation.getEmail()).ifPresent(user -> {
-            notificationService.createNotification(CreateNotificationCommand.builder()
-                    .userId(user.getId())
-                    .type(NotificationType.INVITATION_EXPIRED)
-                    .title("Invitation Expired")
-                    .message("Your invitation to join " + invitation.getCompany().getName() + " has expired.")
-                    .build());
+            try {
+                notificationService.createNotification(CreateNotificationCommand.builder()
+                        .userId(user.getId())
+                        .type(NotificationType.COMPANY_INVITATION)
+                        .title("Invitation Expired")
+                        .message("Your invitation to join " + invitation.getCompany().getName() + " has expired.")
+                        .build());
+            } catch (Exception e) {
+                log.warn("Could not create in-app notification for expired invitation: {}", e.getMessage());
+            }
         });
     }
 

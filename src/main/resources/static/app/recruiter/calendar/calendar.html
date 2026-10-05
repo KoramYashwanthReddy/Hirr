@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruitment Calendar — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="calendar.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Recruitment Calendar</h1>
+                        <p class="rc-page-subtitle">Scheduled interviews, candidate calls, and recruiter deadlines.</p>
+                    </div>
+                </div>
+
+                <div class="rc-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                        <h2 style="font-size:1.1rem; font-weight:700;" id="cal-month-title">October 2026</h2>
+                        <a href="/app/recruiter/interview-scheduling/interview-scheduling.html" class="rc-btn-sm rc-btn-primary">+ Schedule Interview</a>
+                    </div>
+
+                    <div class="rc-calendar-grid" id="cal-grid">
+                        <div class="rc-cal-day-head">Sun</div>
+                        <div class="rc-cal-day-head">Mon</div>
+                        <div class="rc-cal-day-head">Tue</div>
+                        <div class="rc-cal-day-head">Wed</div>
+                        <div class="rc-cal-day-head">Thu</div>
+                        <div class="rc-cal-day-head">Fri</div>
+                        <div class="rc-cal-day-head">Sat</div>
+
+                        <!-- Days filled by calendar.js -->
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="calendar.js"></script>
+</body>
+</html>

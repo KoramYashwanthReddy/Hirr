@@ -117,6 +117,12 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
                 yield "Your " + rName + " role at " + cName + " is now active";
             }
             case INVITED_USER_ACCOUNT_CREATED -> "Welcome to HirrApp";
+            case CHANGES_REQUESTED -> "HirrApp — Action Required: Verification Changes Requested";
+            case DOCUMENTS_REQUIRED -> "HirrApp — Action Required: Verification Documents Required";
+            case DOCUMENT_APPROVED -> "HirrApp — Verification Document Approved";
+            case DOCUMENT_REJECTED -> "HirrApp — Verification Document Update Requested";
+            case COMPANY_APPROVED, COMPANY_ACTIVATED -> "HirrApp — Company Workspace Approved & Activated!";
+            case COMPANY_REJECTED -> "HirrApp — Company Verification Update";
             case GENERAL -> variables != null && variables.get("subject") != null
                     ? String.valueOf(variables.get("subject")).trim()
                     : "Hyrr Notification";
@@ -138,8 +144,10 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case INTERVIEW_NO_SHOW -> "templates/email/interview-no-show.html";
             case INTERVIEW_REMINDER -> "templates/email/interview-reminder.html";
             case COMPANY_REGISTRATION_RECEIVED -> "templates/email/company-registration-received.html";
-            case COMPANY_VERIFICATION_APPROVED -> "templates/email/company-verification-approved.html";
-            case COMPANY_VERIFICATION_ACTION_REQUIRED -> "templates/email/company-verification-action-required.html";
+            case COMPANY_VERIFICATION_APPROVED, COMPANY_APPROVED, COMPANY_ACTIVATED -> "templates/email/company-verification-approved.html";
+            case COMPANY_VERIFICATION_ACTION_REQUIRED, CHANGES_REQUESTED, DOCUMENTS_REQUIRED, DOCUMENT_REJECTED -> "templates/email/company-verification-action-required.html";
+            case DOCUMENT_APPROVED -> "templates/email/company-verification-approved.html";
+            case COMPANY_REJECTED -> "templates/email/company-verification-action-required.html";
             case COMPANY_TEAM_INVITATION, COMPANY_INVITATION -> "templates/email/company-invitation.html";
             case INVITATION_REMINDER -> "templates/email/invitation-reminder.html";
             case INVITATION_EXPIRING_SOON -> "templates/email/invitation-expiring-soon.html";

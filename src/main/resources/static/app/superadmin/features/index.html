@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platform Feature Flags — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-ff-container">
+                    
+                    <!-- ========================================== -->
+                    <!-- VIEW 1: FEATURE FLAGS LIST VIEW           -->
+                    <!-- ========================================== -->
+                    <div id="view-feature-list" class="sa-ff-view">
+                        <!-- PAGE HEADER -->
+                        <div class="sa-page-header">
+                            <div>
+                                <div class="sa-breadcrumb">
+                                    <span>Dashboard</span> &rsaquo; <span class="active">Features</span>
+                                </div>
+                                <h1 class="sa-page-title">Platform Feature Flags</h1>
+                                <p class="sa-page-desc">Dynamically control enterprise features and platform capabilities across tenants.</p>
+                            </div>
+                            <div class="sa-header-actions">
+                                <button class="sa-btn sa-btn-secondary" id="btnRefreshFlags" style="height:38px;">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                    Refresh
+                                </button>
+
+                                <button class="sa-btn sa-btn-secondary" style="height:38px;">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                    Export
+                                    <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+
+                                <button class="sa-btn sa-btn-primary" id="btnOpenCreateFeature" style="height:38px; background:#e11d48; border-color:#e11d48;">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                    Create Feature Flag
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 4 TOP METRIC CARDS -->
+                        <div class="sa-ff-metrics-grid">
+                            <!-- Metric 1 -->
+                            <div class="sa-ff-metric-card">
+                                <div class="sa-ff-metric-top">
+                                    <div class="sa-fmetric-icon purple">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"></path></svg>
+                                    </div>
+                                    <span class="sa-fmetric-label">Total Flags</span>
+                                </div>
+                                <div class="sa-ff-metric-middle">
+                                    <div class="sa-fmetric-val" id="ff-stat-total">24</div>
+                                </div>
+                                <div class="sa-ff-metric-bottom">
+                                    <div class="sa-fmetric-subtrend up">
+                                        <span>&uarr; 20%</span>
+                                        <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                    </div>
+                                    <svg class="sa-fmetric-sparkline" viewBox="0 0 70 24">
+                                        <path d="M 0 20 Q 20 16, 40 12 T 70 4" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- Metric 2 -->
+                            <div class="sa-ff-metric-card">
+                                <div class="sa-ff-metric-top">
+                                    <div class="sa-fmetric-icon green">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    </div>
+                                    <span class="sa-fmetric-label">Enabled</span>
+                                </div>
+                                <div class="sa-ff-metric-middle">
+                                    <div class="sa-fmetric-val" id="ff-stat-enabled">16</div>
+                                </div>
+                                <div class="sa-ff-metric-bottom">
+                                    <div class="sa-fmetric-subtrend up">
+                                        <span>&uarr; 23%</span>
+                                        <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                    </div>
+                                    <svg class="sa-fmetric-sparkline" viewBox="0 0 70 24">
+                                        <path d="M 0 22 Q 22 18, 45 10 T 70 4" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- Metric 3 -->
+                            <div class="sa-ff-metric-card">
+                                <div class="sa-ff-metric-top">
+                                    <div class="sa-fmetric-icon red">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    </div>
+                                    <span class="sa-fmetric-label">Disabled</span>
+                                </div>
+                                <div class="sa-ff-metric-middle">
+                                    <div class="sa-fmetric-val" id="ff-stat-disabled">6</div>
+                                </div>
+                                <div class="sa-ff-metric-bottom">
+                                    <div class="sa-fmetric-subtrend down">
+                                        <span>&darr; 14%</span>
+                                        <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                    </div>
+                                    <svg class="sa-fmetric-sparkline" viewBox="0 0 70 24">
+                                        <path d="M 0 16 Q 25 12, 45 18 T 70 8" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- Metric 4 -->
+                            <div class="sa-ff-metric-card">
+                                <div class="sa-ff-metric-top">
+                                    <div class="sa-fmetric-icon blue">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    </div>
+                                    <span class="sa-fmetric-label">Scheduled Changes</span>
+                                </div>
+                                <div class="sa-ff-metric-middle">
+                                    <div class="sa-fmetric-val" id="ff-stat-scheduled">2</div>
+                                </div>
+                                <div class="sa-ff-metric-bottom">
+                                    <div class="sa-fmetric-subtrend up">
+                                        <span>&uarr; 100%</span>
+                                        <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                    </div>
+                                    <svg class="sa-fmetric-sparkline" viewBox="0 0 70 24">
+                                        <path d="M 0 20 Q 25 15, 45 10 T 70 5" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- FULL-WIDTH FEATURE FLAGS CONTENT AREA -->
+                        <div class="sa-ff-full-col" style="margin-top:1.25rem;">
+                            
+                            <!-- TABLE CARD -->
+                            <div class="sa-ff-table-card">
+                                    
+                                    <!-- Filter Bar -->
+                                    <div class="sa-ff-filters-bar">
+                                        <div class="sa-search-wrap-ff">
+                                            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                            <input type="text" class="sa-input-search-ff" placeholder="Search feature flags by name, key, or description..." id="searchFFInput">
+                                        </div>
+
+                                        <select class="sa-select-filter-ff" id="filterFFStatus">
+                                            <option value="ALL">All Statuses</option>
+                                            <option value="Enabled">Enabled</option>
+                                            <option value="Disabled">Disabled</option>
+                                            <option value="Scheduled">Scheduled</option>
+                                        </select>
+
+                                        <select class="sa-select-filter-ff" id="filterFFEnv">
+                                            <option value="ALL">All Environments</option>
+                                            <option value="Production">Production</option>
+                                            <option value="Staging">Staging</option>
+                                        </select>
+
+                                        <select class="sa-select-filter-ff">
+                                            <option>All Scopes</option>
+                                            <option>All Tenants</option>
+                                            <option>Enterprise</option>
+                                            <option>Selective</option>
+                                        </select>
+
+                                        <select class="sa-select-filter-ff">
+                                            <option>All Rollout Types</option>
+                                            <option>Percentage</option>
+                                            <option>Global</option>
+                                        </select>
+
+                                        <select class="sa-select-filter-ff">
+                                            <option>All Owners</option>
+                                            <option>System Admin</option>
+                                            <option>Product Team</option>
+                                            <option>Compliance</option>
+                                        </select>
+
+                                        <button class="sa-btn-reset-ff" id="btnResetFFFilters">
+                                            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                            Reset Filters
+                                        </button>
+                                    </div>
+
+                                    <!-- Feature Flags Table -->
+                                    <div style="overflow-x: auto;">
+                                        <table class="sa-table-ff">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width: 25px;"><input type="checkbox"></th>
+                                                    <th>FEATURE FLAG <span style="color:#2563eb;">&uarr;</span></th>
+                                                    <th>DESCRIPTION</th>
+                                                    <th>ENVIRONMENT</th>
+                                                    <th>SCOPE</th>
+                                                    <th>ROLLOUT</th>
+                                                    <th>STATUS</th>
+                                                    <th>LAST UPDATED</th>
+                                                    <th>UPDATED BY</th>
+                                                    <th>ACTIONS</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="featureFlagsTableBody">
+                                                <!-- Dynamic JS Rows -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- Pagination & Controls -->
+                                    <div class="sa-pagination" style="margin-top: 1rem; border-top: 1px solid #f1f5f9; padding-top: 0.85rem; display:flex; justify-content:space-between; align-items:center;">
+                                        <div style="display:flex; align-items:center; gap:0.6rem;">
+                                            <span class="sa-pagination-info">0 selected</span>
+                                            <select class="sa-select-filter-ff" style="padding: 0.25rem 1.4rem 0.25rem 0.5rem; font-size:0.75rem;">
+                                                <option>Bulk Actions</option>
+                                            </select>
+                                        </div>
+
+                                        <div style="display:flex; align-items:center; gap:0.75rem;">
+                                            <span class="sa-pagination-info" id="ff-pagination-text">Showing 1 to 8 of 24 flags</span>
+                                            <div class="sa-pagination-controls" style="display:flex; align-items:center; gap:0.25rem;">
+                                                <button class="sa-page-btn">&lt;</button>
+                                                <button class="sa-page-btn active">1</button>
+                                                <button class="sa-page-btn">2</button>
+                                                <button class="sa-page-btn">3</button>
+                                                <button class="sa-page-btn">&gt;</button>
+                                            </div>
+                                            <select class="sa-select-filter-ff" style="padding: 0.25rem 1.4rem 0.25rem 0.5rem; font-size:0.75rem;">
+                                                <option>10 per page</option>
+                                                <option>25 per page</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- BOTTOM CARDS GRID (2 COLUMNS) -->
+                                <div class="sa-ff-row-2col" style="margin-top:1.25rem;">
+                                    <!-- Card A: Recent Flag Activity -->
+                                    <div class="sa-ff-card">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                                            <h3 style="font-size:0.92rem; font-weight:700; color:#0f172a; margin:0;">Recent Flag Activity</h3>
+                                            <a href="#" style="color:#2563eb; font-size:0.75rem; font-weight:600; text-decoration:none;">View All</a>
+                                        </div>
+                                        <div style="overflow-x:auto;">
+                                            <table class="sa-table-ff">
+                                                <thead>
+                                                    <tr>
+                                                        <th>TIMESTAMP</th>
+                                                        <th>ACTOR</th>
+                                                        <th>FEATURE FLAG</th>
+                                                        <th>CHANGE</th>
+                                                        <th>RESULT</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="ff-recent-activity-body">
+                                                    <tr>
+                                                        <td style="color:#64748b; font-size:0.72rem;">22/09/2026, 10:45 PM</td>
+                                                        <td style="color:#334155; font-size:0.74rem;">System Admin</td>
+                                                        <td><span style="font-family:monospace; font-size:0.7rem; color:#475569;">AI_RESUME_PARSER</span></td>
+                                                        <td style="color:#16a34a; font-weight:600; font-size:0.74rem;">Enabled</td>
+                                                        <td><span class="sa-status-pill-ff enabled" style="font-size:0.68rem; padding:0.1rem 0.45rem;">Success</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td style="color:#64748b; font-size:0.72rem;">21/09/2026, 11:12 AM</td>
+                                                        <td style="color:#334155; font-size:0.74rem;">System Admin</td>
+                                                        <td><span style="font-family:monospace; font-size:0.7rem; color:#475569;">ADVANCED_ANALYTICS_V2</span></td>
+                                                        <td style="color:#dc2626; font-weight:600; font-size:0.74rem;">Disabled</td>
+                                                        <td><span class="sa-status-pill-ff enabled" style="font-size:0.68rem; padding:0.1rem 0.45rem;">Success</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td style="color:#64748b; font-size:0.72rem;">20/09/2026, 05:18 PM</td>
+                                                        <td style="color:#334155; font-size:0.74rem;">Product Team</td>
+                                                        <td><span style="font-family:monospace; font-size:0.7rem; color:#475569;">SMART_JOB_MATCHING</span></td>
+                                                        <td style="color:#2563eb; font-weight:600; font-size:0.74rem;">Rollout 50% &rarr; 75%</td>
+                                                        <td><span class="sa-status-pill-ff enabled" style="font-size:0.68rem; padding:0.1rem 0.45rem;">Success</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td style="color:#64748b; font-size:0.72rem;">19/09/2026, 01:15 PM</td>
+                                                        <td style="color:#334155; font-size:0.74rem;">System Admin</td>
+                                                        <td><span style="font-family:monospace; font-size:0.7rem; color:#475569;">RESUME_BUILDER_V2</span></td>
+                                                        <td style="color:#16a34a; font-weight:600; font-size:0.74rem;">Enabled</td>
+                                                        <td><span class="sa-status-pill-ff enabled" style="font-size:0.68rem; padding:0.1rem 0.45rem;">Success</span></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td style="color:#64748b; font-size:0.72rem;">18/09/2026, 02:18 PM</td>
+                                                        <td style="color:#334155; font-size:0.74rem;">Compliance</td>
+                                                        <td><span style="font-family:monospace; font-size:0.7rem; color:#475569;">COMPANY_VERIFICATION_V2</span></td>
+                                                        <td style="color:#d97706; font-weight:600; font-size:0.74rem;">Scheduled</td>
+                                                        <td><span class="sa-status-pill-ff enabled" style="font-size:0.68rem; padding:0.1rem 0.45rem;">Success</span></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <!-- Card B: Rollout History Timeline -->
+                                    <div class="sa-ff-card">
+                                        <div style="margin-bottom:0.85rem;">
+                                            <h3 style="font-size:0.92rem; font-weight:700; color:#0f172a; margin:0;">Rollout History</h3>
+                                        </div>
+                                        <div class="sa-timeline-feed" id="ff-rollout-history-feed">
+                                            <div class="sa-timeline-item">
+                                                <span class="sa-timeline-dot green"></span>
+                                                <span class="sa-timeline-time">22/09/2026, 10:45 PM</span>
+                                                <span class="sa-timeline-title">Enabled for 100% of users</span>
+                                                <span class="sa-timeline-by">by System Admin</span>
+                                            </div>
+
+                                            <div class="sa-timeline-item">
+                                                <span class="sa-timeline-dot blue"></span>
+                                                <span class="sa-timeline-time">15/09/2026, 02:30 PM</span>
+                                                <span class="sa-timeline-title">Increased rollout from 50% to 100%</span>
+                                                <span class="sa-timeline-by">by System Admin</span>
+                                            </div>
+
+                                            <div class="sa-timeline-item">
+                                                <span class="sa-timeline-dot"></span>
+                                                <span class="sa-timeline-time">10/09/2026, 11:20 AM</span>
+                                                <span class="sa-timeline-title">Enabled for 50% of users</span>
+                                                <span class="sa-timeline-by">by Product Team</span>
+                                            </div>
+
+                                            <div class="sa-timeline-item">
+                                                <span class="sa-timeline-dot"></span>
+                                                <span class="sa-timeline-time">05/09/2026, 09:15 AM</span>
+                                                <span class="sa-timeline-title">Feature flag created</span>
+                                                <span class="sa-timeline-by">by System Admin</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                        </div>
+                    </div>
+
+                    <!-- ========================================== -->
+                    <!-- VIEW 2: CREATE FEATURE FLAG FORM WIZARD    -->
+                    <!-- ========================================== -->
+                    <div id="view-create-feature" class="sa-ff-view hidden">
+                        <!-- HEADER -->
+                        <div class="sa-page-header">
+                            <div>
+                                <div class="sa-breadcrumb">
+                                    <span>Dashboard</span> &rsaquo; <span>Features</span> &rsaquo; <span class="active">Create Feature Flag</span>
+                                </div>
+                                <h1 class="sa-page-title">Create Feature Flag</h1>
+                                <p class="sa-page-desc">Configure a new feature flag to control feature availability across tenants, environments, and user groups.</p>
+                            </div>
+                            <div class="sa-header-actions">
+                                <button class="sa-btn sa-btn-secondary" id="btnBackToFeatures" style="height:38px;">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                                    Back to Features
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 5 STEPPER BAR -->
+                        <div class="sa-ff-stepper-bar">
+                            <div class="sa-step active" data-step="1">
+                                <div class="sa-step-num">1</div>
+                                <div class="sa-step-info">
+                                    <span class="sa-step-title">Basic Details</span>
+                                    <span class="sa-step-sub">Feature information</span>
+                                </div>
+                            </div>
+                            <div class="sa-step" data-step="2">
+                                <div class="sa-step-num">2</div>
+                                <div class="sa-step-info">
+                                    <span class="sa-step-title">Targeting</span>
+                                    <span class="sa-step-sub">Who can access</span>
+                                </div>
+                            </div>
+                            <div class="sa-step" data-step="3">
+                                <div class="sa-step-num">3</div>
+                                <div class="sa-step-info">
+                                    <span class="sa-step-title">Rollout &amp; Environment</span>
+                                    <span class="sa-step-sub">Configuration</span>
+                                </div>
+                            </div>
+                            <div class="sa-step" data-step="4">
+                                <div class="sa-step-num">4</div>
+                                <div class="sa-step-info">
+                                    <span class="sa-step-title">Scheduling</span>
+                                    <span class="sa-step-sub">Optional settings</span>
+                                </div>
+                            </div>
+                            <div class="sa-step" data-step="5">
+                                <div class="sa-step-num">5</div>
+                                <div class="sa-step-info">
+                                    <span class="sa-step-title">Review &amp; Create</span>
+                                    <span class="sa-step-sub">Confirm and activate</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- WIZARD GRID (2 COLUMNS) -->
+                        <div class="sa-ff-wizard-grid">
+                            
+                            <!-- LEFT COLUMN FORM (5 STEP PANES) -->
+                            <div class="sa-ff-form-col">
+                                
+                                <!-- STEP 1: BASIC DETAILS -->
+                                <div id="wizard-step-1" class="sa-wizard-step-pane">
+                                    <!-- SECTION 1: FEATURE INFORMATION -->
+                                    <div class="sa-ff-form-card">
+                                        <div class="sa-ff-sec-header">
+                                            <div class="sa-sec-icon-box blue">
+                                                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sa-sec-title">Feature Information</h3>
+                                                <p class="sa-sec-subtitle">Define the basic details of the feature flag.</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="sa-form-grid-2">
+                                            <div class="sa-form-group">
+                                                <label class="sa-label">Feature Flag Name <span class="req">*</span></label>
+                                                <input type="text" id="create-ff-name" class="sa-input-ff" placeholder="e.g. AI Resume Parser" value="AI Resume Parser">
+                                            </div>
+
+                                            <div class="sa-form-group">
+                                                <label class="sa-label">Key (Identifier) <span class="req">*</span></label>
+                                                <input type="text" id="create-ff-key" class="sa-input-ff" placeholder="e.g. AI_RESUME_PARSER" value="AI_RESUME_PARSER">
+                                                <span class="sa-hint">Use UPPERCASE with underscores (A-Z, 0-9, _). Must be unique.</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="sa-form-group" style="margin-top: 1rem;">
+                                            <label class="sa-label">Description <span class="req">*</span></label>
+                                            <textarea id="create-ff-desc" class="sa-textarea-ff" rows="4" placeholder="Explain what this feature flag controls and its purpose..." maxlength="500">Enable AI-powered resume parsing, skills extraction, and candidate profile enrichment across platform.</textarea>
+                                            <div style="text-align: right; margin-top: 0.25rem;">
+                                                <span id="create-ff-desc-counter" style="color: #94a3b8; font-size: 0.72rem;">102/500</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="sa-form-grid-3" style="margin-top: 1rem;">
+                                            <div class="sa-form-group">
+                                                <label class="sa-label">Category <span class="req">*</span></label>
+                                                <select id="create-ff-category" class="sa-select-ff">
+                                                    <option value="">Select category</option>
+                                                    <option value="AI & Automation" selected>AI &amp; Automation</option>
+                                                    <option value="Integrations">Integrations</option>
+                                                    <option value="Analytics & Reporting">Analytics &amp; Reporting</option>
+                                                    <option value="Candidate Tools">Candidate Tools</option>
+                                                    <option value="Communications">Communications</option>
+                                                    <option value="Security & Verification">Security &amp; Verification</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="sa-form-group">
+                                                <label class="sa-label">Module (Optional)</label>
+                                                <select id="create-ff-module" class="sa-select-ff">
+                                                    <option value="">Select module</option>
+                                                    <option value="Application">Application</option>
+                                                    <option value="Job">Job</option>
+                                                    <option value="User">User</option>
+                                                    <option value="Billing">Billing</option>
+                                                    <option value="Notification">Notification</option>
+                                                    <option value="Analytics">Analytics</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="sa-form-group">
+                                                <label class="sa-label">Tags (Optional)</label>
+                                                <input type="text" id="create-ff-tags" class="sa-input-ff" placeholder="e.g. AI, Resume, Parser" value="AI, Resume, Parser">
+                                                <span class="sa-hint">Separate tags with commas</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- SECTION 2: FEATURE TYPE -->
+                                    <div class="sa-ff-form-card" style="margin-top: 1.25rem;">
+                                        <div class="sa-ff-sec-header">
+                                            <div class="sa-sec-icon-box blue">
+                                                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sa-sec-title">Feature Type</h3>
+                                                <p class="sa-sec-subtitle">Select the type of feature flag.</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="sa-type-cards-grid">
+                                            <!-- Card 1 -->
+                                            <div class="sa-type-card active" data-type="Release Flag">
+                                                <div class="sa-tcard-check">
+                                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                </div>
+                                                <div class="sa-tcard-icon blue">
+                                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                                </div>
+                                                <div class="sa-tcard-title">Release Flag</div>
+                                                <div class="sa-tcard-sub">Control feature availability</div>
+                                            </div>
+
+                                            <!-- Card 2 -->
+                                            <div class="sa-type-card" data-type="Experiment Flag">
+                                                <div class="sa-tcard-check">
+                                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                </div>
+                                                <div class="sa-tcard-icon blue">
+                                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                                                </div>
+                                                <div class="sa-tcard-title">Experiment Flag</div>
+                                                <div class="sa-tcard-sub">A/B testing and experiments</div>
+                                            </div>
+
+                                            <!-- Card 3 -->
+                                            <div class="sa-type-card" data-type="Permission Flag">
+                                                <div class="sa-tcard-check">
+                                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                </div>
+                                                <div class="sa-tcard-icon blue">
+                                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                                </div>
+                                                <div class="sa-tcard-title">Permission Flag</div>
+                                                <div class="sa-tcard-sub">Role-based access control</div>
+                                            </div>
+
+                                            <!-- Card 4 -->
+                                            <div class="sa-type-card" data-type="Configuration Flag">
+                                                <div class="sa-tcard-check">
+                                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                </div>
+                                                <div class="sa-tcard-icon blue">
+                                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
+                                                </div>
+                                                <div class="sa-tcard-title">Configuration Flag</div>
+                                                <div class="sa-tcard-sub">Dynamic configuration</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- SECTION 3: DEFAULT STATUS & ENVIRONMENT -->
+                                    <div class="sa-ff-row-2col" style="margin-top: 1.25rem;">
+                                        <!-- Card A: Default Status -->
+                                        <div class="sa-ff-form-card">
+                                            <div class="sa-ff-sec-header">
+                                                <div class="sa-sec-icon-box green">
+                                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                                </div>
+                                                <div>
+                                                    <h3 class="sa-sec-title">Default Status</h3>
+                                                    <p class="sa-sec-subtitle">Set the default state for this feature flag.</p>
+                                                </div>
+                                            </div>
+
+                                            <div class="sa-status-toggle-grid">
+                                                <!-- Enabled Card -->
+                                                <div class="sa-status-card active green" id="card-status-enabled" data-status="Enabled">
+                                                    <div class="sa-scard-check">
+                                                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                    </div>
+                                                    <div class="sa-scard-title">Enabled</div>
+                                                    <div class="sa-scard-sub">Feature is active by default</div>
+                                                </div>
+
+                                                <!-- Disabled Card -->
+                                                <div class="sa-status-card red" id="card-status-disabled" data-status="Disabled">
+                                                    <div class="sa-scard-check">
+                                                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                    </div>
+                                                    <div class="sa-scard-title">Disabled</div>
+                                                    <div class="sa-scard-sub">Feature is inactive by default</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Card B: Environment -->
+                                        <div class="sa-ff-form-card">
+                                            <div class="sa-ff-sec-header">
+                                                <div class="sa-sec-icon-box blue">
+                                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                                                </div>
+                                                <div>
+                                                    <h3 class="sa-sec-title">Environment</h3>
+                                                    <p class="sa-sec-subtitle">Select environment where this flag will be available.</p>
+                                                </div>
+                                            </div>
+
+                                            <div class="sa-env-checkboxes-grid">
+                                                <label class="sa-checkbox-label">
+                                                    <input type="checkbox" id="env-check-prod" checked> Production
+                                                </label>
+                                                <label class="sa-checkbox-label">
+                                                    <input type="checkbox" id="env-check-staging" checked> Staging
+                                                </label>
+                                                <label class="sa-checkbox-label">
+                                                    <input type="checkbox" id="env-check-dev"> Development
+                                                </label>
+                                                <label class="sa-checkbox-label">
+                                                    <input type="checkbox" id="env-check-all"> All Environments
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- STEP 2: TARGETING -->
+                                <div id="wizard-step-2" class="sa-wizard-step-pane hidden">
+                                    <div class="sa-ff-form-card">
+                                        <div class="sa-ff-sec-header">
+                                            <div class="sa-sec-icon-box blue">
+                                                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sa-sec-title">Targeting &amp; Access Control</h3>
+                                                <p class="sa-sec-subtitle">Define tenant scope, organization targeting, and user group access rules.</p>
+                                            </div>
+                                        </div>
+
+                                        <label class="sa-label" style="margin-bottom:0.5rem; display:block;">Targeting Strategy</label>
+                                        <div class="sa-form-grid-3">
+                                            <div class="sa-target-opt-card active" data-target="All Tenants">
+                                                <div class="sa-tcard-title">All Tenants &amp; Users</div>
+                                                <div class="sa-tcard-sub">Enable for all organizations platform-wide</div>
+                                            </div>
+                                            <div class="sa-target-opt-card" data-target="Selective Tenants">
+                                                <div class="sa-tcard-title">Selective Organizations</div>
+                                                <div class="sa-tcard-sub">Target specific organization IDs or plans</div>
+                                            </div>
+                                            <div class="sa-target-opt-card" data-target="User Roles">
+                                                <div class="sa-tcard-title">User Roles &amp; Beta</div>
+                                                <div class="sa-tcard-sub">Limit access to specific user role groups</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="sa-form-group" style="margin-top: 1.25rem;">
+                                            <label class="sa-label">Target Organization IDs / Enterprise Accounts (Optional)</label>
+                                            <input type="text" id="target-org-ids" class="sa-input-ff" placeholder="e.g. TEN-101, TEN-204, Acme Corp, TechNova">
+                                            <span class="sa-hint">Separate organization IDs or names with commas</span>
+                                        </div>
+
+                                        <div class="sa-form-group" style="margin-top: 1rem;">
+                                            <label class="sa-label">Target User Roles</label>
+                                            <div style="display:flex; gap:1.25rem; font-size:0.78rem; color:#334155; margin-top:0.25rem;">
+                                                <label class="sa-checkbox-label"><input type="checkbox" checked> Super Admins</label>
+                                                <label class="sa-checkbox-label"><input type="checkbox" checked> Company Admins</label>
+                                                <label class="sa-checkbox-label"><input type="checkbox"> Recruiters &amp; Hiring Managers</label>
+                                                <label class="sa-checkbox-label"><input type="checkbox"> Candidate Job Seekers</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- STEP 3: ROLLOUT & ENVIRONMENT -->
+                                <div id="wizard-step-3" class="sa-wizard-step-pane hidden">
+                                    <div class="sa-ff-form-card">
+                                        <div class="sa-ff-sec-header">
+                                            <div class="sa-sec-icon-box blue">
+                                                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sa-sec-title">Rollout Strategy &amp; Percentage</h3>
+                                                <p class="sa-sec-subtitle">Configure progressive rollout percentage and deployment rules.</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="sa-form-group">
+                                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                                                <label class="sa-label">Rollout Percentage</label>
+                                                <span id="rollout-slider-val" style="font-size:1.25rem; font-weight:800; color:#2563eb;">100%</span>
+                                            </div>
+                                            <input type="range" id="rollout-slider" min="0" max="100" value="100" style="width:100%; accent-color:#2563eb; cursor:pointer;">
+                                            <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:#64748b; margin-top:0.25rem;">
+                                                <span>0% (Off)</span>
+                                                <span>25%</span>
+                                                <span>50%</span>
+                                                <span>75%</span>
+                                                <span>100% (All Users)</span>
+                                            </div>
+                                        </div>
+
+                                        <div style="margin-top:1.25rem; padding:0.85rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+                                            <div style="font-size:0.78rem; font-weight:700; color:#0f172a; margin-bottom:0.3rem;">Safety Overrides &amp; Health Controls</div>
+                                            <div style="display:flex; flex-direction:column; gap:0.4rem; font-size:0.76rem; color:#475569;">
+                                                <label class="sa-checkbox-label"><input type="checkbox" checked> Enable Emergency Remote Kill-Switch</label>
+                                                <label class="sa-checkbox-label"><input type="checkbox" checked> Auto-disable flag if API error rate exceeds 5%</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- STEP 4: SCHEDULING -->
+                                <div id="wizard-step-4" class="sa-wizard-step-pane hidden">
+                                    <div class="sa-ff-form-card">
+                                        <div class="sa-ff-sec-header">
+                                            <div class="sa-sec-icon-box blue">
+                                                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sa-sec-title">Scheduling &amp; Expiration</h3>
+                                                <p class="sa-sec-subtitle">Set optional timed activation or auto-expiration schedule.</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="sa-form-grid-2">
+                                            <div class="sa-form-group">
+                                                <label class="sa-label">Scheduled Enable Time (Optional)</label>
+                                                <input type="datetime-local" id="sched-start-time" class="sa-input-ff">
+                                                <span class="sa-hint">Leave blank to activate immediately upon creation</span>
+                                            </div>
+
+                                            <div class="sa-form-group">
+                                                <label class="sa-label">Auto Expiration Time (Optional)</label>
+                                                <input type="datetime-local" id="sched-end-time" class="sa-input-ff">
+                                                <span class="sa-hint">Leave blank for permanent feature flag</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- STEP 5: REVIEW & CREATE -->
+                                <div id="wizard-step-5" class="sa-wizard-step-pane hidden">
+                                    <div class="sa-ff-form-card">
+                                        <div class="sa-ff-sec-header">
+                                            <div class="sa-sec-icon-box green">
+                                                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="sa-sec-title">Review Configuration</h3>
+                                                <p class="sa-sec-subtitle">Verify all feature flag parameters before activating.</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="sa-ffd-meta-grid" style="grid-template-columns: 140px 1fr; gap:0.6rem;">
+                                            <span class="sa-ffd-label">Feature Name:</span>
+                                            <span class="sa-ffd-val" id="review-ff-name">AI Resume Parser</span>
+
+                                            <span class="sa-ffd-label">Identifier Key:</span>
+                                            <span class="sa-ffd-val mono" id="review-ff-key">AI_RESUME_PARSER</span>
+
+                                            <span class="sa-ffd-label">Feature Type:</span>
+                                            <span class="sa-ffd-val" id="review-ff-type">Release Flag</span>
+
+                                            <span class="sa-ffd-label">Category:</span>
+                                            <span class="sa-ffd-val" id="review-ff-cat">AI &amp; Automation</span>
+
+                                            <span class="sa-ffd-label">Targeting Scope:</span>
+                                            <span class="sa-ffd-val" id="review-ff-target">All Tenants</span>
+
+                                            <span class="sa-ffd-label">Rollout Percentage:</span>
+                                            <span class="sa-ffd-val" id="review-ff-rollout">100% of users</span>
+
+                                            <span class="sa-ffd-label">Initial Status:</span>
+                                            <div><span class="sa-status-pill-ff enabled" id="review-ff-status">Enabled</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- BOTTOM ACTION BAR -->
+                                <div class="sa-ff-action-bar">
+                                    <button class="sa-btn sa-btn-secondary" id="btnCancelCreateFeature">Cancel</button>
+                                    <div style="display:flex; gap:0.6rem;">
+                                        <button class="sa-btn sa-btn-secondary hidden" id="btnPrevStepFeature">&larr; Previous</button>
+                                        <button class="sa-btn sa-btn-secondary" id="btnSaveDraftFeature">
+                                            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                                            Save as Draft
+                                        </button>
+                                        <button class="sa-btn sa-btn-primary" id="btnNextStepFeature" style="background:#2563eb; border-color:#2563eb;">
+                                            Next &rarr;
+                                        </button>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <!-- RIGHT COLUMN SIDEBAR CARDS -->
+                            <div class="sa-ff-sidebar-col">
+                                
+                                <!-- CARD 1: QUICK TIPS -->
+                                <div class="sa-ff-side-card yellow">
+                                    <div class="sa-side-header">
+                                        <div class="sa-side-icon yellow">
+                                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                                        </div>
+                                        <h4 class="sa-side-title">Quick Tips</h4>
+                                    </div>
+                                    <ul class="sa-tips-list">
+                                        <li>
+                                            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20" style="color:#16a34a;"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                            Use a clear and descriptive name
+                                        </li>
+                                        <li>
+                                            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20" style="color:#16a34a;"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                            Choose appropriate targeting options
+                                        </li>
+                                        <li>
+                                            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20" style="color:#16a34a;"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                            Start with a small rollout percentage
+                                        </li>
+                                        <li>
+                                            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20" style="color:#16a34a;"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                            Test in staging environment first
+                                        </li>
+                                        <li>
+                                            <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20" style="color:#16a34a;"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                            Add tags for better organization
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <!-- CARD 2: FEATURE PREVIEW -->
+                                <div class="sa-ff-side-card">
+                                    <div class="sa-side-header">
+                                        <div class="sa-side-icon blue">
+                                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                        </div>
+                                        <h4 class="sa-side-title">Feature Preview</h4>
+                                    </div>
+                                    <div class="sa-preview-grid">
+                                        <div class="sa-prev-row">
+                                            <span class="sa-prev-label">Name</span>
+                                            <span class="sa-prev-val bold" id="prev-ff-name">AI Resume Parser</span>
+                                        </div>
+                                        <div class="sa-prev-row">
+                                            <span class="sa-prev-label">Key</span>
+                                            <span class="sa-prev-val mono" id="prev-ff-key">AI_RESUME_PARSER</span>
+                                        </div>
+                                        <div class="sa-prev-row">
+                                            <span class="sa-prev-label">Description</span>
+                                            <span class="sa-prev-val" id="prev-ff-desc">Enable AI-powered resume parsing and data...</span>
+                                        </div>
+                                        <div class="sa-prev-row">
+                                            <span class="sa-prev-label">Status</span>
+                                            <div>
+                                                <span class="sa-status-pill-ff enabled" id="prev-ff-status">Enabled</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 3: SUMMARY -->
+                                <div class="sa-ff-side-card">
+                                    <div class="sa-side-header">
+                                        <div class="sa-side-icon blue">
+                                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                        </div>
+                                        <h4 class="sa-side-title">Summary</h4>
+                                    </div>
+                                    <div class="sa-summary-grid">
+                                        <div class="sa-sum-row">
+                                            <span class="sa-sum-label">Category</span>
+                                            <span class="sa-sum-val" id="sum-ff-category">AI &amp; Automation</span>
+                                        </div>
+                                        <div class="sa-sum-row">
+                                            <span class="sa-sum-label">Module</span>
+                                            <span class="sa-sum-val" id="sum-ff-module">Not selected</span>
+                                        </div>
+                                        <div class="sa-sum-row">
+                                            <span class="sa-sum-label">Rollout Type</span>
+                                            <span class="sa-sum-val" id="sum-ff-rollout">100% Rollout</span>
+                                        </div>
+                                        <div class="sa-sum-row">
+                                            <span class="sa-sum-label">Environments</span>
+                                            <div id="sum-ff-envs" style="display:flex; gap:0.25rem;">
+                                                <span class="sa-env-pill production">Production</span>
+                                                <span class="sa-env-pill staging">Staging</span>
+                                            </div>
+                                        </div>
+                                        <div class="sa-sum-row">
+                                            <span class="sa-sum-label">Targeting</span>
+                                            <span class="sa-sum-val" id="sum-ff-targeting">All tenants</span>
+                                        </div>
+                                        <div class="sa-sum-row">
+                                            <span class="sa-sum-label">Schedule</span>
+                                            <span class="sa-sum-val" id="sum-ff-schedule">Immediate</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FEATURE FLAG DETAILS POP-UP SIDE DRAWER MODAL -->
+                    <div id="ff-details-modal" class="sa-drawer-backdrop hidden">
+                        <div class="sa-drawer-modal">
+                            <div class="sa-ff-details-card">
+                                <div class="sa-ffd-header">
+                                    <h3 class="sa-ffd-title">Feature Flag Details</h3>
+                                    <button class="sa-ed-close" onclick="closeFeatureDetailsDrawer()">&times;</button>
+                                </div>
+
+                                <div class="sa-ffd-flag-head">
+                                    <div class="sa-ffd-flag-left">
+                                        <div class="sa-ffd-icon-box">
+                                            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"></path></svg>
+                                        </div>
+                                        <div>
+                                            <div style="font-size:0.95rem; font-weight:800; color:#0f172a;" id="ffdTitle">AI Resume Parser</div>
+                                            <div style="font-family:monospace; font-size:0.7rem; color:#64748b; display:flex; align-items:center; gap:0.25rem;">
+                                                <span id="ffdKey">AI_RESUME_PARSER</span>
+                                                <button style="background:none; border:none; padding:0; cursor:pointer; color:#94a3b8;" title="Copy key">
+                                                    <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span class="sa-status-pill-ff enabled" id="ffdStatus">Enabled</span>
+                                </div>
+
+                                <p style="font-size:0.76rem; color:#475569; line-height:1.35; margin:0;" id="ffdDesc">
+                                    Enable AI-powered resume parsing, skills extraction, and candidate profile enrichment.
+                                </p>
+
+                                <!-- Key Metadata Grid -->
+                                <div class="sa-ffd-meta-grid">
+                                    <span class="sa-ffd-label">Environment</span>
+                                    <span class="sa-ffd-val" style="color:#16a34a;" id="ffdEnv">Production</span>
+
+                                    <span class="sa-ffd-label">Rollout</span>
+                                    <div>
+                                        <span class="sa-ffd-val" id="ffdRolloutText">100% of users</span>
+                                        <div class="sa-rollout-bar-track" style="margin-top:0.3rem; width:100%;">
+                                            <div class="sa-rollout-bar-fill" id="ffdRolloutBar" style="width:100%;"></div>
+                                        </div>
+                                    </div>
+
+                                    <span class="sa-ffd-label">Scope</span>
+                                    <span class="sa-ffd-val" id="ffdScope">All Tenants</span>
+
+                                    <span class="sa-ffd-label">Owner</span>
+                                    <span class="sa-ffd-val" id="ffdOwner">System Admin</span>
+
+                                    <span class="sa-ffd-label">Created</span>
+                                    <span class="sa-ffd-val" style="color:#475569;" id="ffdCreated">12/08/2026, 09:30 AM</span>
+
+                                    <span class="sa-ffd-label">Last Updated</span>
+                                    <span class="sa-ffd-val" style="color:#475569;" id="ffdLastUpdated">22/09/2026, 10:45 PM</span>
+
+                                    <span class="sa-ffd-label">Last Updated By</span>
+                                    <span class="sa-ffd-val" id="ffdUpdatedBy">System Admin</span>
+                                </div>
+
+                                <!-- Additional Sections -->
+                                <div style="border-top:1px solid #f1f5f9; padding-top:0.85rem; display:flex; flex-direction:column; gap:0.6rem; font-size:0.76rem;">
+                                    <div style="display:flex; justify-content:space-between;">
+                                        <span style="color:#64748b;">Target Audience</span>
+                                        <span style="font-weight:600; color:#0f172a;" id="ffdAudience">All organizations and users</span>
+                                    </div>
+                                    <div style="display:flex; justify-content:space-between;">
+                                        <span style="color:#64748b;">Dependencies</span>
+                                        <span style="font-weight:600; color:#0f172a;" id="ffdDependencies">None</span>
+                                    </div>
+                                    <div style="display:flex; justify-content:space-between;">
+                                        <span style="color:#64748b;">Feature Category</span>
+                                        <span style="font-weight:600; color:#0f172a;" id="ffdCategory">AI &amp; Automation</span>
+                                    </div>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div style="display:flex; gap:0.65rem; margin-top:0.5rem;">
+                                    <button class="sa-btn-disable-feature" id="btnFfdDisable">Disable Feature</button>
+                                    <button class="sa-btn-edit-flag" id="btnFfdEdit">
+                                        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                        Edit Flag
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- EXPORT FEATURE FLAGS MODAL -->
+                    <div id="ff-export-modal" class="sa-modal-backdrop hidden">
+                        <div class="sa-modal-card" style="width: 480px;">
+                            <div class="sa-modal-header">
+                                <div style="display:flex; align-items:center; gap:0.6rem;">
+                                    <div class="sa-sec-icon-box blue" style="width:32px; height:32px;">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                    </div>
+                                    <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">Export Feature Flags</h3>
+                                </div>
+                                <button class="sa-ed-close" id="btnCloseExportModal">&times;</button>
+                            </div>
+
+                            <div style="display:flex; flex-direction:column; gap:1.1rem; padding: 1.15rem 0;">
+                                <!-- Format Selection -->
+                                <div>
+                                    <label class="sa-label" style="margin-bottom:0.4rem; display:block;">Select File Format</label>
+                                    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:0.6rem;">
+                                        <div class="sa-export-opt active" data-fmt="CSV">
+                                            <span style="font-weight:700; font-size:0.85rem; color:#0f172a;">CSV</span>
+                                            <span style="font-size:0.68rem; color:#64748b;">Spreadsheet</span>
+                                        </div>
+                                        <div class="sa-export-opt" data-fmt="JSON">
+                                            <span style="font-weight:700; font-size:0.85rem; color:#0f172a;">JSON</span>
+                                            <span style="font-size:0.68rem; color:#64748b;">Raw Data</span>
+                                        </div>
+                                        <div class="sa-export-opt" data-fmt="XLSX">
+                                            <span style="font-weight:700; font-size:0.85rem; color:#0f172a;">Excel</span>
+                                            <span style="font-size:0.68rem; color:#64748b;">Workbook</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Filters -->
+                                <div class="sa-form-grid-2">
+                                    <div class="sa-form-group">
+                                        <label class="sa-label">Environment Filter</label>
+                                        <select id="export-env-filter" class="sa-select-ff">
+                                            <option value="ALL">All Environments</option>
+                                            <option value="Production">Production Only</option>
+                                            <option value="Staging">Staging Only</option>
+                                        </select>
+                                    </div>
+                                    <div class="sa-form-group">
+                                        <label class="sa-label">Status Filter</label>
+                                        <select id="export-status-filter" class="sa-select-ff">
+                                            <option value="ALL">All Statuses</option>
+                                            <option value="Enabled">Enabled Flags Only</option>
+                                            <option value="Disabled">Disabled Flags Only</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Included Metadata Checkboxes -->
+                                <div>
+                                    <label class="sa-label" style="margin-bottom:0.35rem; display:block;">Include Metadata</label>
+                                    <div style="display:flex; flex-direction:column; gap:0.35rem; font-size:0.76rem; color:#334155;">
+                                        <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                                            <input type="checkbox" checked id="export-inc-rollout" style="accent-color:#2563eb;"> Rollout Percentage & Target Scope
+                                        </label>
+                                        <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                                            <input type="checkbox" checked id="export-inc-audit" style="accent-color:#2563eb;"> Last Updated Timestamp & Actor
+                                        </label>
+                                        <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                                            <input type="checkbox" checked id="export-inc-tags" style="accent-color:#2563eb;"> Feature Category & Tags
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; justify-content:flex-end; gap:0.6rem; border-top:1px solid #e2e8f0; padding-top:0.85rem;">
+                                <button class="sa-btn sa-btn-secondary" id="btnCancelExportModal">Cancel</button>
+                                <button class="sa-btn sa-btn-primary" id="btnDownloadExport" style="background:#2563eb; border-color:#2563eb; display:inline-flex; align-items:center; gap:0.35rem;">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                    Download Export File
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

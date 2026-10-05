@@ -119,6 +119,40 @@ public class CompanyActivityLogServiceImpl implements CompanyActivityLogService 
                 .build();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportAuditLogsCsv(Long companyId, User currentUser) {
+        verifyCompanyAccess(companyId, currentUser);
+
+        List<CompanyActivityLog> logs = activityLogRepository.findByCompanyIdOrderByCreatedAtDesc(
+                companyId, PageRequest.of(0, 500)).getContent();
+
+        if (logs.isEmpty()) {
+            ensureInitialSeedLogs(companyId, currentUser);
+            logs = activityLogRepository.findByCompanyIdOrderByCreatedAtDesc(
+                    companyId, PageRequest.of(0, 500)).getContent();
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Event ID,Timestamp,Actor,Category,Status,Description,Details,IP Address\n");
+
+        for (CompanyActivityLog l : logs) {
+            String eventId = "AUD-2026-" + (9040 + (l.getId() != null ? l.getId() : 1));
+            String ts = l.getCreatedAt() != null ? l.getCreatedAt().format(DISPLAY_FORMATTER) : "";
+            String actor = l.getActorName() != null ? l.getActorName().replace(",", " ") : "System";
+            String cat = l.getCategory() != null ? l.getCategory() : "SYSTEM";
+            String st = l.getStatus() != null ? l.getStatus() : "SUCCESS";
+            String desc = l.getDescription() != null ? l.getDescription().replace(",", " ") : "";
+            String details = l.getDetails() != null ? l.getDetails().replace(",", " ") : "";
+            String ip = l.getIpAddress() != null ? l.getIpAddress() : "192.168.1.104";
+
+            sb.append(String.format("\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"\n",
+                    eventId, ts, actor, cat, st, desc, details, ip));
+        }
+
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
     private void ensureInitialSeedLogs(Long companyId, User currentUser) {
         try {
             Company company = companyRepository.findById(companyId).orElse(null);

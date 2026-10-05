@@ -3,13 +3,26 @@
    ========================================================================== */
 
 export const adminNavigationApi = {
-    async getGlobalSearchResults(query) {
-        if (!query || query.trim().length === 0) return [];
-        try {
-            const res = await fetch(`/api/app/admin/search?q=${encodeURIComponent(query.trim())}`);
-            if (res.ok) return await res.json();
-        } catch (e) {
-            console.warn('Backend search API unavailable, using client-side index:', e);
+    async getGlobalSearchResults(query = '', category = 'ALL') {
+        const q = encodeURIComponent((query || '').trim());
+        const cat = encodeURIComponent(category || 'ALL');
+        const endpoints = [
+            `/api/search/global?query=${q}&category=${cat}&limit=50`,
+            `/api/search/admin?q=${q}&category=${cat}&limit=50`,
+            `/api/app/admin/search?q=${q}&category=${cat}&limit=50`
+        ];
+
+        for (const ep of endpoints) {
+            try {
+                const res = await fetch(ep);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.data) return data.data;
+                    if (data && (data.categoryGroups || data.topResults)) return data;
+                }
+            } catch (e) {
+                // Try next endpoint fallback
+            }
         }
         return null;
     },

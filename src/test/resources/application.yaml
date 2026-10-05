@@ -15,7 +15,21 @@ spring:
         format_sql: false
     open-in-view: false
 
+  sql:
+    init:
+      mode: never
+
+  cache:
+    type: none
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
 hyrrapp:
+  redis:
+    enabled: false
+    fallback-to-memory: true
   rate-limit:
     enabled: false
   jwt:

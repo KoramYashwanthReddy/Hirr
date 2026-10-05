@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Calendar — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/interviewer/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/interviewer/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="calendar.css">
+</head>
+<body>
+    <div class="iv-app-layout">
+        <div id="iv-sidebar"></div>
+
+        <div class="iv-main-wrapper">
+            <div id="iv-topbar"></div>
+
+            <main class="iv-content">
+                <div class="iv-page-header">
+                    <div>
+                        <h1 class="iv-page-title">Interview Calendar</h1>
+                        <p class="iv-page-subtitle">Schedule & timeline view of your assigned interviews</p>
+                    </div>
+
+                    <div class="iv-header-actions">
+                        <div class="iv-view-switch">
+                            <button type="button" class="iv-view-btn active" data-view="month">Month</button>
+                            <button type="button" class="iv-view-btn" data-view="week">Week</button>
+                            <button type="button" class="iv-view-btn" data-view="day">Day</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Calendar Control Bar -->
+                <div class="iv-card iv-cal-controls">
+                    <div class="iv-cal-nav">
+                        <button type="button" class="iv-btn secondary sm" id="cal-prev">← Previous</button>
+                        <button type="button" class="iv-btn secondary sm" id="cal-today">Today</button>
+                        <button type="button" class="iv-btn secondary sm" id="cal-next">Next →</button>
+                        <h2 class="iv-cal-month-title" id="cal-month-heading">October 2026</h2>
+                    </div>
+
+                    <div class="iv-cal-legend">
+                        <span class="legend-item"><span class="legend-dot blue"></span> Upcoming</span>
+                        <span class="legend-item"><span class="legend-dot green"></span> Completed</span>
+                        <span class="legend-item"><span class="legend-dot red"></span> Cancelled</span>
+                    </div>
+                </div>
+
+                <!-- Calendar View Container -->
+                <div class="iv-card" style="margin-top: 20px; padding: 0;">
+                    <div class="iv-calendar-grid" id="calendar-grid-container">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/app/interviewer/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/interviewer/layout/topbar/topbar.js"></script>
+    <script type="module" src="calendar.js"></script>
+</body>
+</html>

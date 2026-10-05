@@ -1,0 +1,56 @@
+/* Settings Module Styles */
+
+.ca-sett-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.ca-sett-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+
+.ca-sett-subtitle {
+    font-size: 0.875rem;
+    color: #64748B;
+}
+
+.ca-sett-card {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 24px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    max-width: 800px;
+}
+
+.ca-sett-section-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin-bottom: 16px;
+}
+
+.ca-sett-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ca-sett-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.875rem;
+    color: #334155;
+    cursor: pointer;
+}
+
+.ca-sett-checkbox {
+    width: 16px;
+    height: 16px;
+}

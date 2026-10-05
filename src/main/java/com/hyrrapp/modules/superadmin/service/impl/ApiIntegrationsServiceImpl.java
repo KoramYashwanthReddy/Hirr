@@ -327,18 +327,18 @@ public class ApiIntegrationsServiceImpl implements ApiIntegrationsService {
             if ("GOOGLE_OAUTH".equals(key)) {
                 c.setStatus("CONNECTED");
                 c.setStatusColor("green");
-                c.setClientId(env.getProperty("hyrrapp.oauth.google.client-id", "1234567890-abcde12345.apps.googleusercontent.com"));
-                c.setClientSecret(env.getProperty("hyrrapp.oauth.google.client-secret", "GOCSPX-SampleSecretKey123456"));
-                c.setRedirectUri(env.getProperty("hyrrapp.oauth.google.redirect-uri", "https://hyrrapp.com/api/auth/google/callback"));
+                c.setClientId(env.getProperty("hyrrapp.oauth.google.client-id", ""));
+                c.setClientSecret(env.getProperty("hyrrapp.oauth.google.client-secret", ""));
+                c.setRedirectUri(env.getProperty("hyrrapp.oauth.google.redirect-uri", "http://localhost:8080/auth/oauth-callback"));
                 c.setLastVerified("Sep 4, 2026 10:42 PM");
             } else if ("POSTGRESQL_DB".equals(key)) {
                 c.setStatus("ACTIVE");
                 c.setStatusColor("green");
                 c.setDbHost(env.getProperty("DB_HOST", "localhost"));
                 c.setDbPort(Integer.parseInt(env.getProperty("DB_PORT", "5432")));
-                c.setDbName(env.getProperty("DB_NAME", "hyrr_prod"));
-                c.setDbUsername(env.getProperty("DB_USERNAME", "hyrr_admin"));
-                c.setDbPassword("hyrr_secure_pass");
+                c.setDbName(env.getProperty("DB_NAME", "HyrrApp"));
+                c.setDbUsername(env.getProperty("DB_USERNAME", "postgres"));
+                c.setDbPassword(env.getProperty("DB_PASSWORD", ""));
                 c.setConnectionUrl("postgresql://" + c.getDbUsername() + ":********@" + c.getDbHost() + ":" + c.getDbPort() + "/" + c.getDbName());
                 c.setConnectionSpeed("Connection successful • 1.2 ms");
                 c.setLastVerified("Sep 4, 2026 10:38 PM");
@@ -347,16 +347,16 @@ public class ApiIntegrationsServiceImpl implements ApiIntegrationsService {
                 c.setStatusColor("green");
                 c.setSmtpHost(env.getProperty("spring.mail.host", "smtp.gmail.com"));
                 c.setSmtpPort(Integer.parseInt(env.getProperty("spring.mail.port", "587")));
-                c.setSmtpUsername(env.getProperty("hyrrapp.mail.from", "noreply@hyrrapp.com"));
-                c.setSmtpPassword("gmail_app_password_123");
+                c.setSmtpUsername(env.getProperty("spring.mail.username", env.getProperty("hyrrapp.mail.from", "")));
+                c.setSmtpPassword(env.getProperty("spring.mail.password", ""));
                 c.setSmtpEncryption("TLS");
                 c.setLastVerified("Sep 4, 2026 10:40 PM");
                 c.setLastVerifiedMessage("Last tested: Sep 4, 2026 10:40 PM • Test email sent successfully");
             } else if ("REST_API_V1".equals(key)) {
                 c.setStatus("ACTIVE");
                 c.setStatusColor("purple");
-                c.setBaseUrl("https://hyrrapp.com/api/v1");
-                c.setApiKey("hyrr_live_8f3a9b1c2e4d5f6a7b8c9d0e1f2a3b4c5d6e7f8a");
+                c.setBaseUrl("http://localhost:8080/api/v1");
+                c.setApiKey(env.getProperty("REST_API_KEY", ""));
                 c.setRateLimit("1000 requests / hour");
             }
 

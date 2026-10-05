@@ -402,6 +402,10 @@ export async function loadSystemHealthView() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'system-health/index.html',
+            './system-health/index.html',
+            'admin/system-health/index.html',
+            '/app/admin/system-health/index.html',
             'system-health/system-health.html',
             './system-health/system-health.html',
             'admin/system-health/system-health.html',
@@ -413,7 +417,10 @@ export async function loadSystemHealthView() {
                 if (res && res.ok) {
                     const html = await res.text();
                     if (html && html.trim().length > 0) {
-                        viewContainer.innerHTML = html;
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const targetEl = doc.querySelector('#view-system-health');
+                        viewContainer.innerHTML = targetEl ? targetEl.innerHTML : html;
                         break;
                     }
                 }

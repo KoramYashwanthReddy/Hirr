@@ -20,4 +20,7 @@ public class CompanyJobStatsDto {
     private Integer closedJobs;
     private String closedJobsChange;
     private Integer draftJobs;
+    private Integer totalApplicants;
+    private Integer activePipeline;
+    private Integer totalHires;
 }

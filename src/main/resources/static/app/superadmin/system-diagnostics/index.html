@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Diagnostics — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-diag-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span class="active">System Health</span>
+                            </div>
+                            <h1 class="sa-page-title">System Diagnostics</h1>
+                            <p class="sa-page-desc">Real-time health monitoring for Application Server, Database connectivity, Mail service, and JVM memory.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <div class="sa-date-range-badge" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:0.45rem 0.85rem; font-size:0.78rem; font-weight:600; color:#1e293b; display:flex; align-items:center; gap:0.4rem;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                <span>Tue, Sep 22, 2026 10:56 PM (IST)</span>
+                            </div>
+
+                            <button class="sa-btn sa-btn-secondary" id="btnRefreshDiag" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                Refresh
+                            </button>
+
+                            <button class="sa-btn sa-btn-secondary" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                Export
+                                <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 TOP SYSTEM STATUS CARDS -->
+                    <div class="sa-status-cards-grid">
+                        <!-- Card 1 -->
+                        <div class="sa-status-card">
+                            <span class="sa-status-dot-top"></span>
+                            <div class="sa-status-icon-box green">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg>
+                            </div>
+                            <div class="sa-status-info">
+                                <span class="sa-status-title">Application Server</span>
+                                <span class="sa-status-desc">Status: <strong class="sa-status-val-green">HEALTHY</strong></span>
+                                <span class="sa-status-desc" style="font-size:0.72rem; color:#64748b;">Uptime: <strong>12d 4h 36m</strong></span>
+                            </div>
+                        </div>
+
+                        <!-- Card 2 -->
+                        <div class="sa-status-card">
+                            <span class="sa-status-dot-top"></span>
+                            <div class="sa-status-icon-box blue">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+                            </div>
+                            <div class="sa-status-info">
+                                <span class="sa-status-title">Database Connectivity</span>
+                                <span class="sa-status-desc">Status: <strong style="color:#2563eb;">CONNECTED</strong></span>
+                                <span class="sa-status-desc" style="font-size:0.72rem; color:#64748b;">Latency: <strong>4ms</strong></span>
+                            </div>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="sa-status-card">
+                            <span class="sa-status-dot-top"></span>
+                            <div class="sa-status-icon-box purple">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <div class="sa-status-info">
+                                <span class="sa-status-title">Email &amp; SMTP Gateway</span>
+                                <span class="sa-status-desc">Status: <strong style="color:#059669;">OPERATIONAL</strong></span>
+                                <span class="sa-status-desc" style="font-size:0.72rem; color:#64748b;">Queue: <strong>0 pending</strong></span>
+                            </div>
+                        </div>
+
+                        <!-- Card 4 -->
+                        <div class="sa-status-card">
+                            <span class="sa-status-dot-top"></span>
+                            <div class="sa-status-icon-box orange">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M3 9h2m-2 6h2m14-6h2m-2 6h2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+                            </div>
+                            <div class="sa-status-info">
+                                <span class="sa-status-title">Active Connections &amp; Memory</span>
+                                <span class="sa-status-desc" style="font-size:0.73rem;">Connections: <strong>18</strong></span>
+                                <span class="sa-status-desc" style="font-size:0.71rem; color:#64748b;">Heap Memory: <strong>248 MB / 1024 MB</strong></span>
+                                <div class="sa-memory-bar-track">
+                                    <div class="sa-memory-bar-fill" style="width: 24%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3 CHARTS ROW (CPU, MEMORY, DB RESPONSE TIME) -->
+                    <div class="sa-charts-3grid">
+                        <!-- Chart 1: CPU Usage -->
+                        <div class="sa-chart-card-sm">
+                            <div class="sa-chart-card-head">
+                                <div class="sa-chart-title-left">
+                                    <div class="sa-chart-title-icon blue">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M3 9h2m-2 6h2m14-6h2m-2 6h2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+                                    </div>
+                                    <span>CPU Usage</span>
+                                </div>
+                                <select class="sa-select-timeframe"><option>Last 24 hours</option></select>
+                            </div>
+                            <div class="sa-chart-box-h180">
+                                <canvas id="chartCpuUsage"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Chart 2: Memory Usage -->
+                        <div class="sa-chart-card-sm">
+                            <div class="sa-chart-card-head">
+                                <div class="sa-chart-title-left">
+                                    <div class="sa-chart-title-icon purple">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+                                    </div>
+                                    <span>Memory Usage</span>
+                                </div>
+                                <select class="sa-select-timeframe"><option>Last 24 hours</option></select>
+                            </div>
+                            <div class="sa-chart-box-h180">
+                                <canvas id="chartMemoryUsage"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Chart 3: Database Response Time -->
+                        <div class="sa-chart-card-sm">
+                            <div class="sa-chart-card-head">
+                                <div class="sa-chart-title-left">
+                                    <div class="sa-chart-title-icon green">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    </div>
+                                    <span>Database Response Time</span>
+                                </div>
+                                <select class="sa-select-timeframe"><option>Last 24 hours</option></select>
+                            </div>
+                            <div class="sa-chart-box-h180">
+                                <canvas id="chartDbResponseTime"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BOTTOM ROW (2 COLUMNS: SERVICE STATUS & SIDEBAR WIDGETS) -->
+                    <div class="sa-diag-bottom-grid">
+                        
+                        <!-- LEFT COLUMN: SERVICE STATUS TABLE -->
+                        <div class="sa-diag-card-full">
+                            <div style="margin-bottom: 0.85rem;">
+                                <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">Service Status</h3>
+                            </div>
+                            <table class="sa-table-services">
+                                <thead>
+                                    <tr>
+                                        <th>SERVICE</th>
+                                        <th>STATUS</th>
+                                        <th>RESPONSE TIME</th>
+                                        <th>LAST CHECK</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="sa-service-name">Application Server</td>
+                                        <td><span class="sa-status-dot-label">Healthy</span></td>
+                                        <td>12ms</td>
+                                        <td style="color:#64748b; font-size:0.74rem;">22/09/2026 10:56 PM</td>
+                                        <td><button class="sa-btn-tb-view-sm">View</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="sa-service-name">Database Connectivity</td>
+                                        <td><span class="sa-status-dot-label">Connected</span></td>
+                                        <td>4ms</td>
+                                        <td style="color:#64748b; font-size:0.74rem;">22/09/2026 10:56 PM</td>
+                                        <td><button class="sa-btn-tb-view-sm">View</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="sa-service-name">Email &amp; SMTP Gateway</td>
+                                        <td><span class="sa-status-dot-label">Operational</span></td>
+                                        <td>28ms</td>
+                                        <td style="color:#64748b; font-size:0.74rem;">22/09/2026 10:56 PM</td>
+                                        <td><button class="sa-btn-tb-view-sm">View</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="sa-service-name">File Storage Service</td>
+                                        <td><span class="sa-status-dot-label">Healthy</span></td>
+                                        <td>16ms</td>
+                                        <td style="color:#64748b; font-size:0.74rem;">22/09/2026 10:56 PM</td>
+                                        <td><button class="sa-btn-tb-view-sm">View</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="sa-service-name">Background Job Worker</td>
+                                        <td><span class="sa-status-dot-label">Running</span></td>
+                                        <td>24ms</td>
+                                        <td style="color:#64748b; font-size:0.74rem;">22/09/2026 10:56 PM</td>
+                                        <td><button class="sa-btn-tb-view-sm">View</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="sa-service-name">Cache (Redis)</td>
+                                        <td><span class="sa-status-dot-label">Connected</span></td>
+                                        <td>2ms</td>
+                                        <td style="color:#64748b; font-size:0.74rem;">22/09/2026 10:56 PM</td>
+                                        <td><button class="sa-btn-tb-view-sm">View</button></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="sa-service-name">JVM Memory</td>
+                                        <td><span class="sa-status-dot-label">Normal</span></td>
+                                        <td>-</td>
+                                        <td style="color:#64748b; font-size:0.74rem;">22/09/2026 10:56 PM</td>
+                                        <td><button class="sa-btn-tb-view-sm">View</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- RIGHT COLUMN: RECENT EVENTS & SYSTEM INFORMATION -->
+                        <div class="sa-diag-sidebar-col">
+                            
+                            <!-- Widget 1: Recent Events -->
+                            <div class="sa-diag-card-full">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                                    <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">Recent Events</h3>
+                                    <a href="#" style="color:#2563eb; font-size:0.75rem; font-weight:600; text-decoration:none;">View All</a>
+                                </div>
+                                <table class="sa-table-events">
+                                    <thead>
+                                        <tr>
+                                            <th>TIME</th>
+                                            <th>SERVICE</th>
+                                            <th>EVENT</th>
+                                            <th>STATUS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td style="color:#64748b; font-size:0.7rem;">22/09/2026 10:54 PM</td>
+                                            <td>Application Server</td>
+                                            <td>Health check passed</td>
+                                            <td><span class="sa-event-pill success">Success</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748b; font-size:0.7rem;">22/09/2026 10:52 PM</td>
+                                            <td>Database</td>
+                                            <td>Connection pool stable</td>
+                                            <td><span class="sa-event-pill success">Success</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748b; font-size:0.7rem;">22/09/2026 10:50 PM</td>
+                                            <td>Email Gateway</td>
+                                            <td>SMTP connection verified</td>
+                                            <td><span class="sa-event-pill success">Success</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748b; font-size:0.7rem;">22/09/2026 10:48 PM</td>
+                                            <td>JVM</td>
+                                            <td>Heap usage at 24%</td>
+                                            <td><span class="sa-event-pill info">Info</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748b; font-size:0.7rem;">22/09/2026 10:45 PM</td>
+                                            <td>Background Jobs</td>
+                                            <td>Worker heartbeat received</td>
+                                            <td><span class="sa-event-pill success">Success</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Widget 2: System Information -->
+                            <div class="sa-diag-card-full">
+                                <div style="display:flex; align-items:center; gap:0.4rem; margin-bottom:0.75rem;">
+                                    <svg width="16" height="16" fill="none" stroke="#2563eb" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">System Information</h3>
+                                </div>
+                                <div class="sa-sysinfo-grid">
+                                    <div class="sa-sysinfo-item">
+                                        <span class="sa-sysinfo-label">Environment</span>
+                                        <span class="sa-sysinfo-val">Production</span>
+                                    </div>
+                                    <div class="sa-sysinfo-item">
+                                        <span class="sa-sysinfo-label">OS</span>
+                                        <span class="sa-sysinfo-val">Linux (x86_64)</span>
+                                    </div>
+
+                                    <div class="sa-sysinfo-item">
+                                        <span class="sa-sysinfo-label">Version</span>
+                                        <span class="sa-sysinfo-val">v1.2.0</span>
+                                    </div>
+                                    <div class="sa-sysinfo-item">
+                                        <span class="sa-sysinfo-label">Java Version</span>
+                                        <span class="sa-sysinfo-val">OpenJDK 17</span>
+                                    </div>
+
+                                    <div class="sa-sysinfo-item">
+                                        <span class="sa-sysinfo-label">Uptime</span>
+                                        <span class="sa-sysinfo-val">12d 4h 36m</span>
+                                    </div>
+                                    <div class="sa-sysinfo-item">
+                                        <span class="sa-sysinfo-label">Total Memory</span>
+                                        <span class="sa-sysinfo-val">1,024 MB</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

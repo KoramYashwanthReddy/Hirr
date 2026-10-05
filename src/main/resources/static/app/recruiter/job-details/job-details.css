@@ -1,0 +1,37 @@
+.rc-job-header-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.rc-job-meta-row {
+    display: flex;
+    gap: 16px;
+    color: #64748B;
+    font-size: 0.875rem;
+    margin-top: 8px;
+}
+
+.rc-detail-section {
+    margin-bottom: 24px;
+}
+
+.rc-section-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.rc-team-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: #F8FAFC;
+    border-radius: 8px;
+    margin-bottom: 8px;
+}

@@ -4,6 +4,25 @@
 import { adminApi, authApi } from './api.js';
 import { storage } from '/js/core/storage.js';
 import './navigation/script.js';
+import './dashboard/script.js';
+import './users/script.js';
+import './companies/script.js';
+import './applications/script.js';
+import './interviews/script.js';
+import './automation/script.js';
+import './billing/script.js';
+import './reports/script.js';
+import './roles-permissions/script.js';
+import './features/script.js';
+import './system-health/script.js';
+import './security/script.js';
+import './integrations/script.js';
+import './support/script.js';
+import './communications/script.js';
+import './profile/script.js';
+import './settings/script.js';
+import './audit-logs/script.js';
+import './api-docs/script.js';
 import '/js/core/logout-guard.js';
 
 if (typeof window !== 'undefined') {
@@ -58,6 +77,13 @@ async function initAdminModule() {
     await safeRun(async () => { if (typeof window.ensureBillingViewLoaded === 'function') await window.ensureBillingViewLoaded(); }, 'ensureBillingViewLoaded');
     await safeRun(async () => { if (typeof window.ensureSupportViewLoaded === 'function') await window.ensureSupportViewLoaded(); }, 'ensureSupportViewLoaded');
     await safeRun(async () => { if (typeof window.ensureFeaturesViewLoaded === 'function') await window.ensureFeaturesViewLoaded(); }, 'ensureFeaturesViewLoaded');
+    await safeRun(async () => { if (typeof window.ensureSystemHealthViewLoaded === 'function') await window.ensureSystemHealthViewLoaded(); }, 'ensureSystemHealthViewLoaded');
+    await safeRun(async () => { if (typeof window.ensureSecurityViewLoaded === 'function') await window.ensureSecurityViewLoaded(); }, 'ensureSecurityViewLoaded');
+    await safeRun(async () => { if (typeof window.ensureSettingsViewLoaded === 'function') await window.ensureSettingsViewLoaded(); }, 'ensureSettingsViewLoaded');
+    await safeRun(async () => { if (typeof window.ensureRolesPermissionsViewLoaded === 'function') await window.ensureRolesPermissionsViewLoaded(); }, 'ensureRolesPermissionsViewLoaded');
+    await safeRun(async () => { if (typeof window.ensureCommunicationsViewLoaded === 'function') await window.ensureCommunicationsViewLoaded(); }, 'ensureCommunicationsViewLoaded');
+    await safeRun(async () => { if (typeof window.ensureProfileViewLoaded === 'function') await window.ensureProfileViewLoaded(); }, 'ensureProfileViewLoaded');
+    await safeRun(async () => { if (typeof window.ensureApiDocsViewLoaded === 'function') await window.ensureApiDocsViewLoaded(); }, 'ensureApiDocsViewLoaded');
 };
 
 if (document.readyState === 'loading') {
@@ -82,10 +108,14 @@ export async function ensureDashboardViewLoaded() {
                 const viewEl = doc.querySelector('#view-dashboard');
                 container.innerHTML = viewEl ? viewEl.innerHTML : text;
                 if (typeof window.initDashboardCharts === 'function') window.initDashboardCharts();
+                if (typeof window.loadDashboardData === 'function') window.loadDashboardData();
             }
         } catch (e) {
             console.warn('Could not fetch dashboard template:', e);
         }
+    } else {
+        if (typeof window.initDashboardCharts === 'function') window.initDashboardCharts();
+        if (typeof window.loadDashboardData === 'function') window.loadDashboardData();
     }
 }
 window.ensureDashboardViewLoaded = ensureDashboardViewLoaded;
@@ -348,6 +378,175 @@ export async function ensureFeaturesViewLoaded() {
     }
 }
 window.ensureFeaturesViewLoaded = ensureFeaturesViewLoaded;
+
+export async function ensureSystemHealthViewLoaded() {
+    const container = document.getElementById('view-system-health');
+    if (!container) return;
+    if (container.children.length === 0 || !document.getElementById('tbl-sh-services')) {
+        try {
+            let res = await fetch('system-health/index.html').then(r => r && r.ok ? r : fetch('admin/system-health/index.html')).catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/system-health/index.html').catch(() => null);
+            if (res && res.ok) {
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const viewEl = doc.querySelector('#view-system-health');
+                container.innerHTML = viewEl ? viewEl.innerHTML : text;
+            }
+        } catch (e) {
+            console.warn('Could not fetch system-health template:', e);
+        }
+    }
+    if (typeof window.loadSystemHealthView === 'function') {
+        await window.loadSystemHealthView();
+    }
+}
+window.ensureSystemHealthViewLoaded = ensureSystemHealthViewLoaded;
+
+export async function ensureSecurityViewLoaded() {
+    const container = document.getElementById('view-security');
+    if (!container) return;
+    if (container.children.length === 0 || !document.getElementById('sc-login-chart')) {
+        try {
+            let res = await fetch('security/index.html').then(r => r && r.ok ? r : fetch('admin/security/index.html')).catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/security/index.html').catch(() => null);
+            if (res && res.ok) {
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const viewEl = doc.querySelector('#view-security');
+                container.innerHTML = viewEl ? viewEl.innerHTML : text;
+            }
+        } catch (e) {
+            console.warn('Could not fetch security template:', e);
+        }
+    }
+    if (typeof window.loadSecurityView === 'function') {
+        await window.loadSecurityView();
+    }
+}
+window.ensureSecurityViewLoaded = ensureSecurityViewLoaded;
+
+export async function ensureSettingsViewLoaded() {
+    const container = document.getElementById('view-settings');
+    if (!container) return;
+    if (container.children.length === 0 || !document.getElementById('ss-platform-name')) {
+        try {
+            let res = await fetch('settings/index.html').then(r => r && r.ok ? r : fetch('admin/settings/index.html')).catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/settings/index.html').catch(() => null);
+            if (res && res.ok) {
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const viewEl = doc.querySelector('#view-settings');
+                container.innerHTML = viewEl ? viewEl.innerHTML : text;
+            }
+        } catch (e) {
+            console.warn('Could not fetch settings template:', e);
+        }
+    }
+    if (typeof window.loadSettingsView === 'function') {
+        await window.loadSettingsView();
+    }
+}
+window.ensureSettingsViewLoaded = ensureSettingsViewLoaded;
+
+export async function ensureRolesPermissionsViewLoaded() {
+    const container = document.getElementById('view-roles-permissions');
+    if (!container) return;
+    if (container.children.length === 0 || !document.getElementById('rp-stat-roles')) {
+        try {
+            let res = await fetch('roles-permissions/index.html').then(r => r && r.ok ? r : fetch('admin/roles-permissions/index.html')).catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/roles-permissions/index.html').catch(() => null);
+            if (res && res.ok) {
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const viewEl = doc.querySelector('#view-roles-permissions');
+                container.innerHTML = viewEl ? viewEl.innerHTML : text;
+            }
+        } catch (e) {
+            console.warn('Could not fetch roles-permissions template:', e);
+        }
+    }
+    if (typeof window.loadRolesPermissionsView === 'function') {
+        await window.loadRolesPermissionsView();
+    }
+}
+window.ensureRolesPermissionsViewLoaded = ensureRolesPermissionsViewLoaded;
+
+export async function ensureApiDocsViewLoaded() {
+    const container = document.getElementById('view-api-docs');
+    if (!container) return;
+    if (container.children.length === 0) {
+        try {
+            let res = await fetch('api-docs/index.html').then(r => r && r.ok ? r : fetch('admin/api-docs/index.html')).catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/api-docs/index.html').catch(() => null);
+            if (res && res.ok) {
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const viewEl = doc.querySelector('#view-api-docs');
+                container.innerHTML = viewEl ? viewEl.innerHTML : text;
+            }
+        } catch (e) {
+            console.warn('Could not fetch api-docs template:', e);
+        }
+    }
+    if (typeof window.loadApiDocsView === 'function') {
+        await window.loadApiDocsView();
+    }
+}
+window.ensureApiDocsViewLoaded = ensureApiDocsViewLoaded;
+
+export async function ensureCommunicationsViewLoaded() {
+    const container = document.getElementById('view-communications');
+    if (!container) return;
+    if (container.children.length === 0) {
+        try {
+            let res = await fetch('communications/index.html').then(r => r && r.ok ? r : fetch('admin/communications/index.html')).catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/communications/index.html').catch(() => null);
+            if (res && res.ok) {
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const viewEl = doc.querySelector('#view-communications');
+                container.innerHTML = viewEl ? viewEl.innerHTML : text;
+            }
+        } catch (e) {
+            console.warn('Could not fetch communications template:', e);
+        }
+    }
+    if (typeof window.loadCommunicationsView === 'function') {
+        await window.loadCommunicationsView();
+    }
+}
+window.ensureCommunicationsViewLoaded = ensureCommunicationsViewLoaded;
+
+export async function ensureProfileViewLoaded() {
+    const container = document.getElementById('view-profile');
+    if (!container) return;
+    if (container.children.length === 0) {
+        try {
+            let res = await fetch('profile/index.html').then(r => r && r.ok ? r : fetch('admin/profile/index.html')).catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/profile/index.html').catch(() => null);
+            if (res && res.ok) {
+                const text = await res.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(text, 'text/html');
+                const viewEl = doc.querySelector('#view-profile');
+                container.innerHTML = viewEl ? viewEl.innerHTML : text;
+            }
+        } catch (e) {
+            console.warn('Could not fetch profile template:', e);
+        }
+    }
+    if (typeof window.loadAdminProfileView === 'function') {
+        await window.loadAdminProfileView();
+    }
+}
+window.ensureProfileViewLoaded = ensureProfileViewLoaded;
+
 
 
 

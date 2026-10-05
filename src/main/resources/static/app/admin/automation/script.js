@@ -1187,6 +1187,10 @@ export async function loadAutomationsView() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'automation/index.html',
+            './automation/index.html',
+            'admin/automation/index.html',
+            '/app/admin/automation/index.html',
             'automation/automation.html',
             './automation/automation.html',
             'admin/automation/automation.html',
@@ -1198,7 +1202,10 @@ export async function loadAutomationsView() {
                 if (res && res.ok) {
                     const html = await res.text();
                     if (html && html.trim().length > 0) {
-                        viewContainer.innerHTML = html;
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const targetEl = doc.querySelector('#view-automations');
+                        viewContainer.innerHTML = targetEl ? targetEl.innerHTML : html;
                         break;
                     }
                 }

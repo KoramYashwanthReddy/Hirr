@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.superadmin.service;
 
 import com.hyrrapp.common.api.PageResponse;
+import com.hyrrapp.modules.superadmin.dto.AuditLogResponse;
 import com.hyrrapp.modules.superadmin.dto.CreateAdminRequest;
 import com.hyrrapp.modules.superadmin.dto.SuperAdminDashboardResponse;
 import com.hyrrapp.modules.superadmin.dto.SuperAdminUserResponse;
@@ -22,14 +23,32 @@ public interface SuperAdminService {
 
     SuperAdminUserResponse removeAdminRole(Long id, String actorEmail);
 
+    boolean checkEmailExists(String email);
+
     PageResponse<SuperAdminUserResponse> getUsers(String query, Pageable pageable);
 
     PageResponse<SuperAdminUserResponse> getSuspendedUsers(String query, Pageable pageable);
+
+    PageResponse<SuperAdminUserResponse> getDeletedUsers(String query, Pageable pageable);
 
     SuperAdminUserResponse getUserById(Long id);
 
     /** Rich user detail — includes audit activity, computed stats. */
     UserDetailResponse getUserDetail(Long id);
+
+    java.util.List<com.hyrrapp.modules.application.entity.JobApplication> getUserApplications(Long userId);
+
+    java.util.List<Object> getUserInterviews(Long userId);
+
+    java.util.List<Object> getUserSavedJobs(Long userId);
+
+    java.util.List<Object> getUserEducation(Long userId);
+
+    java.util.List<Object> getUserExperience(Long userId);
+
+    java.util.List<Object> getUserDocuments(Long userId);
+
+    java.util.List<AuditLogResponse> getUserActivityLogs(Long userId);
 
     SuperAdminUserResponse updateUserStatus(Long id, UpdateStatusRequest request, String actorEmail);
 
@@ -38,6 +57,8 @@ public interface SuperAdminService {
     SuperAdminUserResponse createUser(com.hyrrapp.modules.superadmin.dto.CreateUserRequest request, String actorEmail);
 
     void deleteUser(Long id, String actorEmail);
+
+    SuperAdminUserResponse restoreUser(Long id, String actorEmail);
 
     void purgeUser(Long id, String actorEmail);
 

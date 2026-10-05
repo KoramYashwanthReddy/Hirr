@@ -1,0 +1,157 @@
+import { sidebarApi } from './sidebar.api.js';
+
+export function initSidebar() {
+    renderSidebar();
+    highlightActiveNav();
+    loadSidebarData();
+    setupEventListeners();
+}
+
+function renderSidebar() {
+    const container = document.getElementById('user-sidebar');
+    if (!container) return;
+
+    if (container.children.length > 0 && container.querySelector('.usr-sidebar-header')) {
+        return;
+    }
+
+    container.innerHTML = `
+        <aside class="usr-sidebar" id="usr-sidebar-component" aria-label="User Workspace Navigation">
+            <div class="usr-sidebar-header">
+                <div class="usr-brand-row">
+                    <a href="/app/user/dashboard/dashboard.html" class="usr-brand-logo">
+                        <div class="usr-brand-icon">H</div>
+                        <div class="usr-brand-text">
+                            <span class="usr-brand-name">HIRRAPP</span>
+                            <span class="usr-brand-role">CANDIDATE WORKSPACE</span>
+                        </div>
+                    </a>
+                    <button type="button" class="usr-sidebar-toggle-btn" id="usr-sidebar-toggle-btn" aria-label="Toggle Sidebar" title="Collapse / Expand Sidebar">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="usr-sidebar-scrollable">
+                <nav class="usr-sidebar-nav" aria-label="Candidate Navigation">
+                    
+                    <div class="usr-nav-section">
+                        <div class="usr-nav-section-title">OVERVIEW</div>
+                        <ul class="usr-nav-menu">
+                            <li class="usr-nav-item" data-path="/dashboard/">
+                                <a href="/app/user/dashboard/dashboard.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+                                        <span class="usr-nav-label">Dashboard</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/jobs/">
+                                <a href="/app/user/jobs/jobs.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+                                        <span class="usr-nav-label">Browse Jobs</span>
+                                    </span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="usr-nav-section">
+                        <div class="usr-nav-section-title">MY CAREER</div>
+                        <ul class="usr-nav-menu">
+                            <li class="usr-nav-item" data-path="/applications/">
+                                <a href="/app/user/applications/applications.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+                                        <span class="usr-nav-label">My Applications</span>
+                                    </span>
+                                    <span class="usr-nav-badge primary" id="sb-apps-badge">0</span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/interviews/">
+                                <a href="/app/user/interviews/interviews.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                                        <span class="usr-nav-label">Interviews</span>
+                                    </span>
+                                    <span class="usr-nav-badge warning" id="sb-interviews-badge">0</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="usr-nav-section">
+                        <div class="usr-nav-section-title">ACCOUNT & SETTINGS</div>
+                        <ul class="usr-nav-menu">
+                            <li class="usr-nav-item" data-path="/profile/">
+                                <a href="/app/user/profile/profile.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                                        <span class="usr-nav-label">My Profile</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/notifications/">
+                                <a href="/app/user/notifications/notifications.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+                                        <span class="usr-nav-label">Notifications</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="usr-nav-item" data-path="/settings/">
+                                <a href="/app/user/settings/settings.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+                                        <span class="usr-nav-label">Settings</span>
+                                    </span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                </nav>
+            </div>
+        </aside>
+    `;
+}
+
+function highlightActiveNav() {
+    const currentPath = window.location.pathname;
+    const items = document.querySelectorAll('.usr-nav-item');
+    items.forEach(item => {
+        const pathAttr = item.getAttribute('data-path');
+        if (pathAttr && currentPath.includes(pathAttr)) {
+            item.classList.add('active');
+        } else {
+            item.classList.remove('active');
+        }
+    });
+}
+
+async function loadSidebarData() {
+    const data = await sidebarApi.getSidebarCounts();
+    const appsBadge = document.getElementById('sb-apps-badge');
+    const interviewsBadge = document.getElementById('sb-interviews-badge');
+
+    if (appsBadge) appsBadge.textContent = data.activeApplications || '0';
+    if (interviewsBadge) interviewsBadge.textContent = data.upcomingInterviews || '0';
+}
+
+function setupEventListeners() {
+    const toggleBtn = document.getElementById('usr-sidebar-toggle-btn');
+    const sidebarEl = document.getElementById('usr-sidebar-component');
+
+    if (toggleBtn && sidebarEl) {
+        toggleBtn.addEventListener('click', () => {
+            sidebarEl.classList.toggle('collapsed');
+            const isCollapsed = sidebarEl.classList.contains('collapsed');
+            localStorage.setItem('usr_sidebar_collapsed', isCollapsed);
+        });
+
+        if (localStorage.getItem('usr_sidebar_collapsed') === 'true') {
+            sidebarEl.classList.add('collapsed');
+        }
+    }
+}

@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Companies Management — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Auth Defense -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <!-- Modern Typography: Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js for real interactive graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE BODY -->
+            <main class="sa-content">
+                <!-- MAIN COMPANIES LIST VIEW -->
+                <div id="companies-list-view">
+                    <!-- BREADCRUMB & PAGE HEADER -->
+                    <div class="sa-company-page-header">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:500;">Companies</span>
+                        </div>
+                        <div class="sa-company-header-flex">
+                            <div>
+                                <h1 class="sa-company-title">Companies Management</h1>
+                                <p class="sa-company-subtitle">Platform-wide organization directory, verification statuses, and employee counts.</p>
+                            </div>
+                            <div class="sa-header-action-group">
+                                <div style="display:inline-flex; align-items:center; gap:6px; background:#FFFFFF; border:1px solid #E2E8F0; padding:6px 12px; border-radius:8px; font-size:0.78125rem; color:#475569; font-weight:500; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <span id="header-current-datetime">Wed, Sep 23, 2026 - 6:55 PM</span>
+                                </div>
+                                <button id="btn-open-export-modal" class="sa-btn sa-btn-outline" onclick="openCompanyExportModal()" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    Export
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                <button id="btn-open-add-modal" class="sa-btn-add-company" onclick="openAddCompanyView()">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Add Company
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TOP 4 SUMMARY METRICS CARDS GRID WITH SPARKELINES -->
+                    <div class="sa-company-stats-grid" id="company-stats-grid-container">
+                        <!-- Dynamic Stats -->
+                    </div>
+
+                    <!-- MAIN STACKED LAYOUT: FULL WIDTH TABLE CARD + BOTTOM WIDGETS -->
+                    <div class="sa-company-layout-stack">
+                        <!-- TOP: FULL WIDTH TABLE CARD -->
+                        <div class="sa-table-card">
+                            <!-- FILTER TOOLBAR -->
+                            <div class="sa-filter-bar-flex">
+                                <div class="sa-filter-search-wrap">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input type="text" id="company-search-input" class="sa-filter-search-input" placeholder="Search companies by name, industry, owner...">
+                                </div>
+                                <select id="filter-industry-select" class="sa-filter-select-pill">
+                                    <option value="">All Industries</option>
+                                    <option value="Technology">Technology</option>
+                                    <option value="IT Services">IT Services</option>
+                                    <option value="Product">Product</option>
+                                    <option value="Consulting">Consulting</option>
+                                    <option value="SaaS">SaaS</option>
+                                    <option value="AI/ML">AI/ML</option>
+                                    <option value="Education">Education</option>
+                                    <option value="HR Tech">HR Tech</option>
+                                </select>
+                                <select id="filter-verif-select" class="sa-filter-select-pill">
+                                    <option value="">All Verification</option>
+                                    <option value="Verified">Verified</option>
+                                    <option value="Pending">Pending</option>
+                                    <option value="Rejected">Rejected</option>
+                                </select>
+                                <select id="filter-status-select" class="sa-filter-select-pill">
+                                    <option value="">All Statuses</option>
+                                    <option value="Active">Active</option>
+                                    <option value="Under Review">Under Review</option>
+                                    <option value="Suspended">Suspended</option>
+                                    <option value="Inactive">Inactive</option>
+                                    <option value="DELETED">Deleted Pool</option>
+                                </select>
+                                <button id="btn-toggle-select-mode" class="sa-btn-select-mode" onclick="toggleSelectionMode()">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                    <span>Select Items</span>
+                                </button>
+                                <button class="sa-btn-more-filters" id="btn-more-filters" onclick="openCompanyFilterDrawer()">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                                    More Filters
+                                </button>
+                                <button class="sa-btn-reset-filters" id="btn-reset-filters" onclick="resetCompanyFilters()">Reset</button>
+
+                                <div class="sa-view-toggle-group" style="display:inline-flex; align-items:center; gap:2px; background:#F8FAFC; border:1px solid #E2E8F0; padding:2px; border-radius:8px; margin-left:auto;">
+                                    <button id="btn-view-list" class="sa-view-toggle-btn" onclick="switchCompanyView('list')" title="List View" style="padding:5px 8px; border-radius:6px; border:none; background:transparent; color:#64748B; cursor:pointer;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                    </button>
+                                    <button id="btn-view-grid" class="sa-view-toggle-btn active" onclick="switchCompanyView('grid')" title="Grid View" style="padding:5px 8px; border-radius:6px; border:1px solid #E2E8F0; background:#FFFFFF; color:#0F172A; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- BULK ACTIONS TOOLBAR (Appears when items are selected) -->
+                            <div id="companies-bulk-toolbar" class="sa-bulk-actions-bar hidden">
+                                <div class="sa-bulk-info">
+                                    <span id="bulk-selected-count" class="sa-bulk-badge">0 selected</span>
+                                    <span class="sa-bulk-lbl">companies selected</span>
+                                </div>
+                                <div class="sa-bulk-btns">
+                                    <button class="sa-bulk-btn verify" onclick="handleBulkVerify()">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        Verify Selected
+                                    </button>
+                                    <button class="sa-bulk-btn suspend" onclick="handleBulkSuspend()">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                        Suspend Selected
+                                    </button>
+                                    <button class="sa-bulk-btn danger" onclick="handleBulkDelete()">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        Delete Selected
+                                    </button>
+                                    <button class="sa-bulk-btn cancel" onclick="clearCompanySelection()">Clear Selection</button>
+                                </div>
+                            </div>
+
+                            <!-- 3-COLUMN CARDS GRID VIEW (Default Active) -->
+                            <div id="companies-cards-grid-container" class="sa-company-cards-grid" style="margin-bottom: 24px;">
+                                <!-- Dynamic Company Cards Rendered Here -->
+                            </div>
+
+                            <!-- TABLE VIEW (Hidden by default or toggled) -->
+                            <div id="companies-table-wrapper" class="hidden" style="overflow-x:auto; min-height: 280px; padding-bottom: 40px;">
+                                <table class="sa-company-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="sa-check-col hidden" style="width: 36px;"><input type="checkbox" id="check-all-companies" style="cursor:pointer;" onchange="toggleCheckAllCompanies(this.checked)"></th>
+                                            <th style="width: 30px;">#</th>
+                                            <th>COMPANY</th>
+                                            <th>INDUSTRY</th>
+                                            <th>OWNER</th>
+                                            <th>VERIFICATION</th>
+                                            <th style="text-align:center;">EMPLOYEES</th>
+                                            <th style="text-align:center;">JOBS</th>
+                                            <th>CREATED</th>
+                                            <th>STATUS</th>
+                                            <th style="text-align:right;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="companies-table-body">
+                                        <!-- Dynamic Body -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- TABLE FOOTER PAGINATION BAR -->
+                            <div class="sa-table-footer-bar">
+                                <span style="font-size:0.8125rem; color:#64748B;" id="showing-companies-text">Showing 1 to 7 of 7 companies</span>
+                                <div class="sa-pagination-controls" id="companies-pagination-controls">
+                                    <!-- Dynamic Pagination Controls rendered by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+
+                    </div>
+                </div>
+
+                <!-- EXECUTIVE COMPANY DETAILS VIEW (Shown on View Click) -->
+                <div id="company-detail-view" class="hidden">
+                    <!-- Header / Breadcrumbs Row -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:10px;">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B;">
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <a href="#" onclick="showCompaniesListView(); return false;" style="color:#64748B; text-decoration:none;">Companies</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:600;" id="cd-breadcrumb-name">TechCorp Solutions Pvt Ltd</span>
+                        </div>
+
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <button class="sa-top-header-btn outline" onclick="showCompaniesListView()">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                                Back to Companies
+                            </button>
+                            <div class="sa-action-dropdown-wrap">
+                                <button class="sa-top-header-btn outline" onclick="toggleCompanyDetailContextMenu(event)">
+                                    Actions
+                                    <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div id="company-detail-actions-menu" class="sa-action-dropdown-menu hidden">
+                                    <div class="sa-dropdown-item" onclick="toggleCurrentCompanyStatus('ACTIVE')">&#9679; Activate Company</div>
+                                    <div class="sa-dropdown-item" onclick="toggleCurrentCompanyStatus('SUSPENDED')">&#9679; Suspend Company</div>
+                                    <div class="sa-dropdown-item" onclick="toggleCurrentCompanyVerif()">&#10003; Toggle Verification</div>
+                                    <div class="sa-dropdown-divider"></div>
+                                    <div class="sa-dropdown-item" onclick="sendCompanyNotice()">&#9993; Send Email Notice</div>
+                                    <div class="sa-dropdown-item" onclick="exportCurrentCompanyData()">&#8675; Export Company Data</div>
+                                    <div class="sa-dropdown-divider"></div>
+                                    <div class="sa-dropdown-item danger" onclick="deleteCurrentCompany()">&#128465; Delete Company</div>
+                                </div>
+                            </div>
+                            <button class="sa-top-header-btn primary" onclick="openEditCompanyModal(currentCompanyDetailId)">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                Edit Company
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Company Header Banner Card -->
+                    <div class="sa-cd-banner-card">
+                        <div class="sa-cd-banner-left">
+                            <div class="sa-cd-logo-square" id="cd-banner-logo">T</div>
+                            <div class="sa-cd-banner-info">
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <h2 class="sa-cd-name" id="cd-banner-name">TechCorp Solutions Pvt Ltd</h2>
+                                    <span class="sa-cd-verif-badge verified" id="cd-banner-verif-badge">&#10003; Verified</span>
+                                </div>
+                                <div class="sa-cd-subtitle" id="cd-banner-sub">Technology &bull; Hyderabad, India &bull; techcorp.com</div>
+                                <p class="sa-cd-desc" id="cd-banner-desc">TechCorp Solutions builds innovative software products and enterprise solutions to help businesses grow with technology.</p>
+                                
+                                <div class="sa-cd-meta-pills">
+                                    <span class="sa-cd-meta-item">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        Registered on <strong id="cd-banner-reg-date">12 Sep 2026</strong>
+                                    </span>
+                                    <span class="sa-cd-meta-item">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 v5m-4 0h4"></path></svg>
+                                        <span id="cd-banner-type">Private Company</span>
+                                    </span>
+                                    <span class="sa-cd-meta-item">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                        <span id="cd-banner-size">51-200 Employees</span>
+                                    </span>
+                                    <span class="sa-cd-meta-item">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                        <a href="#" id="cd-banner-link" target="_blank" style="color:#2563EB; text-decoration:none;">techcorp.com</a>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sa-cd-banner-right">
+                            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                                <span style="font-size:0.7rem; color:#64748B; font-weight:500;">Status</span>
+                                <span class="sa-status-pill-under-review" id="cd-banner-status-badge">&bull; Pending</span>
+                            </div>
+                            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                                <span style="font-size:0.7rem; color:#64748B; font-weight:500;">Verification</span>
+                                <span class="sa-verif-pill-verified" id="cd-banner-verif-status-badge">&bull; Verified</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sub-Navigation Tabs Row -->
+                    <div class="sa-cd-tabs-nav">
+                        <button class="sa-cd-tab active" onclick="switchCompanySubTab('overview', this)">Overview</button>
+                        <button class="sa-cd-tab" onclick="switchCompanySubTab('company-info', this)">Company Info</button>
+                        <button class="sa-cd-tab" onclick="switchCompanySubTab('jobs', this)">Jobs <span class="badge" id="cd-tab-jobs-count">1</span></button>
+                        <button class="sa-cd-tab" onclick="switchCompanySubTab('applications', this)">Applications <span class="badge" id="cd-tab-apps-count">0</span></button>
+                        <button class="sa-cd-tab" onclick="switchCompanySubTab('employees', this)">Employees <span class="badge" id="cd-tab-emp-count">1</span></button>
+                        <button class="sa-cd-tab" onclick="switchCompanySubTab('interviews', this)">Interviews <span class="badge" id="cd-tab-int-count">0</span></button>
+                        <button class="sa-cd-tab" onclick="switchCompanySubTab('analytics', this)">Analytics</button>
+                        <button class="sa-cd-tab" onclick="switchCompanySubTab('integrations', this)">Integrations <span class="badge" id="cd-tab-integ-count">4</span></button>
+                        <button class="sa-cd-tab" onclick="switchCompanySubTab('documents', this)">Documents <span class="badge" id="cd-tab-docs-count">4</span></button>
+                        <button class="sa-cd-tab" onclick="switchCompanySubTab('subscription', this)">Subscription <span class="badge highlight" id="cd-tab-sub-plan">Pro Plan</span></button>
+                    </div>
+
+                    <!-- Sub-Tab Content: Overview Tab -->
+                    <div id="cd-subtab-overview" class="sa-cd-subtab-content">
+                        <!-- 5 Top Sparkline Metric Cards Focused on Jobs & Applications -->
+                        <div class="sa-cd-metrics-grid">
+                            <div class="sa-cd-metric-card" style="cursor:pointer;" onclick="switchCompanySubTab('jobs')" title="Click to view Jobs Directory">
+                                <div class="sa-cdm-icon blue">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                                </div>
+                                <div class="sa-cdm-info">
+                                    <span class="lbl">Total Jobs</span>
+                                    <div class="val" id="cdm-val-jobs">18</div>
+                                    <div class="trend up">&uarr; 12% <span class="sub">+2 this month</span></div>
+                                </div>
+                            </div>
+                            <div class="sa-cd-metric-card" style="cursor:pointer;" onclick="switchCompanySubTab('jobs')" title="Click to view Active Jobs">
+                                <div class="sa-cdm-icon orange">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                </div>
+                                <div class="sa-cdm-info">
+                                    <span class="lbl">Active Openings</span>
+                                    <div class="val" id="cdm-val-active-jobs">12</div>
+                                    <div class="trend up">&uarr; 20% <span class="sub">66.7% active</span></div>
+                                </div>
+                            </div>
+                            <div class="sa-cd-metric-card" style="cursor:pointer;" onclick="switchCompanySubTab('applications')" title="Click to view Applications">
+                                <div class="sa-cdm-icon purple">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                </div>
+                                <div class="sa-cdm-info">
+                                    <span class="lbl">Total Applications</span>
+                                    <div class="val" id="cdm-val-apps">230</div>
+                                    <div class="trend up">&uarr; 28% <span class="sub">+51 this month</span></div>
+                                </div>
+                            </div>
+                            <div class="sa-cd-metric-card" style="cursor:pointer;" onclick="switchCompanySubTab('applications')" title="Click to view Shortlisted Candidates">
+                                <div class="sa-cdm-icon green">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <div class="sa-cdm-info">
+                                    <span class="lbl">Shortlisted / Hired</span>
+                                    <div class="val" id="cdm-val-shortlisted">45</div>
+                                    <div class="trend up">&uarr; 32% <span class="sub">+11 this month</span></div>
+                                </div>
+                            </div>
+                            <div class="sa-cd-metric-card" style="cursor:pointer;" onclick="switchCompanySubTab('applications')" title="Click to view Application Stats">
+                                <div class="sa-cdm-icon teal">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                                </div>
+                                <div class="sa-cdm-info">
+                                    <span class="lbl">Avg Apps / Job</span>
+                                    <div class="val" id="cdm-val-avg-apps">12.8</div>
+                                    <div class="trend up">&uarr; 15% <span class="sub">High engagement</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2-Column Overview Layout: Tables on Left, Analytics on Right -->
+                        <div class="sa-cd-overview-grid">
+                            <!-- LEFT COLUMN: TABLES -->
+                            <div class="sa-cd-overview-col-main">
+                                <!-- Card 1: Active Jobs -->
+                                <div class="sa-cd-card">
+                                    <div class="sa-cd-card-header">
+                                        <div>
+                                            <h3 class="sa-cd-card-title" id="cd-card-title-jobs">Active Jobs</h3>
+                                            <p style="font-size:0.75rem; color:#64748B; margin:2px 0 0 0;">Open recruitment positions receiving candidate applications</p>
+                                        </div>
+                                        <a href="#" onclick="switchCompanySubTab('jobs'); return false;" class="sa-widget-link">View All Jobs &rarr;</a>
+                                    </div>
+                                    <div id="cd-active-jobs-container">
+                                        <div class="sa-job-card-tile">
+                                            <div class="sa-job-card-header">
+                                                <div class="sa-job-card-title-group">
+                                                    <a href="javascript:void(0)" class="sa-job-title-text">Senior Java Developer</a>
+                                                    <span class="sa-pill-fulltime">Full Time (Permanent)</span>
+                                                    <span class="sa-pill-status-active"><span class="sa-pill-dot">●</span> Active</span>
+                                                </div>
+                                                <button class="sa-card-dots-btn" onclick="alert('Job Options')">⋮</button>
+                                            </div>
+                                            <div class="sa-job-meta-row">
+                                                <span>📍 Remote (India) • Bangalore, India</span>
+                                                <span>•</span>
+                                                <span>💼 Engineering</span>
+                                                <span>•</span>
+                                                <span>👥 0 Candidates</span>
+                                            </div>
+                                            <div class="sa-job-footer-row">
+                                                <span class="sa-job-posted-date">Posted on 12/09/2026</span>
+                                                <div class="sa-job-btn-group">
+                                                    <button class="sa-job-btn-outline" onclick="alert('Viewing job details')">View Details</button>
+                                                    <button class="sa-job-btn-blue" onclick="alert('Managing job')">Manage Job</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 2: Recent Applications -->
+                                <div class="sa-cd-card">
+                                    <div class="sa-cd-card-header">
+                                        <div>
+                                            <h3 class="sa-cd-card-title" id="cd-card-title-apps">Recent Applications (0)</h3>
+                                            <p style="font-size:0.75rem; color:#64748B; margin:2px 0 0 0;">Latest candidate submissions across company jobs</p>
+                                        </div>
+                                        <a href="#" onclick="switchCompanySubTab('applications'); return false;" class="sa-widget-link">View All Applications &rarr;</a>
+                                    </div>
+                                    <div id="cd-recent-apps-container">
+                                        <div style="text-align:center; padding:2.5rem 1rem; color:#64748B; background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:12px;">
+                                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:#94A3B8; margin-bottom:8px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                            <p style="font-size:0.8125rem; font-weight:500; margin:0;">No candidate applications received yet.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- RIGHT COLUMN: ANALYTICS CARDS -->
+                            <div class="sa-cd-overview-col-side">
+                                <!-- Card 3: Application Pipeline & Funnel -->
+                                <div class="sa-cd-card">
+                                    <div class="sa-cd-card-header">
+                                        <div>
+                                            <h3 class="sa-cd-card-title">Application Pipeline Funnel</h3>
+                                            <p style="font-size:0.75rem; color:#64748B; margin:2px 0 0 0;">Candidate progression across hiring stages</p>
+                                        </div>
+                                    </div>
+                                    <div class="sa-cd-funnel-pipeline-list">
+                                        <div class="sa-cd-funnel-item">
+                                            <div class="sa-cd-funnel-header">
+                                                <span class="sa-cd-funnel-label">
+                                                    <span class="sa-cd-funnel-dot" style="background:#2563EB;"></span> Applied
+                                                </span>
+                                                <span class="sa-cd-funnel-val">0 <span class="sa-cd-funnel-pct">(0.0%)</span></span>
+                                            </div>
+                                            <div class="sa-cd-funnel-track">
+                                                <div class="sa-cd-funnel-fill" style="width:0%; background:#2563EB;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-cd-funnel-item">
+                                            <div class="sa-cd-funnel-header">
+                                                <span class="sa-cd-funnel-label">
+                                                    <span class="sa-cd-funnel-dot" style="background:#EAB308;"></span> Under Review
+                                                </span>
+                                                <span class="sa-cd-funnel-val">0 <span class="sa-cd-funnel-pct">(0.0%)</span></span>
+                                            </div>
+                                            <div class="sa-cd-funnel-track">
+                                                <div class="sa-cd-funnel-fill" style="width:0%; background:#EAB308;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-cd-funnel-item">
+                                            <div class="sa-cd-funnel-header">
+                                                <span class="sa-cd-funnel-label">
+                                                    <span class="sa-cd-funnel-dot" style="background:#059669;"></span> Shortlisted
+                                                </span>
+                                                <span class="sa-cd-funnel-val">0 <span class="sa-cd-funnel-pct">(0.0%)</span></span>
+                                            </div>
+                                            <div class="sa-cd-funnel-track">
+                                                <div class="sa-cd-funnel-fill" style="width:0%; background:#059669;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-cd-funnel-item">
+                                            <div class="sa-cd-funnel-header">
+                                                <span class="sa-cd-funnel-label">
+                                                    <span class="sa-cd-funnel-dot" style="background:#7C3AED;"></span> Interview Stage
+                                                </span>
+                                                <span class="sa-cd-funnel-val">0 <span class="sa-cd-funnel-pct">(0.0%)</span></span>
+                                            </div>
+                                            <div class="sa-cd-funnel-track">
+                                                <div class="sa-cd-funnel-fill" style="width:0%; background:#7C3AED;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-cd-funnel-item">
+                                            <div class="sa-cd-funnel-header">
+                                                <span class="sa-cd-funnel-label">
+                                                    <span class="sa-cd-funnel-dot" style="background:#06B6D4;"></span> Offered / Hired
+                                                </span>
+                                                <span class="sa-cd-funnel-val">0 <span class="sa-cd-funnel-pct">(0.0%)</span></span>
+                                            </div>
+                                            <div class="sa-cd-funnel-track">
+                                                <div class="sa-cd-funnel-fill" style="width:0%; background:#06B6D4;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style="margin-top:16px; padding:10px 12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+                                        <span style="font-size:0.75rem; color:#64748B; font-weight:500;">Hiring Efficiency</span>
+                                        <span id="cd-hiring-efficiency-val" style="font-size:0.8125rem; font-weight:700; color:#059669;">5.2% (12 Hired)</span>
+                                    </div>
+                                </div>
+
+                                <!-- Card 4: Jobs by Category Chart -->
+                                <div class="sa-cd-card">
+                                    <div class="sa-cd-card-header">
+                                        <div>
+                                            <h3 class="sa-cd-card-title">Jobs by Category</h3>
+                                            <p style="font-size:0.75rem; color:#64748B; margin:2px 0 0 0;">Open position breakdown by department</p>
+                                        </div>
+                                    </div>
+                                    <div class="sa-company-chart-flex">
+                                        <div class="sa-company-gauge-wrap">
+                                            <canvas id="companyJobsCatChart" width="115" height="115"></canvas>
+                                            <div class="sa-company-gauge-center">
+                                                <div class="sa-company-center-val" id="cd-jobs-cat-donut-center">18</div>
+                                                <div class="sa-company-center-lbl">Total Jobs</div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-company-legend-list">
+                                            <div class="sa-legend-item">
+                                                <div class="sa-legend-dot-name"><span class="sa-legend-dot" style="background:#2563eb;"></span>Engineering</div>
+                                                <span class="sa-legend-val">8 (44.4%)</span>
+                                            </div>
+                                            <div class="sa-legend-item">
+                                                <div class="sa-legend-dot-name"><span class="sa-legend-dot" style="background:#f97316;"></span>Product</div>
+                                                <span class="sa-legend-val">4 (22.2%)</span>
+                                            </div>
+                                            <div class="sa-legend-item">
+                                                <div class="sa-legend-dot-name"><span class="sa-legend-dot" style="background:#06b6d4;"></span>Design</div>
+                                                <span class="sa-legend-val">3 (16.7%)</span>
+                                            </div>
+                                            <div class="sa-legend-item">
+                                                <div class="sa-legend-dot-name"><span class="sa-legend-dot" style="background:#8b5cf6;"></span>DevOps</div>
+                                                <span class="sa-legend-val">2 (11.1%)</span>
+                                            </div>
+                                            <div class="sa-legend-item">
+                                                <div class="sa-legend-dot-name"><span class="sa-legend-dot" style="background:#10b981;"></span>QA</div>
+                                                <span class="sa-legend-val">1 (5.6%)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sub-Tab Content: Other Sub-Tabs Container -->
+                    <div id="cd-subtab-other" class="sa-cd-subtab-content hidden">
+                        <!-- Rendered dynamically on tab switch -->
+                    </div>
+                </div>
+
+                <!-- ADD COMPANY FORM VIEW CONTAINER (MATCHING USER IMAGE 1) -->
+                <div id="add-company-view" class="hidden">
+                    <!-- BREADCRUMB & HEADER ACTIONS -->
+                    <div class="ac-page-header" style="margin-bottom: 24px;">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <a href="javascript:void(0)" onclick="showCompaniesListView()" style="color:#64748B; text-decoration:none;">Companies</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:500;">Add Company</span>
+                        </div>
+                        <div class="sa-company-header-flex" style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px;">
+                            <div>
+                                <h1 class="sa-company-title" style="font-size:1.5rem; font-weight:700; color:#0F172A; margin:0 0 4px 0;">Add Company</h1>
+                                <p class="sa-company-subtitle" style="font-size:0.875rem; color:#64748B; margin:0;">Create a new company on the platform. Provide complete information to get started.</p>
+                            </div>
+                            <div>
+                                <button type="button" class="sa-btn sa-btn-outline" onclick="showCompaniesListView()" style="display:inline-flex; align-items:center; gap:6px; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:8px; padding:8px 16px; font-size:0.84375rem; font-weight:600; color:#334155; cursor:pointer;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Back to Companies
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5-STEP HORIZONTAL STEPPER WIZARD BAR -->
+                    <div class="ac-stepper-bar" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:16px 24px; margin-bottom:24px; display:flex; align-items:center; justify-content:space-between; gap:16px; overflow-x:auto;">
+                        <div class="ac-step-item active" onclick="switchAcWizardStep(1)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px; border-bottom:2px solid #2563EB;">
+                            <div class="ac-step-num" style="width:32px; height:32px; border-radius:50%; background:#2563EB; color:#FFFFFF; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">✓</div>
+                            <div>
+                                <div class="ac-step-title" style="font-size:0.84375rem; font-weight:700; color:#2563EB;">Basic Information</div>
+                                <div class="ac-step-sub" style="font-size:0.75rem; color:#64748B;">Company details</div>
+                            </div>
+                        </div>
+                        <div class="ac-step-item" onclick="switchAcWizardStep(2)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="ac-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">2</div>
+                            <div>
+                                <div class="ac-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Contact &amp; Location</div>
+                                <div class="ac-step-sub" style="font-size:0.75rem; color:#94A3B8;">Address and contact</div>
+                            </div>
+                        </div>
+                        <div class="ac-step-item" onclick="switchAcWizardStep(3)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="ac-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">3</div>
+                            <div>
+                                <div class="ac-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Verification</div>
+                                <div class="ac-step-sub" style="font-size:0.75rem; color:#94A3B8;">Documents and verification</div>
+                            </div>
+                        </div>
+                        <div class="ac-step-item" onclick="switchAcWizardStep(4)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="ac-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">4</div>
+                            <div>
+                                <div class="ac-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Subscription</div>
+                                <div class="ac-step-sub" style="font-size:0.75rem; color:#94A3B8;">Plan and limits</div>
+                            </div>
+                        </div>
+                        <div class="ac-step-item" onclick="switchAcWizardStep(5)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="ac-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">5</div>
+                            <div>
+                                <div class="ac-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Review &amp; Create</div>
+                                <div class="ac-step-sub" style="font-size:0.75rem; color:#94A3B8;">Confirm and submit</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MAIN FORM (5 STEP WIZARD PANES) -->
+                    <form id="add-company-form" onsubmit="handleAddCompanyFormSubmit(event)">
+                        
+                        <!-- STEP PANE 1: BASIC INFORMATION -->
+                        <div id="ac-step-pane-1" class="ac-step-pane active">
+                            <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:24px; width:100%; margin-bottom:24px; align-items:start;">
+                                
+                                <!-- CARD 1: COMPANY INFORMATION & BRANDING -->
+                                <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><line x1="9" y1="18" x2="15" y2="18"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Company Information</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Provide the core identity details and branding about the company.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Company Name <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-name" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. Google Inc." required oninput="autoPopulateAcDisplayAndDomain(this.value)">
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Display Name <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-displayname" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. Google" required>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Website URL <span style="color:#EF4444;">*</span></label>
+                                            <input type="url" id="ac-input-website" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. https://www.google.com" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Corporate Domain <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-domain" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. google.com" required>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Industry Sector <span style="color:#EF4444;">*</span></label>
+                                            <select id="ac-select-industry" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="">Select industry</option>
+                                                <option value="Technology & Software" selected>Technology &amp; Software</option>
+                                                <option value="IT Services & Consulting">IT Services &amp; Consulting</option>
+                                                <option value="Product Development">Product Development</option>
+                                                <option value="Financial Services & Fintech">Financial Services &amp; Fintech</option>
+                                                <option value="Healthcare & Life Sciences">Healthcare &amp; Life Sciences</option>
+                                                <option value="E-Commerce & Retail">E-Commerce &amp; Retail</option>
+                                                <option value="Education & EdTech">Education &amp; EdTech</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Company Type <span style="color:#EF4444;">*</span></label>
+                                            <select id="ac-select-type" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="Private Limited" selected>Private Limited</option>
+                                                <option value="Enterprise MNC">Enterprise MNC</option>
+                                                <option value="Public Corporation">Public Corporation</option>
+                                                <option value="High-Growth Startup">High-Growth Startup</option>
+                                                <option value="LLP / Partnership">LLP / Partnership</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Founded Year</label>
+                                            <input type="number" id="ac-input-founded" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. 1998">
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Company Size <span style="color:#EF4444;">*</span></label>
+                                            <select id="ac-select-size" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="1-10 employees">1 - 10 employees</option>
+                                                <option value="11-50 employees">11 - 50 employees</option>
+                                                <option value="51-200 employees">51 - 200 employees</option>
+                                                <option value="201-500 employees">201 - 500 employees</option>
+                                                <option value="501-1000 employees">501 - 1000 employees</option>
+                                                <option value="10000+ employees" selected>10,000+ employees</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Company Overview Description <span style="color:#EF4444;">*</span></label>
+                                        <textarea id="ac-input-desc" rows="3" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem; font-family:inherit; resize:vertical;" placeholder="Brief description about the company's business model, operations and hiring goals..." required oninput="updateAcDescCharCount(this)"></textarea>
+                                        <span style="display:block; font-size:0.7rem; color:#94A3B8; text-align:right; margin-top:2px;" id="ac-desc-char-count">0/500</span>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 2: LOGO & ADDITIONAL METADATA -->
+                                <div style="display:flex; flex-direction:column; gap:24px;">
+                                    <!-- LOGO UPLOAD DROPZONE -->
+                                    <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+                                            <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Company Logo</h3>
+                                                <span style="font-size:0.78125rem; color:#64748B;">Upload official company brand mark.</span>
+                                            </div>
+                                        </div>
+
+                                        <div style="border:2px dashed #CBD5E1; border-radius:12px; padding:24px 16px; text-align:center; background:#F8FAFC; cursor:pointer; transition:all 0.2s ease;" onclick="alert('Logo upload triggered!')">
+                                            <div style="width:48px; height:48px; border-radius:50%; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; margin:0 auto 10px auto;">
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            </div>
+                                            <div style="font-size:0.875rem; font-weight:700; color:#0F172A;">Click to <span style="color:#2563EB;">upload logo</span> or drag and drop</div>
+                                            <div style="font-size:0.75rem; color:#64748B; margin-top:4px;">High resolution PNG, JPG, or SVG (Max 2MB)</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- ADDITIONAL METADATA CARD -->
+                                    <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                        <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                            <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                            </div>
+                                            <div>
+                                                <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Platform Tags &amp; Notes</h3>
+                                                <span style="font-size:0.78125rem; color:#64748B;">Classification source and internal notes.</span>
+                                            </div>
+                                        </div>
+
+                                        <div style="margin-bottom:14px;">
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Onboarding Source</label>
+                                            <select id="ac-select-source" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;">
+                                                <option value="Direct Registration" selected>Direct Platform Registration</option>
+                                                <option value="Sales Referral">Sales Representative Referral</option>
+                                                <option value="Partner Program">Enterprise Partner Channel</option>
+                                                <option value="Inbound Request">Inbound Executive Request</option>
+                                            </select>
+                                        </div>
+
+                                        <div style="margin-bottom:14px;">
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Organization Tags</label>
+                                            <input type="text" id="ac-input-tags" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. MNC, Tech, Priority Client, Strategic Account">
+                                            <span style="font-size:0.7rem; color:#94A3B8; margin-top:3px; display:block;">Comma separated tags for internal admin filtering</span>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Internal Notes (Optional)</label>
+                                            <textarea id="ac-input-notes" rows="2" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem; font-family:inherit; resize:vertical;" placeholder="Add internal admin notes about this company account..." oninput="updateAcNotesCharCount(this)"></textarea>
+                                            <span style="display:block; font-size:0.7rem; color:#94A3B8; text-align:right; margin-top:2px;" id="ac-notes-char-count">0/500</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 2: CONTACT & LOCATION -->
+                        <div id="ac-step-pane-2" class="ac-step-pane hidden" style="display:none;">
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; width:100%; margin-bottom:24px; align-items:start;">
+                                
+                                <!-- CARD 1: PRIMARY CONTACT INFORMATION -->
+                                <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Primary Contact Person</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Key decision maker or HR contact details.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Contact Person Name <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-contactperson" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. John Doe" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Designation <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-designation" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. VP of Human Resources" required>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Work Email Address <span style="color:#EF4444;">*</span></label>
+                                            <input type="email" id="ac-input-email" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. hr@company.com" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Work Phone Number <span style="color:#EF4444;">*</span></label>
+                                            <div style="display:flex; gap:8px;">
+                                                <div style="display:inline-flex; align-items:center; gap:4px; padding:8px 10px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; font-size:0.8125rem; font-weight:600; color:#334155;">
+                                                    🇮🇳 +91 ▾
+                                                </div>
+                                                <input type="text" id="ac-input-phone" class="sa-filter-search-input" style="flex:1; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="98765 43210" required>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Alternate Email (Optional)</label>
+                                            <input type="email" id="ac-input-altemail" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. support@company.com">
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Alternate Phone (Optional)</label>
+                                            <div style="display:flex; gap:8px;">
+                                                <div style="display:inline-flex; align-items:center; gap:4px; padding:8px 10px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; font-size:0.8125rem; font-weight:600; color:#334155;">
+                                                    🇮🇳 +91 ▾
+                                                </div>
+                                                <input type="text" id="ac-input-altphone" class="sa-filter-search-input" style="flex:1; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="98765 43210">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 2: CORPORATE HEADQUARTERS ADDRESS -->
+                                <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Headquarters &amp; Address</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Registered corporate location and mailing address.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="margin-bottom:14px;">
+                                        <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Street Address <span style="color:#EF4444;">*</span></label>
+                                        <input type="text" id="ac-input-address" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. 1600 Amphitheatre Parkway" required>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">City <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-city" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. Mountain View" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">State / Province <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-state" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. California" required>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Country <span style="color:#EF4444;">*</span></label>
+                                            <select id="ac-select-country" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="United States" selected>United States</option>
+                                                <option value="India">India</option>
+                                                <option value="United Kingdom">United Kingdom</option>
+                                                <option value="Canada">Canada</option>
+                                                <option value="Germany">Germany</option>
+                                                <option value="Singapore">Singapore</option>
+                                                <option value="Australia">Australia</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Postal Code <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-postal" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. 94043" required>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 3: VERIFICATION & DOCUMENTS -->
+                        <div id="ac-step-pane-3" class="ac-step-pane hidden" style="display:none;">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%; margin-bottom:24px;">
+                                
+                                <!-- CARD 1: LEGAL & TAX IDENTIFIERS -->
+                                <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Legal &amp; Regulatory Identifiers</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Government registration credentials and corporate identification.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Corporate ID Number (CIN / Reg No) <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-cin" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem; font-family:monospace;" placeholder="e.g. U72200TG2026PTC184920" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Tax Identification / GSTIN <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="ac-input-gstin" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem; font-family:monospace;" placeholder="e.g. 36AAACG1234F1Z5" required>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 2: DOCUMENT UPLOAD TILES -->
+                                <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Mandatory Compliance Documents</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Upload official corporate registration documents for verification audit.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px;">
+                                        <!-- Tile 1 -->
+                                        <div style="border:1px dashed #93C5FD; border-radius:10px; padding:20px 16px; text-align:center; background:#EFF6FF; cursor:pointer;" onclick="alert('Upload Incorporation Certificate')">
+                                            <svg width="24" height="24" fill="none" stroke="#2563EB" viewBox="0 0 24 24" style="margin-bottom:6px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                            <div style="font-size:0.8125rem; font-weight:700; color:#0F172A;">Certificate of Incorporation</div>
+                                            <div style="font-size:0.72rem; color:#64748B; margin-top:2px;">PDF/JPG (Max 5MB)</div>
+                                            <span style="display:block; margin-top:8px; font-size:0.78125rem; font-weight:700; color:#2563EB;">Upload File</span>
+                                        </div>
+                                        <!-- Tile 2 -->
+                                        <div style="border:1px dashed #93C5FD; border-radius:10px; padding:20px 16px; text-align:center; background:#EFF6FF; cursor:pointer;" onclick="alert('Upload Tax / GST Document')">
+                                            <svg width="24" height="24" fill="none" stroke="#2563EB" viewBox="0 0 24 24" style="margin-bottom:6px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                            <div style="font-size:0.8125rem; font-weight:700; color:#0F172A;">GST / Tax Certificate</div>
+                                            <div style="font-size:0.72rem; color:#64748B; margin-top:2px;">PDF/JPG (Max 5MB)</div>
+                                            <span style="display:block; margin-top:8px; font-size:0.78125rem; font-weight:700; color:#2563EB;">Upload File</span>
+                                        </div>
+                                        <!-- Tile 3 -->
+                                        <div style="border:1px dashed #93C5FD; border-radius:10px; padding:20px 16px; text-align:center; background:#EFF6FF; cursor:pointer;" onclick="alert('Upload Signatory Proof')">
+                                            <svg width="24" height="24" fill="none" stroke="#2563EB" viewBox="0 0 24 24" style="margin-bottom:6px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                            <div style="font-size:0.8125rem; font-weight:700; color:#0F172A;">Authorized Signatory ID</div>
+                                            <div style="font-size:0.72rem; color:#64748B; margin-top:2px;">PDF/JPG (Max 5MB)</div>
+                                            <span style="display:block; margin-top:8px; font-size:0.78125rem; font-weight:700; color:#2563EB;">Upload File</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 3: VERIFICATION CONTROLS -->
+                                <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                                        <div>
+                                            <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:0 0 4px 0;">Mandatory Document Verification Policy</h4>
+                                            <p style="font-size:0.78125rem; color:#64748B; margin:0;">Require superadmin manual audit approval of documents before allowing job postings.</p>
+                                        </div>
+                                        <label class="ac-toggle-switch" style="display:inline-flex; align-items:center; gap:10px; cursor:pointer;">
+                                            <input type="checkbox" id="ac-check-verifreq" checked>
+                                            <span class="ac-toggle-slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 4: SUBSCRIPTION & LIMITS -->
+                        <div id="ac-step-pane-4" class="ac-step-pane hidden" style="display:none;">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%; margin-bottom:24px;">
+                                
+                                <!-- PLAN SELECTION CARDS GRID -->
+                                <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Subscription Tier Selection</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Choose platform access level and billing package for this company.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px;">
+                                        <!-- Plan 1 -->
+                                        <label style="border:2px solid #2563EB; border-radius:12px; padding:18px; background:#EFF6FF; cursor:pointer; position:relative; display:block;">
+                                            <div style="position:absolute; top:12px; right:12px;">
+                                                <input type="radio" name="ac_plan_radio" value="Enterprise Pro" checked style="width:18px; height:18px; accent-color:#2563EB;">
+                                            </div>
+                                            <span style="background:#2563EB; color:#FFF; font-size:0.65rem; font-weight:700; padding:2px 8px; border-radius:99px; text-transform:uppercase;">Recommended</span>
+                                            <h4 style="font-size:1.1rem; font-weight:800; color:#0F172A; margin:8px 0 2px 0;">Enterprise Pro</h4>
+                                            <div style="font-size:1.35rem; font-weight:800; color:#2563EB;">$499 <span style="font-size:0.75rem; color:#64748B; font-weight:500;">/ month</span></div>
+                                            <ul style="margin:12px 0 0 0; padding:0 0 0 16px; font-size:0.78125rem; color:#334155; line-height:1.6;">
+                                                <li>Unlimited Job Postings</li>
+                                                <li>25 Employer Member Seats</li>
+                                                <li>Dedicated Account Manager</li>
+                                                <li>Full API &amp; ATS Integrations</li>
+                                            </ul>
+                                        </label>
+
+                                        <!-- Plan 2 -->
+                                        <label style="border:1px solid #E2E8F0; border-radius:12px; padding:18px; background:#FFFFFF; cursor:pointer; position:relative; display:block;">
+                                            <div style="position:absolute; top:12px; right:12px;">
+                                                <input type="radio" name="ac_plan_radio" value="Growth Plan" style="width:18px; height:18px; accent-color:#2563EB;">
+                                            </div>
+                                            <span style="background:#F1F5F9; color:#475569; font-size:0.65rem; font-weight:700; padding:2px 8px; border-radius:99px; text-transform:uppercase;">Mid-Market</span>
+                                            <h4 style="font-size:1.1rem; font-weight:800; color:#0F172A; margin:8px 0 2px 0;">Growth Plan</h4>
+                                            <div style="font-size:1.35rem; font-weight:800; color:#0F172A;">$199 <span style="font-size:0.75rem; color:#64748B; font-weight:500;">/ month</span></div>
+                                            <ul style="margin:12px 0 0 0; padding:0 0 0 16px; font-size:0.78125rem; color:#334155; line-height:1.6;">
+                                                <li>Up to 25 Active Jobs</li>
+                                                <li>5 Employer Member Seats</li>
+                                                <li>Standard Analytics</li>
+                                                <li>Email Support</li>
+                                            </ul>
+                                        </label>
+
+                                        <!-- Plan 3 -->
+                                        <label style="border:1px solid #E2E8F0; border-radius:12px; padding:18px; background:#FFFFFF; cursor:pointer; position:relative; display:block;">
+                                            <div style="position:absolute; top:12px; right:12px;">
+                                                <input type="radio" name="ac_plan_radio" value="Starter Free" style="width:18px; height:18px; accent-color:#2563EB;">
+                                            </div>
+                                            <span style="background:#F1F5F9; color:#475569; font-size:0.65rem; font-weight:700; padding:2px 8px; border-radius:99px; text-transform:uppercase;">Freemium</span>
+                                            <h4 style="font-size:1.1rem; font-weight:800; color:#0F172A; margin:8px 0 2px 0;">Starter Free</h4>
+                                            <div style="font-size:1.35rem; font-weight:800; color:#0F172A;">$0 <span style="font-size:0.75rem; color:#64748B; font-weight:500;">/ month</span></div>
+                                            <ul style="margin:12px 0 0 0; padding:0 0 0 16px; font-size:0.78125rem; color:#334155; line-height:1.6;">
+                                                <li>Up to 3 Active Jobs</li>
+                                                <li>1 Employer Member Seat</li>
+                                                <li>Basic Candidate Screening</li>
+                                                <li>Community Support</li>
+                                            </ul>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- QUOTAS & FEATURE TOGGLES CARD -->
+                                <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Job Posting Quota Limit</label>
+                                            <input type="number" id="ac-input-joblimit" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. 50 (leave blank for unlimited)">
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Employer Seats Quota</label>
+                                            <input type="number" id="ac-input-seatslimit" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. 25">
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                        <label class="ac-toggle-switch" style="display:inline-flex; align-items:center; gap:10px; cursor:pointer;">
+                                            <input type="checkbox" id="ac-check-postjobs" checked>
+                                            <span class="ac-toggle-slider"></span>
+                                            <div>
+                                                <div style="font-size:0.8125rem; font-weight:700; color:#0F172A;">Allow Job Postings Immediately</div>
+                                                <div style="font-size:0.72rem; color:#64748B;">Enable company account to publish active openings</div>
+                                            </div>
+                                        </label>
+                                        <label class="ac-toggle-switch" style="display:inline-flex; align-items:center; gap:10px; cursor:pointer;">
+                                            <input type="checkbox" id="ac-check-welcome" checked>
+                                            <span class="ac-toggle-slider"></span>
+                                            <div>
+                                                <div style="font-size:0.8125rem; font-weight:700; color:#0F172A;">Send Welcome Invitation Email</div>
+                                                <div style="font-size:0.72rem; color:#64748B;">Send account setup email to primary contact</div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 5: REVIEW & CREATE -->
+                        <div id="ac-step-pane-5" class="ac-step-pane hidden" style="display:none;">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%; margin-bottom:24px;">
+                                
+                                <div style="background:#EFF6FF; border:1px solid #DBEAFE; border-radius:12px; padding:16px 20px; display:flex; align-items:center; justify-content:space-between;">
+                                    <div style="display:flex; align-items:center; gap:12px;">
+                                        <div style="width:36px; height:36px; border-radius:50%; background:#2563EB; color:#FFF; font-size:1.1rem; display:flex; align-items:center; justify-content:center; font-weight:700;">✓</div>
+                                        <div>
+                                            <h4 style="font-size:0.95rem; font-weight:800; color:#0F172A; margin:0 0 2px 0;">Ready for Final Submission</h4>
+                                            <span style="font-size:0.78125rem; color:#475569;">Review all details below before creating the company profile.</span>
+                                        </div>
+                                    </div>
+                                    <span style="font-size:0.75rem; font-weight:700; color:#2563EB; background:#FFF; border:1px solid #93C5FD; padding:4px 12px; border-radius:6px;">Step 5 of 5</span>
+                                </div>
+
+                                <!-- DYNAMIC REVIEW SUMMARY GRID -->
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+                                    
+                                    <!-- Review Box 1: Basic Info -->
+                                    <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:18px;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #F1F5F9; padding-bottom:8px; margin-bottom:12px;">
+                                            <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:0;">1. Company Identity</h4>
+                                            <button type="button" onclick="switchAcWizardStep(1)" style="background:none; border:none; color:#2563EB; font-size:0.75rem; font-weight:600; cursor:pointer;">Edit &rarr;</button>
+                                        </div>
+                                        <div style="display:flex; flex-direction:column; gap:6px; font-size:0.8125rem;">
+                                            <div><span style="color:#64748B;">Company Name:</span> <strong style="color:#0F172A;" id="rev-val-name">Google Inc.</strong></div>
+                                            <div><span style="color:#64748B;">Display Name:</span> <strong style="color:#0F172A;" id="rev-val-displayname">Google</strong></div>
+                                            <div><span style="color:#64748B;">Website:</span> <a href="#" id="rev-val-website" style="color:#2563EB; text-decoration:none;">https://www.google.com</a></div>
+                                            <div><span style="color:#64748B;">Industry &amp; Type:</span> <strong style="color:#0F172A;" id="rev-val-industry">Technology &amp; Software (Private Limited)</strong></div>
+                                            <div><span style="color:#64748B;">Company Size:</span> <strong style="color:#0F172A;" id="rev-val-size">10,000+ employees</strong></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Review Box 2: Contact & HQ -->
+                                    <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:18px;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #F1F5F9; padding-bottom:8px; margin-bottom:12px;">
+                                            <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:0;">2. Contact &amp; HQ Address</h4>
+                                            <button type="button" onclick="switchAcWizardStep(2)" style="background:none; border:none; color:#2563EB; font-size:0.75rem; font-weight:600; cursor:pointer;">Edit &rarr;</button>
+                                        </div>
+                                        <div style="display:flex; flex-direction:column; gap:6px; font-size:0.8125rem;">
+                                            <div><span style="color:#64748B;">Contact Person:</span> <strong style="color:#0F172A;" id="rev-val-contact">John Doe (VP HR)</strong></div>
+                                            <div><span style="color:#64748B;">Email:</span> <strong style="color:#0F172A;" id="rev-val-email">hr@google.com</strong></div>
+                                            <div><span style="color:#64748B;">Phone:</span> <strong style="color:#0F172A;" id="rev-val-phone">+91 98765 43210</strong></div>
+                                            <div><span style="color:#64748B;">Headquarters:</span> <strong style="color:#0F172A;" id="rev-val-address">1600 Amphitheatre Pkwy, Mountain View, CA 94043, United States</strong></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Review Box 3: Legal & Verification -->
+                                    <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:18px;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #F1F5F9; padding-bottom:8px; margin-bottom:12px;">
+                                            <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:0;">3. Verification &amp; Legal</h4>
+                                            <button type="button" onclick="switchAcWizardStep(3)" style="background:none; border:none; color:#2563EB; font-size:0.75rem; font-weight:600; cursor:pointer;">Edit &rarr;</button>
+                                        </div>
+                                        <div style="display:flex; flex-direction:column; gap:6px; font-size:0.8125rem;">
+                                            <div><span style="color:#64748B;">Corporate CIN:</span> <strong style="color:#0F172A; font-family:monospace;" id="rev-val-cin">U72200TG2026PTC184920</strong></div>
+                                            <div><span style="color:#64748B;">GSTIN / Tax ID:</span> <strong style="color:#0F172A; font-family:monospace;" id="rev-val-gstin">36AAACG1234F1Z5</strong></div>
+                                            <div><span style="color:#64748B;">Verification Policy:</span> <span style="color:#059669; font-weight:600;">✓ Mandatory Manual Document Approval</span></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Review Box 4: Plan & Limits -->
+                                    <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:18px;">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #F1F5F9; padding-bottom:8px; margin-bottom:12px;">
+                                            <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:0;">4. Subscription &amp; Limits</h4>
+                                            <button type="button" onclick="switchAcWizardStep(4)" style="background:none; border:none; color:#2563EB; font-size:0.75rem; font-weight:600; cursor:pointer;">Edit &rarr;</button>
+                                        </div>
+                                        <div style="display:flex; flex-direction:column; gap:6px; font-size:0.8125rem;">
+                                            <div><span style="color:#64748B;">Selected Plan:</span> <strong style="color:#2563EB;" id="rev-val-plan">Enterprise Pro ($499/mo)</strong></div>
+                                            <div><span style="color:#64748B;">Job Posting Quota:</span> <strong style="color:#0F172A;" id="rev-val-joblimit">Unlimited</strong></div>
+                                            <div><span style="color:#64748B;">Employer Member Seats:</span> <strong style="color:#0F172A;" id="rev-val-seats">25 Seats</strong></div>
+                                            <div><span style="color:#64748B;">Welcome Email:</span> <span style="color:#059669; font-weight:600;">✓ Enabled</span></div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <!-- FINAL DECLARATION CHECKBOX -->
+                                <div class="ac-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:18px; width:100%; box-sizing:border-box;">
+                                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                                        <input type="checkbox" id="ac-check-confirm-declaration" checked style="width:18px; height:18px; accent-color:#2563EB;">
+                                        <span style="font-size:0.84375rem; color:#0F172A; font-weight:600;">I confirm that all company details, corporate identification, and compliance verification documents are authentic and accurate.</span>
+                                    </label>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- FOOTER ACTION BUTTONS -->
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:28px; padding-top:20px; border-top:1px solid #E2E8F0;">
+                            <button type="button" class="sa-btn sa-btn-outline" onclick="showCompaniesListView()" style="background:#FFF; border:1px solid #CBD5E1; padding:10px 18px; border-radius:8px; font-weight:600; color:#334155; cursor:pointer;">Cancel</button>
+                            <div style="display:flex; gap:12px; align-items:center;">
+                                <button type="button" class="sa-btn sa-btn-outline" onclick="saveCompanyDraft()" style="background:#FFF; border:1px solid #CBD5E1; padding:10px 18px; border-radius:8px; font-weight:600; color:#334155; cursor:pointer;">Save as Draft</button>
+                                <button type="button" id="ac-btn-prev" class="sa-btn sa-btn-outline hidden" onclick="prevAcStep()" style="display:none; align-items:center; gap:6px; background:#FFF; border:1px solid #CBD5E1; padding:10px 18px; border-radius:8px; font-weight:600; color:#334155; cursor:pointer;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Previous
+                                </button>
+                                <button type="button" id="ac-btn-next" class="sa-btn-add-company" onclick="nextAcStep()" style="padding:10px 24px; font-size:0.875rem; background:#2563EB; color:#FFF; font-weight:600; border:none; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                    Next Step
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                                </button>
+                                <button type="submit" id="ac-btn-submit" class="sa-btn-add-company hidden" onclick="openAcProvisionConfirmationModal()" style="padding:10px 24px; font-size:0.875rem; background:#0F172A; color:#FFF; font-weight:700; border:none; border-radius:8px; cursor:pointer; display:none; align-items:center; gap:6px;">
+                                    + Create Company Account
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Create / Edit Company Modal -->
+    <div id="company-modal" class="sa-modal-backdrop hidden">
+        <div class="sa-modal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 700; color:#0F172A; margin:0;" id="company-modal-title-text">Add New Company</h3>
+                <button type="button" id="btn-close-company-modal" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:#64748B;">✕</button>
+            </div>
+            <form id="company-form">
+                <input type="hidden" id="company-input-edit-id" value="">
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Company Name</label>
+                    <input type="text" id="company-input-name" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Acme Tech Pvt Ltd">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Domain Website</label>
+                    <input type="text" id="company-input-domain" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. acme.com">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Industry</label>
+                    <select id="company-input-industry" class="sa-filter-select-pill" style="width:100%;">
+                        <option value="Technology">Technology</option>
+                        <option value="IT Services">IT Services</option>
+                        <option value="Product">Product</option>
+                        <option value="Consulting">Consulting</option>
+                        <option value="SaaS">SaaS</option>
+                        <option value="AI/ML">AI/ML</option>
+                        <option value="Education">Education</option>
+                        <option value="HR Tech">HR Tech</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Owner Contact Name</label>
+                    <input type="text" id="company-input-owner" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Rohan Mehta">
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:1.5rem;">
+                    <button type="button" id="btn-cancel-company-modal" class="sa-action-btn-view" style="padding:8px 14px;">Cancel</button>
+                    <button type="submit" class="sa-btn-add-company" id="btn-submit-company-modal" style="padding:8px 16px;">Save Company</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Filter Side Pop-Up Hover Drawer -->
+    <div id="company-filter-drawer-backdrop" class="sa-modal-backdrop hidden" style="z-index: 10400;">
+        <div class="sa-filter-drawer-panel">
+            <div class="sa-drawer-header" style="display:flex; align-items:center; justify-content:space-between; padding:18px 22px; border-bottom:1px solid #E2E8F0; background:#FAFAFA;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                    </div>
+                    <div>
+                        <h3 style="font-size:1.05rem; font-weight:700; color:#0F172A; margin:0;">Filter Companies</h3>
+                        <p style="font-size:0.78125rem; color:#64748B; margin:2px 0 0 0;">Refine platform organization directory results.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCompanyFilterDrawer()" style="background:none; border:none; font-size:1.2rem; color:#64748B; cursor:pointer; padding:4px 8px; border-radius:6px;">✕</button>
+            </div>
+
+            <div class="sa-filter-drawer-body">
+                <!-- Industry Group -->
+                <div class="sa-filter-group">
+                    <label class="sa-filter-group-label">Industry Sector</label>
+                    <div class="sa-filter-chips-grid">
+                        <span class="sa-filter-chip active" data-filter="industry" data-value="" onclick="selectFilterChip(this)">All Industries</span>
+                        <span class="sa-filter-chip" data-filter="industry" data-value="Technology" onclick="selectFilterChip(this)">Technology</span>
+                        <span class="sa-filter-chip" data-filter="industry" data-value="IT Services" onclick="selectFilterChip(this)">IT Services</span>
+                        <span class="sa-filter-chip" data-filter="industry" data-value="Product" onclick="selectFilterChip(this)">Product</span>
+                        <span class="sa-filter-chip" data-filter="industry" data-value="Consulting" onclick="selectFilterChip(this)">Consulting</span>
+                        <span class="sa-filter-chip" data-filter="industry" data-value="SaaS" onclick="selectFilterChip(this)">SaaS</span>
+                        <span class="sa-filter-chip" data-filter="industry" data-value="AI/ML" onclick="selectFilterChip(this)">AI/ML</span>
+                        <span class="sa-filter-chip" data-filter="industry" data-value="Education" onclick="selectFilterChip(this)">Education</span>
+                        <span class="sa-filter-chip" data-filter="industry" data-value="HR Tech" onclick="selectFilterChip(this)">HR Tech</span>
+                    </div>
+                </div>
+
+                <!-- Verification Status Group -->
+                <div class="sa-filter-group">
+                    <label class="sa-filter-group-label">Verification Status</label>
+                    <div class="sa-filter-chips-grid">
+                        <span class="sa-filter-chip active" data-filter="verif" data-value="" onclick="selectFilterChip(this)">All Verifications</span>
+                        <span class="sa-filter-chip" data-filter="verif" data-value="Verified" onclick="selectFilterChip(this)">Verified</span>
+                        <span class="sa-filter-chip" data-filter="verif" data-value="Pending" onclick="selectFilterChip(this)">Pending</span>
+                        <span class="sa-filter-chip" data-filter="verif" data-value="Rejected" onclick="selectFilterChip(this)">Rejected</span>
+                    </div>
+                </div>
+
+                <!-- Account Status Group -->
+                <div class="sa-filter-group">
+                    <label class="sa-filter-group-label">Account Status</label>
+                    <div class="sa-filter-chips-grid">
+                        <span class="sa-filter-chip active" data-filter="status" data-value="" onclick="selectFilterChip(this)">All Statuses</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Active" onclick="selectFilterChip(this)">Active</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Under Review" onclick="selectFilterChip(this)">Under Review</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Suspended" onclick="selectFilterChip(this)">Suspended</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Inactive" onclick="selectFilterChip(this)">Inactive</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sa-filter-drawer-footer">
+                <button type="button" class="sa-btn-drawer-reset" onclick="resetFilterDrawerChips()">Reset All</button>
+                <button type="button" class="sa-btn-drawer-apply" style="background:#2563EB; color:#FFF; border:none; padding:9px 20px; border-radius:8px; font-weight:600; cursor:pointer;" onclick="applyCompanyFilterDrawer()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Centered Executive Export Modal -->
+    <div id="company-export-modal-backdrop" class="sa-modal-backdrop hidden" style="z-index: 10450;">
+        <div class="sa-export-center-modal">
+            <div class="sa-export-modal-header">
+                <div class="sa-export-header-flex">
+                    <div class="sa-export-header-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="sa-export-modal-title">Export Companies Data</h3>
+                        <p class="sa-export-modal-sub">Select format and configure options to export organization directory.</p>
+                    </div>
+                </div>
+                <button type="button" class="sa-export-close-btn" onclick="closeCompanyExportModal()" title="Close">✕</button>
+            </div>
+
+            <div class="sa-export-modal-body">
+                <div class="sa-export-meta-strip">
+                    <div class="sa-export-meta-item">
+                        <span class="lbl">TOTAL RECORDS</span>
+                        <span class="val" id="company-export-meta-count">0 Companies</span>
+                    </div>
+                    <div class="sa-export-meta-divider"></div>
+                    <div class="sa-export-meta-item">
+                        <span class="lbl">ACTIVE FILTERS</span>
+                        <span class="val" id="company-export-meta-filters">All Statuses • All Sectors</span>
+                    </div>
+                    <div class="sa-export-meta-divider"></div>
+                    <div class="sa-export-meta-item">
+                        <span class="lbl">TARGET</span>
+                        <span class="val">Companies Directory</span>
+                    </div>
+                </div>
+
+                <div>
+                    <span class="sa-export-sec-label">SELECT FILE FORMAT</span>
+                    <div class="sa-export-cards-grid">
+                        <div class="sa-export-card active" data-format="csv" onclick="selectCompanyExportFormatCard('csv')">
+                            <div class="sa-export-card-top">
+                                <div class="sa-export-card-icon green">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                </div>
+                                <span class="sa-export-badge green">CSV</span>
+                            </div>
+                            <h4 class="sa-export-card-title">CSV Document</h4>
+                            <p class="sa-export-card-desc">Comma-separated values (.csv) compatible with Excel & databases.</p>
+                            <div class="sa-export-card-radio"><span class="dot"></span></div>
+                        </div>
+
+                        <div class="sa-export-card" data-format="excel" onclick="selectCompanyExportFormatCard('excel')">
+                            <div class="sa-export-card-top">
+                                <div class="sa-export-card-icon emerald">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                                </div>
+                                <span class="sa-export-badge emerald">EXCEL</span>
+                            </div>
+                            <h4 class="sa-export-card-title">Excel Spreadsheet</h4>
+                            <p class="sa-export-card-desc">Formatted Microsoft Excel workbook (.xlsx) with header styling.</p>
+                            <div class="sa-export-card-radio"><span class="dot"></span></div>
+                        </div>
+
+                        <div class="sa-export-card" data-format="json" onclick="selectCompanyExportFormatCard('json')">
+                            <div class="sa-export-card-top">
+                                <div class="sa-export-card-icon blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                </div>
+                                <span class="sa-export-badge blue">JSON</span>
+                            </div>
+                            <h4 class="sa-export-card-title">JSON Dataset</h4>
+                            <p class="sa-export-card-desc">Structured JSON payload (.json) with complete company metadata.</p>
+                            <div class="sa-export-card-radio"><span class="dot"></span></div>
+                        </div>
+
+                        <div class="sa-export-card" data-format="pdf" onclick="selectCompanyExportFormatCard('pdf')">
+                            <div class="sa-export-card-top">
+                                <div class="sa-export-card-icon red">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                </div>
+                                <span class="sa-export-badge red">PDF</span>
+                            </div>
+                            <h4 class="sa-export-card-title">PDF Summary</h4>
+                            <p class="sa-export-card-desc">Print-ready PDF report summary formatted for presentation.</p>
+                            <div class="sa-export-card-radio"><span class="dot"></span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sa-export-modal-footer">
+                <button type="button" class="sa-btn-export-cancel" onclick="closeCompanyExportModal()">Cancel</button>
+                <button type="button" class="sa-btn-export-confirm" onclick="openCompanyExportConfirm()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Confirm & Download</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dedicated Export Confirmation & Animated Download Pop-Up Hover Modal -->
+    <div id="company-export-confirm-modal-backdrop" class="sa-modal-backdrop hidden" style="z-index: 10500;">
+        <div class="sa-confirm-hover-modal">
+            <!-- Step 1: Confirmation Prompt -->
+            <div id="company-confirm-prompt-step">
+                <div class="sa-confirm-hover-header">
+                    <div class="sa-confirm-icon-ring">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </div>
+                    <h3 class="sa-confirm-title">Confirm Export Download</h3>
+                    <p class="sa-confirm-sub">Are you sure you want to download the selected companies directory file?</p>
+                </div>
+                
+                <div class="sa-confirm-meta-box">
+                    <div class="sa-confirm-meta-row">
+                        <span class="lbl">File Format:</span>
+                        <span class="val badge" id="company-confirm-format-badge">CSV Document (.csv)</span>
+                    </div>
+                    <div class="sa-confirm-meta-row">
+                        <span class="lbl">Record Count:</span>
+                        <span class="val" id="company-confirm-count-val">0 Companies</span>
+                    </div>
+                </div>
+
+                <div class="sa-confirm-hover-footer">
+                    <button type="button" class="sa-btn-confirm-cancel" onclick="closeCompanyExportConfirm()">Cancel</button>
+                    <button type="button" class="sa-btn-confirm-start" onclick="startCompanyAnimatedDownload()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Yes, Download Now</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Animated Download Progress -->
+            <div id="company-confirm-anim-step" class="hidden">
+                <div class="sa-anim-download-header">
+                    <div class="sa-anim-spinner-wrap">
+                        <div class="sa-anim-spinner-ring" id="company-anim-ring-spinner"></div>
+                        <svg class="sa-anim-check-icon hidden" id="company-anim-check-svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <h3 class="sa-anim-status-title" id="company-anim-status-title">Preparing dataset...</h3>
+                    <p class="sa-anim-status-sub" id="company-anim-status-sub">Generating file structure...</p>
+                </div>
+
+                <div class="sa-anim-progress-wrap">
+                    <div class="sa-anim-progress-track">
+                        <div class="sa-anim-progress-fill" id="company-anim-progress-fill"></div>
+                    </div>
+                    <div class="sa-anim-progress-pct" id="company-anim-progress-pct">0%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DEDICATED COMPANY CREATION CONFIRMATION HOVER MODAL -->
+    <div id="ac-provision-modal-backdrop" class="sa-modal-backdrop hidden" style="z-index: 10550; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(6px);">
+        <div class="ac-success-hover-modal" style="max-width: 500px;">
+            <div class="ac-success-modal-body" style="padding: 28px 24px; text-align: left; align-items: flex-start;">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+                    <div style="width:42px; height:42px; border-radius:12px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <div>
+                        <h3 style="font-size:1.1rem; font-weight:700; color:#0F172A; margin:0;">Confirm Tenant Provisioning</h3>
+                        <p style="font-size:0.8125rem; color:#64748B; margin:2px 0 0 0;">Please review details before starting execution.</p>
+                    </div>
+                </div>
+
+                <div class="ac-result-meta-cards" style="grid-template-columns: 1fr; gap: 8px; margin-bottom: 20px; width: 100%;">
+                    <div class="ac-res-card">
+                        <span class="lbl">Company Name</span>
+                        <span class="val" id="ac-conf-company-name">Google Inc.</span>
+                    </div>
+                    <div class="ac-res-card">
+                        <span class="lbl">Domain & Website</span>
+                        <span class="val mono" id="ac-conf-domain">google.com</span>
+                    </div>
+                    <div class="ac-res-card">
+                        <span class="lbl">Selected Tier Plan</span>
+                        <span class="val badge-blue" id="ac-conf-plan">Enterprise Pro ($499/mo)</span>
+                    </div>
+                    <div class="ac-res-card">
+                        <span class="lbl">Primary Admin Email</span>
+                        <span class="val" id="ac-conf-email">hr@google.com</span>
+                    </div>
+                </div>
+
+                <div style="display:flex; align-items:center; justify-content:flex-end; gap:10px; width:100%;">
+                    <button type="button" class="ac-btn-cancel-modal" onclick="closeAcProvisionModal()">Cancel</button>
+                    <button type="button" class="ac-btn-confirm-provision" onclick="startAcAIProvisioningProcess()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+                        <span>Confirm &amp; Provision</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHASE 1: SINGLE-LINE TEXT SCROLLING UP & DISAPPEARING ANIMATION OVERLAY -->
+    <div id="ac-text-scrolling-overlay" class="sa-modal-backdrop hidden" style="z-index: 10600; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(6px);">
+        <div class="ac-single-line-anim-card">
+            <!-- Header -->
+            <div class="ac-single-header">
+                <div class="ac-ai-sparkle-pill">
+                    <span class="ac-ai-dot-pulse"></span>
+                    <span>HYRR AI Provisioning Engine</span>
+                </div>
+                <div class="ac-single-timer" id="ac-single-timer">00:00.0s</div>
+            </div>
+
+            <!-- Single Line Animated Stage Viewport -->
+            <div class="ac-single-viewport">
+                <div class="ac-single-stage-item" id="ac-single-stage-item">
+                    <div class="ac-single-icon">
+                        <div class="ac-status-spinner"></div>
+                    </div>
+                    <div class="ac-single-text-wrap">
+                        <span class="ac-single-step-tag" id="ac-single-step-tag">STEP 1 OF 6</span>
+                        <span class="ac-single-text-main" id="ac-single-text-main">Initializing tenant database schema for 'Google Inc.'...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Bar Track -->
+            <div class="ac-single-progress-track">
+                <div class="ac-single-progress-fill" id="ac-single-progress-fill" style="width: 10%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHASE 2: CREATION SUCCESS POP-UP HOVER MODAL (Pops up when text scrolling animation completes) -->
+    <div id="ac-success-modal-backdrop" class="sa-modal-backdrop hidden" style="z-index: 10700; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(8px);">
+        <div class="ac-success-hover-modal">
+            <div class="ac-success-modal-body">
+                <div class="ac-success-icon-wrap">
+                    <div class="ac-success-glow-ring"></div>
+                    <svg class="ac-success-checkmark-svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="3">
+                        <circle cx="12" cy="12" r="10" stroke-opacity="0.2"/>
+                        <path d="M8 12.5l2.5 2.5 5.5-5.5" class="ac-check-path"/>
+                    </svg>
+                </div>
+                
+                <h3 class="ac-result-title success">Company Account Provisioned Successfully!</h3>
+                <p class="ac-result-sub" id="ac-success-company-sub">Google Inc. profile, tenant database, and admin access have been created.</p>
+
+                <div class="ac-result-meta-cards">
+                    <div class="ac-res-card">
+                        <span class="lbl">Tenant ID</span>
+                        <span class="val mono" id="ac-res-tenant-id">TNT-GOOG-2026-981</span>
+                    </div>
+                    <div class="ac-res-card">
+                        <span class="lbl">Status</span>
+                        <span class="val badge-green">ACTIVE &amp; VERIFIED</span>
+                    </div>
+                    <div class="ac-res-card">
+                        <span class="lbl">Primary Admin</span>
+                        <span class="val" id="ac-res-admin-email">hr@google.com</span>
+                    </div>
+                    <div class="ac-res-card">
+                        <span class="lbl">Welcome Dispatch</span>
+                        <span class="val badge-blue">Email Sent ✓</span>
+                    </div>
+                </div>
+
+                <div class="ac-result-actions">
+                    <button type="button" class="ac-btn-view-details" onclick="finishCompanyCreationView('view')">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span>View Company Details</span>
+                    </button>
+                    <button type="button" class="ac-btn-done-primary" onclick="finishCompanyCreationView('list')">
+                        <span>Done &amp; Return to List</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

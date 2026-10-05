@@ -6,70 +6,196 @@
 }
 
 body {
-    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+    background-color: #F8FAFC;
+    color: #0F172A;
     min-height: 100vh;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    color: #f8fafc;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
 }
 
-.invitation-container {
-    width: 100%;
-    max-width: 560px;
-    background: rgba(30, 41, 59, 0.75);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 24px;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-    padding: 40px;
-}
-
-.brand-header {
+.invitation-app-wrapper {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 32px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-direction: column;
+    min-height: 100vh;
+    width: 100%;
 }
 
-.logo {
+/* ==========================================================================
+   TOPBAR HEADER
+   ========================================================================== */
+.app-topbar {
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+    height: 64px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.app-brand {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.logo-icon {
-    font-size: 24px;
+.brand-grid-icon {
+    display: grid;
+    grid-template-columns: repeat(2, 8px);
+    gap: 3px;
+    background: #2563EB;
+    padding: 6px;
+    border-radius: 8px;
 }
 
-.logo-text {
-    font-size: 22px;
+.brand-grid-icon span {
+    width: 8px;
+    height: 8px;
+    background: #FFFFFF;
+    border-radius: 2px;
+}
+
+.brand-title {
+    font-size: 19px;
     font-weight: 800;
-    letter-spacing: -0.5px;
-    background: linear-gradient(135deg, #60a5fa, #a78bfa);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: #0F172A;
+    letter-spacing: -0.03em;
 }
 
-.enterprise-badge {
-    background: rgba(99, 102, 241, 0.15);
-    color: #a5b4fc;
-    border: 1px solid rgba(99, 102, 241, 0.3);
+.brand-edition {
+    background: #F1F5F9;
+    color: #475569;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border: 1px solid #CBD5E1;
+}
+
+.brand-subtext {
+    font-size: 10px;
+    font-weight: 800;
+    color: #64748B;
+    letter-spacing: 0.08em;
+    padding-left: 14px;
+    border-left: 1px solid #E2E8F0;
+    line-height: 1;
+}
+
+.compliance-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 8px;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-size: 11px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 6px 12px;
+    padding: 4px 10px;
     border-radius: 100px;
+}
+
+.badge-green {
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+}
+
+.badge-blue {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+}
+
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.topbar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.topbar-link:hover {
+    color: #2563EB;
+}
+
+/* ==========================================================================
+   GATEWAY SUBHEADER BANNER
+   ========================================================================== */
+.gateway-banner {
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+    padding: 10px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #475569;
+}
+
+.gateway-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.status-pulse-dot {
+    width: 8px;
+    height: 8px;
+    background-color: #10B981;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.gateway-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748B;
+    letter-spacing: 0.05em;
+}
+
+/* ==========================================================================
+   MAIN WORKSPACE BODY & SPLIT LAYOUT
+   ========================================================================== */
+.invitation-workspace-body {
+    flex: 1;
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 32px 24px;
 }
 
 .state-container {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
     text-align: center;
 }
 
@@ -78,12 +204,12 @@ body {
 }
 
 .spinner {
-    width: 48px;
-    height: 48px;
-    border: 4px solid rgba(255, 255, 255, 0.1);
-    border-left-color: #6366f1;
+    width: 44px;
+    height: 44px;
+    border: 3px solid #E2E8F0;
+    border-top-color: #2563EB;
     border-radius: 50%;
-    animation: spin 1s linear infinite;
+    animation: spin 0.8s linear infinite;
     margin-bottom: 16px;
 }
 
@@ -91,128 +217,533 @@ body {
     to { transform: rotate(360deg); }
 }
 
-.invitation-hero {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 28px;
-}
-
-.company-avatar {
-    width: 72px;
-    height: 72px;
-    border-radius: 20px;
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-    color: #ffffff;
-    font-size: 32px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.4);
-}
-
-.sub-label {
-    font-size: 13px;
-    font-weight: 700;
-    color: #fbbf24;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-.hero-text h1 {
-    font-size: 26px;
-    font-weight: 800;
-    color: #ffffff;
-    margin-top: 4px;
-}
-
-.role-invite-text {
+.loading-text {
     font-size: 14px;
-    color: #94a3b8;
-    margin-top: 6px;
+    font-weight: 600;
+    color: #64748B;
 }
 
-.role-badge-pill {
-    display: inline-block;
-    background: rgba(59, 130, 246, 0.15);
-    color: #60a5fa;
-    border: 1px solid rgba(59, 130, 246, 0.3);
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    padding: 6px 16px;
-    border-radius: 8px;
-    margin-top: 12px;
-}
-
-.invitation-details-grid {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    background: rgba(15, 23, 42, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+.error-card {
+    background: #FFFFFF;
+    border: 1px solid #FCA5A5;
     border-radius: 16px;
-    padding: 20px;
-    margin-bottom: 24px;
-    text-align: left;
+    padding: 40px;
+    max-width: 480px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.05);
 }
 
-.detail-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+.error-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
 }
 
-.detail-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
+.error-card h2 {
+    font-size: 20px;
+    font-weight: 800;
+    color: #991B1B;
+    margin-bottom: 8px;
 }
 
-.detail-value {
-    font-size: 14px;
-    font-weight: 600;
-    color: #e2e8f0;
-}
-
-.account-notice-box {
-    width: 100%;
-    padding: 16px 20px;
-    border-radius: 12px;
-    margin-bottom: 24px;
-    text-align: left;
+.error-card p {
     font-size: 13.5px;
+    color: #475569;
+    margin-bottom: 24px;
     line-height: 1.5;
 }
 
-.account-notice-box.warn {
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.25);
-    color: #fca5a5;
+/* 2-COLUMN SPLIT GRID */
+.invitation-split-layout {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 28px;
+    align-items: start;
 }
 
-.account-notice-box.info {
-    background: rgba(59, 130, 246, 0.1);
-    border: 1px solid rgba(59, 130, 246, 0.25);
-    color: #93c5fd;
-}
-
-.action-footer {
-    width: 100%;
+.layout-column {
     display: flex;
     flex-direction: column;
+    gap: 20px;
+}
+
+/* CARD COMMON STYLING */
+.card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+    position: relative;
+    overflow: hidden;
+}
+
+/* ==========================================================================
+   LEFT COLUMN STYLES
+   ========================================================================== */
+
+/* 1. Company Header Card */
+.company-header-card {
+    background: #FFFFFF;
+}
+
+.company-card-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.company-logo-wrapper {
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
+    background: #EFF6FF;
+    border: 1px solid #DBEAFE;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.company-logo-initial {
+    font-size: 28px;
+    font-weight: 800;
+    color: #2563EB;
+}
+
+.company-logo-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.company-meta {
+    flex: 1;
+}
+
+.company-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.company-name {
+    font-size: 22px;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.02em;
+}
+
+.verified-badge {
+    display: inline-flex;
+    align-items: center;
+}
+
+.tenant-status-pill {
+    margin-left: auto;
+    background: #ECFDF5;
+    color: #059669;
+    border: 1px solid #A7F3D0;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 100px;
+}
+
+.company-subtitle {
+    font-size: 11px;
+    font-weight: 800;
+    color: #64748B;
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+}
+
+.company-auth-desc {
+    font-size: 13.5px;
+    color: #475569;
+    line-height: 1.6;
+    border-top: 1px solid #F1F5F9;
+    padding-top: 16px;
+}
+
+/* 2. Security & Provisioning Scope Card */
+.scope-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.card-section-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #64748B;
+    letter-spacing: 0.08em;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.scope-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0F172A;
+}
+
+.scope-role-badge {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 8px;
+}
+
+.scope-features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.scope-feature-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.feature-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.icon-blue {
+    background: #EFF6FF;
+}
+
+.icon-purple {
+    background: #EEF2FF;
+}
+
+.icon-teal {
+    background: #F0FDFA;
+}
+
+.feature-body h4 {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+
+.feature-body p {
+    font-size: 12.5px;
+    color: #64748B;
+    line-height: 1.5;
+}
+
+.scope-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #F1F5F9;
+    padding-top: 16px;
+    font-size: 12px;
+}
+
+.rbac-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #64748B;
+    font-weight: 600;
+}
+
+.rbac-link {
+    color: #2563EB;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.rbac-link:hover {
+    text-decoration: underline;
+}
+
+/* 3. Workspace Summary Card */
+.workspace-summary-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+}
+
+.summary-left {
+    display: flex;
+    align-items: center;
     gap: 12px;
+}
+
+.summary-icon {
+    width: 38px;
+    height: 38px;
+    background: #F1F5F9;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.summary-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.summary-sub {
+    font-size: 11.5px;
+    color: #64748B;
+}
+
+.hiring-loops-pill {
+    background: #F8FAFC;
+    color: #059669;
+    border: 1px solid #E2E8F0;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 100px;
+}
+
+/* ==========================================================================
+   RIGHT COLUMN STYLES (INVITATION ACTION CARD)
+   ========================================================================== */
+.invitation-action-card {
+    padding: 28px;
+}
+
+.card-blue-top-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #2563EB 0%, #4F46E5 100%);
+}
+
+.card-action-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.invitation-pill-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #EFF6FF;
+    color: #2563EB;
+    border: 1px solid #BFDBFE;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 6px;
+    letter-spacing: 0.05em;
+}
+
+.invitation-card-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #EFF6FF;
+    border: 1px solid #DBEAFE;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.invitation-card-logo span {
+    font-weight: 800;
+    color: #2563EB;
+    font-size: 16px;
+}
+
+.invitation-card-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.invitation-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+}
+
+.invitation-lead {
+    font-size: 13.5px;
+    color: #64748B;
+    line-height: 1.5;
+    margin-bottom: 20px;
+}
+
+/* Designated Role Box */
+.designated-role-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 12px;
+}
+
+.role-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.role-label {
+    font-size: 12.5px;
+    color: #64748B;
+    font-weight: 500;
+}
+
+.role-pill-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #1D4ED8;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+
+.view-permissions-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: #2563EB;
+    text-decoration: none;
+}
+
+.view-permissions-link:hover {
+    text-decoration: underline;
+}
+
+/* 2x2 Details Grid */
+.invitation-grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.grid-card-item {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    overflow: hidden;
+}
+
+.item-icon-col {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.item-content-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.item-meta-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: #64748B;
+    letter-spacing: 0.06em;
+    margin-bottom: 2px;
+}
+
+.item-main-val {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0F172A;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+.item-sub-val {
+    font-size: 11px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.text-green {
+    color: #059669 !important;
+}
+
+/* Enterprise Identity Protection Banner */
+.identity-protection-banner {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+
+.protection-icon {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.protection-text {
+    font-size: 12.5px;
+    color: #1E40AF;
+    line-height: 1.55;
+    word-break: break-word;
+}
+
+.protection-text strong {
+    color: #1D4ED8;
+}
+
+/* Action Buttons Group */
+.action-buttons-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
 }
 
 .btn {
     width: 100%;
-    padding: 14px 24px;
-    border-radius: 12px;
-    font-size: 15px;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 14px;
     font-weight: 700;
     text-decoration: none;
     text-align: center;
@@ -226,35 +757,146 @@ body {
 }
 
 .btn-primary {
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-    color: #ffffff;
-    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
+    background: #2563EB;
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
 }
 
 .btn-primary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.5);
+    background: #1D4ED8;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
 }
 
 .btn-secondary {
-    background: rgba(255, 255, 255, 0.08);
-    color: #e2e8f0;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #FFFFFF;
+    color: #334155;
+    border: 1px solid #CBD5E1;
 }
 
 .btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: #F8FAFC;
+    border-color: #94A3B8;
 }
 
-.error-icon {
-    font-size: 56px;
-    margin-bottom: 16px;
+/* Account Helper Row */
+.account-helper-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #64748B;
+    margin-bottom: 20px;
+    padding: 0 4px;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
-.error-desc {
-    color: #94a3b8;
-    font-size: 14.5px;
-    margin-top: 8px;
-    margin-bottom: 24px;
-    line-height: 1.5;
+.helper-text {
+    white-space: nowrap;
+}
+
+.helper-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.helper-links a {
+    color: #475569;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.helper-links a:hover {
+    color: #2563EB;
+    text-decoration: underline;
+}
+
+/* Security Bar */
+.card-security-bar {
+    border-top: 1px solid #F1F5F9;
+    padding-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #64748B;
+}
+
+.security-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #059669;
+    font-weight: 600;
+}
+
+.security-right {
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+.app-footer {
+    background: #FFFFFF;
+    border-top: 1px solid #E2E8F0;
+    padding: 20px 32px;
+    margin-top: auto;
+    font-size: 12px;
+    color: #64748B;
+}
+
+.footer-top-row, .footer-bottom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.footer-top-row {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.footer-tenant-info, .footer-compliance-row, .footer-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.footer-links a {
+    color: #64748B;
+    text-decoration: none;
+}
+
+.footer-links a:hover {
+    color: #2563EB;
+}
+
+.status-indicator {
+    color: #059669;
+    font-weight: 600;
+    margin-left: 8px;
+}
+
+/* RESPONSIVE LAYOUT */
+@media (max-width: 992px) {
+    .invitation-split-layout {
+        grid-template-columns: 1fr;
+    }
+    .app-topbar {
+        padding: 0 16px;
+    }
+    .gateway-banner {
+        flex-direction: column;
+        gap: 6px;
+        align-items: flex-start;
+    }
+    .footer-top-row, .footer-bottom-row {
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+    }
 }

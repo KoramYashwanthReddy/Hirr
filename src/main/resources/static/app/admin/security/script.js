@@ -13,6 +13,10 @@ export async function loadSecurityView() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'security/index.html',
+            './security/index.html',
+            'admin/security/index.html',
+            '/app/admin/security/index.html',
             'security/security.html',
             './security/security.html',
             'admin/security/security.html',
@@ -24,7 +28,10 @@ export async function loadSecurityView() {
                 if (res && res.ok) {
                     const html = await res.text();
                     if (html && html.trim().length > 0) {
-                        viewContainer.innerHTML = html;
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const targetEl = doc.querySelector('#view-security');
+                        viewContainer.innerHTML = targetEl ? targetEl.innerHTML : html;
                         break;
                     }
                 }

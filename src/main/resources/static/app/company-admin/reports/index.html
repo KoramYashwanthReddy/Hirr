@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports &amp; Analytics — HirrApp Company Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script src="/app/company-admin/layout/auth-guard.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/layout.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="/app/company-admin/reports/reports.css">
+</head>
+<body class="ca-body">
+
+    <div class="ca-app-wrapper">
+        <div id="ca-sidebar"></div>
+
+        <div class="ca-main-content">
+            <div id="ca-topbar"></div>
+
+            <main class="ca-content-body">
+                <div class="ca-rep-header">
+                    <div>
+                        <h1 class="ca-rep-title">Reports &amp; Analytics</h1>
+                        <p class="ca-rep-subtitle">Comprehensive data reports on hiring velocity, conversion rates, and sourcing channels.</p>
+                    </div>
+                </div>
+
+                <div class="ca-rep-grid">
+                    <div class="ca-rep-card">
+                        <h3 class="ca-rep-card-title">Time to Hire</h3>
+                        <div id="ca-rep-tval" class="ca-rep-card-val" style="color: #2563EB;">18 Days</div>
+                        <span id="ca-rep-tsub" class="ca-rep-card-sub" style="color: #10B981;">&uarr; 4 days faster than industry average</span>
+                    </div>
+
+                    <div class="ca-rep-card">
+                        <h3 class="ca-rep-card-title">Offer Acceptance Rate</h3>
+                        <div id="ca-rep-aval" class="ca-rep-card-val" style="color: #10B981;">89.4%</div>
+                        <span id="ca-rep-asub" class="ca-rep-card-sub" style="color: #64748B;">62 of 69 offers accepted</span>
+                    </div>
+
+                    <div class="ca-rep-card">
+                        <h3 class="ca-rep-card-title">Cost Per Hire</h3>
+                        <div id="ca-rep-cval" class="ca-rep-card-val" style="color: #8B5CF6;">$1,420</div>
+                        <span id="ca-rep-csub" class="ca-rep-card-sub" style="color: #10B981;">&darr; 12% optimization</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/app/company-admin/reports/reports.js"></script>
+</body>
+</html>

@@ -315,7 +315,8 @@ public class RoleActivationService {
 
     private String getWorkspaceRedirectUrl(CompanyRole role) {
         return switch (role) {
-            case COMPANY_OWNER, COMPANY_ADMIN -> "/app/company-admin/index.html";
+            case COMPANY_OWNER -> "/app/company-owner/dashboard/dashboard.html";
+            case COMPANY_ADMIN -> "/app/company-admin/index.html";
             case RECRUITER -> "/app/recruiter/index.html";
             case HIRING_MANAGER -> "/app/hiring-manager/index.html";
             case INTERVIEWER -> "/app/interviewer/index.html";
@@ -363,7 +364,7 @@ public class RoleActivationService {
                 vars2.put("companyName", company.getName());
                 vars2.put("role", role.getDisplayName());
                 vars2.put("department", "Team");
-                vars2.put("dashboardUrl", "http://localhost:8080/app/company/index.html#team");
+                vars2.put("dashboardUrl", "http://localhost:8080/app/company-owner/organization/team-invitations/team-invitations.html");
                 vars2.put("currentYear", LocalDateTime.now().getYear());
 
                 SendEmailRequest inviterReq = SendEmailRequest.builder()

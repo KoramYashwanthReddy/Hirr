@@ -15,8 +15,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
 @RequiredArgsConstructor
@@ -25,27 +23,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private final RateLimiterProperties properties;
     private final ObjectMapper objectMapper;
-
-    private final Map<String, TokenBucket> generalBuckets = new ConcurrentHashMap<>();
-    private final Map<String, TokenBucket> authBuckets = new ConcurrentHashMap<>();
-
-    private static class TokenBucket {
-        final AtomicInteger count = new AtomicInteger(0);
-        volatile long windowStartSecond = Instant.now().getEpochSecond();
-
-        boolean tryConsume(int maxPerMinute) {
-            long currentSecond = Instant.now().getEpochSecond();
-            if (currentSecond - windowStartSecond >= 60) {
-                synchronized (this) {
-                    if (currentSecond - windowStartSecond >= 60) {
-                        count.set(0);
-                        windowStartSecond = currentSecond;
-                    }
-                }
-            }
-            return count.incrementAndGet() <= maxPerMinute;
-        }
-    }
+    private final RateLimitService rateLimitService;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
@@ -74,11 +52,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
         boolean isAuthPath = path.startsWith("/api/auth/login") || path.startsWith("/api/auth/register");
         int maxAllowed = isAuthPath ? properties.getAuthRequestsPerMinute() : properties.getRequestsPerMinute();
+        String rateType = isAuthPath ? "auth" : "api";
 
-        Map<String, TokenBucket> bucketMap = isAuthPath ? authBuckets : generalBuckets;
-        TokenBucket bucket = bucketMap.computeIfAbsent(clientIp, k -> new TokenBucket());
+        boolean allowed = rateLimitService.tryConsume(rateType, clientIp, maxAllowed);
 
-        if (!bucket.tryConsume(maxAllowed)) {
+        if (!allowed) {
             log.warn("Rate limit exceeded for IP: {} on path: {}", clientIp, path);
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);

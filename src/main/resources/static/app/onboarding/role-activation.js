@@ -19,7 +19,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     invitationToken = urlParams.get('token') || urlParams.get('inviteToken');
 
-    const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+    const token = (typeof window.storage !== 'undefined' && window.storage.getToken)
+        ? window.storage.getToken()
+        : (localStorage.getItem('token') || localStorage.getItem('auth_token') || localStorage.getItem('careertrack_token') || localStorage.getItem('hyrr_access_token') || sessionStorage.getItem('token'));
+
     if (!token) {
         window.location.href = `/auth/login/index.html?inviteToken=${encodeURIComponent(invitationToken || '')}`;
         return;
@@ -55,6 +58,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const initResult = await initRes.json();
         if (!initRes.ok || !initResult.success) {
+            if (initRes.status === 401 || initRes.status === 403) {
+                if (typeof window.storage !== 'undefined' && window.storage.clearAuth) {
+                    window.storage.clearAuth();
+                } else {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('auth_token');
+                    localStorage.removeItem('careertrack_token');
+                    localStorage.removeItem('hyrr_access_token');
+                }
+                window.location.href = `/auth/login/index.html?inviteToken=${encodeURIComponent(invitationToken || '')}`;
+                return;
+            }
             showAlert(initResult.message || 'Failed to initialize role activation onboarding.', 'error');
             return;
         }

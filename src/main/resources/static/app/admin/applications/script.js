@@ -34,6 +34,10 @@ export async function loadApplicationsView() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'applications/index.html',
+            './applications/index.html',
+            'admin/applications/index.html',
+            '/app/admin/applications/index.html',
             'applications/applications.html',
             './applications/applications.html',
             'admin/applications/applications.html',
@@ -45,7 +49,10 @@ export async function loadApplicationsView() {
                 if (res && res.ok) {
                     const html = await res.text();
                     if (html && html.trim().length > 0) {
-                        viewContainer.innerHTML = html;
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const targetEl = doc.querySelector('#view-applications');
+                        viewContainer.innerHTML = targetEl ? targetEl.innerHTML : html;
                         break;
                     }
                 }
@@ -520,8 +527,8 @@ export function renderApplicationsTable(list, resetPage = true) {
                     </div>
                 </td>
                 <td>
-                    <div style="font-weight:600; color:#0F172A;">${escapeHtml(item.jobTitle)}</div>
-                    <div style="font-size:0.75rem; color:#64748B;">${escapeHtml(formattedJobType)}</div>
+                    <div class="app-job-title">${escapeHtml(item.jobTitle)}</div>
+                    <div class="app-job-sub">${escapeHtml(formattedJobType)}</div>
                 </td>
                 <td>
                     <div class="app-company-badge">

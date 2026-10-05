@@ -5,14 +5,14 @@ async function getRoleRedirectUrl(role) {
     switch (role) {
         case 'SUPER_ADMIN':   return '/app/superadmin/';
         case 'ADMIN':         return '/app/admin/';
-        case 'COMPANY_OWNER': return '/app/company/';
+        case 'COMPANY_OWNER': return '/app/company-owner/dashboard/';
         case 'COMPANY_ADMIN': return '/app/company-admin/';
         case 'RECRUITER':     return '/app/recruiter/';
         case 'HIRING_MANAGER':return '/app/hiring-manager/';
         case 'INTERVIEWER':   return '/app/interviewer/';
-        case 'USER':          return '/app/dashboard/';
-        case 'CANDIDATE':     return '/app/dashboard/';
-        default:              return '/app/dashboard/';
+        case 'USER':          return '/app/user/';
+        case 'CANDIDATE':     return '/app/user/';
+        default:              return '/app/user/';
     }
 }
 

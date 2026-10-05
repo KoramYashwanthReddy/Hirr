@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidates — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="candidates.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <div class="rc-candidates-header">
+                    <div>
+                        <h1 class="rc-page-title">Candidates</h1>
+                        <p class="rc-page-subtitle">Candidate pool, profiles, resumes, and interview history.</p>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="rc-filter-bar">
+                    <input type="text" class="rc-text-input" id="cands-search-input" placeholder="Search candidate by name, skills..." style="width:300px;">
+                    <div style="display:flex; gap:10px;">
+                        <select class="rc-select-input" id="cands-loc-filter">
+                            <option value="">All Locations</option>
+                            <option value="Hyderabad">Hyderabad</option>
+                            <option value="Bangalore">Bangalore</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Delhi">Delhi</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="rc-card">
+                    <table class="rc-table">
+                        <thead>
+                            <tr>
+                                <th>Candidate</th>
+                                <th>Current Position</th>
+                                <th>Experience</th>
+                                <th>Location</th>
+                                <th>Current Stage</th>
+                                <th>Last Activity</th>
+                                <th>Recruiter</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cands-table-body">
+                            <!-- Loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="candidates.js"></script>
+</body>
+</html>

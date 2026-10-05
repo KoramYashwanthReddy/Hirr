@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/admin/companies")
+@RequestMapping({"/api/admin/companies", "/api/app/admin/companies"})
 @RequiredArgsConstructor
 public class AdminCompanyController {
 

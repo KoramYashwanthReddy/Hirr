@@ -14,16 +14,18 @@ export async function ensureDashboardTemplateLoaded() {
     if (!container) return;
     if (container.children.length === 0 || !document.getElementById('userGrowthChart')) {
         try {
-            const res = await fetch('dashboard/dashboard.html').then(r => (r && r.ok) ? r : fetch('admin/dashboard/dashboard.html')).then(r => (r && r.ok) ? r : fetch('/app/admin/dashboard/dashboard.html'));
-            if (res.ok) {
+            let res = await fetch('/app/admin/dashboard/index.html').catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/dashboard/dashboard.html').catch(() => null);
+            if (!res || !res.ok) res = await fetch('dashboard/index.html').catch(() => null);
+            if (res && res.ok) {
                 const text = await res.text();
                 const parser = new DOMParser();
                 const doc = parser.parseFromString(text, 'text/html');
-                const viewEl = doc.getElementById('view-dashboard');
+                const viewEl = doc.getElementById('view-dashboard') || doc.querySelector('.admin-view');
                 container.innerHTML = viewEl ? viewEl.innerHTML : text;
             }
         } catch (e) {
-            console.warn('Could not fetch admin/dashboard/dashboard.html:', e);
+            console.warn('Could not fetch admin/dashboard/index.html:', e);
         }
     }
 }

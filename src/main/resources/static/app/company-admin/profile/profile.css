@@ -1,0 +1,61 @@
+/* Company Profile Module Styles */
+
+.ca-prof-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.ca-prof-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+
+.ca-prof-subtitle {
+    font-size: 0.875rem;
+    color: #64748B;
+}
+
+.ca-prof-card {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 24px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    max-width: 800px;
+}
+
+.ca-prof-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.ca-prof-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ca-prof-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.ca-prof-input, .ca-prof-textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-family: inherit;
+    outline: none;
+}
+
+.ca-prof-input:focus, .ca-prof-textarea:focus {
+    border-color: #2563EB;
+}

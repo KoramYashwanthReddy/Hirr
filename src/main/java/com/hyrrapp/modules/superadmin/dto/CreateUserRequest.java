@@ -9,6 +9,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -24,24 +26,35 @@ public class CreateUserRequest {
     @Size(max = 100, message = "Email must not exceed 100 characters")
     private String email;
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
+    @Size(max = 100, message = "Password must not exceed 100 characters")
     private String password;
 
-    @Size(max = 20, message = "Phone number must not exceed 20 characters")
+    @Size(max = 30, message = "Phone number must not exceed 30 characters")
     private String phone;
-
-    @Size(max = 50, message = "Department must not exceed 50 characters")
-    private String department;
 
     private Role role;
 
+    private String status;
+
+    private String location;
+
+    private String company;
+
+    @Size(max = 100, message = "Department must not exceed 100 characters")
+    private String department;
+
+    private String manager;
+
     private Boolean active;
+
+    private Boolean twoFactorEnabled;
+
+    private LocalDate accountExpiryDate;
 
     private Boolean sendWelcomeEmail;
 
     private Boolean requirePasswordChange;
 
-    @Size(max = 500, message = "Notes must not exceed 500 characters")
+    @Size(max = 1000, message = "Notes must not exceed 1000 characters")
     private String notes;
 }

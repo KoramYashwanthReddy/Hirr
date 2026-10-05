@@ -21,8 +21,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ── Guard: redirect if already authenticated and trusted ──
     const alreadyTrusted = localStorage.getItem('hyrr_trusted_device_choice') === 'TRUST';
     if (alreadyTrusted && storage.getToken() && storage.getUser()) {
-        const user = storage.getUser();
-        window.location.replace(getRoleUrl(user ? user.role : null));
+        const targetUrl = await getTargetUrl();
+        window.location.replace(targetUrl);
         return;
     }
 
@@ -68,16 +68,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         switch (role) {
             case 'SUPER_ADMIN':    return '/app/superadmin/';
             case 'ADMIN':          return '/app/admin/';
-            case 'COMPANY_OWNER':  return '/app/company/';
+            case 'COMPANY_OWNER':  return '/app/company-owner/dashboard/';
             case 'COMPANY_ADMIN':  return '/app/company-admin/';
             case 'RECRUITER':      return '/app/recruiter/';
             case 'HIRING_MANAGER': return '/app/hiring-manager/';
             case 'INTERVIEWER':    return '/app/interviewer/';
-            default:               return '/app/dashboard/';
+            case 'USER':           return '/app/user/';
+            case 'CANDIDATE':      return '/app/user/';
+            default:               return '/app/user/';
         }
     }
 
     async function getTargetUrl() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const inviteToken = urlParams.get('inviteToken') || urlParams.get('token');
+        if (inviteToken) {
+            return `/app/onboarding/role-activation.html?token=${encodeURIComponent(inviteToken)}`;
+        }
         const user = storage.getUser();
         return getRoleUrl(user ? user.role : null);
     }

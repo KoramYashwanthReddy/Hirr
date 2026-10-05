@@ -18,7 +18,7 @@
                             </span>
                             <span style="color: #475569;">From: <strong>HirrApp Trust & Safety</strong> &lt;compliance@hirrapp.com&gt;</span>
                             <div style="margin-top: 4px; color: #94a3b8; font-size: 11px;">
-                                To: <span style="color: #64748b;">{{toEmail != null ? toEmail : 'sarah.jenkins@lumina-tech.io'}} (Admin)</span>
+                                To: <span style="color: #64748b;">{{toEmail}} (Admin)</span>
                             </div>
                         </td>
                     </tr>
@@ -86,7 +86,7 @@
                                             </tr>
                                         </table>
                                         <div style="font-size: 12px; color: #065f46; margin-top: 6px; line-height: 1.4;">
-                                            Verification Ref: <strong style="color: #047857;">{{verificationRef != null ? verificationRef : '#HIRR-VERIF-992140-OK'}}</strong> • Full hiring, job publishing, and talent search permissions are now permanently active.
+                                            Verification Ref: <strong style="color: #047857;">{{verificationRef}}</strong> • Full hiring, job publishing, and talent search permissions are now permanently active.
                                         </div>
                                     </td>
                                 </tr>
@@ -98,10 +98,10 @@
                     <tr>
                         <td style="padding: 0 36px 24px 36px;">
                             <h1 style="margin: 0 0 16px 0; font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.25; letter-spacing: -0.02em;">
-                                Congratulations! {{companyName != null ? companyName : 'Lumina Technologies Inc.'}} is officially verified on HirrApp.
+                                Congratulations! {{companyName}} is officially verified on HirrApp.
                             </h1>
                             <p style="margin: 0 0 14px 0; font-size: 14px; color: #475569; line-height: 1.6;">
-                                Hi {{name != null ? name : 'Sarah'}}, our Trust & Safety compliance officers have thoroughly audited and validated your corporate documentation. <strong>{{companyName != null ? companyName : 'Lumina Technologies, Inc.'}}</strong> has achieved verified employer standing across the HirrApp global hiring network.
+                                Hi {{name}}, our Trust & Safety compliance officers have thoroughly audited and validated your corporate documentation. <strong>{{companyName}}</strong> has achieved verified employer standing across the HirrApp global hiring network.
                             </p>
                             <p style="margin: 0 0 24px 0; font-size: 14px; color: #475569; line-height: 1.6;">
                                 Your company profile now carries the prestigious <span style="display: inline-block; background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 700;">✓ Verified Employer</span> trust mark. All workspace limitations have been lifted, enabling immediate job postings, applicant pipeline reviews, and direct talent sourcing.
@@ -111,20 +111,20 @@
                             <table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 12px;">
                                 <tr>
                                     <td style="padding-right: 12px;">
-                                        <a href="{{portalUrl != null ? portalUrl : '#'}}" style="background-color: #0f172a; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);">
+                                        <a href="{{portalUrl}}" style="background-color: #0f172a; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);">
                                             Launch Employer Dashboard &rarr;
                                         </a>
                                     </td>
                                     <td>
-                                        <a href="{{jobPublishUrl != null ? jobPublishUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block;">
+                                        <a href="{{jobPublishUrl}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block;">
                                             + Publish Your First Job
                                         </a>
                                     </td>
                                 </tr>
                             </table>
 
-                            <div style="font-size: 11px; color: #94a3b8; display: flex; align-items: center;">
-                                <span style="font-size: 12px; margin-right: 4px;">🔒</span> Enterprise single sign-on & corporate workspace active at <strong style="color: #64748b;">{{workspaceDomain != null ? workspaceDomain : 'lumina-tech.hirrapp.com'}}</strong>
+                            <div style="font-size: 11px; color: #94a3b8; display: block; align-items: center;">
+                                <span style="font-size: 12px; margin-right: 4px;">🔒</span> Enterprise single sign-on & corporate workspace active at <strong style="color: #64748b;">{{workspaceDomain}}</strong>
                             </div>
                         </td>
                     </tr>
@@ -144,7 +144,7 @@
                                                 </td>
                                                 <td align="right">
                                                     <span style="font-size: 11px; color: #94a3b8;">
-                                                        Validated on {{validationDate != null ? validationDate : 'June 29, 2026'}}
+                                                        Validated on {{validationDate}}
                                                     </span>
                                                 </td>
                                             </tr>
@@ -334,7 +334,7 @@
                                         </div>
                                     </td>
                                     <td align="right" valign="middle" style="padding-left: 12px;">
-                                        <a href="{{bookCallUrl != null ? bookCallUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 11px; display: inline-block; whitespace: nowrap;">
+                                        <a href="{{bookCallUrl}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 11px; display: inline-block; whitespace: nowrap;">
                                             Book Setup Call &rarr;
                                         </a>
                                     </td>
@@ -353,7 +353,7 @@
                                 <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Support Desk</a>
                             </div>
                             <div style="font-size: 11px; color: #94a3b8; line-height: 1.5; max-width: 500px; margin: 0 auto 8px auto;">
-                                You are receiving this official operational notification because {{companyName != null ? companyName : 'Lumina Technologies, Inc.'}} completed enterprise employer verification on HirrApp.
+                                You are receiving this official operational notification because {{companyName}} completed enterprise employer verification on HirrApp.
                             </div>
                             <div style="font-size: 11px; color: #cbd5e1;">
                                 © 2026 HirrApp Technologies Inc. All rights reserved. 500 Howard Street, Suite 400, San Francisco, CA 94105.
@@ -367,3 +367,5 @@
     </table>
 </body>
 </html>
+
+

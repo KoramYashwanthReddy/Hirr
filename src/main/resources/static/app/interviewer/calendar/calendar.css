@@ -1,0 +1,175 @@
+.iv-content {
+    padding: 32px 32px 48px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.iv-view-switch {
+    display: flex;
+    background: #E2E8F0;
+    padding: 3px;
+    border-radius: 8px;
+}
+
+.iv-view-btn {
+    background: transparent;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 0.825rem;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+}
+
+.iv-view-btn.active {
+    background: #FFFFFF;
+    color: #2563EB;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.iv-cal-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+}
+
+.iv-cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.iv-cal-month-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 0 12px;
+}
+
+.iv-cal-legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 0.825rem;
+    color: #64748B;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.legend-dot.blue { background: #2563EB; }
+.legend-dot.green { background: #10B981; }
+.legend-dot.red { background: #EF4444; }
+
+/* MONTH GRID */
+.iv-month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-collapse: collapse;
+}
+
+.iv-day-header {
+    background: #F8FAFC;
+    padding: 12px;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #E2E8F0;
+    border-right: 1px solid #E2E8F0;
+}
+
+.iv-day-cell {
+    min-height: 120px;
+    padding: 8px;
+    border-bottom: 1px solid #E2E8F0;
+    border-right: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    position: relative;
+}
+
+.iv-day-cell.other-month {
+    background: #FAFAFA;
+    opacity: 0.6;
+}
+
+.iv-day-cell.today-cell {
+    background: #EFF6FF;
+}
+
+.iv-day-num {
+    font-size: 0.825rem;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 6px;
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    border-radius: 50%;
+}
+
+.today-cell .iv-day-num {
+    background: #2563EB;
+    color: #FFFFFF;
+}
+
+.iv-cal-event {
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    margin-bottom: 4px;
+    cursor: pointer;
+    text-decoration: none;
+    display: block;
+    transition: transform 0.15s ease;
+}
+
+.iv-cal-event:hover {
+    transform: scale(1.02);
+}
+
+.iv-cal-event.upcoming, .iv-cal-event.today {
+    background: #EFF6FF;
+    border-left: 3px solid #2563EB;
+    color: #1E40AF;
+}
+
+.iv-cal-event.completed {
+    background: #ECFDF5;
+    border-left: 3px solid #10B981;
+    color: #065F46;
+}
+
+.iv-cal-event.cancelled {
+    background: #FEE2E2;
+    border-left: 3px solid #EF4444;
+    color: #991B1B;
+}
+
+.event-time {
+    font-weight: 700;
+}
+
+.event-title {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

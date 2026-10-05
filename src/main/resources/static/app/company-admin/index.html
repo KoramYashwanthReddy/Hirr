@@ -2,128 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Company Admin Console — HirrApp</title>
-    <link rel="icon" type="image/png" href="/assets/favicon.png">
-    
-    <!-- Immediate Synchronous Auth Guard & BFCache Defense -->
+    <meta http-equiv="refresh" content="0; url=/app/company-admin/dashboard/">
+    <title>Redirecting...</title>
     <script>
-        (function() {
-            function checkAuth() {
-                try {
-                    var token = localStorage.getItem('hyrr_access_token') || 
-                                localStorage.getItem('auth_token') || 
-                                localStorage.getItem('token') || 
-                                localStorage.getItem('hyrr_auth_token') || 
-                                localStorage.getItem('hyrr_token') || 
-                                localStorage.getItem('careertrack_token') || 
-                                localStorage.getItem('jwt') || 
-                                sessionStorage.getItem('token');
-                    if (!token) {
-                        // window.location.replace('/auth/login/');
-                        window.location.replace('/auth/login/');
-                        return false;
-                    }
-                } catch(e) {
-                    // window.location.replace('/auth/login/');
-                    window.location.replace('/auth/login/');
-                    return false;
-                }
-                return true;
-            }
-            if (!checkAuth()) return;
-            window.addEventListener('pageshow', function(event) {
-                checkAuth();
-            });
-        })();
+        window.location.replace('/app/company-admin/dashboard/');
     </script>
-    
-    <link rel="stylesheet" href="/css/reset.css">
-    <link rel="stylesheet" href="/css/variables.css">
-    <link rel="stylesheet" href="/css/base.css">
-    <link rel="stylesheet" href="/css/components.css">
-
-    
-<link rel="stylesheet" href="/app/company-admin/style.css">
 </head>
 <body>
-
-    <header class="nav-header">
-        <a href="/" class="brand-logo">
-            <span>HirrApp</span>
-            <span class="badge-admin">COMPANY ADMIN</span>
-        </a>
-        <div id="user-info" style="font-size: 0.875rem; color: #94A3B8;">Company Admin Panel</div>
-    </header>
-
-    <main class="container">
-        <div class="card">
-            <h2>Operational Company Administration</h2>
-            <p style="color: #64748B;">Manage day-to-day recruiters, hiring managers, interviewers, and team operations.</p>
-        </div>
-
-        <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <h3>Team Administration</h3>
-                <button class="btn-primary" id="btn-invite">+ Add Recruiter / Team Member</button>
-            </div>
-            <div class="table-container">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="team-list">
-                        <tr><td colspan="4" style="text-align:center;">Loading team data...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </main>
-
-    <script type="module">
-        import { companyAdminApi } from './api.js';
-        import { storage } from '/js/core/storage.js';
-
-        document.addEventListener('DOMContentLoaded', async () => {
-            const user = storage.getUser();
-            if (user) {
-                document.getElementById('user-info').innerText = `${user.email} (${user.role})`;
-            }
-
-            const btnInvite = document.getElementById('btn-invite');
-            if (btnInvite) {
-                btnInvite.addEventListener('click', () => {
-                    window.location.href = 'company.html#team';
-                });
-            }
-
-            try {
-                const memRes = await companyApi.getMyMemberships();
-                if (memRes.success && memRes.data && memRes.data.length > 0) {
-                    const companyId = memRes.data[0].companyId;
-                    const teamRes = await companyApi.getTeamMembers(companyId);
-                    if (teamRes.success && teamRes.data) {
-                        const tbody = document.getElementById('team-list');
-                        tbody.innerHTML = teamRes.data.map(m => `
-                            <tr>
-                                <td><strong>${m.name}</strong></td>
-                                <td>${m.email}</td>
-                                <td>${m.role}</td>
-                                <td>${m.status}</td>
-                            </tr>
-                        `).join('');
-                    }
-                }
-            } catch(e) {
-                console.error(e);
-            }
-        });
-    </script>
-<script type="module" src="/app/company-admin/script.js"></script>
+    <p>Redirecting to <a href="/app/company-admin/dashboard/">Company Admin Dashboard</a>...</p>
 </body>
 </html>

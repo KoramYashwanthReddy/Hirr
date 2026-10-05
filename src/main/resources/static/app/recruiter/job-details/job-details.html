@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Details — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="job-details.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <a href="/app/recruiter/jobs/jobs.html" style="color:#64748B; text-decoration:none; font-weight:600; font-size:0.85rem; display:inline-block; margin-bottom:16px;">← Back to Jobs</a>
+
+                <div class="rc-job-header-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <span class="rc-status-pill green" id="jd-status">● Active</span>
+                            <h1 class="rc-page-title" style="margin-top:8px;" id="jd-title">Java Backend Developer</h1>
+                            <div class="rc-job-meta-row">
+                                <span id="jd-dept">Engineering</span> •
+                                <span id="jd-location">Hyderabad</span> •
+                                <span id="jd-type">Full-time</span> •
+                                <span>ID: <strong id="jd-id">JOB-101</strong></span>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <a href="#" class="rc-btn-sm rc-btn-secondary" id="link-view-apps">View Applications (<span id="count-apps">42</span>)</a>
+                            <a href="#" class="rc-btn-sm rc-btn-primary" id="link-view-pipeline">View Pipeline</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics breakdown -->
+                <div class="rc-sub-kpi-grid">
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">TOTAL APPLICATIONS</div>
+                        <div class="rc-kpi-value" id="stat-apps">42</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">SCREENING QUEUE</div>
+                        <div class="rc-kpi-value" id="stat-screening">14</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">INTERVIEWING</div>
+                        <div class="rc-kpi-value" id="stat-interviews">6</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">OFFERS ACCEPTED</div>
+                        <div class="rc-kpi-value" style="color:#16A34A;" id="stat-hired">1</div>
+                    </div>
+                </div>
+
+                <!-- Two Column Details -->
+                <div class="rc-dashboard-dual">
+                    <div>
+                        <div class="rc-section-card">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">Job Overview & Description</h3>
+                            <p style="font-size:0.9rem; color:#334155; line-height:1.6;" id="jd-desc">Loading description...</p>
+                        </div>
+
+                        <div class="rc-section-card">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">Key Requirements</h3>
+                            <ul style="padding-left:20px; color:#334155; font-size:0.9rem; line-height:1.8;" id="jd-reqs">
+                                <!-- Loaded dynamically -->
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="rc-section-card">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">Assigned Hiring Team</h3>
+                            <div id="jd-hiring-team">
+                                <!-- Loaded dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="job-details.js"></script>
+</body>
+</html>

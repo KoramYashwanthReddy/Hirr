@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Screening — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="/app/recruiter/candidate-profile/candidate-profile.css">
+    <link rel="stylesheet" href="screening.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Candidate Screening Queue</h1>
+                        <p class="rc-page-subtitle">Review resume match scores, evaluate candidates, and shortlist for interview.</p>
+                    </div>
+                </div>
+
+                <div class="rc-screening-grid" id="screening-queue-container">
+                    <!-- Loaded dynamically -->
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Screening Modal -->
+    <div class="rc-modal-backdrop" id="modal-screening-form" style="display:none;">
+        <div class="rc-modal-box" style="max-width:640px;">
+            <h2 style="font-size:1.2rem; font-weight:700; margin-bottom:16px;">Candidate Screening Assessment</h2>
+            <form id="form-screening-submit">
+                <input type="hidden" id="scr-app-id">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="rc-form-group">
+                        <label class="rc-form-label">Technical Qualification</label>
+                        <select class="rc-select-input" id="scr-tech" style="width:100%;">
+                            <option value="Yes">Yes — Qualified</option>
+                            <option value="Maybe">Maybe — Marginal</option>
+                            <option value="No">No — Unqualified</option>
+                        </select>
+                    </div>
+                    <div class="rc-form-group">
+                        <label class="rc-form-label">Experience Match</label>
+                        <select class="rc-select-input" id="scr-exp" style="width:100%;">
+                            <option value="Yes">Yes — Fits Requirement</option>
+                            <option value="No">No — Insufficient</option>
+                        </select>
+                    </div>
+                    <div class="rc-form-group">
+                        <label class="rc-form-label">Notice Period</label>
+                        <input type="text" class="rc-text-input" id="scr-notice" placeholder="e.g. 30 Days" style="width:100%;">
+                    </div>
+                    <div class="rc-form-group">
+                        <label class="rc-form-label">Salary Expectation</label>
+                        <input type="text" class="rc-text-input" id="scr-salary" placeholder="e.g. 14 LPA" style="width:100%;">
+                    </div>
+                </div>
+
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Recruiter Screening Notes</label>
+                    <textarea class="rc-text-input" id="scr-notes" style="width:100%; height:80px; padding:10px;" placeholder="Add details regarding technical fit, communication skills, and notice period..."></textarea>
+                </div>
+
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Final Recommendation *</label>
+                    <select class="rc-select-input" id="scr-decision" style="width:100%;" required>
+                        <option value="Shortlist">Shortlist for Technical Interview</option>
+                        <option value="Need More Information">Need More Information</option>
+                        <option value="Reject">Reject Application</option>
+                    </select>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+                    <button type="button" class="rc-btn-sm rc-btn-secondary" id="btn-close-screening">Cancel</button>
+                    <button type="submit" class="rc-btn-sm rc-btn-primary">Submit Screening Assessment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="screening.js"></script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruiter Dashboard — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Immediate Synchronous Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <!-- Sidebar -->
+        <div id="rc-sidebar"></div>
+
+        <!-- Main Wrapper -->
+        <div class="rc-main-wrapper">
+            <!-- Topbar -->
+            <div id="rc-topbar"></div>
+
+            <!-- Page Content -->
+            <main class="rc-content">
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Good morning, <span id="dash-greeting-name">Koram</span>! 👋</h1>
+                        <p class="rc-page-subtitle">Here's what's happening across your recruitment pipeline today.</p>
+                    </div>
+                </div>
+
+                <!-- Primary KPI Metrics Row -->
+                <div class="rc-kpi-grid">
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-header">
+                            <span class="rc-kpi-title">OPEN JOBS</span>
+                            <div class="rc-kpi-icon blue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+                        </div>
+                        <div class="rc-kpi-value" id="kpi-open-jobs">24</div>
+                    </div>
+
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-header">
+                            <span class="rc-kpi-title">NEW APPLICATIONS</span>
+                            <div class="rc-kpi-icon purple"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                        </div>
+                        <div class="rc-kpi-value" id="kpi-new-apps">86</div>
+                    </div>
+
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-header">
+                            <span class="rc-kpi-title">IN SCREENING</span>
+                            <div class="rc-kpi-icon amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+                        </div>
+                        <div class="rc-kpi-value" id="kpi-in-screening">42</div>
+                    </div>
+
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-header">
+                            <span class="rc-kpi-title">INTERVIEWS THIS WEEK</span>
+                            <div class="rc-kpi-icon teal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg></div>
+                        </div>
+                        <div class="rc-kpi-value" id="kpi-interviews-week">18</div>
+                    </div>
+
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-header">
+                            <span class="rc-kpi-title">OFFERS PENDING</span>
+                            <div class="rc-kpi-icon green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/></svg></div>
+                        </div>
+                        <div class="rc-kpi-value" id="kpi-offers-pending">5</div>
+                    </div>
+                </div>
+
+                <!-- Secondary Operational Metrics -->
+                <div class="rc-sub-kpi-grid">
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">TIME TO HIRE</div>
+                        <div class="rc-kpi-value" style="font-size: 1.35rem;" id="kpi-time-to-hire">18 days</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">SHORTLISTED CANDIDATES</div>
+                        <div class="rc-kpi-value" style="font-size: 1.35rem;" id="kpi-shortlisted">27</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">PENDING INTERVIEW FEEDBACK</div>
+                        <div class="rc-kpi-value" style="font-size: 1.35rem; color:#D97706;" id="kpi-pending-feedback">6</div>
+                    </div>
+                    <div class="rc-kpi-card">
+                        <div class="rc-kpi-title">OFFERS ACCEPTED</div>
+                        <div class="rc-kpi-value" style="font-size: 1.35rem; color:#16A34A;" id="kpi-offers-accepted">12</div>
+                    </div>
+                </div>
+
+                <!-- Priority Actions: Needs Your Attention -->
+                <div class="rc-attention-box">
+                    <div class="rc-section-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        Needs Your Attention
+                    </div>
+                    <div class="rc-attention-grid" id="dash-attention-items">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- Two Column Layout: Funnel & Upcoming Interviews -->
+                <div class="rc-dashboard-dual">
+                    <!-- Recruitment Pipeline Funnel -->
+                    <div class="rc-card">
+                        <div class="rc-section-title">Recruitment Pipeline Overview</div>
+                        <p style="font-size:0.8rem; color:#64748B;">Candidate count and stage conversion rates</p>
+                        
+                        <div class="rc-funnel-bar" id="dash-funnel-container">
+                            <!-- Loaded dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Upcoming Interviews -->
+                    <div class="rc-card">
+                        <div class="rc-section-title">Upcoming Interviews</div>
+                        <div class="rc-interview-list" id="dash-upcoming-interviews">
+                            <!-- Loaded dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Applications Table -->
+                <div class="rc-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                        <div class="rc-section-title" style="margin:0;">Recent Applications</div>
+                        <a href="/app/recruiter/applications/applications.html" class="rc-btn-sm rc-btn-secondary">View All Applications →</a>
+                    </div>
+
+                    <table class="rc-table">
+                        <thead>
+                            <tr>
+                                <th>Candidate</th>
+                                <th>Job Title</th>
+                                <th>Applied</th>
+                                <th>Stage</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dash-recent-apps-body">
+                            <!-- Loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>

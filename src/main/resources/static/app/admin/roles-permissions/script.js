@@ -106,105 +106,503 @@ const EMBEDDED_RP_HTML = `<div class="rp-view-wrapper">
         <button type="button" class="rp-tab-btn" onclick="window.switchRpTab(this, 'audit-log')">Audit Log</button>
     </div>
 
-    <!-- FILTERS CARD -->
-    <div class="rp-filter-card">
-        <div class="rp-search-box">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="rp-search-input" placeholder="Search roles by name or description..." onkeyup="window.filterRpTable()">
-        </div>
-        <div class="rp-filter-group">
-            <select id="rp-filter-status" class="rp-select" onchange="window.filterRpTable()">
-                <option value="all">All Statuses</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-            </select>
-        </div>
-        <div class="rp-filter-group">
-            <select id="rp-filter-type" class="rp-select" onchange="window.filterRpTable()">
-                <option value="all">All Role Types</option>
-                <option value="system">System</option>
-                <option value="custom">Custom</option>
-            </select>
-        </div>
-        <div class="rp-filter-actions">
-            <button type="button" class="rp-btn-apply" onclick="window.filterRpTable()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-                <span>Apply Filters</span>
-            </button>
-            <button type="button" class="rp-btn-reset" onclick="window.resetRpFilters()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                <span>Reset</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- MAIN FULL-WIDTH TABLE GRID -->
-    <div class="rp-main-grid">
-        <!-- ROLES TABLE CARD -->
-        <div class="rp-table-card">
-            <!-- FLOATING BULK ACTION BAR -->
-            <div class="rp-bulk-bar" id="rp-bulk-bar" style="display: none;">
-                <div class="rp-bulk-info">
-                    <span class="rp-bulk-badge" id="rp-bulk-count">0</span>
-                    <span class="rp-bulk-label" id="rp-bulk-label">roles selected</span>
-                </div>
-                <div class="rp-bulk-actions">
-                    <button type="button" class="rp-bulk-btn success" onclick="window.bulkActivateRpRoles()">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                        <span>Activate</span>
-                    </button>
-                    <button type="button" class="rp-bulk-btn warning" onclick="window.bulkDeactivateRpRoles()">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-                        <span>Deactivate</span>
-                    </button>
-                    <button type="button" class="rp-bulk-btn danger" onclick="window.bulkDeleteRpRoles()">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                        <span>Delete</span>
-                    </button>
-                    <button type="button" class="rp-bulk-btn outline" onclick="window.exportSelectedRpRoles()">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        <span>Export</span>
-                    </button>
-                    <button type="button" class="rp-bulk-btn-close" onclick="window.clearRpSelections()">Deselect All</button>
-                </div>
+    <!-- TAB 1: ROLES -->
+    <div class="rp-tab-pane active" id="rp-tab-roles">
+        <!-- FILTERS CARD -->
+        <div class="rp-filter-card">
+            <div class="rp-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="rp-search-input" placeholder="Search roles by name or description..." onkeyup="window.filterRpTable()">
             </div>
+            <div class="rp-filter-group">
+                <select id="rp-filter-status" class="rp-select" onchange="window.filterRpTable()">
+                    <option value="all">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </div>
+            <div class="rp-filter-group">
+                <select id="rp-filter-type" class="rp-select" onchange="window.filterRpTable()">
+                    <option value="all">All Role Types</option>
+                    <option value="system">System</option>
+                    <option value="custom">Custom</option>
+                </select>
+            </div>
+            <div class="rp-filter-actions">
+                <button type="button" class="rp-btn-apply" onclick="window.filterRpTable()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    <span>Apply Filters</span>
+                </button>
+                <button type="button" class="rp-btn-reset" onclick="window.resetRpFilters()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
 
-            <div class="rp-table-top-bar">
-                <span class="rp-rows-count" id="rp-showing-count">Showing 1–10 of 12 roles</span>
-                <div class="rp-pagination-controls">
-                    <label>Rows per page</label>
-                    <select class="rp-select-sm">
-                        <option value="10" selected>10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                    </select>
-                    <div class="rp-page-btn-group">
-                        <button type="button" class="rp-page-btn" disabled>‹</button>
-                        <button type="button" class="rp-page-btn active">1</button>
-                        <button type="button" class="rp-page-btn">2</button>
-                        <button type="button" class="rp-page-btn">›</button>
+        <!-- MAIN FULL-WIDTH TABLE GRID -->
+        <div class="rp-main-grid">
+            <!-- ROLES TABLE CARD -->
+            <div class="rp-table-card">
+                <!-- FLOATING BULK ACTION BAR -->
+                <div class="rp-bulk-bar" id="rp-bulk-bar" style="display: none;">
+                    <div class="rp-bulk-info">
+                        <span class="rp-bulk-badge" id="rp-bulk-count">0</span>
+                        <span class="rp-bulk-label" id="rp-bulk-label">roles selected</span>
+                    </div>
+                    <div class="rp-bulk-actions">
+                        <button type="button" class="rp-bulk-btn success" onclick="window.bulkActivateRpRoles()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            <span>Activate</span>
+                        </button>
+                        <button type="button" class="rp-bulk-btn warning" onclick="window.bulkDeactivateRpRoles()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                            <span>Deactivate</span>
+                        </button>
+                        <button type="button" class="rp-bulk-btn danger" onclick="window.bulkDeleteRpRoles()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            <span>Delete</span>
+                        </button>
+                        <button type="button" class="rp-bulk-btn outline" onclick="window.exportSelectedRpRoles()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Export</span>
+                        </button>
+                        <button type="button" class="rp-bulk-btn-close" onclick="window.clearRpSelections()">Deselect All</button>
+                    </div>
+                </div>
+
+                <div class="rp-table-wrapper">
+                    <table class="rp-table" id="rp-roles-table">
+                        <thead>
+                            <tr>
+                                <th class="rp-col-cb" style="width: 38px;"><input type="checkbox" id="rp-select-all" onclick="window.toggleRpSelectAll(this)"></th>
+                                <th>ROLE NAME</th>
+                                <th>DESCRIPTION</th>
+                                <th>USERS</th>
+                                <th>PERMISSIONS</th>
+                                <th>TYPE</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rp-table-tbody">
+                            <!-- Table Rows dynamically initialized -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- BOTTOM PAGINATION BAR -->
+                <div class="rp-table-top-bar" style="border-top: 1px solid #E2E8F0; border-bottom: none; background: #FAFAFA; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                    <span class="rp-rows-count" id="rp-showing-count">Showing 1–10 of 12 roles</span>
+                    <div class="rp-pagination-controls">
+                        <label>Rows per page</label>
+                        <select class="rp-select-sm" id="rp-page-size-select" onchange="window.changeRpPageSize && window.changeRpPageSize(this.value)">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                        </select>
+                        <div class="rp-page-btn-group" id="rp-page-btn-group">
+                            <button type="button" class="rp-page-btn" disabled>‹</button>
+                            <button type="button" class="rp-page-btn active">1</button>
+                            <button type="button" class="rp-page-btn">2</button>
+                            <button type="button" class="rp-page-btn">›</button>
+                        </div>
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
 
-            <div class="rp-table-wrapper">
-                <table class="rp-table" id="rp-roles-table">
-                    <thead>
-                        <tr>
-                            <th class="rp-col-cb" style="width: 38px;"><input type="checkbox" id="rp-select-all" onclick="window.toggleRpSelectAll(this)"></th>
-                            <th>ROLE NAME</th>
-                            <th>DESCRIPTION</th>
-                            <th>USERS</th>
-                            <th>PERMISSIONS</th>
-                            <th>TYPE</th>
-                            <th>STATUS</th>
-                            <th>ACTIONS</th>
-                        </tr>
-                    </thead>
-                    <tbody id="rp-table-tbody">
-                        <!-- Table Rows dynamically initialized -->
-                    </tbody>
-                </table>
+    <!-- TAB 2: PERMISSIONS -->
+    <div class="rp-tab-pane" id="rp-tab-permissions" style="display: none;">
+        <div class="rp-filter-card">
+            <div class="rp-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" placeholder="Search permissions by key or module...">
+            </div>
+            <div class="rp-filter-group">
+                <select class="rp-select">
+                    <option value="all">All Modules</option>
+                    <option value="users">User Management</option>
+                    <option value="billing">Billing & Subscriptions</option>
+                    <option value="company">Company Management</option>
+                    <option value="automation">Automation</option>
+                    <option value="security">Security</option>
+                </select>
+            </div>
+            <div class="rp-filter-actions">
+                <button type="button" class="rp-btn-apply"><span>Apply Filters</span></button>
+                <button type="button" class="rp-btn-reset"><span>Reset</span></button>
+            </div>
+        </div>
+
+        <div class="rp-main-grid">
+            <div class="rp-table-card">
+                <div class="rp-table-wrapper">
+                    <table class="rp-table">
+                        <thead>
+                            <tr>
+                                <th>MODULE / CATEGORY</th>
+                                <th>PERMISSION NAME</th>
+                                <th>KEY / CODE</th>
+                                <th>DESCRIPTION</th>
+                                <th>ACCESS LEVEL</th>
+                                <th>ROLES ASSIGNED</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span style="font-weight:600; color:#0F172A;">User Management</span></td>
+                                <td><span style="font-weight:700; color:#2563EB;">View Users Directory</span></td>
+                                <td><code>users.read</code></td>
+                                <td style="color:#64748B;">Ability to view all user profiles and platform directory</td>
+                                <td><span class="rp-status-pill active">Read Only</span></td>
+                                <td>8 Roles</td>
+                                <td><button type="button" class="bs-btn-view">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><span style="font-weight:600; color:#0F172A;">User Management</span></td>
+                                <td><span style="font-weight:700; color:#2563EB;">Manage Users & Roles</span></td>
+                                <td><code>users.write</code></td>
+                                <td style="color:#64748B;">Create, edit, suspend, and delete user accounts</td>
+                                <td><span class="rp-status-pill active" style="background:#EFF6FF; color:#2563EB;">Full Control</span></td>
+                                <td>3 Roles</td>
+                                <td><button type="button" class="bs-btn-view">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><span style="font-weight:600; color:#0F172A;">Billing</span></td>
+                                <td><span style="font-weight:700; color:#2563EB;">View Subscriptions</span></td>
+                                <td><code>billing.read</code></td>
+                                <td style="color:#64748B;">View platform subscriptions, plans, and revenue metrics</td>
+                                <td><span class="rp-status-pill active">Read Only</span></td>
+                                <td>5 Roles</td>
+                                <td><button type="button" class="bs-btn-view">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><span style="font-weight:600; color:#0F172A;">Billing</span></td>
+                                <td><span style="font-weight:700; color:#2563EB;">Manage Gateways & Refunds</span></td>
+                                <td><code>billing.manage</code></td>
+                                <td style="color:#64748B;">Configure payment gateways, issue refunds, edit pricing</td>
+                                <td><span class="rp-status-pill active" style="background:#EFF6FF; color:#2563EB;">Full Control</span></td>
+                                <td>2 Roles</td>
+                                <td><button type="button" class="bs-btn-view">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><span style="font-weight:600; color:#0F172A;">Company Management</span></td>
+                                <td><span style="font-weight:700; color:#2563EB;">Register & Verify Companies</span></td>
+                                <td><code>company.manage</code></td>
+                                <td style="color:#64748B;">Onboard new enterprise accounts and verify domains</td>
+                                <td><span class="rp-status-pill active" style="background:#FEF3C7; color:#D97706;">Write</span></td>
+                                <td>4 Roles</td>
+                                <td><button type="button" class="bs-btn-view">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><span style="font-weight:600; color:#0F172A;">Automation</span></td>
+                                <td><span style="font-weight:700; color:#2563EB;">Workflow Engine Admin</span></td>
+                                <td><code>automation.admin</code></td>
+                                <td style="color:#64748B;">Configure system automation rules and webhooks</td>
+                                <td><span class="rp-status-pill active" style="background:#F3E8FF; color:#7C3AED;">Admin</span></td>
+                                <td>2 Roles</td>
+                                <td><button type="button" class="bs-btn-view">View</button></td>
+                            </tr>
+                            <tr>
+                                <td><span style="font-weight:600; color:#0F172A;">Security</span></td>
+                                <td><span style="font-weight:700; color:#2563EB;">Audit Log Access</span></td>
+                                <td><code>security.audit</code></td>
+                                <td style="color:#64748B;">View system audit logs, security events, and compliance</td>
+                                <td><span class="rp-status-pill active" style="background:#E0F2FE; color:#0369A1;">Audit</span></td>
+                                <td>4 Roles</td>
+                                <td><button type="button" class="bs-btn-view">View</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="rp-table-top-bar" style="border-top: 1px solid #E2E8F0; border-bottom: none; background: #FAFAFA; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                    <span class="rp-rows-count">Showing 1–7 of 148 permissions</span>
+                    <div class="rp-pagination-controls">
+                        <label>Rows per page</label>
+                        <select class="rp-select-sm"><option value="10" selected>10</option></select>
+                        <div class="rp-page-btn-group">
+                            <button type="button" class="rp-page-btn" disabled>‹</button>
+                            <button type="button" class="rp-page-btn active">1</button>
+                            <button type="button" class="rp-page-btn">2</button>
+                            <button type="button" class="rp-page-btn">›</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: USER ACCESS -->
+    <div class="rp-tab-pane" id="rp-tab-user-access" style="display: none;">
+        <div class="rp-filter-card">
+            <div class="rp-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" placeholder="Search user access by name or email...">
+            </div>
+            <div class="rp-filter-group">
+                <select class="rp-select">
+                    <option value="all">All Roles</option>
+                    <option value="super-admin">Super Admin</option>
+                    <option value="admin">Admin</option>
+                    <option value="hr">HR Manager</option>
+                </select>
+            </div>
+            <div class="rp-filter-actions">
+                <button type="button" class="rp-btn-apply"><span>Apply Filters</span></button>
+            </div>
+        </div>
+
+        <div class="rp-main-grid">
+            <div class="rp-table-card">
+                <div class="rp-table-wrapper">
+                    <table class="rp-table">
+                        <thead>
+                            <tr>
+                                <th>USER</th>
+                                <th>EMAIL</th>
+                                <th>PRIMARY ROLE</th>
+                                <th>ADDITIONAL ROLES</th>
+                                <th>DEPT / SCOPE</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><div style="font-weight:700; color:#0F172A;">Koram Charanya (KC)</div></td>
+                                <td><code>admin@hyrr.com</code></td>
+                                <td><span class="rp-type-badge system">Super Admin</span></td>
+                                <td>Billing Manager</td>
+                                <td>Platform Wide</td>
+                                <td><span class="rp-status-pill active">• Active</span></td>
+                                <td><button type="button" class="bs-btn-view">Manage Access</button></td>
+                            </tr>
+                            <tr>
+                                <td><div style="font-weight:700; color:#0F172A;">Sarah Jenkins (SJ)</div></td>
+                                <td><code>s.jenkins@technova.com</code></td>
+                                <td><span class="rp-type-badge system">Admin</span></td>
+                                <td>None</td>
+                                <td>TechNova Solutions</td>
+                                <td><span class="rp-status-pill active">• Active</span></td>
+                                <td><button type="button" class="bs-btn-view">Manage Access</button></td>
+                            </tr>
+                            <tr>
+                                <td><div style="font-weight:700; color:#0F172A;">David Miller (DM)</div></td>
+                                <td><code>d.miller@acme.com</code></td>
+                                <td><span class="rp-type-badge custom">HR Manager</span></td>
+                                <td>Interviewer</td>
+                                <td>Acme Corp</td>
+                                <td><span class="rp-status-pill active">• Active</span></td>
+                                <td><button type="button" class="bs-btn-view">Manage Access</button></td>
+                            </tr>
+                            <tr>
+                                <td><div style="font-weight:700; color:#0F172A;">Elena Rostova (ER)</div></td>
+                                <td><code>elena@globallogistics.com</code></td>
+                                <td><span class="rp-type-badge custom">Billing Manager</span></td>
+                                <td>Analyst</td>
+                                <td>GlobalLogistics</td>
+                                <td><span class="rp-status-pill active">• Active</span></td>
+                                <td><button type="button" class="bs-btn-view">Manage Access</button></td>
+                            </tr>
+                            <tr>
+                                <td><div style="font-weight:700; color:#0F172A;">Marcus Chen (MC)</div></td>
+                                <td><code>m.chen@cloudscale.io</code></td>
+                                <td><span class="rp-type-badge custom">Interviewer</span></td>
+                                <td>None</td>
+                                <td>CloudScale Labs</td>
+                                <td><span class="rp-status-pill active">• Active</span></td>
+                                <td><button type="button" class="bs-btn-view">Manage Access</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="rp-table-top-bar" style="border-top: 1px solid #E2E8F0; border-bottom: none; background: #FAFAFA; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                    <span class="rp-rows-count">Showing 1–5 of 1,248 active user accesses</span>
+                    <div class="rp-pagination-controls">
+                        <label>Rows per page</label>
+                        <select class="rp-select-sm"><option value="10" selected>10</option></select>
+                        <div class="rp-page-btn-group">
+                            <button type="button" class="rp-page-btn" disabled>‹</button>
+                            <button type="button" class="rp-page-btn active">1</button>
+                            <button type="button" class="rp-page-btn">2</button>
+                            <button type="button" class="rp-page-btn">›</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: ACCESS REQUESTS -->
+    <div class="rp-tab-pane" id="rp-tab-access-requests" style="display: none;">
+        <div class="rp-filter-card">
+            <div class="rp-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" placeholder="Search access requests...">
+            </div>
+            <div class="rp-filter-group">
+                <select class="rp-select">
+                    <option value="all">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="rp-main-grid">
+            <div class="rp-table-card">
+                <div class="rp-table-wrapper">
+                    <table class="rp-table">
+                        <thead>
+                            <tr>
+                                <th>REQUEST ID</th>
+                                <th>REQUESTER</th>
+                                <th>REQUESTED ROLE</th>
+                                <th>JUSTIFICATION</th>
+                                <th>DATE</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>REQ-1042</code></td>
+                                <td><span style="font-weight:700; color:#0F172A;">Alex Rivera</span> (Developer)</td>
+                                <td><span class="rp-type-badge custom">Automation Engine Admin</span></td>
+                                <td style="color:#64748B;">Need access to debug webhook retries for Stripe integration</td>
+                                <td>Oct 24, 2024</td>
+                                <td><span class="rp-status-pill pending" style="background:#FEF3C7; color:#B45309;">PENDING</span></td>
+                                <td>
+                                    <button type="button" class="bs-btn-view" style="background:#DCFCE7; color:#15803D; border-color:#86EFAC;">Approve</button>
+                                    <button type="button" class="bs-btn-view" style="background:#FEE2E2; color:#B91C1C; border-color:#FCA5A5;">Reject</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>REQ-1041</code></td>
+                                <td><span style="font-weight:700; color:#0F172A;">Priya Sharma</span> (Finance)</td>
+                                <td><span class="rp-type-badge custom">Billing Manager</span></td>
+                                <td style="color:#64748B;">Quarterly audit reporting requirements</td>
+                                <td>Oct 22, 2024</td>
+                                <td><span class="rp-status-pill active">• APPROVED</span></td>
+                                <td><button type="button" class="bs-btn-view">View Details</button></td>
+                            </tr>
+                            <tr>
+                                <td><code>REQ-1040</code></td>
+                                <td><span style="font-weight:700; color:#0F172A;">James Wilson</span> (Support)</td>
+                                <td><span class="rp-type-badge custom">Security Auditor</span></td>
+                                <td style="color:#64748B;">Customer data compliance inspection</td>
+                                <td>Oct 20, 2024</td>
+                                <td><span class="rp-status-pill cancelled" style="background:#FEE2E2; color:#B91C1C;">REJECTED</span></td>
+                                <td><button type="button" class="bs-btn-view">View Details</button></td>
+                            </tr>
+                            <tr>
+                                <td><code>REQ-1039</code></td>
+                                <td><span style="font-weight:700; color:#0F172A;">Mei Ling</span> (Recruiter)</td>
+                                <td><span class="rp-type-badge custom">HR Manager</span></td>
+                                <td style="color:#64748B;">Promoted to lead talent partner</td>
+                                <td>Oct 18, 2024</td>
+                                <td><span class="rp-status-pill active">• APPROVED</span></td>
+                                <td><button type="button" class="bs-btn-view">View Details</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="rp-table-top-bar" style="border-top: 1px solid #E2E8F0; border-bottom: none; background: #FAFAFA; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                    <span class="rp-rows-count">Showing 1–4 of 7 access requests</span>
+                    <div class="rp-pagination-controls">
+                        <label>Rows per page</label>
+                        <select class="rp-select-sm"><option value="10" selected>10</option></select>
+                        <div class="rp-page-btn-group">
+                            <button type="button" class="rp-page-btn" disabled>‹</button>
+                            <button type="button" class="rp-page-btn active">1</button>
+                            <button type="button" class="rp-page-btn">›</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 5: AUDIT LOG -->
+    <div class="rp-tab-pane" id="rp-tab-audit-log" style="display: none;">
+        <div class="rp-filter-card">
+            <div class="rp-search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" placeholder="Search audit logs by actor or event...">
+            </div>
+        </div>
+
+        <div class="rp-main-grid">
+            <div class="rp-table-card">
+                <div class="rp-table-wrapper">
+                    <table class="rp-table">
+                        <thead>
+                            <tr>
+                                <th>TIMESTAMP</th>
+                                <th>ACTOR</th>
+                                <th>ACTION / EVENT</th>
+                                <th>TARGET ROLE / USER</th>
+                                <th>IP ADDRESS</th>
+                                <th>STATUS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Oct 26, 2024 10:42 AM</td>
+                                <td><span style="font-weight:700; color:#0F172A;">Koram Charanya</span> (Admin)</td>
+                                <td><span style="font-weight:600; color:#2563EB;">Role Created: Recruiter</span></td>
+                                <td>Recruiter (RECRUITER)</td>
+                                <td><code>192.168.1.1</code></td>
+                                <td><span class="rp-status-pill active">SUCCESS</span></td>
+                            </tr>
+                            <tr>
+                                <td>Oct 25, 2024 04:15 PM</td>
+                                <td><span style="font-weight:700; color:#0F172A;">System Automation</span></td>
+                                <td><span style="font-weight:600; color:#2563EB;">Permissions Granted: billing.read</span></td>
+                                <td>Analyst</td>
+                                <td><code>10.0.0.4</code></td>
+                                <td><span class="rp-status-pill active">SUCCESS</span></td>
+                            </tr>
+                            <tr>
+                                <td>Oct 24, 2024 02:30 PM</td>
+                                <td><span style="font-weight:700; color:#0F172A;">Sarah Jenkins</span></td>
+                                <td><span style="font-weight:600; color:#2563EB;">User Role Changed: DM -&gt; HR Manager</span></td>
+                                <td>David Miller</td>
+                                <td><code>172.16.0.12</code></td>
+                                <td><span class="rp-status-pill active">SUCCESS</span></td>
+                            </tr>
+                            <tr>
+                                <td>Oct 22, 2024 09:10 AM</td>
+                                <td><span style="font-weight:700; color:#0F172A;">Koram Charanya</span> (Admin)</td>
+                                <td><span style="font-weight:600; color:#2563EB;">Access Request Approved: REQ-1041</span></td>
+                                <td>Priya Sharma</td>
+                                <td><code>192.168.1.1</code></td>
+                                <td><span class="rp-status-pill active">SUCCESS</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="rp-table-top-bar" style="border-top: 1px solid #E2E8F0; border-bottom: none; background: #FAFAFA; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
+                    <span class="rp-rows-count">Showing 1–4 of 542 audit logs</span>
+                    <div class="rp-pagination-controls">
+                        <label>Rows per page</label>
+                        <select class="rp-select-sm"><option value="10" selected>10</option></select>
+                        <div class="rp-page-btn-group">
+                            <button type="button" class="rp-page-btn" disabled>‹</button>
+                            <button type="button" class="rp-page-btn active">1</button>
+                            <button type="button" class="rp-page-btn">2</button>
+                            <button type="button" class="rp-page-btn">›</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -579,7 +977,7 @@ export function renderRpTable(items) {
                 <td>
                     <div class="rp-action-cell">
                         <button type="button" class="rp-btn-view" onclick="event.stopPropagation(); window.openRpViewRoleModal('${item.id}')">View</button>
-                        <button type="button" class="rp-btn-more" onclick="event.stopPropagation(); if (window.showToast) window.showToast('Actions for ' + '${item.name}')">•••</button>
+                        <button type="button" class="rp-btn-more" onclick="event.stopPropagation(); if (window.showToast) window.showToast('Actions for ' + '${item.name}')" title="More options" aria-label="More options"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg></button>
                     </div>
                 </td>
             </tr>
@@ -789,10 +1187,27 @@ export function selectRpRow(roleId) {
 export function switchRpTab(btn, tabName) {
     const tabs = document.querySelectorAll('.rp-tabs-bar .rp-tab-btn');
     tabs.forEach(t => t.classList.remove('active'));
-    if (btn) btn.classList.add('active');
+    if (btn) {
+        btn.classList.add('active');
+    } else {
+        const matchingBtn = Array.from(tabs).find(t => t.getAttribute('onclick')?.includes(`'${tabName}'`));
+        if (matchingBtn) matchingBtn.classList.add('active');
+    }
 
-    if (window.showToast) window.showToast(`Switched to tab: ${tabName}`);
-    else if (window.showAlToast) window.showAlToast(`Switched to tab: ${tabName}`);
+    const panes = document.querySelectorAll('.rp-tab-pane');
+    panes.forEach(pane => {
+        pane.classList.remove('active');
+        pane.style.display = 'none';
+    });
+
+    const targetPane = document.getElementById(`rp-tab-${tabName}`);
+    if (targetPane) {
+        targetPane.classList.add('active');
+        targetPane.style.display = 'block';
+    }
+
+    const toastFn = window.showToast || window.showAlToast || window.aeShowToast;
+    if (toastFn) toastFn(`Switched to tab: ${tabName}`, 'info');
 }
 
 export function switchRpSubTab(btn, tabName) {
@@ -845,7 +1260,24 @@ export function openRpMatrixModal() {
 }
 
 export function openRpCreateRoleModal() {
-    if (window.showToast) window.showToast("Opening Create Role modal...");
+    const modal = document.getElementById('rp-modal-create-role');
+    const form = document.getElementById('form-rp-create-role');
+    if (form) form.reset();
+
+    // Reset defaults
+    if (typeof window.selectRpCrType === 'function') window.selectRpCrType('system');
+    const charCountEl = document.getElementById('rp-cr-char-count');
+    const descEl = document.getElementById('rp-cr-desc');
+    if (descEl && charCountEl) {
+        charCountEl.textContent = `${descEl.value.length}/500`;
+    }
+
+    if (typeof window.rpCrSetStep === 'function') window.rpCrSetStep(1);
+
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
 }
 
 export function editRpRole() {
@@ -855,6 +1287,177 @@ export function editRpRole() {
 export function viewAllRpActivity() {
     if (window.showToast) window.showToast("Viewing all activity logs for this role...");
 }
+
+/* ==========================================================================
+   CREATE NEW ROLE WIZARD MODAL LOGIC (.rp-cr-*)
+   ========================================================================== */
+let rpCrCurrentStep = 1;
+
+window.rpCrSetStep = function(stepNum) {
+    if (stepNum < 1 || stepNum > 4) return;
+    rpCrCurrentStep = stepNum;
+
+    for (let i = 1; i <= 4; i++) {
+        const stepEl = document.getElementById(`rp-cr-step-${i}`);
+        const paneEl = document.getElementById(`rp-cr-pane-${i}`);
+
+        if (stepEl) {
+            if (i === stepNum) {
+                stepEl.classList.add('active');
+                stepEl.classList.remove('completed');
+            } else if (i < stepNum) {
+                stepEl.classList.remove('active');
+                stepEl.classList.add('completed');
+            } else {
+                stepEl.classList.remove('active', 'completed');
+            }
+        }
+
+        if (paneEl) {
+            if (i === stepNum) {
+                paneEl.classList.add('active');
+                paneEl.style.display = 'block';
+            } else {
+                paneEl.classList.remove('active');
+                paneEl.style.display = 'none';
+            }
+        }
+    }
+
+    // Update buttons
+    const btnBack = document.getElementById('rp-cr-btn-back');
+    const btnNext = document.getElementById('rp-cr-btn-next');
+    const btnSubmit = document.getElementById('rp-cr-btn-submit');
+
+    if (btnBack) btnBack.style.display = (stepNum > 1) ? 'inline-block' : 'none';
+    if (btnNext) btnNext.style.display = (stepNum < 4) ? 'inline-block' : 'none';
+    if (btnSubmit) btnSubmit.style.display = (stepNum === 4) ? 'inline-block' : 'none';
+
+    // If on Step 4 (Review), populate review fields
+    if (stepNum === 4) {
+        window.populateRpCrReview();
+    }
+};
+
+window.rpCrGoNext = function() {
+    if (rpCrCurrentStep < 4) {
+        window.rpCrSetStep(rpCrCurrentStep + 1);
+    }
+};
+
+window.rpCrGoPrev = function() {
+    if (rpCrCurrentStep > 1) {
+        window.rpCrSetStep(rpCrCurrentStep - 1);
+    }
+};
+
+window.updateRpCrCharCount = function(textarea) {
+    if (!textarea) return;
+    const countEl = document.getElementById('rp-cr-char-count');
+    if (countEl) countEl.textContent = `${textarea.value.length}/500`;
+};
+
+window.selectRpCrType = function(type) {
+    const types = ['system', 'custom', 'temporary'];
+    types.forEach(t => {
+        const labelEl = document.getElementById(`rp-cr-type-card-${t}`);
+        const radioEl = labelEl ? labelEl.querySelector('input[type="radio"]') : null;
+        const iconBox = labelEl ? labelEl.querySelector('.rp-cr-type-icon-box') : null;
+        if (labelEl) {
+            if (t === type) {
+                labelEl.classList.add('active');
+                if (radioEl) radioEl.checked = true;
+                if (iconBox) { iconBox.classList.add('blue'); iconBox.classList.remove('gray'); }
+            } else {
+                labelEl.classList.remove('active');
+                if (radioEl) radioEl.checked = false;
+                if (iconBox) { iconBox.classList.remove('blue'); iconBox.classList.add('gray'); }
+            }
+        }
+    });
+};
+
+window.updateRpCrStatusLabel = function(checkbox) {
+    const txtEl = document.getElementById('rp-cr-status-txt');
+    if (txtEl) txtEl.textContent = checkbox && checkbox.checked ? 'Active' : 'Inactive';
+};
+
+window.populateRpCrReview = function() {
+    const nameVal = document.getElementById('rp-cr-name')?.value.trim() || 'Recruiter';
+    const codeVal = document.getElementById('rp-cr-code')?.value.trim() || 'RECRUITER';
+    const descVal = document.getElementById('rp-cr-desc')?.value.trim() || 'Custom role for managing candidate pipelines.';
+    const scopeVal = document.getElementById('rp-cr-scope')?.value || 'All Companies (Platform Wide)';
+    const statusChecked = document.getElementById('rp-cr-status')?.checked;
+
+    let typeVal = 'System Role';
+    const activeRadio = document.querySelector('input[name="rp_cr_type"]:checked');
+    if (activeRadio) {
+        if (activeRadio.value === 'custom') typeVal = 'Custom Role';
+        else if (activeRadio.value === 'temporary') typeVal = 'Temporary Role';
+    }
+
+    const revName = document.getElementById('rp-cr-rev-name');
+    const revType = document.getElementById('rp-cr-rev-type');
+    const revScope = document.getElementById('rp-cr-rev-scope');
+    const revStatus = document.getElementById('rp-cr-rev-status');
+    const revDesc = document.getElementById('rp-cr-rev-desc');
+
+    if (revName) revName.textContent = `${nameVal} (${codeVal.toUpperCase()})`;
+    if (revType) revType.textContent = typeVal;
+    if (revScope) revScope.textContent = scopeVal;
+    if (revStatus) {
+        revStatus.textContent = statusChecked ? 'Active' : 'Inactive';
+        revStatus.className = statusChecked ? 'val green bold' : 'val red bold';
+    }
+    if (revDesc) revDesc.textContent = descVal;
+};
+
+window.submitRpCreateRole = function(e) {
+    if (e) e.preventDefault();
+
+    const nameVal = document.getElementById('rp-cr-name')?.value.trim() || 'Recruiter';
+    const codeVal = document.getElementById('rp-cr-code')?.value.trim() || 'RECRUITER';
+    const descVal = document.getElementById('rp-cr-desc')?.value.trim() || 'Custom role for managing candidate pipelines.';
+
+    let typeVal = 'Custom';
+    const activeRadio = document.querySelector('input[name="rp_cr_type"]:checked');
+    if (activeRadio) {
+        if (activeRadio.value === 'system') typeVal = 'System';
+        else if (activeRadio.value === 'temporary') typeVal = 'Temporary';
+    }
+
+    const newRole = {
+        id: `role-${Date.now()}`,
+        name: nameVal,
+        code: codeVal.toUpperCase(),
+        description: descVal,
+        usersCount: 0,
+        permissionsCount: 15,
+        type: typeVal,
+        status: 'Active',
+        avatarBg: 'blue'
+    };
+
+    if (window.sampleRpRoles) {
+        window.sampleRpRoles.unshift(newRole);
+        if (typeof window.renderRpTable === 'function') {
+            window.renderRpTable(window.sampleRpRoles);
+        }
+    }
+
+    const modal = document.getElementById('rp-modal-create-role');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+    }
+
+    const toastFn = window.showToast || window.aeShowToast;
+    if (toastFn) {
+        toastFn(`Role "${nameVal}" created successfully!`, 'success');
+    } else {
+        alert(`Role "${nameVal}" created successfully!`);
+    }
+};
 
 if (typeof window !== 'undefined') {
     window.sampleRpRoles = sampleRpRoles;
@@ -900,3 +1503,8 @@ if (typeof window !== 'undefined') {
 if (typeof window.loadRolesPermissionsView === 'function') {
     window.ensureRolesPermissionsViewLoaded = window.loadRolesPermissionsView;
 }
+
+window.changeRpPageSize = function(val) {
+    const toastFn = window.showToast || window.aeShowToast;
+    if (toastFn) toastFn(`Rows per page set to ${val}`, 'info');
+};

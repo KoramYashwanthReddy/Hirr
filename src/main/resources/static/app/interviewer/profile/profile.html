@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interviewer Profile — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/interviewer/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/interviewer/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+    <div class="iv-app-layout">
+        <div id="iv-sidebar"></div>
+
+        <div class="iv-main-wrapper">
+            <div id="iv-topbar"></div>
+
+            <main class="iv-content">
+                <div class="iv-page-header">
+                    <div>
+                        <h1 class="iv-page-title">Interviewer Profile</h1>
+                        <p class="iv-page-subtitle">Manage your personal, professional expertise and interview availability</p>
+                    </div>
+
+                    <div class="iv-header-actions">
+                        <button type="button" class="iv-btn primary" id="btn-edit-profile">Edit Profile</button>
+                    </div>
+                </div>
+
+                <!-- Profile Hero Card -->
+                <div class="iv-card iv-prof-hero">
+                    <div class="iv-prof-avatar-lg" id="prof-avatar">KY</div>
+                    <div class="iv-prof-hero-info">
+                        <h2 class="iv-prof-name" id="prof-name">Koram Yashwanth Reddy</h2>
+                        <span class="iv-tag blue" id="prof-role-badge">Technical Interviewer</span>
+                        <p class="iv-prof-dept" id="prof-dept">Engineering — Core Backend</p>
+                    </div>
+                </div>
+
+                <div class="iv-grid-2" style="margin-top: 24px;">
+                    <!-- Personal Details -->
+                    <div class="iv-card">
+                        <h3 class="iv-card-heading">Contact & Account Details</h3>
+                        <div class="iv-details-list">
+                            <div class="iv-det-row">
+                                <span class="label">Email Address</span>
+                                <strong id="prof-email">interviewer@hirrapp.com</strong>
+                            </div>
+                            <div class="iv-det-row">
+                                <span class="label">Phone Number</span>
+                                <strong id="prof-phone">+91 98765 12345</strong>
+                            </div>
+                            <div class="iv-det-row">
+                                <span class="label">Department</span>
+                                <strong id="prof-department-val">Engineering — Core Backend</strong>
+                            </div>
+                            <div class="iv-det-row">
+                                <span class="label">Enterprise Role</span>
+                                <strong>INTERVIEWER</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interview Expertise -->
+                    <div class="iv-card">
+                        <h3 class="iv-card-heading">Interview Expertise</h3>
+                        <p style="font-size: 0.825rem; color:#64748B; margin-bottom: 16px;">
+                            Domains and technologies you are qualified to evaluate candidates on:
+                        </p>
+                        <div class="iv-skill-tags" id="prof-expertise-list">
+                            <!-- Skill pills -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Availability Card -->
+                <div class="iv-card" style="margin-top: 24px;">
+                    <div class="iv-card-header">
+                        <div>
+                            <h3 class="iv-card-heading">Interview Availability</h3>
+                            <p class="iv-card-subheading">Your scheduled working hours for interviews</p>
+                        </div>
+                        <button type="button" class="iv-btn secondary sm" id="btn-manage-avail">Manage Availability</button>
+                    </div>
+
+                    <div class="iv-details-list">
+                        <div class="iv-det-row">
+                            <span class="label">Working Days</span>
+                            <strong id="avail-days">Monday – Friday</strong>
+                        </div>
+                        <div class="iv-det-row">
+                            <span class="label">Available Hours</span>
+                            <strong id="avail-hours">09:00 AM – 06:00 PM (IST)</strong>
+                        </div>
+                        <div class="iv-det-row">
+                            <span class="label">Timezone</span>
+                            <strong id="avail-tz">Asia/Kolkata (GMT+5:30)</strong>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/app/interviewer/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/interviewer/layout/topbar/topbar.js"></script>
+    <script type="module" src="profile.js"></script>
+</body>
+</html>

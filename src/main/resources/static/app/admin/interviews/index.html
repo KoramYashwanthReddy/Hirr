@@ -554,23 +554,60 @@
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                             <span>1. Candidate Information</span>
                         </div>
-                        <div class="sch-cand-box">
+                        <div style="margin-bottom: 10px;">
+                            <label style="font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:4px; display:block;">Select Candidate <span class="req">*</span></label>
+                            <select id="ia-sch-cand-select" class="sch-select" style="width:100%;" onchange="window.handleIaScheduleCandidateSelect(this.value)">
+                                <option value="11">Vikram Tiwari (DevOps Engineer - NextGen Labs)</option>
+                                <option value="7" selected>Aarav Sharma (Backend Developer - TechNova Solutions)</option>
+                                <option value="10">Rohan Kulkarni (Product Manager - CloudWave)</option>
+                                <option value="2">Priya Nair (UI/UX Designer - DesignHub)</option>
+                                <option value="8">Sneha Patel (Frontend Developer - InnovateX)</option>
+                                <option value="9">Neha Prasad (QA Automation Lead - DataSphere)</option>
+                                <option value="+new">+ Enter New Candidate Details...</option>
+                            </select>
+                        </div>
+                        <div class="sch-cand-box" id="ia-sch-cand-box">
                             <div class="sch-cand-info-left">
-                                <div class="sch-cand-av">AS</div>
+                                <div class="sch-cand-av" id="sch-cand-av-val">AS</div>
                                 <div class="sch-cand-meta-block">
                                     <div class="sch-cand-name" id="sch-cand-name-val">Aarav Sharma</div>
-                                    <div class="sch-cand-email-row">✉️ aarav.sharma@gmail.com</div>
-                                    <div class="sch-cand-phone-row">📞 +91 98765 43210</div>
+                                    <div class="sch-cand-email-row" id="sch-cand-email-row">✉️ <span id="sch-cand-email-val">aarav.sharma@gmail.com</span></div>
+                                    <div class="sch-cand-phone-row" id="sch-cand-phone-row">📞 <span id="sch-cand-phone-val">+91 98765 43210</span></div>
                                 </div>
                             </div>
                             <div class="sch-cand-pills">
                                 <div class="sch-pill-group">
                                     <span class="p-label">Job Title</span>
-                                    <span class="p-val">Backend Developer</span>
+                                    <span class="p-val" id="sch-cand-job-val">Backend Developer</span>
                                 </div>
                                 <div class="sch-pill-group">
-                                    <span class="p-label">Department</span>
-                                    <span class="p-val">Engineering</span>
+                                    <span class="p-label">Company / Dept</span>
+                                    <span class="p-val" id="sch-cand-dept-val">TechNova Solutions</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- NEW CANDIDATE INPUT FIELDS (Hidden by default, shown if +new chosen) -->
+                        <div id="ia-sch-new-cand-fields" style="display:none; margin-top:10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px; flex-direction:column; gap:10px;">
+                            <div style="font-weight:700; font-size:0.8125rem; color:#0F172A;">Enter New Candidate Details</div>
+                            <div class="sch-form-grid-2">
+                                <div class="sch-field">
+                                    <label>Full Name <span class="req">*</span></label>
+                                    <input type="text" id="ia-sch-new-name" placeholder="e.g. Rahul Sen">
+                                </div>
+                                <div class="sch-field">
+                                    <label>Email Address <span class="req">*</span></label>
+                                    <input type="email" id="ia-sch-new-email" placeholder="rahul.sen@gmail.com">
+                                </div>
+                            </div>
+                            <div class="sch-form-grid-2" style="margin-top:8px;">
+                                <div class="sch-field">
+                                    <label>Job Title <span class="req">*</span></label>
+                                    <input type="text" id="ia-sch-new-job" placeholder="e.g. Full Stack Developer">
+                                </div>
+                                <div class="sch-field">
+                                    <label>Phone Number</label>
+                                    <input type="text" id="ia-sch-new-phone" placeholder="+91 98765 00000">
                                 </div>
                             </div>
                         </div>

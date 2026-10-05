@@ -47,6 +47,7 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
 
     @Override
     @Transactional(readOnly = true)
+    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'admin:stats:' + (#range != null ? #range : 'default')")
     public AdminDashboardStatsResponse getDashboardStats(String range) {
         long totalUsers = userRepository.count();
         long activeUsers = userRepository.countByActive(true);

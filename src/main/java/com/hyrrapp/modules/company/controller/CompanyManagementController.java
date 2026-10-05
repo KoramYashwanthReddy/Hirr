@@ -308,7 +308,8 @@ public class CompanyManagementController {
                 companyId, request.getEmail(), request.getRole(),
                 request.getFullName(), request.getDepartment(),
                 request.getAccessType(), request.getPermissions(),
-                request.getPersonalMessage(), currentUser);
+                request.getPersonalMessage(), request.getExpiresInDays(),
+                request.getSendEmailNotification(), currentUser);
         return ResponseEntity.ok(ApiResponse.success("Invitation sent successfully", response));
     }
 
@@ -546,6 +547,32 @@ public class CompanyManagementController {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         companyTeamService.sendMemberMessage(companyId, memberId, request, currentUser);
         return ResponseEntity.ok(ApiResponse.success("Message dispatched to team member successfully", null));
+    }
+
+    @GetMapping("/{companyId}/activity/export-csv")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+    public ResponseEntity<byte[]> exportActivityLogsCsv(
+            @PathVariable Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        byte[] csvData = activityLogService.exportAuditLogsCsv(companyId, currentUser);
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"company-audit-log.csv\"")
+                .header(org.springframework.http.HttpHeaders.CONTENT_TYPE, "text/csv; charset=UTF-8")
+                .body(csvData);
+    }
+
+    @PostMapping("/{companyId}/team/{memberId}/security-reset")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> sendSecurityReset(
+            @PathVariable Long companyId,
+            @PathVariable Long memberId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        companyTeamService.sendSecurityReset(companyId, memberId, currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Security check and MFA reset dispatched to team member successfully", null));
     }
 
     @GetMapping("/{companyId}/profile")

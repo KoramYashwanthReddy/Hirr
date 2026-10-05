@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Verification Workspace — HirrApp</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232563EB'/><path d='M10 9v14M22 9v14M10 16h12' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round'/></svg>">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/landing/company-register/');
+        })();
+    </script>
+    <style>
+        .ws-body { background: #0B0F19; color: #F8FAFC; font-family: 'Inter', sans-serif; min-height: 100vh; padding: 0; margin: 0; }
+        .ws-nav { background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(12px); border-bottom: 1px solid #1E293B; height: 68px; display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; position: sticky; top: 0; z-index: 100; }
+        .ws-logo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.25rem; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 0.75rem; }
+        .ws-badge { background: #1E293B; border: 1px solid #334155; color: #94A3B8; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .ws-container { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; }
+        
+        .ws-header-card { background: #111827; border: 1px solid #1F2937; border-radius: 16px; padding: 1.75rem; margin-bottom: 2rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3); }
+        .ws-header-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+        .ws-company-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.75rem; font-weight: 800; color: #F8FAFC; margin: 0; }
+        .ws-case-num { font-size: 0.875rem; color: #64748B; font-family: monospace; }
+        
+        .status-pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.85rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+        .status-pill.under_review { background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .status-pill.changes_requested { background: rgba(239, 68, 68, 0.15); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .status-pill.approved { background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+        .progress-bar-wrap { background: #1F2937; height: 8px; border-radius: 9999px; overflow: hidden; margin-top: 1rem; }
+        .progress-bar-fill { background: linear-gradient(90deg, #2563EB, #3B82F6); height: 100%; width: 0%; transition: width 0.4s ease; }
+
+        /* 6 Stage Stepper */
+        .stepper-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .step-card { background: #111827; border: 1px solid #1F2937; border-radius: 12px; padding: 1.25rem; text-align: center; position: relative; transition: all 0.2s ease; }
+        .step-card.approved { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.03); }
+        .step-card.under_review { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.03); }
+        .step-card.changes_requested { border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.04); }
+        .step-card.locked { opacity: 0.5; cursor: not-allowed; }
+        
+        .step-num { width: 32px; height: 32px; border-radius: 50%; background: #1F2937; color: #94A3B8; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.875rem; margin: 0 auto 0.75rem auto; }
+        .step-card.approved .step-num { background: #10B981; color: #FFFFFF; }
+        .step-card.under_review .step-num { background: #F59E0B; color: #FFFFFF; }
+        .step-card.changes_requested .step-num { background: #EF4444; color: #FFFFFF; }
+        .step-title { font-size: 0.875rem; font-weight: 600; color: #E2E8F0; margin-bottom: 0.25rem; }
+        .step-status { font-size: 0.75rem; color: #64748B; font-weight: 500; }
+
+        /* Banner Alert */
+        .alert-banner { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; display: flex; align-items: flex-start; gap: 1rem; }
+        .alert-icon { font-size: 1.5rem; color: #EF4444; line-height: 1; }
+        .alert-title { font-size: 1rem; font-weight: 700; color: #FCA5A5; margin-bottom: 0.25rem; }
+        .alert-desc { font-size: 0.875rem; color: #FECACA; }
+
+        /* Workspace Grid */
+        .ws-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; }
+        @media (max-width: 900px) { .ws-grid { grid-template-columns: 1fr; } }
+
+        .ws-panel { background: #111827; border: 1px solid #1F2937; border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; }
+        .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid #1F2937; }
+        .panel-title { font-size: 1.125rem; font-weight: 700; color: #F8FAFC; margin: 0; }
+
+        .doc-item { display: flex; align-items: center; justify-content: space-between; padding: 1rem; background: #1F2937; border-radius: 10px; margin-bottom: 0.75rem; }
+        .doc-info { display: flex; align-items: center; gap: 0.85rem; }
+        .doc-icon { width: 36px; height: 36px; border-radius: 8px; background: rgba(37, 99, 235, 0.2); color: #60A5FA; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; }
+        .doc-name { font-size: 0.875rem; font-weight: 600; color: #F1F5F9; }
+        .doc-meta { font-size: 0.75rem; color: #94A3B8; margin-top: 2px; }
+
+        .timeline-list { list-style: none; padding: 0; margin: 0; position: relative; }
+        .timeline-item { position: relative; padding-left: 1.75rem; padding-bottom: 1.25rem; border-left: 2px solid #1F2937; }
+        .timeline-item:last-child { border-left-color: transparent; }
+        .timeline-dot { position: absolute; left: -6px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #3B82F6; }
+        .timeline-time { font-size: 0.75rem; color: #64748B; font-weight: 500; }
+        .timeline-action { font-size: 0.875rem; font-weight: 600; color: #E2E8F0; margin-top: 2px; }
+        .timeline-detail { font-size: 0.8125rem; color: #94A3B8; margin-top: 2px; }
+
+        .btn-primary { background: #2563EB; color: #FFFFFF; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s ease; }
+        .btn-primary:hover { background: #1D4ED8; }
+        .btn-secondary { background: #1F2937; color: #E2E8F0; border: 1px solid #374151; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .btn-secondary:hover { background: #374151; }
+    </style>
+</head>
+<body class="ws-body">
+
+    <nav class="ws-nav">
+        <a href="/" class="ws-logo">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M10 9v14M22 9v14M10 16h12" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/></svg>
+            HIRRAPP <span class="ws-badge">VERIFICATION WORKSPACE</span>
+        </a>
+        <div style="display:flex; align-items:center; gap: 1rem;">
+            <span id="user-email-display" style="font-size:0.875rem; color:#94A3B8;">Loading...</span>
+            <button onclick="localStorage.clear(); window.location.href='/landing/company-register/';" class="btn-secondary" style="font-size:0.8rem;">Sign Out</button>
+        </div>
+    </nav>
+
+    <div class="ws-container">
+        <!-- HEADER CARD -->
+        <div class="ws-header-card">
+            <div class="ws-header-top">
+                <div>
+                    <h1 class="ws-company-name" id="ws-company-name">Loading Organization...</h1>
+                    <div class="ws-case-num" id="ws-case-num">Case ID: Loading...</div>
+                </div>
+                <div>
+                    <span id="ws-status-pill" class="status-pill under_review">UNDER REVIEW</span>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.875rem; color:#94A3B8;">
+                <span>Verification Progress</span>
+                <span id="ws-progress-text" style="font-weight:700; color:#F8FAFC;">35%</span>
+            </div>
+            <div class="progress-bar-wrap">
+                <div class="progress-bar-fill" id="ws-progress-bar"></div>
+            </div>
+        </div>
+
+        <!-- ALERT BANNER FOR CHANGES REQUESTED -->
+        <div id="ws-alert-banner" class="alert-banner" style="display:none;">
+            <div class="alert-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div style="flex:1;">
+                <div class="alert-title">Compliance Action Required</div>
+                <div class="alert-desc" id="ws-alert-desc">Our verification team requested changes for your company registration details. Please update the requested fields below and click Resubmit.</div>
+            </div>
+            <button class="btn-primary" onclick="openResubmitModal()" style="white-space:nowrap; background:#EF4444;">Resubmit Updates</button>
+        </div>
+
+        <!-- 6 STAGE STEPPER -->
+        <div class="stepper-grid" id="stepper-grid">
+            <div class="step-card approved">
+                <div class="step-num"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+                <div class="step-title">1. Registration</div>
+                <div class="step-status">Approved</div>
+            </div>
+            <div class="step-card under_review">
+                <div class="step-num">2</div>
+                <div class="step-title">2. Company Info</div>
+                <div class="step-status">Under Review</div>
+            </div>
+            <div class="step-card under_review">
+                <div class="step-num">3</div>
+                <div class="step-title">3. Profile</div>
+                <div class="step-status">Under Review</div>
+            </div>
+            <div class="step-card">
+                <div class="step-num">4</div>
+                <div class="step-title">4. Documents</div>
+                <div class="step-status">Pending</div>
+            </div>
+            <div class="step-card">
+                <div class="step-num">5</div>
+                <div class="step-title">5. Signals</div>
+                <div class="step-status">Pending</div>
+            </div>
+            <div class="step-card locked">
+                <div class="step-num">6</div>
+                <div class="step-title">6. Activation</div>
+                <div class="step-status">Locked</div>
+            </div>
+        </div>
+
+        <!-- MAIN WORKSPACE GRID -->
+        <div class="ws-grid">
+            <!-- LEFT COLUMN: DOCUMENTS & RESUBMISSION -->
+            <div>
+                <div class="ws-panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Uploaded Verification Documents</h2>
+                        <button class="btn-secondary" onclick="document.getElementById('upload-input').click()">+ Upload Document</button>
+                        <input type="file" id="upload-input" style="display:none;" onchange="handleDocUpload(this)">
+                    </div>
+                    <div id="docs-list">
+                        <div style="color:#64748B; font-size:0.875rem;">Loading documents...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: AUDIT TIMELINE -->
+            <div>
+                <div class="ws-panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Audit Log & History</h2>
+                    </div>
+                    <ul class="timeline-list" id="timeline-list">
+                        <li class="timeline-item">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-time">Just now</div>
+                            <div class="timeline-action">Case Initialized</div>
+                            <div class="timeline-detail">Registration submitted successfully</div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESUBMIT MODAL -->
+    <div id="resubmit-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(4px); z-index:200; align-items:center; justify-content:center;">
+        <div style="background:#111827; border:1px solid #1F2937; border-radius:16px; max-width:500px; width:90%; padding:2rem; color:#F8FAFC;">
+            <h2 style="margin-top:0; font-family:'Plus Jakarta Sans',sans-serif;">Resubmit Updates to Compliance Team</h2>
+            <p style="color:#94A3B8; font-size:0.875rem;">Please detail the changes made to resolve compliance feedback:</p>
+            <textarea id="resubmit-notes" style="width:100%; height:100px; background:#1F2937; border:1px solid #374151; border-radius:8px; color:#FFFFFF; padding:0.75rem; margin-bottom:1.5rem;" placeholder="e.g. Uploaded revised Certificate of Incorporation (v2) and updated tax identification number."></textarea>
+            <div style="display:flex; justify-content:flex-end; gap:1rem;">
+                <button class="btn-secondary" onclick="closeResubmitModal()">Cancel</button>
+                <button class="btn-primary" onclick="submitResubmission()">Submit for Review</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="workspace.js"></script>
+</body>
+</html>

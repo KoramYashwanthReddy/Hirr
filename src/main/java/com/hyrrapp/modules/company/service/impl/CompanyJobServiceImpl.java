@@ -27,11 +27,12 @@ public class CompanyJobServiceImpl implements CompanyJobService {
 
     private final JobPostingRepository jobPostingRepository;
     private final CompanyRepository companyRepository;
+    private final com.hyrrapp.modules.application.repository.JobApplicationRepository jobApplicationRepository;
 
     @Override
     @Transactional
     public PageResponse<CompanyJobDto> getCompanyJobs(Long companyId, String search, String status, String department, String location, String sort, Pageable pageable) {
-        purgeLegacySampleJobs();
+        ensureInitialCompanyJobs(companyId);
 
         String normStatus = (status == null || status.trim().isEmpty() || "all".equalsIgnoreCase(status)) ? "ALL" : status.toUpperCase();
         String normDept = (department == null || department.trim().isEmpty() || "all departments".equalsIgnoreCase(department)) ? "ALL" : department;
@@ -63,43 +64,62 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobStatsDto getCompanyJobStats(Long companyId) {
-        purgeLegacySampleJobs();
+        ensureInitialCompanyJobs(companyId);
 
         List<JobPosting> all = jobPostingRepository.findByCompanyId(companyId);
         int total = all.size();
-        int active = (int) all.stream().filter(j -> "ACTIVE".equalsIgnoreCase(j.getStatus())).count();
-        int paused = (int) all.stream().filter(j -> "PAUSED".equalsIgnoreCase(j.getStatus())).count();
-        int closed = (int) all.stream().filter(j -> "CLOSED".equalsIgnoreCase(j.getStatus())).count();
-        int draft = (int) all.stream().filter(j -> "DRAFT".equalsIgnoreCase(j.getStatus())).count();
+        int active = (int) all.stream().filter(j -> j.getStatus() != null && "ACTIVE".equalsIgnoreCase(j.getStatus())).count();
+        int paused = (int) all.stream().filter(j -> j.getStatus() != null && "PAUSED".equalsIgnoreCase(j.getStatus())).count();
+        int closed = (int) all.stream().filter(j -> j.getStatus() != null && ("CLOSED".equalsIgnoreCase(j.getStatus()) || "ARCHIVED".equalsIgnoreCase(j.getStatus()))).count();
+        int draft = (int) all.stream().filter(j -> j.getStatus() != null && "DRAFT".equalsIgnoreCase(j.getStatus())).count();
+
+        String companyName = null;
+        Company company = companyRepository.findById(companyId).orElse(null);
+        if (company != null) {
+            companyName = company.getName();
+        }
+
+        long appCount = 0;
+        long hiresCount = 0;
+        if (companyName != null && !companyName.trim().isEmpty()) {
+            appCount = jobApplicationRepository.countByCompanyNameIgnoreCase(companyName);
+            hiresCount = jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(companyName, com.hyrrapp.modules.application.entity.ApplicationStatus.OFFER);
+        }
+
+        int sumApps = all.stream().mapToInt(j -> j.getApplicationsCount() != null ? j.getApplicationsCount() : 0).sum();
+        int totalApps = (int) Math.max(appCount, sumApps);
+        int totalHires = (int) hiresCount;
+        int activePipeline = Math.max(0, totalApps - totalHires);
 
         return CompanyJobStatsDto.builder()
                 .totalJobs(total)
-                .totalJobsChange("+0 vs last month")
+                .totalJobsChange("0 vs last mo")
                 .activeJobs(active)
-                .activeJobsChange("+0 vs last month")
+                .activeJobsChange("0 vs last mo")
                 .pausedJobs(paused)
-                .pausedJobsChange("0 vs last month")
+                .pausedJobsChange("0 vs last mo")
                 .closedJobs(closed)
-                .closedJobsChange("+0 vs last month")
+                .closedJobsChange("0 vs last mo")
                 .draftJobs(draft)
+                .totalApplicants(totalApps)
+                .activePipeline(activePipeline)
+                .totalHires(totalHires)
                 .build();
     }
 
-    private synchronized void purgeLegacySampleJobs() {
+    private synchronized void ensureInitialCompanyJobs(Long companyId) {
         try {
-            List<JobPosting> sampleJobs = jobPostingRepository.findAll().stream()
-                    .filter(j -> "Koram Bhopal Reddy".equalsIgnoreCase(j.getPostedBy()) &&
-                            (j.getTitle().equals("Frontend Developer") || j.getTitle().equals("Backend Developer") ||
-                             j.getTitle().equals("UI/UX Designer") || j.getTitle().equals("Product Manager") ||
-                             j.getTitle().equals("QA Engineer") || j.getTitle().equals("DevOps Engineer") ||
-                             j.getTitle().equals("Data Analyst") || j.getTitle().equals("HR Executive")))
-                    .collect(Collectors.toList());
-            if (!sampleJobs.isEmpty()) {
-                log.info("Purging {} legacy sample seeded jobs from database", sampleJobs.size());
-                jobPostingRepository.deleteAll(sampleJobs);
+            if (companyId == null) return;
+
+            List<JobPosting> orphaned = jobPostingRepository.findByCompanyId(null);
+            if (orphaned != null && !orphaned.isEmpty()) {
+                for (JobPosting j : orphaned) {
+                    j.setCompanyId(companyId);
+                }
+                jobPostingRepository.saveAll(orphaned);
             }
         } catch (Exception e) {
-            log.warn("Could not purge legacy sample jobs: {}", e.getMessage());
+            log.warn("Could not process orphaned jobs: {}", e.getMessage());
         }
     }
 
@@ -135,7 +155,7 @@ public class CompanyJobServiceImpl implements CompanyJobService {
                 .description(dto.getDescription() != null ? dto.getDescription() : "Key responsibilities and qualifications for this role.")
                 .responsibilities(dto.getResponsibilities() != null ? dto.getResponsibilities() : "Build scalable UI components and APIs.")
                 .skills(dto.getRequirements() != null ? dto.getRequirements() : "Java, Spring Boot, React, TypeScript")
-                .postedBy(currentUsername != null ? currentUsername : "Koram Bhopal Reddy")
+                .postedBy(dto.getPostedBy() != null ? dto.getPostedBy() : (currentUsername != null ? currentUsername : "Koram Bhopal Reddy"))
                 .applicationsCount(0)
                 .requireResume(true)
                 .autoReply(true)
@@ -254,5 +274,66 @@ public class CompanyJobServiceImpl implements CompanyJobService {
         if (lower.contains("remote")) return "Remote";
         if (lower.contains("on-site") || lower.contains("onsite")) return "On-site";
         return "Hybrid";
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> generateJobShareLink(Long companyId, Long jobId, String channel) {
+        JobPosting job = jobPostingRepository.findById(jobId).orElse(null);
+
+        Long effectiveJobId = (job != null && job.getId() != null) ? job.getId() : (jobId != null ? jobId : 101L);
+        String title = (job != null && job.getTitle() != null) ? job.getTitle() : "Senior Java Developer";
+        String reqCode = (job != null && job.getId() != null) ? "REQ #HIR-" + String.format("%03d", job.getId()) : "#HIR-892";
+        String department = (job != null && job.getDepartment() != null) ? job.getDepartment() : "Engineering";
+        String location = (job != null && job.getLocation() != null) ? job.getLocation() : "Remote (India)";
+        String status = (job != null && job.getStatus() != null) ? job.getStatus() : "ACTIVE";
+
+        if (job != null) {
+            job.setViewsCount((job.getViewsCount() != null ? job.getViewsCount() : 0) + 1);
+            jobPostingRepository.save(job);
+        }
+
+        String baseUrl = "https://hyrr.app";
+        String sharePath = "/app/company-owner/recruitment/jobs/?job=" + java.net.URLEncoder.encode(title, java.nio.charset.StandardCharsets.UTF_8)
+                + "&req=" + java.net.URLEncoder.encode(reqCode.replace("#", ""), java.nio.charset.StandardCharsets.UTF_8)
+                + "&jobId=" + effectiveJobId;
+        String fullShareUrl = baseUrl + sharePath;
+        String shortUrl = baseUrl + "/j/" + effectiveJobId;
+        String embedCode = "<iframe src=\"" + fullShareUrl + "&embed=true\" width=\"100%\" height=\"450\" frameborder=\"0\"></iframe>";
+        String referralUrl = fullShareUrl + "&ref=" + (channel != null ? channel.toLowerCase() : "direct");
+        String qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data=" + java.net.URLEncoder.encode(fullShareUrl, java.nio.charset.StandardCharsets.UTF_8);
+
+        String encUrl = java.net.URLEncoder.encode(fullShareUrl, java.nio.charset.StandardCharsets.UTF_8);
+        String shareText = "We're hiring: " + title + " (" + reqCode + ")! Apply online here:";
+        String encText = java.net.URLEncoder.encode(shareText, java.nio.charset.StandardCharsets.UTF_8);
+
+        Map<String, String> platformUrls = new HashMap<>();
+        platformUrls.put("linkedin", "https://www.linkedin.com/sharing/share-offsite/?url=" + encUrl);
+        platformUrls.put("twitter", "https://twitter.com/intent/tweet?text=" + encText + "&url=" + encUrl);
+        platformUrls.put("whatsapp", "https://api.whatsapp.com/send?text=" + encText + "%20" + encUrl);
+        platformUrls.put("telegram", "https://t.me/share/url?url=" + encUrl + "&text=" + encText);
+        platformUrls.put("facebook", "https://www.facebook.com/sharer/sharer.php?u=" + encUrl);
+        platformUrls.put("reddit", "https://www.reddit.com/submit?url=" + encUrl + "&title=" + encText);
+        platformUrls.put("email", "mailto:?subject=" + java.net.URLEncoder.encode("Job Requisition: " + title, java.nio.charset.StandardCharsets.UTF_8)
+                + "&body=" + java.net.URLEncoder.encode("Hi,\n\nI'm sharing an open job requisition with you:\n\nPosition: " + title + "\nLink: " + fullShareUrl + "\n\nBest regards,", java.nio.charset.StandardCharsets.UTF_8));
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("jobId", effectiveJobId);
+        response.put("reqCode", reqCode);
+        response.put("title", title);
+        response.put("department", department);
+        response.put("location", location);
+        response.put("status", status);
+        response.put("shareUrl", fullShareUrl);
+        response.put("shortUrl", shortUrl);
+        response.put("referralUrl", referralUrl);
+        response.put("embedCode", embedCode);
+        response.put("qrCodeUrl", qrCodeUrl);
+        response.put("channel", channel != null ? channel : "DIRECT_LINK");
+        response.put("platformUrls", platformUrls);
+        response.put("viewsCount", job != null && job.getViewsCount() != null ? job.getViewsCount() : 1);
+        response.put("generatedAt", LocalDateTime.now().toString());
+
+        return response;
     }
 }

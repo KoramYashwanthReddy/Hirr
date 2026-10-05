@@ -18,8 +18,10 @@ export async function ensureUsersTemplateLoaded() {
     if (!container) return;
     if (container.children.length === 0 || !document.getElementById('tbl-users-directory')) {
         try {
-            const res = await fetch('users/users.html').then(r => (r && r.ok) ? r : fetch('admin/users/users.html')).then(r => (r && r.ok) ? r : fetch('/app/admin/users/users.html'));
-            if (res.ok) {
+            let res = await fetch('users/index.html').then(r => (r && r.ok) ? r : fetch('admin/users/index.html')).catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/users/index.html').catch(() => null);
+            if (!res || !res.ok) res = await fetch('users/users.html').then(r => (r && r.ok) ? r : fetch('admin/users/users.html')).catch(() => null);
+            if (res && res.ok) {
                 const text = await res.text();
                 const parser = new DOMParser();
                 const doc = parser.parseFromString(text, 'text/html');
@@ -28,7 +30,7 @@ export async function ensureUsersTemplateLoaded() {
                 initUserManagementEvents();
             }
         } catch (e) {
-            console.warn('Could not fetch admin/users/users.html:', e);
+            console.warn('Could not fetch admin/users/index.html:', e);
         }
     } else {
         initUserManagementEvents();

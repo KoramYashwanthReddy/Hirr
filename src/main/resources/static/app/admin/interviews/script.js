@@ -37,6 +37,10 @@ export async function loadInterviewsView() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'interviews/index.html',
+            './interviews/index.html',
+            'admin/interviews/index.html',
+            '/app/admin/interviews/index.html',
             'interviews/interviews.html',
             './interviews/interviews.html',
             'admin/interviews/interviews.html',
@@ -48,7 +52,10 @@ export async function loadInterviewsView() {
                 if (res && res.ok) {
                     const html = await res.text();
                     if (html && html.trim().length > 0) {
-                        viewContainer.innerHTML = html;
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const targetEl = doc.querySelector('#view-interviews');
+                        viewContainer.innerHTML = targetEl ? targetEl.innerHTML : html;
                         break;
                     }
                 }
@@ -631,10 +638,69 @@ export function addSchInterviewer(name, role, email, initials, colorClass) {
     toggleSchAddIvPanel();
 }
 
-export function openIaScheduleModal() {
+export function populateIaScheduleCandDropdown() {
+    const select = document.getElementById('ia-sch-cand-select');
+    if (!select) return;
+
+    if (iaInterviewsData && iaInterviewsData.length > 0) {
+        let html = '';
+        iaInterviewsData.forEach((item, idx) => {
+            const isSelected = idx === 0 ? 'selected' : '';
+            html += `<option value="${item.id}" ${isSelected}>${escapeHtml(item.candidateName)} (${escapeHtml(item.jobTitle)} - ${escapeHtml(item.company)})</option>`;
+        });
+        html += `<option value="+new">+ Enter New Candidate Details...</option>`;
+        select.innerHTML = html;
+        if (iaInterviewsData.length > 0) {
+            handleIaScheduleCandidateSelect(iaInterviewsData[0].id);
+        }
+    }
+}
+
+export function handleIaScheduleCandidateSelect(candId) {
+    const newFields = document.getElementById('ia-sch-new-cand-fields');
+    const candBox = document.getElementById('ia-sch-cand-box');
+
+    if (candId === '+new') {
+        if (newFields) newFields.style.display = 'flex';
+        if (candBox) candBox.style.display = 'none';
+        return;
+    }
+
+    if (newFields) newFields.style.display = 'none';
+    if (candBox) candBox.style.display = 'flex';
+
+    const item = iaInterviewsData.find(i => String(i.id) === String(candId)) || iaInterviewsData[0];
+    if (item) {
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setTxt('sch-cand-av-val', getInitials(item.candidateName));
+        setTxt('sch-cand-name-val', item.candidateName);
+        setTxt('sch-cand-email-val', item.candidateEmail);
+        setTxt('sch-cand-phone-val', item.candidatePhone || '+91 98765 43210');
+        setTxt('sch-cand-job-val', item.jobTitle);
+        setTxt('sch-cand-dept-val', item.company);
+    }
+}
+
+export function openIaScheduleModal(targetCandId) {
+    const modal = document.getElementById('ia-modal-schedule');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
     if (typeof window.openUmModal === 'function') {
         window.openUmModal('ia-modal-schedule');
     }
+
+    populateIaScheduleCandDropdown();
+
+    if (targetCandId) {
+        const select = document.getElementById('ia-sch-cand-select');
+        if (select) {
+            select.value = String(targetCandId);
+            handleIaScheduleCandidateSelect(targetCandId);
+        }
+    }
+
     initSchCalendar();
 }
 
@@ -642,6 +708,12 @@ export function openIaRescheduleModal(id) {
     const targetId = id || iaActiveInterviewId;
     const input = document.getElementById('ia-resch-id');
     if (input) input.value = targetId;
+
+    const modal = document.getElementById('ia-modal-reschedule');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
     if (typeof window.openUmModal === 'function') {
         window.openUmModal('ia-modal-reschedule');
     }
@@ -652,6 +724,12 @@ export function openIaCancelModal(id) {
     const item = iaInterviewsData.find(i => i.id === targetId);
     const candEl = document.getElementById('ia-cancel-cand-name');
     if (candEl && item) candEl.textContent = item.candidateName;
+
+    const modal = document.getElementById('ia-modal-confirm-cancel');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
     if (typeof window.openUmModal === 'function') {
         window.openUmModal('ia-modal-confirm-cancel');
     }
@@ -920,8 +998,30 @@ export function initIaEventsOnce() {
         formSchedule.addEventListener('submit', async (e) => {
             e.preventDefault();
             
-            const candNameEl = document.getElementById('sch-cand-name-val');
-            const candidateName = candNameEl ? candNameEl.textContent.trim() : 'Aarav Sharma';
+            const candSelectVal = document.getElementById('ia-sch-cand-select')?.value;
+            let candidateName = 'Aarav Sharma';
+            let candidateEmail = 'aarav.sharma@gmail.com';
+            let candidatePhone = '+91 98765 43210';
+            let jobTitle = 'Backend Developer';
+            let company = 'TechNova Solutions';
+
+            if (candSelectVal === '+new') {
+                candidateName = document.getElementById('ia-sch-new-name')?.value.trim() || 'New Candidate';
+                candidateEmail = document.getElementById('ia-sch-new-email')?.value.trim() || 'candidate@example.com';
+                candidatePhone = document.getElementById('ia-sch-new-phone')?.value.trim() || '+91 98765 00000';
+                jobTitle = document.getElementById('ia-sch-new-job')?.value.trim() || 'Software Engineer';
+                company = 'Hyrr Partner';
+            } else if (candSelectVal && iaInterviewsData.length > 0) {
+                const selectedObj = iaInterviewsData.find(i => String(i.id) === String(candSelectVal)) || iaInterviewsData[0];
+                if (selectedObj) {
+                    candidateName = selectedObj.candidateName;
+                    candidateEmail = selectedObj.candidateEmail;
+                    candidatePhone = selectedObj.candidatePhone;
+                    jobTitle = selectedObj.jobTitle;
+                    company = selectedObj.company;
+                }
+            }
+
             const typeEl = document.getElementById('ia-sch-type');
             const typeVal = typeEl ? typeEl.value : 'Technical';
             const dateVal = document.getElementById('ia-sch-date') ? document.getElementById('ia-sch-date').value : '4 Sept 2026';
@@ -942,10 +1042,10 @@ export function initIaEventsOnce() {
             const newObj = {
                 id: Math.floor(Math.random() * 900) + 210,
                 candidateName: candidateName,
-                candidateEmail: 'aarav.sharma@gmail.com',
-                candidatePhone: '+91 98765 43210',
-                jobTitle: 'Backend Developer',
-                company: 'TechNova Solutions',
+                candidateEmail: candidateEmail,
+                candidatePhone: candidatePhone,
+                jobTitle: jobTitle,
+                company: company,
                 type: typeVal,
                 interviewers: interviewersList.length > 0 ? interviewersList : [{ name: 'Rahul Mehta', role: 'Lead Interviewer', email: 'rahul.mehta@technova.com', initials: 'RM', colorClass: 'purple' }],
                 scheduledOn: `${dateVal}, ${timeVal}`,
@@ -958,10 +1058,16 @@ export function initIaEventsOnce() {
             };
 
             iaInterviewsData.unshift(newObj);
+
+            const modal = document.getElementById('ia-modal-schedule');
+            if (modal) {
+                modal.style.display = 'none';
+                modal.classList.remove('active');
+            }
             if (typeof window.closeUmModal === 'function') {
                 window.closeUmModal('ia-modal-schedule');
             }
-            renderInterviewsAuditTable(iaInterviewsData);
+            renderInterviewsAuditTable(iaInterviewsData, true);
             alert(`Interview for ${newObj.candidateName} scheduled successfully!`);
         });
     }
@@ -976,6 +1082,11 @@ export function initIaEventsOnce() {
             if (item && dt) {
                 item.scheduledOn = new Date(dt).toLocaleString();
                 item.status = 'Scheduled';
+                const modal = document.getElementById('ia-modal-reschedule');
+                if (modal) {
+                    modal.style.display = 'none';
+                    modal.classList.remove('active');
+                }
                 if (typeof window.closeUmModal === 'function') {
                     window.closeUmModal('ia-modal-reschedule');
                 }
@@ -991,6 +1102,11 @@ export function initIaEventsOnce() {
             const item = iaInterviewsData.find(i => i.id === iaActiveInterviewId);
             if (item) {
                 item.status = 'Cancelled';
+                const modal = document.getElementById('ia-modal-confirm-cancel');
+                if (modal) {
+                    modal.style.display = 'none';
+                    modal.classList.remove('active');
+                }
                 if (typeof window.closeUmModal === 'function') {
                     window.closeUmModal('ia-modal-confirm-cancel');
                 }
@@ -1018,6 +1134,28 @@ export function toggleIaSelectMode() {
     }
 }
 
+// Global modal fallback handlers
+if (typeof window !== 'undefined') {
+    if (typeof window.closeUmModal !== 'function') {
+        window.closeUmModal = function(modalId) {
+            const m = document.getElementById(modalId);
+            if (m) {
+                m.style.display = 'none';
+                m.classList.remove('active');
+            }
+        };
+    }
+    if (typeof window.openUmModal !== 'function') {
+        window.openUmModal = function(modalId) {
+            const m = document.getElementById(modalId);
+            if (m) {
+                m.style.display = 'flex';
+                m.classList.add('active');
+            }
+        };
+    }
+}
+
 // Bind to window object for global/inline handler access
 if (typeof window !== 'undefined') {
     window.loadInterviewsView = loadInterviewsView;
@@ -1040,6 +1178,8 @@ if (typeof window !== 'undefined') {
     window.openIaScheduleModal = openIaScheduleModal;
     window.openIaRescheduleModal = openIaRescheduleModal;
     window.openIaCancelModal = openIaCancelModal;
+    window.populateIaScheduleCandDropdown = populateIaScheduleCandDropdown;
+    window.handleIaScheduleCandidateSelect = handleIaScheduleCandidateSelect;
     window.handleIaMarkCompleteCurrent = handleIaMarkCompleteCurrent;
     window.handleIaRescheduleCurrent = handleIaRescheduleCurrent;
     window.handleIaCancelCurrent = handleIaCancelCurrent;

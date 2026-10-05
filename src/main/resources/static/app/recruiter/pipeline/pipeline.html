@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruitment Pipeline — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="pipeline.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Recruitment Pipeline</h1>
+                        <p class="rc-page-subtitle">Kanban pipeline workflow view. Click cards to view details or move stages.</p>
+                    </div>
+                </div>
+
+                <div class="rc-kanban-board" id="kanban-board">
+                    <!-- Dynamically loaded columns -->
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Move Stage Modal -->
+    <div class="rc-modal-backdrop" id="modal-move-stage" style="display:none;">
+        <div class="rc-modal-box">
+            <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:12px;">Move Candidate Pipeline Stage</h2>
+            <form id="form-move-stage">
+                <input type="hidden" id="move-cand-id">
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Candidate Name</label>
+                    <input type="text" class="rc-text-input" id="move-cand-name" style="width:100%;" readonly>
+                </div>
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Select Target Stage *</label>
+                    <select class="rc-select-input" id="move-target-stage" style="width:100%;" required>
+                        <option value="New Applications">New Applications</option>
+                        <option value="Screening">Screening</option>
+                        <option value="Shortlisted">Shortlisted</option>
+                        <option value="Interview">Interview</option>
+                        <option value="Offer">Offer</option>
+                        <option value="Hired">Hired</option>
+                    </select>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+                    <button type="button" class="rc-btn-sm rc-btn-secondary" id="btn-close-move-modal">Cancel</button>
+                    <button type="submit" class="rc-btn-sm rc-btn-primary">Update Stage</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="pipeline.js"></script>
+</body>
+</html>

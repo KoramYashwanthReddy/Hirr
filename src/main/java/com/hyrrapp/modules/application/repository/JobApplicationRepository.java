@@ -34,6 +34,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     Page<JobApplication> findByCompanyNameIgnoreCase(String companyName, Pageable pageable);
 
+    Page<JobApplication> findByCompanyNameIgnoreCaseAndStatus(String companyName, com.hyrrapp.modules.application.entity.ApplicationStatus status, Pageable pageable);
+
     long countByCompanyNameIgnoreCaseAndStatus(String companyName, com.hyrrapp.modules.application.entity.ApplicationStatus status);
 
     long countByStatus(com.hyrrapp.modules.application.entity.ApplicationStatus status);
@@ -44,6 +46,10 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     long countByUserIdAndCreatedAtAfter(Long userId, java.time.LocalDateTime after);
 
+    Page<JobApplication> findByJobTitleIgnoreCaseAndCompanyNameIgnoreCase(String jobTitle, String companyName, Pageable pageable);
+
+    Page<JobApplication> findByJobTitleIgnoreCase(String jobTitle, Pageable pageable);
+
     @org.springframework.data.jpa.repository.Query("SELECT j.status AS status, COUNT(j) AS count FROM JobApplication j WHERE j.user.id = :userId GROUP BY j.status")
     java.util.List<com.hyrrapp.modules.dashboard.projection.ApplicationStatusCountProjection> countApplicationsByStatusGrouped(@org.springframework.data.repository.query.Param("userId") Long userId);
 
@@ -53,3 +59,4 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     @org.springframework.data.jpa.repository.Query("SELECT j.jobTitle AS role, COUNT(j) AS count FROM JobApplication j GROUP BY j.jobTitle ORDER BY COUNT(j) DESC")
     java.util.List<Object[]> countByJobTitleGrouped();
 }
+

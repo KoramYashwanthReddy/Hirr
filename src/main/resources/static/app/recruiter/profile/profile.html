@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Recruiter Profile</h1>
+                        <p class="rc-page-subtitle">Your recruiter account details and active recruitment assignments.</p>
+                    </div>
+                </div>
+
+                <div class="rc-profile-card">
+                    <div style="display:flex; align-items:center; gap:20px; margin-bottom:24px;">
+                        <div style="width:72px; height:72px; background:linear-gradient(135deg, #2563EB, #1D4ED8); color:#FFF; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:800;">
+                            KY
+                        </div>
+                        <div>
+                            <h2 style="font-size:1.25rem; font-weight:800; color:#0F172A; margin:0;" id="prof-name">Koram Yashwanth Reddy</h2>
+                            <p style="font-size:0.875rem; color:#2563EB; font-weight:600; margin-top:2px;" id="prof-role">Senior Enterprise Recruiter</p>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-direction:column; gap:12px; font-size:0.9rem; border-top:1px solid #F1F5F9; padding-top:18px;">
+                        <div><span style="color:#64748B;">Email Address:</span> <strong id="prof-email">koram@hirrapp.com</strong></div>
+                        <div><span style="color:#64748B;">Phone:</span> <strong id="prof-phone">+91 98765 00000</strong></div>
+                        <div><span style="color:#64748B;">Department:</span> <strong id="prof-dept">Talent Acquisition — Engineering</strong></div>
+                        <div><span style="color:#64748B;">Active Assigned Jobs:</span> <strong style="color:#2563EB;" id="prof-jobs">24</strong></div>
+                        <div><span style="color:#64748B;">Candidates Managed:</span> <strong id="prof-cands">184</strong></div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="profile.js"></script>
+</body>
+</html>

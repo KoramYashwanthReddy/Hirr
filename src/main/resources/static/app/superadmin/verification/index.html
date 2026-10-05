@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Verification Center — Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>            <main class="sa-content">
+                <!-- Queue List View Container -->
+                <div class="sa-verif-container" id="verif-queue-view-container">
+                    
+                    <!-- Page Header & Top Action Controls -->
+                    <div class="sa-verif-top-bar">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <a href="/app/superadmin/dashboard/">Dashboard</a>
+                                <span>›</span>
+                                <span>Verification Center</span>
+                            </div>
+                            <h1 class="sa-page-title">Company Verification Center</h1>
+                            <p class="sa-page-desc">Review pending enterprise verification applications, legal documentation, tax IDs, and approve or reject requests.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <div class="sa-btn-header" style="background:#FFFFFF; cursor:default; color:#475569;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span id="verif-live-time">Wed, Sep 23, 2026 01:54 AM (IST)</span>
+                            </div>
+                            <button class="sa-btn-header" onclick="exportVerifData()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Export
+                            </button>
+                            <button class="sa-btn-header sa-btn-dark" onclick="openNewVerificationModal()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                New Verification
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Top 4 KPI Metric Cards -->
+                    <div class="sa-kpi-grid">
+                        <!-- KPI 1: Total Requests -->
+                        <div class="sa-kpi-card">
+                            <div class="sa-kpi-header">
+                                <div class="sa-kpi-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                </div>
+                                <span class="sa-kpi-label">Total Requests</span>
+                            </div>
+                            <div class="sa-kpi-body">
+                                <div>
+                                    <div class="sa-kpi-value" id="kpi-total-val">86</div>
+                                    <div class="sa-kpi-subtext up">
+                                        <span>↑ 12%</span>
+                                        <span class="muted">+9 this month</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- KPI 2: Pending Review -->
+                        <div class="sa-kpi-card">
+                            <div class="sa-kpi-header">
+                                <div class="sa-kpi-icon orange">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                </div>
+                                <span class="sa-kpi-label">Pending Review</span>
+                            </div>
+                            <div class="sa-kpi-body">
+                                <div>
+                                    <div class="sa-kpi-value" id="kpi-pending-val">28</div>
+                                    <div class="sa-kpi-subtext up" style="color:#EA580C;">
+                                        <span>↑ 27%</span>
+                                        <span class="muted">+6 this week</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- KPI 3: Approved -->
+                        <div class="sa-kpi-card">
+                            <div class="sa-kpi-header">
+                                <div class="sa-kpi-icon green">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                </div>
+                                <span class="sa-kpi-label">Approved</span>
+                            </div>
+                            <div class="sa-kpi-body">
+                                <div>
+                                    <div class="sa-kpi-value" id="kpi-approved-val">52</div>
+                                    <div class="sa-kpi-subtext up">
+                                        <span>↑ 18%</span>
+                                        <span class="muted">+8 this month</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- KPI 4: Rejected -->
+                        <div class="sa-kpi-card">
+                            <div class="sa-kpi-header">
+                                <div class="sa-kpi-icon red">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                </div>
+                                <span class="sa-kpi-label">Rejected</span>
+                            </div>
+                            <div class="sa-kpi-body">
+                                <div>
+                                    <div class="sa-kpi-value" id="kpi-rejected-val">6</div>
+                                    <div class="sa-kpi-subtext down">
+                                        <span>↓ 14%</span>
+                                        <span class="muted">+1 this month</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Full Width Table Container -->
+                    <div class="sa-verif-main-container">
+                        
+                        <!-- 100% Full Width Table Card -->
+                        <div class="sa-table-card">
+                            
+                            <!-- Tab Strip -->
+                            <div class="sa-tabs-container">
+                                <div class="sa-tab-item active" data-tab="ALL" onclick="switchVerifTab('ALL')">All Requests (86)</div>
+                                <div class="sa-tab-item" data-tab="PENDING" onclick="switchVerifTab('PENDING')">Pending (28)</div>
+                                <div class="sa-tab-item" data-tab="UNDER_REVIEW" onclick="switchVerifTab('UNDER_REVIEW')">Under Review (12)</div>
+                                <div class="sa-tab-item" data-tab="CHANGES_REQUESTED" onclick="switchVerifTab('CHANGES_REQUESTED')">Changes Requested (8)</div>
+                                <div class="sa-tab-item" data-tab="APPROVED" onclick="switchVerifTab('APPROVED')">Approved (52)</div>
+                                <div class="sa-tab-item" data-tab="REJECTED" onclick="switchVerifTab('REJECTED')">Rejected (6)</div>
+                            </div>
+
+                            <!-- Well-Arranged Top Filter Controls Bar -->
+                            <div class="sa-filters-bar">
+                                <div class="sa-filter-left-group">
+                                    <div class="sa-search-box">
+                                        <svg class="sa-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                        <input type="text" id="verif-search-input" placeholder="Search by company name, case ID, or domain..." oninput="handleVerifSearch(this.value)">
+                                    </div>
+                                </div>
+
+                                <div class="sa-filter-right-group">
+                                    <div style="display:inline-flex; align-items:center; border:1px solid #CBD5E1; border-radius:8px; background:#FFFFFF; padding:2px; gap:2px;">
+                                        <button id="verif-btn-list-view" class="sa-btn-view-toggle" onclick="setVerifViewMode('table')" title="List View" style="border:none; background:transparent; padding:6px 10px; border-radius:6px; cursor:pointer; color:#64748B; display:inline-flex; align-items:center; justify-content:center;">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                        </button>
+                                        <button id="verif-btn-grid-view" class="sa-btn-view-toggle active" onclick="setVerifViewMode('grid')" title="Grid View" style="border:none; background:#F1F5F9; padding:6px 10px; border-radius:6px; cursor:pointer; color:#0F172A; display:inline-flex; align-items:center; justify-content:center;">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                        </button>
+                                    </div>
+                                    <button class="sa-btn-select-toggle" id="btn-toggle-select-mode" onclick="toggleSelectionMode()">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                        Select Items
+                                    </button>
+                                    <button class="sa-btn-more-filters" onclick="openFilterDrawer()">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                        More Filters
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 3-Column Verification Cards Grid -->
+                            <div class="sa-verif-cards-grid" id="verif-grid-container">
+                                <!-- Rendered dynamically by JS -->
+                            </div>
+
+                            <!-- Verification Queue Data Table -->
+                            <div class="sa-table-container" id="verif-table-container" style="display:none;">
+                                <table class="sa-verif-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="sa-checkbox-col"><input type="checkbox" id="select-all-cases" onclick="toggleSelectAllVerifCases(this)"></th>
+                                            <th style="width: 30px;">#</th>
+                                            <th>CASE ID</th>
+                                            <th>COMPANY</th>
+                                            <th>INDUSTRY</th>
+                                            <th>STATUS</th>
+                                            <th>PRIORITY</th>
+                                            <th>SUBMITTED ON</th>
+                                            <th style="text-align: right;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="verif-table-body">
+                                        <tr><td colspan="9" style="text-align:center; padding: 2rem; color:#64748B;">Loading verification queue...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Bulk Actions Toolbar (Active during selection mode) -->
+                            <div class="sa-bulk-toolbar" id="sa-bulk-toolbar">
+                                <div class="sa-bulk-info">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                    <span id="bulk-selected-count">0 items selected</span>
+                                </div>
+                                <div class="sa-bulk-actions-group">
+                                    <button class="sa-btn-bulk-approve" onclick="bulkApproveSelected()">✓ Approve Selected</button>
+                                    <button class="sa-btn-bulk-reject" onclick="bulkRejectSelected()">✕ Reject Selected</button>
+                                    <button class="sa-btn-bulk-cancel" onclick="toggleSelectionMode(false)">Exit Selection</button>
+                                </div>
+                            </div>
+
+                            <!-- Table Pagination Footer -->
+                            <div class="sa-pagination-footer">
+                                <div class="sa-pagination-info" id="verif-pagination-info">Showing 1 to 10 of 86 verification requests</div>
+                                <div class="sa-pagination-controls" id="verif-pagination-controls">
+                                    <!-- Dynamic Pagination Controls rendered by JS -->
+                                </div>
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+                </div>
+
+                <!-- Detail View Container (Shown when clicking View) -->
+                <div class="sa-verif-detail-container" id="verif-detail-view-container" style="display: none;">
+                    <!-- Detail Header Bar -->
+                    <div class="sa-detail-header-bar">
+                        <div class="sa-detail-header-left">
+                            <div class="sa-breadcrumb">
+                                <a href="/app/superadmin/dashboard/">Dashboard</a>
+                                <span>›</span>
+                                <a href="#" onclick="backToVerifQueue(event)">Verification Center</a>
+                                <span>›</span>
+                                <span id="detail-breadcrumb-id">HIRR-VER-106</span>
+                            </div>
+                            <div class="sa-detail-title-flex">
+                                <h1 class="sa-page-title" id="detail-case-title">HIRR-VER-106</h1>
+                                <span class="sa-status-pill pending" id="detail-status-pill">Pending Review</span>
+                            </div>
+                            <p class="sa-page-desc" id="detail-submitted-desc">Submitted on 14 Sep 2026, 06:21 PM</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <button class="sa-btn-header" style="background:#2563EB; color:#FFFFFF; border-color:#2563EB;" onclick="assignReviewerFromDetail()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                                Assign Reviewer
+                            </button>
+                            <button class="sa-btn-header" onclick="requestChangesFromDetail()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                Request Changes
+                            </button>
+                            <button class="sa-btn-header" style="background:#DC2626; color:#FFFFFF; border-color:#DC2626;" onclick="rejectFromDetail()">
+                                Reject
+                            </button>
+                            <button class="sa-btn-header sa-btn-dark" style="background:#059669; color:#FFFFFF; border-color:#059669;" onclick="approveFromDetail()">
+                                Approve
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Top 3 Summary Cards Grid -->
+                    <div class="sa-detail-top-grid">
+                        <!-- Card 1: Company Profile Card -->
+                        <div class="sa-detail-card sa-company-summary-card">
+                            <div class="sa-detail-company-header">
+                                <div class="sa-detail-avatar" id="detail-company-avatar">H</div>
+                                <div>
+                                    <h2 class="sa-detail-company-name" id="detail-company-name">HealthPlus Systems</h2>
+                                    <a href="#" class="sa-detail-domain-link" id="detail-company-domain">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                        <span id="detail-company-email">healthplus.com</span>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="sa-detail-meta-tags">
+                                <span class="sa-meta-tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> <span id="detail-meta-industry">Healthcare</span></span>
+                                <span class="sa-meta-tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> 51 - 200 employees</span>
+                                <span class="sa-meta-tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg> United States</span>
+                            </div>
+                            <p class="sa-detail-desc-text" id="detail-company-desc">
+                                HealthPlus Systems is a modern healthcare technology company focused on improving patient outcomes through innovative software solutions.
+                            </p>
+                        </div>
+
+                        <!-- Card 2: Case Information Card -->
+                        <div class="sa-detail-card sa-case-info-card">
+                            <h3 class="sa-detail-card-title">Case Information</h3>
+                            <div class="sa-info-kv-grid">
+                                <div class="sa-info-kv-row">
+                                    <span class="sa-kv-label">Case ID</span>
+                                    <span class="sa-kv-val mono" id="detail-info-case-id">HIRR-VER-106</span>
+                                </div>
+                                <div class="sa-info-kv-row">
+                                    <span class="sa-kv-label">Status</span>
+                                    <span class="sa-status-pill pending" id="detail-info-status">Pending Review</span>
+                                </div>
+                                <div class="sa-info-kv-row">
+                                    <span class="sa-kv-label">Current Stage</span>
+                                    <span class="sa-kv-val bold">Business Profile</span>
+                                </div>
+                                <div class="sa-info-kv-row">
+                                    <span class="sa-kv-label">Priority</span>
+                                    <span class="sa-priority-pill normal" id="detail-info-priority">Normal</span>
+                                </div>
+                                <div class="sa-info-kv-row">
+                                    <span class="sa-kv-label">Risk Level</span>
+                                    <span class="sa-kv-val risk-low" id="detail-info-risk-level">● Low</span>
+                                </div>
+                                <div class="sa-info-kv-row">
+                                    <span class="sa-kv-label">Reviewer</span>
+                                    <span class="sa-kv-val muted" id="detail-info-reviewer">Unassigned</span>
+                                </div>
+                                <div class="sa-info-kv-row">
+                                    <span class="sa-kv-label">Submitted</span>
+                                    <span class="sa-kv-val" id="detail-info-submitted">14 Sep 2026, 06:21 PM</span>
+                                </div>
+                                <div class="sa-info-kv-row">
+                                    <span class="sa-kv-label">Last Updated</span>
+                                    <span class="sa-kv-val" id="detail-info-updated">14 Sep 2026, 06:21 PM</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 3: Primary Contact Card -->
+                        <div class="sa-detail-card sa-primary-contact-card">
+                            <h3 class="sa-detail-card-title">Primary Contact</h3>
+                            <div class="sa-contact-body">
+                                <div class="sa-contact-avatar">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                </div>
+                                <div>
+                                    <div class="sa-contact-name" id="detail-contact-name">John Smith</div>
+                                    <div class="sa-contact-role" id="detail-contact-role">Founder & CEO</div>
+                                </div>
+                            </div>
+                            <div class="sa-contact-links">
+                                <div class="sa-contact-link-item">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                    <span id="detail-contact-email">john@healthplus.com</span>
+                                </div>
+                                <div class="sa-contact-link-item">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    <span id="detail-contact-phone">+1 (555) 123-4567</span>
+                                </div>
+                                <div class="sa-contact-link-item">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    <span id="detail-contact-location">New York, NY, USA</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Tab Strip -->
+                    <div class="sa-detail-tabs-card">
+                        <div class="sa-tabs-container" style="background:transparent; border-bottom:none;">
+                            <div class="sa-tab-item active" onclick="switchDetailTab(this, 'overview')">Overview</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'owner')">Owner Information</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'company')">Company Information</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'profile')">Business Profile</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'docs')">Documents</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'verif')">Verification</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'reviews')">Reviews</div>
+                            <div class="sa-tab-item" onclick="switchDetailTab(this, 'audit')">Audit Timeline</div>
+                        </div>
+                    </div>
+
+                    <!-- Main Detail Content Panels Container -->
+                    
+                    <!-- TAB 1: OVERVIEW -->
+                    <div class="sa-tab-content-panel active" id="detail-tab-overview">
+                        <div class="sa-detail-content-grid">
+                            <!-- Left Column -->
+                            <div class="sa-detail-left-col">
+                                <!-- Progress Card -->
+                                <div class="sa-detail-card">
+                                    <div class="sa-detail-card-header">
+                                        <h3 class="sa-detail-card-title">Verification Progress</h3>
+                                        <div class="sa-progress-header-right">
+                                            <span class="sa-progress-text-muted">2 of 6 stages completed</span>
+                                            <span class="sa-progress-pill-badge">33%</span>
+                                        </div>
+                                    </div>
+                                    <div class="sa-progress-bar-wrapper">
+                                        <div class="sa-progress-bar-track">
+                                            <div class="sa-progress-bar-fill" style="width: 33%;"></div>
+                                        </div>
+                                    </div>
+                                    <div class="sa-stepper-line">
+                                        <div class="sa-step-item completed">
+                                            <div class="sa-step-dot">✓</div>
+                                            <span class="sa-step-label">Owner Info</span>
+                                            <span class="sa-step-sublabel">Passed</span>
+                                        </div>
+                                        <div class="sa-step-item completed">
+                                            <div class="sa-step-dot">✓</div>
+                                            <span class="sa-step-label">Company Info</span>
+                                            <span class="sa-step-sublabel">Passed</span>
+                                        </div>
+                                        <div class="sa-step-item active">
+                                            <div class="sa-step-dot">3</div>
+                                            <span class="sa-step-label">Business Profile</span>
+                                            <span class="sa-step-sublabel active">In Review</span>
+                                        </div>
+                                        <div class="sa-step-item">
+                                            <div class="sa-step-dot">4</div>
+                                            <span class="sa-step-label">Documents</span>
+                                            <span class="sa-step-sublabel">Pending</span>
+                                        </div>
+                                        <div class="sa-step-item">
+                                            <div class="sa-step-dot">5</div>
+                                            <span class="sa-step-label">Compliance</span>
+                                            <span class="sa-step-sublabel">Pending</span>
+                                        </div>
+                                        <div class="sa-step-item">
+                                            <div class="sa-step-dot">6</div>
+                                            <span class="sa-step-label">Final Review</span>
+                                            <span class="sa-step-sublabel">Pending</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Recent Activity Timeline Card -->
+                                <div class="sa-detail-card">
+                                    <div class="sa-detail-card-header">
+                                        <h3 class="sa-detail-card-title">Recent Activity</h3>
+                                        <a href="#" class="sa-widget-link">View All</a>
+                                    </div>
+                                    <div class="sa-detail-timeline">
+                                        <div class="sa-timeline-item">
+                                            <div class="sa-timeline-time" id="detail-tl-time1">14 Sep 2026, 06:21 PM</div>
+                                            <div class="sa-timeline-dot blue"></div>
+                                            <div class="sa-timeline-content">
+                                                <div class="sa-tl-title">Registration submitted</div>
+                                                <div class="sa-tl-sub">Company registration has been submitted for review</div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-timeline-item">
+                                            <div class="sa-timeline-time" id="detail-tl-time2">14 Sep 2026, 06:21 PM</div>
+                                            <div class="sa-timeline-dot blue"></div>
+                                            <div class="sa-timeline-content">
+                                                <div class="sa-tl-title">Verification case created</div>
+                                                <div class="sa-tl-sub" id="detail-tl-casesub">Case HIRR-VER-106 has been created</div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-timeline-item">
+                                            <div class="sa-timeline-time">14 Sep 2026, 06:15 PM</div>
+                                            <div class="sa-timeline-dot blue"></div>
+                                            <div class="sa-timeline-content">
+                                                <div class="sa-tl-title">Documents uploaded</div>
+                                                <div class="sa-tl-sub">3 documents uploaded</div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-timeline-item">
+                                            <div class="sa-timeline-time">14 Sep 2026, 06:10 PM</div>
+                                            <div class="sa-timeline-dot blue"></div>
+                                            <div class="sa-timeline-content">
+                                                <div class="sa-tl-title">Company information completed</div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-timeline-item">
+                                            <div class="sa-timeline-time">14 Sep 2026, 06:05 PM</div>
+                                            <div class="sa-timeline-dot green"></div>
+                                            <div class="sa-timeline-content">
+                                                <div class="sa-tl-title">Email verified</div>
+                                                <div class="sa-tl-sub" id="detail-tl-emailsub">john@healthplus.com</div>
+                                            </div>
+                                        </div>
+                                        <div class="sa-timeline-item">
+                                            <div class="sa-timeline-time">14 Sep 2026, 06:00 PM</div>
+                                            <div class="sa-timeline-dot blue"></div>
+                                            <div class="sa-timeline-content">
+                                                <div class="sa-tl-title">Registration started</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 3 Bottom Cards Grid -->
+                                <div class="sa-detail-bottom-grid">
+                                    <!-- Required Actions Alert Box -->
+                                    <div class="sa-detail-card sa-alert-yellow-card">
+                                        <div class="sa-yellow-alert-box">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                            <div>
+                                                <div class="sa-alert-title">This verification request is currently under review. No immediate action required.</div>
+                                                <div class="sa-alert-sub">You will be notified when the review is complete or if additional information is needed.</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Risk Assessment Card -->
+                                    <div class="sa-detail-card">
+                                        <div class="sa-detail-card-header">
+                                            <h3 class="sa-detail-card-title">Risk Assessment</h3>
+                                            <span class="sa-priority-pill normal" id="detail-risk-level-badge" style="background:#ECFDF5; color:#059669;">Low Risk</span>
+                                        </div>
+                                        <div class="sa-risk-score-flex">
+                                            <span class="sa-risk-val" id="detail-risk-score-val">25/100</span>
+                                            <span class="sa-risk-lbl">Risk Score</span>
+                                        </div>
+                                        <div class="sa-progress-bar-track" style="margin: 0.5rem 0 1rem 0;">
+                                            <div class="sa-progress-bar-fill" id="detail-risk-score-fill" style="width: 25%; background:#10B981;"></div>
+                                        </div>
+                                        <ul class="sa-risk-list">
+                                            <li><span class="dot green">●</span> Valid business email</li>
+                                            <li><span class="dot green">●</span> Domain matches website</li>
+                                            <li><span class="dot green">●</span> No duplicate found</li>
+                                            <li><span class="dot green">●</span> Complete documentation</li>
+                                            <li><span class="dot green">●</span> Standard industry risk</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Column: Verification Signals Card -->
+                            <div class="sa-detail-right-col">
+                                <div class="sa-detail-card">
+                                    <div class="sa-detail-card-header">
+                                        <h3 class="sa-detail-card-title">Verification Signals</h3>
+                                        <a href="#" class="sa-widget-link">View All</a>
+                                    </div>
+                                    <div class="sa-signals-list">
+                                        <div class="sa-signal-item">
+                                            <div class="sa-signal-left">
+                                                <div class="sa-signal-icon pass">✓</div>
+                                                <div>
+                                                    <div class="sa-signal-name">Email Ownership Verified</div>
+                                                    <div class="sa-signal-sub" id="detail-signal-email">john@healthplus.com</div>
+                                                </div>
+                                            </div>
+                                            <span class="sa-status-pill approved">PASS</span>
+                                        </div>
+                                        <div class="sa-signal-item">
+                                            <div class="sa-signal-left">
+                                                <div class="sa-signal-icon pass">✓</div>
+                                                <div>
+                                                    <div class="sa-signal-name">Business Email</div>
+                                                    <div class="sa-signal-sub" id="detail-signal-domain">Domain: healthplus.com</div>
+                                                </div>
+                                            </div>
+                                            <span class="sa-status-pill approved">PASS</span>
+                                        </div>
+                                        <div class="sa-signal-item">
+                                            <div class="sa-signal-left">
+                                                <div class="sa-signal-icon pass">✓</div>
+                                                <div>
+                                                    <div class="sa-signal-name">Domain Match</div>
+                                                    <div class="sa-signal-sub">Email and website domain match</div>
+                                                </div>
+                                            </div>
+                                            <span class="sa-status-pill approved">PASS</span>
+                                        </div>
+                                        <div class="sa-signal-item">
+                                            <div class="sa-signal-left">
+                                                <div class="sa-signal-icon pending">⏱</div>
+                                                <div>
+                                                    <div class="sa-signal-name">Registration Number</div>
+                                                    <div class="sa-signal-sub">Pending verification</div>
+                                                </div>
+                                            </div>
+                                            <span class="sa-status-pill pending">PENDING</span>
+                                        </div>
+                                        <div class="sa-signal-item">
+                                            <div class="sa-signal-left">
+                                                <div class="sa-signal-icon pending">⏱</div>
+                                                <div>
+                                                    <div class="sa-signal-name">Tax ID</div>
+                                                    <div class="sa-signal-sub">Pending verification</div>
+                                                </div>
+                                            </div>
+                                            <span class="sa-status-pill pending">PENDING</span>
+                                        </div>
+                                        <div class="sa-signal-item">
+                                            <div class="sa-signal-left">
+                                                <div class="sa-signal-icon pending">⏱</div>
+                                                <div>
+                                                    <div class="sa-signal-name">Documents</div>
+                                                    <div class="sa-signal-sub">2 of 5 documents approved</div>
+                                                </div>
+                                            </div>
+                                            <span class="sa-status-pill under_review">IN REVIEW</span>
+                                        </div>
+                                        <div class="sa-signal-item">
+                                            <div class="sa-signal-left">
+                                                <div class="sa-signal-icon pass">✓</div>
+                                                <div>
+                                                    <div class="sa-signal-name">Duplicate Company Check</div>
+                                                    <div class="sa-signal-sub">No matching company found</div>
+                                                </div>
+                                            </div>
+                                            <span class="sa-status-pill approved">PASS</span>
+                                        </div>
+                                        <div class="sa-signal-item">
+                                            <div class="sa-signal-left">
+                                                <div class="sa-signal-icon info">ℹ</div>
+                                                <div>
+                                                    <div class="sa-signal-name">Risk Assessment</div>
+                                                    <div class="sa-signal-sub">Low risk</div>
+                                                </div>
+                                            </div>
+                                            <span class="sa-status-pill approved">LOW</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: OWNER INFORMATION -->
+                    <div class="sa-tab-content-panel" id="detail-tab-owner" style="display: none;">
+                        <div class="sa-tab-section-card">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Ultimate Beneficial Owners (UBO) & Key Executives</h3>
+                                    <p class="sa-tab-section-sub">Corporate governance structure, significant equity holders (&ge;10%), and executive verification status.</p>
+                                </div>
+                                <span class="sa-status-pill approved">KYC/AML CLEARED</span>
+                            </div>
+                            <div class="sa-ubo-grid">
+                                <div class="sa-ubo-card">
+                                    <div class="sa-ubo-header">
+                                        <div class="sa-ubo-avatar" id="detail-ubo-avatar">JS</div>
+                                        <div>
+                                            <h4 class="sa-ubo-name" id="detail-ubo-name">John Smith</h4>
+                                            <span class="sa-ubo-role" id="detail-ubo-role">Founder & Chief Executive Officer</span>
+                                        </div>
+                                        <span class="sa-equity-badge" id="detail-ubo-equity">51.0% Equity</span>
+                                    </div>
+                                    <div class="sa-info-kv-grid" style="margin-top: 1rem;">
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Passport / Govt ID</span><span class="sa-kv-val mono">US-P98421094 <span class="sa-status-pill approved" style="font-size:0.65rem;">VERIFIED</span></span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">SSN / Tax Ref</span><span class="sa-kv-val mono">XXX-XX-9812</span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">PEP Screening</span><span class="sa-kv-val risk-low">● Clear (No Match)</span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Sanction Check</span><span class="sa-kv-val risk-low">● Clear (OFAC / UN)</span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Residency</span><span class="sa-kv-val">United States</span></div>
+                                    </div>
+                                </div>
+
+                                <div class="sa-ubo-card">
+                                    <div class="sa-ubo-header">
+                                        <div class="sa-ubo-avatar" style="background:#7C3AED;">SJ</div>
+                                        <div>
+                                            <h4 class="sa-ubo-name">Sarah Jenkins</h4>
+                                            <span class="sa-ubo-role">Co-Founder & Chief Technology Officer</span>
+                                        </div>
+                                        <span class="sa-equity-badge" style="background:#F3E8FF; color:#7C3AED;">35.0% Equity</span>
+                                    </div>
+                                    <div class="sa-info-kv-grid" style="margin-top: 1rem;">
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Passport / Govt ID</span><span class="sa-kv-val mono">US-P44819021 <span class="sa-status-pill approved" style="font-size:0.65rem;">VERIFIED</span></span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">SSN / Tax Ref</span><span class="sa-kv-val mono">XXX-XX-4410</span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">PEP Screening</span><span class="sa-kv-val risk-low">● Clear (No Match)</span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Sanction Check</span><span class="sa-kv-val risk-low">● Clear (OFAC / UN)</span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Residency</span><span class="sa-kv-val">United States</span></div>
+                                    </div>
+                                </div>
+
+                                <div class="sa-ubo-card">
+                                    <div class="sa-ubo-header">
+                                        <div class="sa-ubo-avatar" style="background:#2563EB;">VH</div>
+                                        <div>
+                                            <h4 class="sa-ubo-name">Venture Horizon Partners</h4>
+                                            <span class="sa-ubo-role">Institutional Series A Lead Investor</span>
+                                        </div>
+                                        <span class="sa-equity-badge" style="background:#EFF6FF; color:#2563EB;">14.0% Equity</span>
+                                    </div>
+                                    <div class="sa-info-kv-grid" style="margin-top: 1rem;">
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Entity Filing Reg</span><span class="sa-kv-val mono">DE-LP-7891240 <span class="sa-status-pill approved" style="font-size:0.65rem;">VERIFIED</span></span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">EIN / Reg Tax</span><span class="sa-kv-val mono">XX-XXX4109</span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Institutional KYC</span><span class="sa-kv-val risk-low">● Completed</span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Sanction Check</span><span class="sa-kv-val risk-low">● Clear (OFAC / UN)</span></div>
+                                        <div class="sa-info-kv-row"><span class="sa-kv-label">Registration State</span><span class="sa-kv-val">Delaware, USA</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: COMPANY INFORMATION -->
+                    <div class="sa-tab-content-panel" id="detail-tab-company" style="display: none;">
+                        <div class="sa-detail-content-grid">
+                            <div class="sa-detail-card">
+                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
+                                    <h3 class="sa-tab-section-title">Legal Corporate Entity Information</h3>
+                                    <span class="sa-status-pill approved">REGISTERED</span>
+                                </div>
+                                <div class="sa-info-kv-grid">
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Legal Registered Name</span><span class="sa-kv-val bold" id="tab-comp-legal-name">Acme Technologies Incorporated</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate Structure</span><span class="sa-kv-val">C-Corporation (Delaware)</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Corporate ID Number (CIN / CRN)</span><span class="sa-kv-val mono" id="tab-comp-cin">C1098234-US-2021</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Federal EIN / Tax ID</span><span class="sa-kv-val mono" id="tab-comp-ein">84-9842109</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">GST / VAT Identification</span><span class="sa-kv-val mono" id="tab-comp-gst">GSTIN-98421094</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Incorporation Date</span><span class="sa-kv-val">14 March 2021 (5 Years)</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Registered Jurisdiction</span><span class="sa-kv-val">Delaware, United States</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Headquarters Address</span><span class="sa-kv-val">100 Enterprise Way, Suite 400, New York, NY 10001</span></div>
+                                </div>
+                            </div>
+
+                            <div class="sa-detail-card">
+                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
+                                    <h3 class="sa-tab-section-title">Web Domain & Technical Infrastructure</h3>
+                                    <span class="sa-status-pill approved">ACTIVE</span>
+                                </div>
+                                <div class="sa-info-kv-grid">
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Primary Corporate Domain</span><span class="sa-kv-val bold" id="tab-comp-domain">acmetechnologies.com</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">WHOIS Registration Age</span><span class="sa-kv-val">5 Years 4 Months</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">SSL Certificate</span><span class="sa-kv-val risk-low">● EV SSL Valid (DigiCert)</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">MX Mail Authentication</span><span class="sa-kv-val risk-low">● SPF / DKIM / DMARC Valid</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Global Employee Count</span><span class="sa-kv-val">51 - 200 Full-Time Employees</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Official Business Email</span><span class="sa-kv-val" id="tab-comp-email">contact@acmetechnologies.com</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Headquarters Phone</span><span class="sa-kv-val">+1 (555) 123-4567</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: BUSINESS PROFILE -->
+                    <div class="sa-tab-content-panel" id="detail-tab-profile" style="display: none;">
+                        <div class="sa-detail-content-grid">
+                            <div class="sa-detail-card">
+                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
+                                    <h3 class="sa-tab-section-title">Industry & Operational Scope</h3>
+                                </div>
+                                <div class="sa-info-kv-grid">
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Industry Sector</span><span class="sa-kv-val bold" id="tab-prof-industry">Technology & SaaS</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Business Model</span><span class="sa-kv-val">B2B Enterprise Software & Solutions</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Annual Revenue Tier</span><span class="sa-kv-val">$5,000,000 - $10,000,000 USD ARR</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Operating Regions</span><span class="sa-kv-val">North America, Europe, Asia Pacific</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Target Market</span><span class="sa-kv-val">Fortune 500 Enterprise Customers</span></div>
+                                </div>
+                            </div>
+
+                            <div class="sa-detail-card">
+                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
+                                    <h3 class="sa-tab-section-title">Banking & Compliance Certifications</h3>
+                                </div>
+                                <div class="sa-info-kv-grid">
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Primary Banking Partner</span><span class="sa-kv-val bold">JPMorgan Chase Bank, N.A.</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">SWIFT / BIC Code</span><span class="sa-kv-val mono">CHASUS33XXX</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Account Settlement Status</span><span class="sa-kv-val risk-low">● Verified (Plaid ACH)</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Regulatory Compliance</span><span class="sa-kv-val risk-low">● SOC 2 Type II Certified</span></div>
+                                    <div class="sa-info-kv-row"><span class="sa-kv-label">Data Privacy Standards</span><span class="sa-kv-val risk-low">● ISO 27001 & GDPR Compliant</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 5: DOCUMENTS -->
+                    <div class="sa-tab-content-panel" id="detail-tab-docs" style="display: none;">
+                        <div class="sa-tab-section-card">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Legal & Compliance Documents Matrix</h3>
+                                    <p class="sa-tab-section-sub">Uploaded corporate registration, tax compliance, and authorized signatory documents.</p>
+                                </div>
+                                <button class="sa-btn-header sa-btn-dark" onclick="openNewVerificationModal()">+ Upload Document</button>
+                            </div>
+                            <div class="sa-table-container" style="margin-top: 1rem;">
+                                <table class="sa-verif-table">
+                                    <thead>
+                                        <tr>
+                                            <th>DOCUMENT NAME</th>
+                                            <th>CATEGORY</th>
+                                            <th>UPLOAD DATE</th>
+                                            <th>FILE SIZE</th>
+                                            <th>STATUS</th>
+                                            <th style="text-align: right;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+                                                <div class="sa-company-cell-flex">
+                                                    <div class="sa-company-avatar" style="background:#EF4444; font-size:0.7rem;">PDF</div>
+                                                    <div class="sa-company-info">
+                                                        <span class="sa-company-name">Certificate_of_Incorporation_Delaware.pdf</span>
+                                                        <span class="sa-company-domain">Official Filing #C1098234</span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>Corporate Filing</td>
+                                            <td>14 Sep 2026, 06:15 PM</td>
+                                            <td>2.4 MB</td>
+                                            <td><span class="sa-status-pill approved">VERIFIED</span></td>
+                                            <td style="text-align: right;">
+                                                <button class="sa-btn-action-view" onclick="viewLegalDocuments('DOC-101')">View</button>
+                                                <button class="sa-btn-action-view" onclick="downloadDossier('DOC-101')">Download</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <div class="sa-company-cell-flex">
+                                                    <div class="sa-company-avatar" style="background:#EF4444; font-size:0.7rem;">PDF</div>
+                                                    <div class="sa-company-info">
+                                                        <span class="sa-company-name">IRS_EIN_Confirmation_Letter_84-9842109.pdf</span>
+                                                        <span class="sa-company-domain">IRS Form SS-4</span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>Tax Identification</td>
+                                            <td>14 Sep 2026, 06:15 PM</td>
+                                            <td>1.1 MB</td>
+                                            <td><span class="sa-status-pill approved">VERIFIED</span></td>
+                                            <td style="text-align: right;">
+                                                <button class="sa-btn-action-view" onclick="viewLegalDocuments('DOC-102')">View</button>
+                                                <button class="sa-btn-action-view" onclick="downloadDossier('DOC-102')">Download</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <div class="sa-company-cell-flex">
+                                                    <div class="sa-company-avatar" style="background:#EF4444; font-size:0.7rem;">PDF</div>
+                                                    <div class="sa-company-info">
+                                                        <span class="sa-company-name">Proof_of_Address_Lease_Agreement_2026.pdf</span>
+                                                        <span class="sa-company-domain">Office Headquarters Proof</span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>Address Proof</td>
+                                            <td>14 Sep 2026, 06:15 PM</td>
+                                            <td>3.8 MB</td>
+                                            <td><span class="sa-status-pill under_review">IN REVIEW</span></td>
+                                            <td style="text-align: right;">
+                                                <button class="sa-btn-action-view" onclick="viewLegalDocuments('DOC-103')">View</button>
+                                                <button class="sa-btn-action-view" onclick="downloadDossier('DOC-103')">Download</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <div class="sa-company-cell-flex">
+                                                    <div class="sa-company-avatar" style="background:#EF4444; font-size:0.7rem;">PDF</div>
+                                                    <div class="sa-company-info">
+                                                        <span class="sa-company-name">CEO_Passport_Identification_John_Smith.pdf</span>
+                                                        <span class="sa-company-domain">Primary Contact ID</span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>Signatory KYC</td>
+                                            <td>14 Sep 2026, 06:10 PM</td>
+                                            <td>4.2 MB</td>
+                                            <td><span class="sa-status-pill approved">VERIFIED</span></td>
+                                            <td style="text-align: right;">
+                                                <button class="sa-btn-action-view" onclick="viewLegalDocuments('DOC-104')">View</button>
+                                                <button class="sa-btn-action-view" onclick="downloadDossier('DOC-104')">Download</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 6: VERIFICATION CHECKS -->
+                    <div class="sa-tab-content-panel" id="detail-tab-verif" style="display: none;">
+                        <div class="sa-tab-section-card">
+                            <div class="sa-tab-section-header" style="margin-bottom:1.25rem;">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Automated Risk & Compliance Verification Engine</h3>
+                                    <p class="sa-tab-section-sub">Systematic automated verification results across 6 compliance signals.</p>
+                                </div>
+                                <span class="sa-priority-pill normal" style="background:#ECFDF5; color:#059669; font-size:0.8125rem; padding:0.4rem 0.75rem;">LOW RISK (SCORE: 25/100)</span>
+                            </div>
+                            <div class="sa-verif-engine-grid">
+                                <div class="sa-verif-engine-card">
+                                    <div class="sa-verif-engine-top">
+                                        <span class="sa-signal-icon pass">✓</span>
+                                        <span class="sa-status-pill approved">PASS</span>
+                                    </div>
+                                    <h4 class="sa-verif-engine-title">Email Ownership Verification</h4>
+                                    <p class="sa-verif-engine-desc">Verified via OTP timestamp on 14 Sep 2026 06:05 PM from authorized domain server.</p>
+                                </div>
+                                <div class="sa-verif-engine-card">
+                                    <div class="sa-verif-engine-top">
+                                        <span class="sa-signal-icon pass">✓</span>
+                                        <span class="sa-status-pill approved">PASS</span>
+                                    </div>
+                                    <h4 class="sa-verif-engine-title">Domain & MX Authenticity</h4>
+                                    <p class="sa-verif-engine-desc">MX DNS record points to enterprise mail. Domain registered 5+ years ago with valid EV SSL.</p>
+                                </div>
+                                <div class="sa-verif-engine-card">
+                                    <div class="sa-verif-engine-top">
+                                        <span class="sa-signal-icon pass">✓</span>
+                                        <span class="sa-status-pill approved">PASS</span>
+                                    </div>
+                                    <h4 class="sa-verif-engine-title">State Corporate Registry Match</h4>
+                                    <p class="sa-verif-engine-desc">Entity record #C1098234 verified active with Delaware Secretary of State database.</p>
+                                </div>
+                                <div class="sa-verif-engine-card">
+                                    <div class="sa-verif-engine-top">
+                                        <span class="sa-signal-icon pass">✓</span>
+                                        <span class="sa-status-pill approved">PASS</span>
+                                    </div>
+                                    <h4 class="sa-verif-engine-title">AML & Sanctions Screening</h4>
+                                    <p class="sa-verif-engine-desc">0 matches found across OFAC, UN Security Council, EU, Interpol, and 1,400 global sanction lists.</p>
+                                </div>
+                                <div class="sa-verif-engine-card">
+                                    <div class="sa-verif-engine-top">
+                                        <span class="sa-signal-icon pass">✓</span>
+                                        <span class="sa-status-pill approved">PASS</span>
+                                    </div>
+                                    <h4 class="sa-verif-engine-title">Tax ID & EIN Cross-Check</h4>
+                                    <p class="sa-verif-engine-desc">Federal Tax ID matched with IRS database. Entity registered under active tax standing.</p>
+                                </div>
+                                <div class="sa-verif-engine-card">
+                                    <div class="sa-verif-engine-top">
+                                        <span class="sa-signal-icon pass">✓</span>
+                                        <span class="sa-status-pill approved">PASS</span>
+                                    </div>
+                                    <h4 class="sa-verif-engine-title">Duplicate Organization Check</h4>
+                                    <p class="sa-verif-engine-desc">No existing accounts or duplicate registration matches found in Hyrr platform index.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 7: REVIEWS -->
+                    <div class="sa-tab-content-panel" id="detail-tab-reviews" style="display: none;">
+                        <div class="sa-detail-content-grid">
+                            <div class="sa-detail-card">
+                                <div class="sa-tab-section-header" style="margin-bottom:1rem;">
+                                    <h3 class="sa-tab-section-title">Compliance Reviews & Officer Remarks</h3>
+                                    <button class="sa-btn-header sa-btn-dark" onclick="assignReviewerFromDetail()">+ Assign Reviewer</button>
+                                </div>
+                                <div class="sa-reviews-stream">
+                                    <div class="sa-review-item">
+                                        <div class="sa-review-header">
+                                            <div class="sa-contact-avatar">SJ</div>
+                                            <div>
+                                                <div class="sa-contact-name">Sarah Jenkins</div>
+                                                <div class="sa-contact-role">Senior Compliance Lead • 22 Sep 2026 11:30 AM</div>
+                                            </div>
+                                            <span class="sa-status-pill under_review">UNDER REVIEW</span>
+                                        </div>
+                                        <p class="sa-review-notes">Initial KYB verification completed. Certificate of Incorporation and Federal Tax ID match Delaware state corporate filings. Address proof document is currently under secondary review by legal team.</p>
+                                    </div>
+
+                                    <div class="sa-review-item">
+                                        <div class="sa-review-header">
+                                            <div class="sa-contact-avatar" style="background:#F1F5F9; color:#475569;">🤖</div>
+                                            <div>
+                                                <div class="sa-contact-name">Hyrr Compliance Engine</div>
+                                                <div class="sa-contact-role">Automated Audit System • 14 Sep 2026 06:21 PM</div>
+                                            </div>
+                                            <span class="sa-status-pill approved">LOW RISK</span>
+                                        </div>
+                                        <p class="sa-review-notes">Automated verification case created. Calculated composite risk score: 25/100 (Low Risk). All primary email domain, WHOIS, and OFAC sanction checks passed automatically.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="sa-detail-card">
+                                <h3 class="sa-detail-card-title">Add Officer Review Note</h3>
+                                <div class="sa-drawer-field" style="margin-top: 0.75rem;">
+                                    <label class="sa-drawer-label">Review Action Status</label>
+                                    <select class="sa-drawer-select" id="review-note-action">
+                                        <option value="NOTE">General Audit Remark</option>
+                                        <option value="APPROVE">Recommend Approval</option>
+                                        <option value="REQUEST_CHANGES">Flag Document Discrepancy</option>
+                                    </select>
+                                </div>
+                                <div class="sa-drawer-field" style="margin-top: 0.75rem;">
+                                    <label class="sa-drawer-label">Reviewer Remarks</label>
+                                    <textarea class="sa-modal-textarea" id="review-note-text" style="height: 120px;" placeholder="Add detailed internal compliance notes..."></textarea>
+                                </div>
+                                <button class="sa-btn-drawer-apply" style="margin-top: 1rem; width: 100%;" onclick="alert('Review note added to case audit history.')">Submit Review Note</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 8: AUDIT TIMELINE -->
+                    <div class="sa-tab-content-panel" id="detail-tab-audit" style="display: none;">
+                        <div class="sa-tab-section-card">
+                            <div class="sa-tab-section-header">
+                                <div>
+                                    <h3 class="sa-tab-section-title">Full Immutable Audit Log</h3>
+                                    <p class="sa-tab-section-sub">Chronological system events, user actions, IP addresses, and verification state transitions.</p>
+                                </div>
+                                <button class="sa-btn-header" onclick="exportVerifData()">Export Audit Log (CSV)</button>
+                            </div>
+                            <div class="sa-table-container" style="margin-top: 1rem;">
+                                <table class="sa-verif-table">
+                                    <thead>
+                                        <tr>
+                                            <th>TIMESTAMP</th>
+                                            <th>EVENT CATEGORY</th>
+                                            <th>INITIATED BY</th>
+                                            <th>IP ADDRESS</th>
+                                            <th>ACTION & EVENT SUMMARY</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td style="color:#64748B;" class="mono">22/09/2026 11:30 AM</td>
+                                            <td><span class="sa-priority-pill normal">Review</span></td>
+                                            <td>Sarah Jenkins (Compliance)</td>
+                                            <td class="mono">192.168.1.42</td>
+                                            <td>Assigned reviewer to case <strong id="audit-case-id-1">HIRR-VER-106</strong></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748B;" class="mono">14/09/2026 06:21 PM</td>
+                                            <td><span class="sa-priority-pill high">System Engine</span></td>
+                                            <td>Hyrr Engine Bot</td>
+                                            <td class="mono">10.0.0.1 (Internal)</td>
+                                            <td>Generated Risk Score 25/100 (Low Risk Tier)</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748B;" class="mono">14/09/2026 06:15 PM</td>
+                                            <td><span class="sa-priority-pill normal">User Action</span></td>
+                                            <td>John Smith (Admin)</td>
+                                            <td class="mono">172.56.21.90</td>
+                                            <td>Uploaded 4 verification documents (COI, Tax ID, Address, Passport)</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748B;" class="mono">14/09/2026 06:05 PM</td>
+                                            <td><span class="sa-priority-pill normal">User Action</span></td>
+                                            <td>John Smith (Admin)</td>
+                                            <td class="mono">172.56.21.90</td>
+                                            <td>Email verified via magic link confirmation OTP</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748B;" class="mono">14/09/2026 06:00 PM</td>
+                                            <td><span class="sa-priority-pill normal">User Action</span></td>
+                                            <td>John Smith (Admin)</td>
+                                            <td class="mono">172.56.21.90</td>
+                                            <td>Initiated enterprise company registration application</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Slide-Over Side Filter Drawer Panel -->
+    <div class="sa-drawer-backdrop" id="filter-drawer-backdrop" onclick="closeFilterDrawer()"></div>
+    <div class="sa-filter-drawer" id="filter-drawer-panel">
+        <div class="sa-drawer-header">
+            <h3 class="sa-drawer-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                Filter Verification Requests
+            </h3>
+            <button class="sa-btn-drawer-close" onclick="closeFilterDrawer()">&times;</button>
+        </div>
+        <div class="sa-drawer-body">
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Industry</label>
+                <select class="sa-drawer-select" id="drawer-filter-industry">
+                    <option value="ALL">All Industries</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Logistics">Logistics</option>
+                    <option value="Finance">Finance</option>
+                    <option value="IT Services">IT Services</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="SaaS">SaaS</option>
+                    <option value="Real Estate">Real Estate</option>
+                </select>
+            </div>
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Status</label>
+                <select class="sa-drawer-select" id="drawer-filter-status">
+                    <option value="ALL">All Statuses</option>
+                    <option value="PENDING">Pending Review</option>
+                    <option value="UNDER_REVIEW">Under Review</option>
+                    <option value="CHANGES_REQUESTED">Changes Requested</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="REJECTED">Rejected</option>
+                </select>
+            </div>
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Priority</label>
+                <select class="sa-drawer-select" id="drawer-filter-priority">
+                    <option value="ALL">All Priorities</option>
+                    <option value="HIGH">High Priority</option>
+                    <option value="NORMAL">Normal Priority</option>
+                </select>
+            </div>
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Time Period</label>
+                <select class="sa-drawer-select" id="drawer-filter-time">
+                    <option value="ALL">All Time</option>
+                    <option value="THIS_WEEK">This Week</option>
+                    <option value="THIS_MONTH">This Month</option>
+                </select>
+            </div>
+        </div>
+        <div class="sa-drawer-footer">
+            <button class="sa-btn-drawer-reset" onclick="resetDrawerFilters()">Reset Filters</button>
+            <button class="sa-btn-drawer-apply" onclick="applyDrawerFilters()">Apply Filters</button>
+        </div>
+    </div>
+
+    <!-- Modal 1: Assign Reviewer Modal -->
+    <div class="sa-modal-backdrop" id="modal-assign-reviewer-backdrop" onclick="closeAssignReviewerModal()"></div>
+    <div class="sa-modal-panel" id="modal-assign-reviewer" style="width: 560px;">
+        <div class="sa-modal-header">
+            <h3 class="sa-modal-title" style="color:#2563EB;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                Assign Compliance Reviewer
+            </h3>
+            <button class="sa-btn-drawer-close" onclick="closeAssignReviewerModal()">&times;</button>
+        </div>
+        <div class="sa-modal-body">
+            <!-- Case Summary -->
+            <div class="sa-assign-case-summary" id="assign-case-summary">
+                <div class="sa-assign-case-avatar" id="assign-case-avatar" style="background:#059669;">G</div>
+                <div class="sa-assign-case-info">
+                    <div class="sa-assign-case-name" id="assign-case-company">Google</div>
+                    <div class="sa-assign-case-id" id="assign-case-id">HIRR-VER-101</div>
+                </div>
+            </div>
+
+            <!-- Reviewer Selection -->
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Select Reviewer</label>
+                <div class="sa-reviewer-cards-grid" id="reviewer-cards-grid">
+                    <div class="sa-reviewer-card selected" onclick="selectReviewerCard(this, 'sarah.jenkins@hyrrapp.com')">
+                        <input type="radio" name="reviewer" value="sarah.jenkins@hyrrapp.com" checked>
+                        <div class="sa-reviewer-radio-dot"></div>
+                        <div class="sa-reviewer-avatar-sm" style="background:#7C3AED;">SJ</div>
+                        <div class="sa-reviewer-info">
+                            <div class="sa-reviewer-name">Sarah Jenkins</div>
+                            <div class="sa-reviewer-role">Senior Compliance Lead</div>
+                        </div>
+                        <span class="sa-reviewer-status-badge available">Available</span>
+                    </div>
+                    <div class="sa-reviewer-card" onclick="selectReviewerCard(this, 'david.ross@hyrrapp.com')">
+                        <input type="radio" name="reviewer" value="david.ross@hyrrapp.com">
+                        <div class="sa-reviewer-radio-dot"></div>
+                        <div class="sa-reviewer-avatar-sm" style="background:#2563EB;">DR</div>
+                        <div class="sa-reviewer-info">
+                            <div class="sa-reviewer-name">David Ross</div>
+                            <div class="sa-reviewer-role">Lead Verification Manager</div>
+                        </div>
+                        <span class="sa-reviewer-status-badge available">Available</span>
+                    </div>
+                    <div class="sa-reviewer-card" onclick="selectReviewerCard(this, 'elena.rostova@hyrrapp.com')">
+                        <input type="radio" name="reviewer" value="elena.rostova@hyrrapp.com">
+                        <div class="sa-reviewer-radio-dot"></div>
+                        <div class="sa-reviewer-avatar-sm" style="background:#DC2626;">ER</div>
+                        <div class="sa-reviewer-info">
+                            <div class="sa-reviewer-name">Elena Rostova</div>
+                            <div class="sa-reviewer-role">Legal & Risk Specialist</div>
+                        </div>
+                        <span class="sa-reviewer-status-badge busy">2 Active</span>
+                    </div>
+                    <div class="sa-reviewer-card" onclick="selectReviewerCard(this, 'michael.vance@hyrrapp.com')">
+                        <input type="radio" name="reviewer" value="michael.vance@hyrrapp.com">
+                        <div class="sa-reviewer-radio-dot"></div>
+                        <div class="sa-reviewer-avatar-sm" style="background:#059669;">MV</div>
+                        <div class="sa-reviewer-info">
+                            <div class="sa-reviewer-name">Michael Vance</div>
+                            <div class="sa-reviewer-role">Platform Audit Specialist</div>
+                        </div>
+                        <span class="sa-reviewer-status-badge available">Available</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Priority -->
+            <div class="sa-assign-priority-section">
+                <label class="sa-drawer-label">Assignment Priority</label>
+                <div class="sa-assign-priority-row" id="assign-priority-row">
+                    <div class="sa-assign-priority-chip" onclick="selectAssignPriority(this, 'NORMAL')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+                        Normal
+                    </div>
+                    <div class="sa-assign-priority-chip active" onclick="selectAssignPriority(this, 'HIGH')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                        High
+                    </div>
+                    <div class="sa-assign-priority-chip" onclick="selectAssignPriority(this, 'URGENT')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        Urgent
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Assignment Notes <span style="color:#94A3B8; font-weight:400;">(Optional)</span></label>
+                <textarea class="sa-modal-textarea" id="assign-reviewer-notes" placeholder="Specify instructions or priority notes for the assigned reviewer..."></textarea>
+            </div>
+        </div>
+        <div class="sa-modal-footer">
+            <button class="sa-btn-drawer-reset" onclick="closeAssignReviewerModal()">Cancel</button>
+            <button class="sa-btn-drawer-apply" style="background:#2563EB; border-color:#2563EB;" onclick="submitAssignReviewer()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                Assign Reviewer
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal 2: Request Changes Modal -->
+    <div class="sa-modal-backdrop" id="modal-request-changes-backdrop" onclick="closeRequestChangesModal()"></div>
+    <div class="sa-modal-panel" id="modal-request-changes">
+        <div class="sa-modal-header">
+            <h3 class="sa-modal-title" style="color:#D97706;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Request Documentation Changes
+            </h3>
+            <button class="sa-btn-drawer-close" onclick="closeRequestChangesModal()">&times;</button>
+        </div>
+        <div class="sa-modal-body">
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Required Issue Category</label>
+                <select class="sa-drawer-select" id="request-changes-category">
+                    <option value="Tax ID Official Seal Missing">Tax ID Official Seal Missing</option>
+                    <option value="Articles of Incorporation Incomplete">Articles of Incorporation Incomplete</option>
+                    <option value="Address Proof Document Expired">Address Proof Document Expired</option>
+                    <option value="Authorized Signatory Proof Required">Authorized Signatory Proof Required</option>
+                    <option value="Other Documentation Discrepancy">Other Documentation Discrepancy</option>
+                </select>
+            </div>
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Detailed Instructions for Applicant</label>
+                <textarea class="sa-modal-textarea" id="request-changes-notes" placeholder="Provide clear instructions on what documents need to be re-uploaded..."></textarea>
+            </div>
+        </div>
+        <div class="sa-modal-footer">
+            <button class="sa-btn-drawer-reset" onclick="closeRequestChangesModal()">Cancel</button>
+            <button class="sa-btn-drawer-apply" style="background:#D97706; border-color:#D97706;" onclick="submitRequestChanges()">Send Change Request</button>
+        </div>
+    </div>
+
+    <!-- Modal 3: Reject Verification Modal -->
+    <div class="sa-modal-backdrop" id="modal-reject-backdrop" onclick="closeRejectModal()"></div>
+    <div class="sa-modal-panel" id="modal-reject">
+        <div class="sa-modal-header">
+            <h3 class="sa-modal-title" style="color:#DC2626;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                Reject Verification Application
+            </h3>
+            <button class="sa-btn-drawer-close" onclick="closeRejectModal()">&times;</button>
+        </div>
+        <div class="sa-modal-body">
+            <div class="sa-modal-danger-alert">
+                <strong>Warning:</strong> Rejecting this application will restrict enterprise features for this organization and send a rejection notice to the company admin.
+            </div>
+            <div class="sa-drawer-field" style="margin-top: 1rem;">
+                <label class="sa-drawer-label">Rejection Reason Category</label>
+                <select class="sa-drawer-select" id="reject-reason-category">
+                    <option value="Invalid Business Registration Number">Invalid Business Registration Number</option>
+                    <option value="Fraudulent or Altered Documentation">Fraudulent or Altered Documentation</option>
+                    <option value="High Risk Compliance Failure">High Risk Compliance Failure</option>
+                    <option value="Unresponsive Company Applicant">Unresponsive Company Applicant</option>
+                </select>
+            </div>
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Rejection Explanation Notes</label>
+                <textarea class="sa-modal-textarea" id="reject-notes" placeholder="Provide formal compliance rejection reasons for audit logs..."></textarea>
+            </div>
+        </div>
+        <div class="sa-modal-footer">
+            <button class="sa-btn-drawer-reset" onclick="closeRejectModal()">Cancel</button>
+            <button class="sa-btn-drawer-apply" style="background:#DC2626; border-color:#DC2626;" onclick="submitRejectVerification()">Confirm Rejection</button>
+        </div>
+    </div>
+
+    <!-- Modal 4: Approve Verification Modal -->
+    <div class="sa-modal-backdrop" id="modal-approve-backdrop" onclick="closeApproveModal()"></div>
+    <div class="sa-modal-panel" id="modal-approve">
+        <div class="sa-modal-header">
+            <h3 class="sa-modal-title" style="color:#059669;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                Approve Enterprise Verification
+            </h3>
+            <button class="sa-btn-drawer-close" onclick="closeApproveModal()">&times;</button>
+        </div>
+        <div class="sa-modal-body">
+            <div class="sa-modal-success-alert">
+                This will mark <strong id="approve-modal-company-name">the company</strong> as officially <strong>VERIFIED</strong> on the Hyrr Platform, granting full access to recruitment tools.
+            </div>
+            <div class="sa-drawer-field" style="margin-top: 1rem;">
+                <label class="sa-drawer-label">Verification Tier</label>
+                <select class="sa-drawer-select" id="approve-tier-select">
+                    <option value="ENTERPRISE_STANDARD">Enterprise Standard Verified</option>
+                    <option value="ENTERPRISE_PREMIUM">Enterprise Premium Gold Verified</option>
+                </select>
+            </div>
+            <div class="sa-drawer-field">
+                <label class="sa-drawer-label">Approval Compliance Notes (Optional)</label>
+                <textarea class="sa-modal-textarea" id="approve-notes" placeholder="Add approval remarks or compliance audit notes..."></textarea>
+            </div>
+        </div>
+        <div class="sa-modal-footer">
+            <button class="sa-btn-drawer-reset" onclick="closeApproveModal()">Cancel</button>
+            <button class="sa-btn-drawer-apply" style="background:#059669; border-color:#059669;" onclick="submitApproveVerification()">Approve Application</button>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

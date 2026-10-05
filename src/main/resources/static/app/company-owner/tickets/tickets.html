@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support &amp; Service Tickets — HirrApp Company Owner</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="tickets.css">
+</head>
+<body class="co-body">
+
+    <div class="co-app-layout">
+        <!-- Sidebar Container -->
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <div class="co-main-wrapper">
+            <!-- Topbar Header -->
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <main class="co-content-body">
+                
+                <!-- Page Header & Action Bar -->
+                <div class="co-command-header">
+                    <div class="co-ch-left">
+                        <div class="co-title-row">
+                            <h1 class="co-command-title">Support &amp; Service Tickets</h1>
+                            <span class="co-header-badge purple">● SOC-2 TYPE II CERTIFIED · 24/7 SLA</span>
+                        </div>
+                        <p class="co-command-subtitle">Track enterprise customer service requests, technical escalations, hiring integrations, and SLA compliance across business units.</p>
+                    </div>
+
+                    <div class="co-ch-right">
+                        <button type="button" class="co-btn-ctrl-outline">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Export Tickets (CSV)</span>
+                        </button>
+                        <button type="button" class="co-btn-ctrl-primary" id="co-btn-create-ticket">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            <span>+ Open New Ticket</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5 Top Command Metric Cards Grid Row -->
+                <div class="co-metrics-grid">
+                    <!-- Metric Card 1 -->
+                    <div class="co-metric-card">
+                        <div class="co-mc-top">
+                            <div class="co-mc-icon-wrap blue">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v2z"/></svg>
+                            </div>
+                            <div class="co-mc-val-stack">
+                                <span class="co-mc-val">24</span>
+                                <span class="co-mc-label">TOTAL TICKETS</span>
+                            </div>
+                        </div>
+                        <div class="co-mc-footer">
+                            <span class="co-mc-trend green">↑ +12.5% vs last mo</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric Card 2 -->
+                    <div class="co-metric-card">
+                        <div class="co-mc-top">
+                            <div class="co-mc-icon-wrap blue-light">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                            <div class="co-mc-val-stack">
+                                <span class="co-mc-val">8</span>
+                                <span class="co-mc-label">OPEN TICKETS</span>
+                            </div>
+                        </div>
+                        <div class="co-mc-footer">
+                            <span class="co-mc-subtext">↓ -20.0% · Avg resp 14m</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric Card 3 -->
+                    <div class="co-metric-card">
+                        <div class="co-mc-top">
+                            <div class="co-mc-icon-wrap green">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            </div>
+                            <div class="co-mc-val-stack">
+                                <span class="co-mc-val">12</span>
+                                <span class="co-mc-label">RESOLVED</span>
+                            </div>
+                        </div>
+                        <div class="co-mc-footer">
+                            <span class="co-mc-trend green">↑ +33.3% · 98.4% FCR</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric Card 4 -->
+                    <div class="co-metric-card">
+                        <div class="co-mc-top">
+                            <div class="co-mc-icon-wrap purple">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>
+                            </div>
+                            <div class="co-mc-val-stack">
+                                <span class="co-mc-val">3</span>
+                                <span class="co-mc-label">WAITING RESP.</span>
+                            </div>
+                        </div>
+                        <div class="co-mc-footer">
+                            <span class="co-mc-subtext">— 0% · 2 need attention</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric Card 5 -->
+                    <div class="co-metric-card">
+                        <div class="co-mc-top">
+                            <div class="co-mc-icon-wrap red">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            </div>
+                            <div class="co-mc-val-stack">
+                                <span class="co-mc-val red-text">1</span>
+                                <span class="co-mc-label">ESCALATED</span>
+                            </div>
+                        </div>
+                        <div class="co-mc-footer">
+                            <span class="co-mc-trend red font-bold">! SLA critical (Tier-3)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Filter Tabs & Sort Controls Bar -->
+                <div class="co-tabs-toolbar">
+                    <div class="co-tabs-group" id="co-ticket-tabs">
+                        <button type="button" class="co-tab-btn active" data-tab="all">All Tickets (24)</button>
+                        <button type="button" class="co-tab-btn" data-tab="open">Open (8)</button>
+                        <button type="button" class="co-tab-btn" data-tab="waiting">Waiting (3)</button>
+                        <button type="button" class="co-tab-btn" data-tab="resolved">Resolved (12)</button>
+                        <button type="button" class="co-tab-btn" data-tab="closed">Closed (1)</button>
+                    </div>
+
+                    <div class="co-tabs-sort">
+                        <select class="co-cmd-select" id="co-filter-sort">
+                            <option value="created_desc">Sort: Created Date</option>
+                            <option value="priority_desc">Sort: Highest Priority</option>
+                            <option value="sla_asc">Sort: SLA Target</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Search & Filters Toolbar -->
+                <div class="co-cmd-toolbar">
+                    <div class="co-cmd-search">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="co-ticket-search" placeholder="Search tickets by subject, ID, category, or requester (⌘K)...">
+                    </div>
+
+                    <div class="co-cmd-right">
+                        <select class="co-cmd-select" id="co-filter-category">
+                            <option value="">All Categories</option>
+                            <option value="Verification">Verification</option>
+                            <option value="Billing">Billing</option>
+                            <option value="Access">Access Controls</option>
+                            <option value="Technical">Technical &amp; SSO</option>
+                            <option value="Subscription">Subscription</option>
+                            <option value="Analytics">Analytics</option>
+                        </select>
+
+                        <select class="co-cmd-select" id="co-filter-status">
+                            <option value="">All Status</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Open">Open</option>
+                            <option value="Resolved">Resolved</option>
+                        </select>
+
+                        <select class="co-cmd-select" id="co-filter-priority">
+                            <option value="">Priority</option>
+                            <option value="High">High Priority</option>
+                            <option value="Medium">Medium Priority</option>
+                            <option value="Low">Low Priority</option>
+                        </select>
+
+                        <button type="button" class="co-btn-icon-filter" id="co-btn-filter-icon" title="Filter Settings">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Split View Layout Container (Table + Details Side Drawer) -->
+                <div class="co-tickets-layout-split">
+                    <!-- Left: Tickets Table Card -->
+                    <div class="co-table-card flex-1">
+                        <div class="co-table-responsive">
+                            <table class="co-tickets-table">
+                                <thead>
+                                    <tr>
+                                        <th class="co-th-check"><input type="checkbox" id="co-check-all-tickets"></th>
+                                        <th>TICKET #</th>
+                                        <th>SUBJECT &amp; SUMMARY</th>
+                                        <th>CATEGORY</th>
+                                        <th>PRIORITY</th>
+                                        <th>STATUS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="co-tickets-tbody">
+                                    <!-- Row 1 (Active) -->
+                                    <tr class="co-ticket-row active" data-ticket-id="1">
+                                        <td class="co-td-check"><input type="checkbox" checked></td>
+                                        <td><span class="co-tck-code blue">TCK-8921</span></td>
+                                        <td>
+                                            <div class="co-tck-subject-box">
+                                                <span class="co-tck-title">Domain DNS verification assistance</span>
+                                                <span class="co-tck-sub">Need help configuring DNS records for custom c...</span>
+                                            </div>
+                                        </td>
+                                        <td><span class="co-cat-badge blue">Verification</span></td>
+                                        <td><span class="co-prio-badge red">High</span></td>
+                                        <td><span class="co-status-pill blue">● In Progress</span></td>
+                                    </tr>
+
+                                    <!-- Row 2 -->
+                                    <tr class="co-ticket-row" data-ticket-id="2">
+                                        <td class="co-td-check"><input type="checkbox"></td>
+                                        <td><span class="co-tck-code">TCK-8910</span></td>
+                                        <td>
+                                            <div class="co-tck-subject-box">
+                                                <span class="co-tck-title">Invoice tax credit adjustment</span>
+                                                <span class="co-tck-sub">Requesting tax credit adjustment for Q3 billing cy...</span>
+                                            </div>
+                                        </td>
+                                        <td><span class="co-cat-badge gray">Billing</span></td>
+                                        <td><span class="co-prio-badge yellow">Medium</span></td>
+                                        <td><span class="co-status-pill gray">Open</span></td>
+                                    </tr>
+
+                                    <!-- Row 3 -->
+                                    <tr class="co-ticket-row" data-ticket-id="3">
+                                        <td class="co-td-check"><input type="checkbox"></td>
+                                        <td><span class="co-tck-code">TCK-8904</span></td>
+                                        <td>
+                                            <div class="co-tck-subject-box">
+                                                <span class="co-tck-title">Add new hiring manager permissions</span>
+                                                <span class="co-tck-sub">Request to add hiring manager role for new Engi...</span>
+                                            </div>
+                                        </td>
+                                        <td><span class="co-cat-badge dark">Account &amp; Access</span></td>
+                                        <td><span class="co-prio-badge gray">Low</span></td>
+                                        <td><span class="co-status-pill gray">Open</span></td>
+                                    </tr>
+
+                                    <!-- Row 4 -->
+                                    <tr class="co-ticket-row" data-ticket-id="4">
+                                        <td class="co-td-check"><input type="checkbox"></td>
+                                        <td><span class="co-tck-code">TCK-8898</span></td>
+                                        <td>
+                                            <div class="co-tck-subject-box">
+                                                <span class="co-tck-title">SSO configuration issue (Okta / SAML)</span>
+                                                <span class="co-tck-sub">Unable to login via SSO for some Austin engineer...</span>
+                                            </div>
+                                        </td>
+                                        <td><span class="co-cat-badge purple">Technical</span></td>
+                                        <td><span class="co-prio-badge red">High</span></td>
+                                        <td><span class="co-status-pill blue">● In Progress</span></td>
+                                    </tr>
+
+                                    <!-- Row 5 -->
+                                    <tr class="co-ticket-row" data-ticket-id="5">
+                                        <td class="co-td-check"><input type="checkbox"></td>
+                                        <td><span class="co-tck-code">TCK-8887</span></td>
+                                        <td>
+                                            <div class="co-tck-subject-box">
+                                                <span class="co-tck-title">Increase concurrent job posting limit</span>
+                                                <span class="co-tck-sub">Need to increase concurrent active job limits to 3...</span>
+                                            </div>
+                                        </td>
+                                        <td><span class="co-cat-badge orange">Subscription</span></td>
+                                        <td><span class="co-prio-badge yellow">Medium</span></td>
+                                        <td><span class="co-status-pill gray">Open</span></td>
+                                    </tr>
+
+                                    <!-- Row 6 -->
+                                    <tr class="co-ticket-row" data-ticket-id="6">
+                                        <td class="co-td-check"><input type="checkbox"></td>
+                                        <td><span class="co-tck-code">TCK-8875</span></td>
+                                        <td>
+                                            <div class="co-tck-subject-box">
+                                                <span class="co-tck-title">Analytics raw data export request</span>
+                                                <span class="co-tck-sub">Need monthly candidate velocity dataset for exec...</span>
+                                            </div>
+                                        </td>
+                                        <td><span class="co-cat-badge green">Analytics</span></td>
+                                        <td><span class="co-prio-badge gray">Low</span></td>
+                                        <td><span class="co-status-pill green">✓ Resolved</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Stitch Pagination Bar Component -->
+                        <div class="co-pagination-bar">
+                            <div class="co-pag-info">
+                                Showing <span class="co-pag-highlight">1–6</span> of <span class="co-pag-highlight">24</span> tickets
+                            </div>
+
+                            <div class="co-pag-controls">
+                                <button type="button" class="co-pag-btn prev disabled" id="co-pag-prev">
+                                    <span>Previous</span>
+                                </button>
+                                <div class="co-pag-pages">
+                                    <button type="button" class="co-pag-num active">1</button>
+                                    <button type="button" class="co-pag-num">2</button>
+                                    <button type="button" class="co-pag-num">3</button>
+                                </div>
+                                <button type="button" class="co-pag-btn next" id="co-pag-next">
+                                    <span>Next</span>
+                                </button>
+                            </div>
+
+                            <div class="co-pag-size">
+                                <span class="co-pag-size-label">Rows:</span>
+                                <select class="co-pag-select" id="co-pag-select">
+                                    <option value="10" selected>10 ▾</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Side Drawer / Ticket Details Panel -->
+                    <div class="co-ticket-details-panel" id="co-ticket-details-panel">
+                        <div class="co-td-header">
+                            <div class="co-td-code-line">
+                                <span class="co-td-code" id="co-td-code">TCK-8921</span>
+                                <span class="co-status-pill blue" id="co-td-status">● In Progress</span>
+                            </div>
+                            <button type="button" class="co-btn-close-td" id="co-btn-close-ticket-panel" title="Close Panel">✕</button>
+                        </div>
+
+                        <div class="co-td-body" id="co-td-body">
+                            <h3 class="co-td-title" id="co-td-title">Domain DNS verification assistance</h3>
+                            <p class="co-td-sub" id="co-td-sub">Configuring CNAME &amp; SSL cert for careers.hirrapp.com</p>
+
+                            <div class="co-td-meta-grid">
+                                <div class="co-td-meta-item">
+                                    <span class="lbl">CATEGORY</span>
+                                    <span class="co-cat-badge blue" id="co-td-cat">Verification</span>
+                                </div>
+                                <div class="co-td-meta-item">
+                                    <span class="lbl">PRIORITY</span>
+                                    <span class="co-prio-badge red" id="co-td-prio">↑ High Priority</span>
+                                </div>
+                                <div class="co-td-meta-item">
+                                    <span class="lbl">REQUESTER</span>
+                                    <div class="co-user-cell">
+                                        <div class="co-avatar blue" id="co-td-req-avatar">AR</div>
+                                        <div class="co-user-text">
+                                            <span class="name" id="co-td-req-name">Ananya Rao</span>
+                                            <span class="role" id="co-td-req-role">VP Engineering</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="co-td-meta-item">
+                                    <span class="lbl">ASSIGNED SUPPORT</span>
+                                    <div class="co-user-cell">
+                                        <div class="co-avatar green" id="co-td-supp-avatar">SE</div>
+                                        <div class="co-user-text">
+                                            <span class="name" id="co-td-supp-name">Support Tier-3</span>
+                                            <span class="role green" id="co-td-supp-role">Assigned · L3 Lead</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="co-sla-box">
+                                <div class="co-sla-left">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    <div class="co-sla-text">
+                                        <span class="title">SLA Resolution Target</span>
+                                        <span class="sub" id="co-td-sla-sub">3h 42m remaining · 98% resolution velocity</span>
+                                    </div>
+                                </div>
+                                <span class="co-sla-tag green">ON TRACK</span>
+                            </div>
+
+                            <div class="co-td-sec">
+                                <span class="co-td-sec-lbl">ISSUE DESCRIPTION</span>
+                                <div class="co-td-desc-box" id="co-td-desc-box">
+                                    “We are in the process of pointing our custom subdomain <code>careers.hirrapp.com</code> to the HirrApp production cluster. We have added the initial CNAME records but are seeing intermittent SSL handshake failures on European edge points. Need verification of TXT records for cert issuance.”
+                                </div>
+                            </div>
+
+                            <!-- Activity Timeline Tabs & Feed -->
+                            <div class="co-activity-section">
+                                <div class="co-act-tabs">
+                                    <button type="button" class="co-act-tab active">Activity (4)</button>
+                                    <button type="button" class="co-act-tab">Comments (4)</button>
+                                    <button type="button" class="co-act-tab">Attachments (2)</button>
+                                </div>
+
+                                <div class="co-act-timeline" id="co-act-timeline">
+                                    <!-- Timeline Item 1 -->
+                                    <div class="co-act-item">
+                                        <div class="co-avatar blue">AR</div>
+                                        <div class="co-act-content">
+                                            <div class="co-act-top">
+                                                <span class="title">Ananya Rao created this ticket</span>
+                                                <span class="time">10:14 AM</span>
+                                            </div>
+                                            <span class="sub">Ticket initiated via Acme Global HQ portal</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Timeline Item 2 -->
+                                    <div class="co-act-item">
+                                        <div class="co-avatar green">SE</div>
+                                        <div class="co-act-content">
+                                            <div class="co-act-top">
+                                                <span class="title">Support Engineering acknowledged</span>
+                                                <span class="time">10:28 AM</span>
+                                            </div>
+                                            <span class="sub">Escalated to Tier-3 Cloud Operations team</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Timeline Item 3 -->
+                                    <div class="co-act-item">
+                                        <div class="co-avatar dark">RS</div>
+                                        <div class="co-act-content">
+                                            <div class="co-act-top">
+                                                <span class="title">Rohit Singh commented</span>
+                                                <span class="time">11:02 AM</span>
+                                            </div>
+                                            <div class="co-act-comment-box">
+                                                “CNAME propagation has been verified from our Frankfurt &amp; Singapore nameservers. Ready for validation.”
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Timeline Item 4 -->
+                                    <div class="co-act-item">
+                                        <div class="co-avatar green">SE</div>
+                                        <div class="co-act-content">
+                                            <div class="co-act-top">
+                                                <span class="title">Support attached configuration guide</span>
+                                                <span class="time">11:45 AM</span>
+                                            </div>
+                                            <div class="co-file-card">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                                <span class="filename">dns_records_template_v2.pdf</span>
+                                                <span class="size">240 KB</span>
+                                                <button type="button" class="co-btn-file-dl">
+                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Comment Reply Box -->
+                        <div class="co-reply-box">
+                            <div class="co-reply-input-wrap">
+                                <input type="text" id="co-reply-input" placeholder="Add a public comment or internal note (Ctrl+Enter to send)...">
+                                <button type="button" class="co-btn-attach" title="Attach file">📎</button>
+                                <button type="button" class="co-btn-send" id="co-btn-send-reply">
+                                    <span>Send</span>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                </button>
+                            </div>
+                            <div class="co-reply-foot">
+                                <span>Shift+Tab to switch to Internal Note</span>
+                                <span class="green font-medium">● Assigned engineer online</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Layout Mounts -->
+    <div id="co-notifications-mount"></div>
+    <div id="co-profile-menu-mount"></div>
+
+    <!-- Scripts -->
+    <script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
+    <script type="module" src="/app/company-owner/layout/notifications/notifications.js"></script>
+    <script type="module" src="/app/company-owner/layout/profile-menu/profile-menu.js"></script>
+    <script type="module" src="tickets.js"></script>
+</body>
+</html>

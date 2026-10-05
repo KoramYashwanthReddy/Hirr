@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Directory &amp; Talent Network — HirrApp Company Owner</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="candidates.css">
+</head>
+
+<body class="co-body">
+
+    <div class="co-app-layout">
+        <!-- Sidebar Container -->
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <div class="co-main-wrapper">
+            <!-- Topbar Header -->
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <main class="co-content-body">
+                <!-- CANDIDATES DIRECTORY MAIN LIST VIEW -->
+                <div id="co-candidates-list-view">
+                    <!-- Page Header & Actions Bar -->
+                    <div class="co-command-header">
+                        <div class="co-ch-left">
+                            <div class="co-meta-badges-row">
+                                <span class="co-badge-pill blue-soft">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <circle cx="12" cy="12" r="10" />
+                                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                                        <line x1="2" y1="12" x2="22" y2="12" />
+                                    </svg>
+                                    VERIFIED TALENT GRAPH • 14,820 PROFILES
+                                </span>
+                            </div>
+                            <h1 class="co-command-title">Candidate Directory &amp; Talent Network</h1>
+                            <p class="co-command-subtitle">Search, connect, source, and engage verified enterprise
+                                professionals across active pipelines, alumni talent pools, and global candidate
+                                networks.</p>
+                        </div>
+
+                        <div class="co-ch-right">
+                            <span class="co-badge-pill green-soft">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                                    <polyline points="17 6 23 6 23 12" />
+                                </svg>
+                                +142 THIS WEEK
+                            </span>
+                            <button type="button" class="co-btn-ctrl-outline">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                </svg>
+                                <span>Export Sourcing List</span>
+                            </button>
+                            <button type="button" class="co-btn-ctrl-primary">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <line x1="12" y1="5" x2="12" y2="19" />
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                </svg>
+                                <span>+ Invite to Network / InMail</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 Top Command Metric Cards Grid Row -->
+                    <div class="co-metrics-grid">
+                        <!-- Card 1 -->
+                        <div class="co-metric-card">
+                            <div class="co-mc-top">
+                                <span class="co-mc-label">TOTAL NETWORK REACH</span>
+                                <div class="co-mc-icon-wrap blue">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <circle cx="18" cy="5" r="3" />
+                                        <circle cx="6" cy="12" r="3" />
+                                        <circle cx="18" cy="19" r="3" />
+                                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="co-mc-val-row">
+                                <span class="co-mc-val">14,820</span>
+                            </div>
+                            <div class="co-mc-footer">
+                                <span class="co-mc-pill green">+18.4% YoY</span>
+                                <span class="co-mc-subtext">6,410 1st &amp; 2nd Connections</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 2 -->
+                        <div class="co-metric-card">
+                            <div class="co-mc-top">
+                                <span class="co-mc-label">VERIFIED READY-TO-HIRE</span>
+                                <div class="co-mc-icon-wrap blue">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="co-mc-val-row">
+                                <span class="co-mc-val">842</span>
+                            </div>
+                            <div class="co-mc-footer">
+                                <span class="co-mc-pill blue-soft">Active Sourcing Pool</span>
+                                <span class="co-mc-subtext">48hr Avg Response</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 3 -->
+                        <div class="co-metric-card">
+                            <div class="co-mc-top">
+                                <span class="co-mc-label">CONNECTION ACCEPTANCE RATE</span>
+                                <div class="co-mc-icon-wrap blue">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                        <polyline points="22 4 12 14.01 9 11.01" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="co-mc-val-row">
+                                <span class="co-mc-val">76.4%</span>
+                            </div>
+                            <div class="co-mc-footer">
+                                <span class="co-mc-pill green">+5.2% vs ind.</span>
+                                <span class="co-mc-subtext">Top: Tech Alumni</span>
+                            </div>
+                        </div>
+
+                        <!-- Card 4 -->
+                        <div class="co-metric-card">
+                            <div class="co-mc-top">
+                                <span class="co-mc-label">ACTIVE INMAIL RESPONSE SLA</span>
+                                <div class="co-mc-icon-wrap blue">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="co-mc-val-row">
+                                <span class="co-mc-val">4.2</span>
+                                <span class="co-mc-unit">Hours</span>
+                            </div>
+                            <div class="co-mc-footer">
+                                <span class="co-mc-pill blue-soft">Industry: 18h</span>
+                                <span class="co-mc-subtext">92% Positive Reply</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Command Toolbar (Search Bar & Filter Tabs) -->
+                    <div class="co-cmd-toolbar">
+                        <div class="co-search-full-row">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <circle cx="11" cy="11" r="8" />
+                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                            </svg>
+                            <input type="text" id="co-candidate-search"
+                                placeholder="Search by candidate name, company, school, headline, or skill (e.g. Java, Distributed Systems, React, AWS)... ⌘K">
+                        </div>
+
+                        <div class="co-toolbar-bottom-row">
+                            <div class="co-cmd-left">
+                                <button type="button" class="co-cmd-tab active" data-filter="all">All Profiles
+                                    (14,820)</button>
+                                <button type="button" class="co-cmd-tab" data-filter="1st">1st Connections
+                                    (1,240)</button>
+                                <button type="button" class="co-cmd-tab" data-filter="2nd">2nd Degree (5,810)</button>
+                                <button type="button" class="co-cmd-tab" data-filter="alumni">Alumni Networks
+                                    (3,420)</button>
+                                <button type="button" class="co-cmd-tab green-pill" data-filter="opentowork">
+                                    <span class="co-status-dot green"></span> Open to Work (842)
+                                </button>
+                            </div>
+
+                            <div class="co-cmd-right">
+                                <div class="co-more-filters-wrap">
+                                    <button type="button" class="co-btn-ctrl-outline" id="co-btn-cand-more-filters">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                                        </svg>
+                                        <span>More Filters</span>
+                                        <span class="co-filter-count-badge hidden" id="co-filter-count">0</span>
+                                    </button>
+
+                                    <!-- Floating Candidate Filter Popover Card -->
+                                    <div class="co-more-filters-popover" id="co-cand-more-filters-popover">
+                                        <div class="co-mf-header">
+                                            <h4 class="co-mf-title">Filter Candidates</h4>
+                                            <button type="button" class="co-mf-close" id="co-cand-mf-close"
+                                                title="Close">&times;</button>
+                                        </div>
+                                        <div class="co-mf-body">
+                                            <div class="co-mf-group">
+                                                <label class="co-mf-label">Experience Level</label>
+                                                <select class="co-mf-select" id="co-filter-exp">
+                                                    <option value="">All Experience Levels</option>
+                                                    <option value="entry">1-3 Yrs (Entry Level)</option>
+                                                    <option value="mid">3-5 Yrs (Mid Level)</option>
+                                                    <option value="senior">5-10+ Yrs (Senior / Lead)</option>
+                                                </select>
+                                            </div>
+                                            <div class="co-mf-group">
+                                                <label class="co-mf-label">Location / Work Mode</label>
+                                                <select class="co-mf-select" id="co-filter-loc">
+                                                    <option value="">Location: Global / Remote</option>
+                                                    <option value="india">India (Bengaluru, Hyd, Mum)</option>
+                                                    <option value="us">United States</option>
+                                                    <option value="remote">Remote Only</option>
+                                                </select>
+                                            </div>
+                                            <div class="co-mf-group">
+                                                <label class="co-mf-label">Company Tier & Network</label>
+                                                <select class="co-mf-select" id="co-filter-tier">
+                                                    <option value="">All Tier Companies</option>
+                                                    <option value="faang">Tier-1 Tech / FAANG</option>
+                                                    <option value="unicorn">Unicorn Startups</option>
+                                                    <option value="mnc">Enterprise MNC</option>
+                                                </select>
+                                            </div>
+                                            <div class="co-mf-group">
+                                                <label class="co-mf-label">Required Skill / Keyword</label>
+                                                <input type="text" class="co-mf-input" id="co-filter-skill"
+                                                    placeholder="e.g. Java, Python, React, AWS...">
+                                            </div>
+                                        </div>
+                                        <div class="co-mf-footer">
+                                            <button type="button" class="co-mf-btn-reset" id="co-cand-mf-reset">Reset
+                                                All</button>
+                                            <button type="button" class="co-mf-btn-apply" id="co-cand-mf-apply">Apply
+                                                Filters</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3 × 2 Candidate Cards Grid -->
+                    <div class="co-candidate-grid" id="co-candidate-grid">
+                        <!-- Candidate Card 1 -->
+                        <div class="co-cand-card">
+                            <div class="co-cc-top-actions">
+                                <span class="co-cc-top-badge blue">
+                                    <span class="co-status-dot green"></span> Open to Work
+                                </span>
+                                <div class="co-cc-menu-wrapper">
+                                    <button type="button" class="co-cc-menu-btn" aria-label="More Options"
+                                        title="More Options">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="5" r="1.5" />
+                                            <circle cx="12" cy="12" r="1.5" />
+                                            <circle cx="12" cy="19" r="1.5" />
+                                        </svg>
+                                    </button>
+                                    <div class="co-cc-dropdown-menu">
+                                        <button type="button" class="co-cc-dropdown-item action-save">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                                            </svg>
+                                            <span>Save to Talent Pool</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-export">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="7 10 12 15 17 10" />
+                                                <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                            <span>Export Candidate PDF</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-inmail">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path
+                                                    d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                                <polyline points="22,6 12,13 2,6" />
+                                            </svg>
+                                            <span>Send InMail / Email</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-invite">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                                            </svg>
+                                            <span>Invite to Open Job</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-pipeline">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                            </svg>
+                                            <span>Sync to Pipeline</span>
+                                        </button>
+                                        <div class="co-cc-dropdown-divider"></div>
+                                        <button type="button" class="co-cc-dropdown-item action-archive danger">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <line x1="15" y1="9" x2="9" y2="15" />
+                                                <line x1="9" y1="9" x2="15" y2="15" />
+                                            </svg>
+                                            <span>Archive Candidate</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="co-cc-header">
+                                <div class="co-cc-avatar blue">AJ</div>
+                                <div class="co-cc-details">
+                                    <div class="co-cc-name-row">
+                                        <h3 class="co-cc-name">Alex Johnson</h3>
+                                        <span class="co-cc-deg">(He/Him) • 1st</span>
+                                    </div>
+                                    <span class="co-cc-verified">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="3">
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        Verified Talent
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="co-cc-headline">Lead Backend Architect • Ex-Oracle • Distributed Cloud Platforms
+                                &amp; High Throughput Microservices</p>
+                            <p class="co-cc-location">Bengaluru, India • 8 Yrs Experience • Immediate Availability</p>
+
+                            <div class="co-cc-mutual-box">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563EB"
+                                    stroke-width="2">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                </svg>
+                                <span>14 Mutual Connections incl. Vikram Sen</span>
+                            </div>
+
+                            <div class="co-cc-tags">
+                                <span class="co-cc-tag">Java • 42</span>
+                                <span class="co-cc-tag">Spring Boot • 38</span>
+                                <span class="co-cc-tag">Kafka • 29</span>
+                                <span class="co-cc-tag">AWS • 34</span>
+                                <span class="co-cc-tag">Microservices • 51</span>
+                            </div>
+
+                            <div class="co-cc-footer">
+                                <div class="co-cc-status-line">
+                                    <span class="co-cc-status-label">ACTIVE APPLICANT • #HIR-892</span>
+                                    <span class="co-cc-status-tag blue">Passed Screening</span>
+                                </div>
+                                <div class="co-cc-actions">
+                                    <button type="button" class="co-btn-cand-action blue btn-connect">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                            <circle cx="8.5" cy="7" r="4" />
+                                            <line x1="20" y1="8" x2="20" y2="14" />
+                                            <line x1="17" y1="11" x2="23" y2="11" />
+                                        </svg>
+                                        <span>+ Connect</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action dark btn-view-details">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        <span>View Details</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action outline btn-message">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                        </svg>
+                                        <span>Message</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Candidate Card 2 -->
+                        <div class="co-cand-card">
+                            <div class="co-cc-top-actions">
+                                <span class="co-cc-top-badge purple">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <polygon
+                                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                    </svg>
+                                    Top Contributor
+                                </span>
+                                <div class="co-cc-menu-wrapper">
+                                    <button type="button" class="co-cc-menu-btn" aria-label="More Options"
+                                        title="More Options">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="5" r="1.5" />
+                                            <circle cx="12" cy="12" r="1.5" />
+                                            <circle cx="12" cy="19" r="1.5" />
+                                        </svg>
+                                    </button>
+                                    <div class="co-cc-dropdown-menu">
+                                        <button type="button" class="co-cc-dropdown-item action-save">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                                            </svg>
+                                            <span>Save to Talent Pool</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-export">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="7 10 12 15 17 10" />
+                                                <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                            <span>Export Candidate PDF</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-inmail">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path
+                                                    d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                                <polyline points="22,6 12,13 2,6" />
+                                            </svg>
+                                            <span>Send InMail / Email</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-invite">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                                            </svg>
+                                            <span>Invite to Open Job</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-pipeline">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                            </svg>
+                                            <span>Sync to Pipeline</span>
+                                        </button>
+                                        <div class="co-cc-dropdown-divider"></div>
+                                        <button type="button" class="co-cc-dropdown-item action-archive danger">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <line x1="15" y1="9" x2="9" y2="15" />
+                                                <line x1="9" y1="9" x2="15" y2="15" />
+                                            </svg>
+                                            <span>Archive Candidate</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="co-cc-header">
+                                <div class="co-cc-avatar blue">PS</div>
+                                <div class="co-cc-details">
+                                    <div class="co-cc-name-row">
+                                        <h3 class="co-cc-name">Priya Sharma</h3>
+                                        <span class="co-cc-deg">• 2nd</span>
+                                    </div>
+                                    <span class="co-cc-verified">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="3">
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        Verified Talent
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="co-cc-headline">Staff Software Engineer • FinTech &amp; Real-Time Low Latency
+                                Settlement Systems</p>
+                            <p class="co-cc-location">Hyderabad, India • 10 Yrs Experience • Notice: 15 Days</p>
+
+                            <div class="co-cc-mutual-box">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563EB"
+                                    stroke-width="2">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                </svg>
+                                <span>8 Mutual Connections incl. Ananya Rao</span>
+                            </div>
+
+                            <div class="co-cc-tags">
+                                <span class="co-cc-tag">Java • 56</span>
+                                <span class="co-cc-tag">Distributed Sys • 48</span>
+                                <span class="co-cc-tag">Kafka • 39</span>
+                                <span class="co-cc-tag">System Design • 62</span>
+                            </div>
+
+                            <div class="co-cc-footer">
+                                <div class="co-cc-status-line">
+                                    <span class="co-cc-status-label blue">INTERVIEW SCHEDULED (3:00 PM)</span>
+                                    <span class="co-cc-status-tag blue">Round 2</span>
+                                </div>
+                                <div class="co-cc-actions">
+                                    <button type="button" class="co-btn-cand-action blue btn-connect">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                            <circle cx="8.5" cy="7" r="4" />
+                                            <line x1="20" y1="8" x2="20" y2="14" />
+                                            <line x1="17" y1="11" x2="23" y2="11" />
+                                        </svg>
+                                        <span>+ Connect</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action dark btn-view-details">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        <span>View Details</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action outline btn-message">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                        </svg>
+                                        <span>Message</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Candidate Card 3 -->
+                        <div class="co-cand-card">
+                            <div class="co-cc-top-actions">
+                                <span class="co-cc-top-badge green">
+                                    <span class="co-status-dot green"></span> Shortlisted
+                                </span>
+                                <div class="co-cc-menu-wrapper">
+                                    <button type="button" class="co-cc-menu-btn" aria-label="More Options"
+                                        title="More Options">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="5" r="1.5" />
+                                            <circle cx="12" cy="12" r="1.5" />
+                                            <circle cx="12" cy="19" r="1.5" />
+                                        </svg>
+                                    </button>
+                                    <div class="co-cc-dropdown-menu">
+                                        <button type="button" class="co-cc-dropdown-item action-save">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                                            </svg>
+                                            <span>Save to Talent Pool</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-export">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="7 10 12 15 17 10" />
+                                                <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                            <span>Export Candidate PDF</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-inmail">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path
+                                                    d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                                <polyline points="22,6 12,13 2,6" />
+                                            </svg>
+                                            <span>Send InMail / Email</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-invite">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                                            </svg>
+                                            <span>Invite to Open Job</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-pipeline">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                            </svg>
+                                            <span>Sync to Pipeline</span>
+                                        </button>
+                                        <div class="co-cc-dropdown-divider"></div>
+                                        <button type="button" class="co-cc-dropdown-item action-archive danger">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <line x1="15" y1="9" x2="9" y2="15" />
+                                                <line x1="9" y1="9" x2="15" y2="15" />
+                                            </svg>
+                                            <span>Archive Candidate</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="co-cc-header">
+                                <div class="co-cc-avatar dark">RV</div>
+                                <div class="co-cc-details">
+                                    <div class="co-cc-name-row">
+                                        <h3 class="co-cc-name">Rohit Verma</h3>
+                                        <span class="co-cc-deg">• 1st</span>
+                                    </div>
+                                    <span class="co-cc-verified">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="3">
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        Verified Talent
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="co-cc-headline">Senior Staff Frontend Specialist • Web Performance,
+                                Micro-Frontends &amp; Design Systems</p>
+                            <p class="co-cc-location">Remote (India) • 6 Yrs Experience • Notice: 30 Days</p>
+
+                            <div class="co-cc-mutual-box">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563EB"
+                                    stroke-width="2">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                </svg>
+                                <span>22 Mutual Connections across Acme Global</span>
+                            </div>
+
+                            <div class="co-cc-tags">
+                                <span class="co-cc-tag">TypeScript • 45</span>
+                                <span class="co-cc-tag">React 19 • 52</span>
+                                <span class="co-cc-tag">Next.js • 41</span>
+                                <span class="co-cc-tag">Tailwind • 38</span>
+                            </div>
+
+                            <div class="co-cc-footer">
+                                <div class="co-cc-status-line">
+                                    <span class="co-cc-status-label">FINAL COMMITTEE REVIEW</span>
+                                    <span class="co-cc-status-tag green">Offer Stage Ready</span>
+                                </div>
+                                <div class="co-cc-actions">
+                                    <button type="button" class="co-btn-cand-action blue btn-connect">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                            <circle cx="8.5" cy="7" r="4" />
+                                            <line x1="20" y1="8" x2="20" y2="14" />
+                                            <line x1="17" y1="11" x2="23" y2="11" />
+                                        </svg>
+                                        <span>+ Connect</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action dark btn-view-details">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        <span>View Details</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action outline btn-message">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                        </svg>
+                                        <span>Message</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Candidate Card 4 -->
+                        <div class="co-cand-card">
+                            <div class="co-cc-top-actions">
+                                <span class="co-cc-top-badge blue-outline">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                    </svg>
+                                    Design System Lead
+                                </span>
+                                <div class="co-cc-menu-wrapper">
+                                    <button type="button" class="co-cc-menu-btn" aria-label="More Options"
+                                        title="More Options">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="5" r="1.5" />
+                                            <circle cx="12" cy="12" r="1.5" />
+                                            <circle cx="12" cy="19" r="1.5" />
+                                        </svg>
+                                    </button>
+                                    <div class="co-cc-dropdown-menu">
+                                        <button type="button" class="co-cc-dropdown-item action-save">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                                            </svg>
+                                            <span>Save to Talent Pool</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-export">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="7 10 12 15 17 10" />
+                                                <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                            <span>Export Candidate PDF</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-inmail">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path
+                                                    d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                                <polyline points="22,6 12,13 2,6" />
+                                            </svg>
+                                            <span>Send InMail / Email</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-invite">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                                            </svg>
+                                            <span>Invite to Open Job</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-pipeline">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                            </svg>
+                                            <span>Sync to Pipeline</span>
+                                        </button>
+                                        <div class="co-cc-dropdown-divider"></div>
+                                        <button type="button" class="co-cc-dropdown-item action-archive danger">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <line x1="15" y1="9" x2="9" y2="15" />
+                                                <line x1="9" y1="9" x2="15" y2="15" />
+                                            </svg>
+                                            <span>Archive Candidate</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="co-cc-header">
+                                <div class="co-cc-avatar blue">SL</div>
+                                <div class="co-cc-details">
+                                    <div class="co-cc-name-row">
+                                        <h3 class="co-cc-name">Sneha Latha</h3>
+                                        <span class="co-cc-deg">• 2nd</span>
+                                    </div>
+                                    <span class="co-cc-verified">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="3">
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        Verified Talent
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="co-cc-headline">Principal Product Designer • Enterprise B2B SaaS, Design Systems
+                                &amp; AI UX Architect</p>
+                            <p class="co-cc-location">Bengaluru, India • 9 Yrs Experience • Available in 1 Month</p>
+
+                            <div class="co-cc-mutual-box">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563EB"
+                                    stroke-width="2">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                </svg>
+                                <span>11 Mutual Connections in Design Systems</span>
+                            </div>
+
+                            <div class="co-cc-tags">
+                                <span class="co-cc-tag">Design Systems • 64</span>
+                                <span class="co-cc-tag">Figma Tokens • 58</span>
+                                <span class="co-cc-tag">Design Ops • 37</span>
+                            </div>
+
+                            <div class="co-cc-footer">
+                                <div class="co-cc-status-line">
+                                    <span class="co-cc-status-label">ACTIVE APPLICANT • #HIR-899</span>
+                                    <span class="co-cc-status-tag blue">Portfolio Attached ↗</span>
+                                </div>
+                                <div class="co-cc-actions">
+                                    <button type="button" class="co-btn-cand-action blue btn-connect">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                            <circle cx="8.5" cy="7" r="4" />
+                                            <line x1="20" y1="8" x2="20" y2="14" />
+                                            <line x1="17" y1="11" x2="23" y2="11" />
+                                        </svg>
+                                        <span>+ Connect</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action dark btn-view-details">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        <span>View Details</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action outline btn-message">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                        </svg>
+                                        <span>Message</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Candidate Card 5 -->
+                        <div class="co-cand-card">
+                            <div class="co-cc-top-actions">
+                                <span class="co-cc-top-badge dark">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <polygon
+                                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                    </svg>
+                                    Top 1% AI Practitioner
+                                </span>
+                                <div class="co-cc-menu-wrapper">
+                                    <button type="button" class="co-cc-menu-btn" aria-label="More Options"
+                                        title="More Options">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="5" r="1.5" />
+                                            <circle cx="12" cy="12" r="1.5" />
+                                            <circle cx="12" cy="19" r="1.5" />
+                                        </svg>
+                                    </button>
+                                    <div class="co-cc-dropdown-menu">
+                                        <button type="button" class="co-cc-dropdown-item action-save">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                                            </svg>
+                                            <span>Save to Talent Pool</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-export">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="7 10 12 15 17 10" />
+                                                <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                            <span>Export Candidate PDF</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-inmail">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path
+                                                    d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                                <polyline points="22,6 12,13 2,6" />
+                                            </svg>
+                                            <span>Send InMail / Email</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-invite">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                                            </svg>
+                                            <span>Invite to Open Job</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-pipeline">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                            </svg>
+                                            <span>Sync to Pipeline</span>
+                                        </button>
+                                        <div class="co-cc-dropdown-divider"></div>
+                                        <button type="button" class="co-cc-dropdown-item action-archive danger">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <line x1="15" y1="9" x2="9" y2="15" />
+                                                <line x1="9" y1="9" x2="15" y2="15" />
+                                            </svg>
+                                            <span>Archive Candidate</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="co-cc-header">
+                                <div class="co-cc-avatar dark">MC</div>
+                                <div class="co-cc-details">
+                                    <div class="co-cc-name-row">
+                                        <h3 class="co-cc-name">Marcus Chen</h3>
+                                        <span class="co-cc-deg">• 3rd</span>
+                                    </div>
+                                    <span class="co-cc-verified">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="3">
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        Verified Talent
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="co-cc-headline">Senior AI/ML Systems Lead • LLM Serving, vLLM Optimization &amp;
+                                GPU Cluster Infrastructure</p>
+                            <p class="co-cc-location">Singapore (Remote / Relocating) • 7 Yrs Exp</p>
+
+                            <div class="co-cc-mutual-box">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563EB"
+                                    stroke-width="2">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                </svg>
+                                <span>6 Shared Collaborators in AI Applied Research</span>
+                            </div>
+
+                            <div class="co-cc-tags">
+                                <span class="co-cc-tag">PyTorch • 49</span>
+                                <span class="co-cc-tag">vLLM • 44</span>
+                                <span class="co-cc-tag">CUDA • 28</span>
+                                <span class="co-cc-tag">Dist. Training • 32</span>
+                            </div>
+
+                            <div class="co-cc-footer">
+                                <div class="co-cc-status-line">
+                                    <span class="co-cc-status-label">EXECUTIVE AI REQ • #HIR-901</span>
+                                    <span class="co-cc-status-tag blue">Priority Candidate</span>
+                                </div>
+                                <div class="co-cc-actions">
+                                    <button type="button" class="co-btn-cand-action blue btn-connect">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                            <circle cx="8.5" cy="7" r="4" />
+                                            <line x1="20" y1="8" x2="20" y2="14" />
+                                            <line x1="17" y1="11" x2="23" y2="11" />
+                                        </svg>
+                                        <span>+ Connect</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action dark btn-view-details">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        <span>View Details</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action outline btn-message">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                        </svg>
+                                        <span>Message</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Candidate Card 6 -->
+                        <div class="co-cand-card">
+                            <div class="co-cc-top-actions">
+                                <span class="co-cc-top-badge blue-outline">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                    </svg>
+                                    CyberSec Specialist
+                                </span>
+                                <div class="co-cc-menu-wrapper">
+                                    <button type="button" class="co-cc-menu-btn" aria-label="More Options"
+                                        title="More Options">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="5" r="1.5" />
+                                            <circle cx="12" cy="12" r="1.5" />
+                                            <circle cx="12" cy="19" r="1.5" />
+                                        </svg>
+                                    </button>
+                                    <div class="co-cc-dropdown-menu">
+                                        <button type="button" class="co-cc-dropdown-item action-save">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                                            </svg>
+                                            <span>Save to Talent Pool</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-export">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="7 10 12 15 17 10" />
+                                                <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                            <span>Export Candidate PDF</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-inmail">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path
+                                                    d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                                <polyline points="22,6 12,13 2,6" />
+                                            </svg>
+                                            <span>Send InMail / Email</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-invite">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                                            </svg>
+                                            <span>Invite to Open Job</span>
+                                        </button>
+                                        <button type="button" class="co-cc-dropdown-item action-pipeline">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                                            </svg>
+                                            <span>Sync to Pipeline</span>
+                                        </button>
+                                        <div class="co-cc-dropdown-divider"></div>
+                                        <button type="button" class="co-cc-dropdown-item action-archive danger">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <line x1="15" y1="9" x2="9" y2="15" />
+                                                <line x1="9" y1="9" x2="15" y2="15" />
+                                            </svg>
+                                            <span>Archive Candidate</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="co-cc-header">
+                                <div class="co-cc-avatar blue">AP</div>
+                                <div class="co-cc-details">
+                                    <div class="co-cc-name-row">
+                                        <h3 class="co-cc-name">Aisha Patel</h3>
+                                        <span class="co-cc-deg">• 1st</span>
+                                    </div>
+                                    <span class="co-cc-verified">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="3">
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        Verified Talent
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="co-cc-headline">Senior Lead SecOps &amp; Cloud Security Architect • DevSecOps,
+                                SOC-2 &amp; Zero Trust Enterprise Infra</p>
+                            <p class="co-cc-location">Mumbai, India • 8 Yrs Experience • Immediate Availability</p>
+
+                            <div class="co-cc-mutual-box">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563EB"
+                                    stroke-width="2">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                </svg>
+                                <span>19 Mutual Connections in Security</span>
+                            </div>
+
+                            <div class="co-cc-tags">
+                                <span class="co-cc-tag">Zero Trust • 39</span>
+                                <span class="co-cc-tag">SOC-2 • 44</span>
+                                <span class="co-cc-tag">AWS Security • 47</span>
+                            </div>
+
+                            <div class="co-cc-footer">
+                                <div class="co-cc-status-line">
+                                    <span class="co-cc-status-label blue">INTERVIEW LOOP • FRIDAY 6:30 PM</span>
+                                    <span class="co-cc-status-tag green">Active Pipeline</span>
+                                </div>
+                                <div class="co-cc-actions">
+                                    <button type="button" class="co-btn-cand-action blue btn-connect">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                            <circle cx="8.5" cy="7" r="4" />
+                                            <line x1="20" y1="8" x2="20" y2="14" />
+                                            <line x1="17" y1="11" x2="23" y2="11" />
+                                        </svg>
+                                        <span>+ Connect</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action dark btn-view-details">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        <span>View Details</span>
+                                    </button>
+                                    <button type="button" class="co-btn-cand-action outline btn-message">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                        </svg>
+                                        <span>Message</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stitch Pagination Bar Component -->
+                    <div class="co-pagination-bar">
+                        <div class="co-pag-info">
+                            Showing <span class="co-pag-highlight">1–6</span> of <span
+                                class="co-pag-highlight">14,820</span> verified profiles
+                        </div>
+
+                        <div class="co-pag-controls">
+                            <button type="button" class="co-pag-btn prev disabled">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <polyline points="15 18 9 12 15 6" />
+                                </svg>
+                                <span>Previous</span>
+                            </button>
+                            <div class="co-pag-pages">
+                                <button type="button" class="co-pag-num active">1</button>
+                                <button type="button" class="co-pag-num">2</button>
+                                <button type="button" class="co-pag-num">3</button>
+                                <button type="button" class="co-pag-num">4</button>
+                                <span class="co-pag-dots">…</span>
+                                <button type="button" class="co-pag-num">2,470</button>
+                            </div>
+                            <button type="button" class="co-pag-btn next">
+                                <span>Next</span>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <polyline points="9 18 15 12 9 6" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="co-pag-size">
+                            <span class="co-pag-size-label">Per page:</span>
+                            <select class="co-pag-select">
+                                <option value="6" selected>6 profiles</option>
+                                <option value="12">12 profiles</option>
+                                <option value="24">24 profiles</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- END #co-candidates-list-view -->
+                </div>
+
+                <!-- CANDIDATE FULL PROFILE INLINE SECTION VIEW -->
+                <div id="co-candidate-profile-view" class="co-candidate-profile-section" style="display: none;">
+                    <!-- SECTION TOPBAR WITH BACK BUTTON & BREADCRUMBS -->
+                    <div class="co-cp-view-topbar">
+                        <button type="button" class="co-btn-back" id="co-btn-back-candidates">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5">
+                                <line x1="19" y1="12" x2="5" y2="12" />
+                                <polyline points="12 19 5 12 12 5" />
+                            </svg>
+                            <span>Back to Candidates Directory</span>
+                        </button>
+                        <div class="co-cp-breadcrumbs">
+                            <span>Recruitment</span>
+                            <span class="sep">/</span>
+                            <span>Candidates Directory</span>
+                            <span class="sep">/</span>
+                            <span class="current" id="co-cp-breadcrumb-name">Alex John Mathew</span>
+                        </div>
+                    </div>
+
+                    <!-- PROFILE SECTION CONTAINER CARD -->
+                    <div class="co-cp-section-card">
+                        <!-- 1. HERO COVER & HEADER -->
+                        <div class="co-cp-hero-card">
+                            <div class="co-cp-cover-bg"
+                                style="background-image: linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.75) 100%), url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1600&auto=format&fit=crop');">
+                            </div>
+
+                            <div class="co-cp-hero-content-row">
+                                <div class="co-cp-avatar-wrapper">
+                                    <img src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?q=80&w=400&auto=format&fit=crop"
+                                        alt="Alex John Mathew" class="co-cp-avatar-img" id="co-cp-modal-avatar">
+                                    <span class="co-cp-online-dot"></span>
+                                </div>
+
+                                <div class="co-cp-hero-info">
+                                    <div class="co-cp-title-row">
+                                        <h2 class="co-cp-name" id="co-cp-modal-name">Alex John Mathew</h2>
+                                        <span class="co-cp-verified-badge" title="Verified Candidate Identity">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="3">
+                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                            </svg>
+                                        </span>
+                                    </div>
+                                    <h4 class="co-cp-job-title" id="co-cp-modal-title">Lead Backend Architect</h4>
+                                    <p class="co-cp-specs-tags" id="co-cp-modal-specs">Backend Engineering &nbsp;•&nbsp;
+                                        Distributed Systems &nbsp;•&nbsp; Java &nbsp;•&nbsp; Spring Boot &nbsp;•&nbsp;
+                                        Cloud Technologies</p>
+
+                                    <div class="co-cp-meta-row">
+                                        <span class="co-cp-meta-item">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                                <circle cx="12" cy="10" r="3"></circle>
+                                            </svg>
+                                            <span id="co-cp-modal-location">Bengaluru, Karnataka, India</span>
+                                        </span>
+                                        <span class="co-cp-badge green">
+                                            <span class="co-dot-green"></span>
+                                            <span>Open to Work</span>
+                                        </span>
+                                        <span class="co-cp-badge gray">Immediate Availability</span>
+                                    </div>
+                                </div>
+
+                                <div class="co-cp-hero-quote-box">
+                                    <p class="co-cp-quote-text">&ldquo;Building scalable distributed systems that create
+                                        real-world impact.&rdquo;</p>
+                                </div>
+                            </div>
+                        </div>
+
+
+
+                        <!-- 3. TAB PANES CONTENT -->
+                        <!-- PANE 1: CANDIDATE PROFILE (Consolidated 2-Column Full Layout) -->
+                        <div class="co-cp-tab-pane active" id="cp-pane-profile">
+                            <div class="co-cp-body-grid">
+                                <!-- LEFT COLUMN -->
+                                <div class="co-cp-left-col">
+                                    <!-- About Card -->
+                                    <div class="co-cp-card">
+                                        <div class="co-cp-card-title-row">
+                                            <div class="co-cp-title-left">
+                                                <span class="co-cp-card-icon blue">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                                        <circle cx="12" cy="7" r="4"></circle>
+                                                    </svg>
+                                                </span>
+                                                <h3 class="co-cp-card-title">About</h3>
+                                            </div>
+                                        </div>
+                                        <p class="co-cp-about-text">
+                                            Backend Engineer with 8+ years of experience designing and building
+                                            scalable, high-performance systems using Java, Spring Boot and cloud
+                                            technologies. Experienced in microservices architecture, distributed
+                                            systems, and database optimization. Passionate about solving real world
+                                            problems and building products that create impact.
+                                        </p>
+
+                                        <div class="co-cp-highlights-grid">
+                                            <div class="co-cp-highlight-box blue">
+                                                <div class="co-hl-icon blue">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                                                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                                    </svg>
+                                                </div>
+                                                <div>
+                                                    <div class="co-hl-val">8+</div>
+                                                    <div class="co-hl-lbl">Years of Experience</div>
+                                                </div>
+                                            </div>
+                                            <div class="co-cp-highlight-box purple">
+                                                <div class="co-hl-icon purple">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <polyline points="16 18 22 12 16 6"></polyline>
+                                                        <polyline points="8 6 2 12 8 18"></polyline>
+                                                    </svg>
+                                                </div>
+                                                <div>
+                                                    <div class="co-hl-val">42+</div>
+                                                    <div class="co-hl-lbl">Projects</div>
+                                                </div>
+                                            </div>
+                                            <div class="co-cp-highlight-box sky">
+                                                <div class="co-hl-icon sky">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                                        <circle cx="9" cy="7" r="4"></circle>
+                                                        <path d="M23 21v-2a4 4 0 0 1 0 7.75"></path>
+                                                    </svg>
+                                                </div>
+                                                <div>
+                                                    <div class="co-hl-val">500+</div>
+                                                    <div class="co-hl-lbl">Connections</div>
+                                                </div>
+                                            </div>
+                                            <div class="co-cp-highlight-box orange">
+                                                <div class="co-hl-icon orange">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <polygon
+                                                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                                                        </polygon>
+                                                    </svg>
+                                                </div>
+                                                <div>
+                                                    <div class="co-hl-val">Top 5%</div>
+                                                    <div class="co-hl-lbl">In Skill Match</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Work Experience Card -->
+                                    <div class="co-cp-card">
+                                        <div class="co-cp-card-title-row">
+                                            <div class="co-cp-title-left">
+                                                <span class="co-cp-card-icon blue">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                                                    </svg>
+                                                </span>
+                                                <h3 class="co-cp-card-title">Experience</h3>
+                                            </div>
+                                            <div class="co-cp-header-actions">
+                                                <button type="button" class="co-icon-btn" title="Add Experience">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                                </button>
+                                                <button type="button" class="co-icon-btn" title="Edit Experience">
+                                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-experience-timeline">
+                                            <div class="co-cp-exp-item">
+                                                <div class="co-exp-logo red">O</div>
+                                                <div class="co-exp-content">
+                                                    <div class="co-exp-header">
+                                                        <div>
+                                                            <h4 class="co-exp-role">Senior Backend Engineer</h4>
+                                                            <div class="co-exp-company">Oracle &bull; Full-time</div>
+                                                        </div>
+                                                        <div class="co-exp-date-loc">
+                                                            <span class="date">Jan 2023 &ndash; Present &bull; 2 yrs 9 mos</span>
+                                                            <span class="loc">Bengaluru, Karnataka, India</span>
+                                                        </div>
+                                                    </div>
+                                                    <p class="co-exp-desc-text">Designed and built scalable microservices handling 10M+ active users. Worked extensively on Spring Boot, Apache Kafka, Redis, and Oracle DB optimizations... <span class="co-more-link">more</span></p>
+                                                    <div class="co-diamond-skill-row">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon></svg>
+                                                        <span>Java 21, Spring Boot, Microservices, Kafka, Redis and +4 skills</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="co-cp-exp-item">
+                                                <div class="co-exp-logo orange">a</div>
+                                                <div class="co-exp-content">
+                                                    <div class="co-exp-header">
+                                                        <div>
+                                                            <h4 class="co-exp-role">Backend Engineer</h4>
+                                                            <div class="co-exp-company">Amazon &bull; Full-time</div>
+                                                        </div>
+                                                        <div class="co-exp-date-loc">
+                                                            <span class="date">Jun 2020 &ndash; Dec 2022 &bull; 2 yrs 7 mos</span>
+                                                            <span class="loc">Bengaluru, Karnataka, India</span>
+                                                        </div>
+                                                    </div>
+                                                    <p class="co-exp-desc-text">Developed distributed internal fulfillment systems and microservices. Managed containerized deployments on AWS, Docker, Kubernetes, and CI/CD pipelines... <span class="co-more-link">more</span></p>
+                                                    <div class="co-diamond-skill-row">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon></svg>
+                                                        <span>AWS, Docker, Kubernetes, Distributed Systems and +3 skills</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="co-cp-exp-item">
+                                                <div class="co-exp-logo tcs">tcs</div>
+                                                <div class="co-exp-content">
+                                                    <div class="co-exp-header">
+                                                        <div>
+                                                            <h4 class="co-exp-role">Software Engineer</h4>
+                                                            <div class="co-exp-company">TCS &bull; Full-time</div>
+                                                        </div>
+                                                        <div class="co-exp-date-loc">
+                                                            <span class="date">Jun 2018 &ndash; May 2020 &bull; 2 yrs</span>
+                                                            <span class="loc">Chennai, Tamil Nadu, India</span>
+                                                        </div>
+                                                    </div>
+                                                    <p class="co-exp-desc-text">Built REST APIs and enterprise applications using Java &amp; Spring Boot. Worked with MySQL, JPA, Hibernate and integrated frontend components... <span class="co-more-link">more</span></p>
+                                                    <div class="co-diamond-skill-row">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon></svg>
+                                                        <span>Java, Spring Boot, REST APIs, MySQL and +2 skills</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-section-footer">
+                                            <button type="button" class="co-cp-show-all-btn">Show all 3 experiences &rarr;</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Featured Projects Card -->
+                                    <div class="co-cp-card">
+                                        <div class="co-cp-card-title-row">
+                                            <div class="co-cp-title-left">
+                                                <span class="co-cp-card-icon blue">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <path
+                                                            d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z">
+                                                        </path>
+                                                    </svg>
+                                                </span>
+                                                <h3 class="co-cp-card-title">Projects</h3>
+                                            </div>
+                                            <div class="co-cp-header-actions">
+                                                <button type="button" class="co-icon-btn" title="Add Project">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                                </button>
+                                                <button type="button" class="co-icon-btn" title="Edit Projects">
+                                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-projects-grid">
+                                            <div class="co-proj-card">
+                                                <h4 class="co-proj-title">Smart Examination Monitor (SEM)</h4>
+                                                <div class="co-proj-dates">Jan 2025 &ndash; May 2025</div>
+                                                <p class="co-proj-desc">Developed a comprehensive examination management platform using Java, Spring Boot, MySQL, Spring... <span class="co-more-link">more</span></p>
+                                                <div class="co-diamond-skill-row">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon></svg>
+                                                    <span>Java, Spring Boot and +6 skills</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="co-proj-card">
+                                                <h4 class="co-proj-title">Real-Time Distributed Analytics Engine</h4>
+                                                <div class="co-proj-dates">Jun 2024 &ndash; Dec 2024</div>
+                                                <p class="co-proj-desc">Event-driven processing pipeline aggregating over 100M daily telemetry events via Apache Kafka and PostgreSQL... <span class="co-more-link">more</span></p>
+                                                <div class="co-diamond-skill-row">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon></svg>
+                                                    <span>Kafka, PostgreSQL, Python and +4 skills</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-section-footer">
+                                            <button type="button" class="co-cp-show-all-btn">Show all projects (2) &rarr;</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Education Card -->
+                                    <div class="co-cp-card">
+                                        <div class="co-cp-card-title-row">
+                                            <div class="co-cp-title-left">
+                                                <span class="co-cp-card-icon blue">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                                                        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                                                    </svg>
+                                                </span>
+                                                <h3 class="co-cp-card-title">Education</h3>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-edu-item">
+                                            <div class="co-edu-icon-box">
+                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="2">
+                                                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                                                    <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+                                                </svg>
+                                            </div>
+                                            <div class="co-edu-details">
+                                                <div class="co-edu-header">
+                                                    <h4 class="co-edu-degree">Vellore Institute of Technology (VIT)</h4>
+                                                    <span class="co-edu-date">2014 &ndash; 2018</span>
+                                                </div>
+                                                <p class="co-edu-school">Bachelor of Technology - B.Tech, Computer Science and Engineering &bull; <span class="loc">Vellore, Tamil Nadu</span></p>
+                                                <p class="co-edu-cgpa">Grade: CGPA 8.6 / 10 &bull; First Class with Distinction</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-section-footer">
+                                            <button type="button" class="co-cp-show-all-btn">Show all education &rarr;</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- RIGHT COLUMN -->
+                                <div class="co-cp-right-col">
+                                    <!-- Contact Information Card -->
+                                    <div class="co-cp-card">
+                                        <div class="co-cp-card-title-row">
+                                            <div class="co-cp-title-left">
+                                                <span class="co-cp-card-icon blue">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <path
+                                                            d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                                                        </path>
+                                                    </svg>
+                                                </span>
+                                                <h3 class="co-cp-card-title">Contact Information</h3>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-contact-list">
+                                            <div class="co-cp-ci-row">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                                    stroke="#2563eb" stroke-width="2">
+                                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                                    <circle cx="12" cy="10" r="3"></circle>
+                                                </svg>
+                                                <span>Bengaluru, Karnataka, India</span>
+                                            </div>
+                                            <div class="co-cp-ci-row">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                                    stroke="#2563eb" stroke-width="2">
+                                                    <path
+                                                        d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
+                                                    </path>
+                                                    <polyline points="22,6 12,13 2,6"></polyline>
+                                                </svg>
+                                                <a href="mailto:alexjohn.mathew@gmail.com">alexjohn.mathew@gmail.com</a>
+                                            </div>
+                                            <div class="co-cp-ci-row">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                                    stroke="#2563eb" stroke-width="2">
+                                                    <path
+                                                        d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                                                    </path>
+                                                </svg>
+                                                <span>+91 98765 43210</span>
+                                            </div>
+                                            <div class="co-cp-ci-row">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                                    stroke="#2563eb" stroke-width="2">
+                                                    <circle cx="12" cy="12" r="10"></circle>
+                                                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                                                    <path
+                                                        d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                                                    </path>
+                                                </svg>
+                                                <a href="https://alexjohn.dev" target="_blank">https://alexjohn.dev</a>
+                                            </div>
+                                            <div class="co-cp-ci-row">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="#0A66C2">
+                                                    <path
+                                                        d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                                                </svg>
+                                                <a href="https://www.linkedin.com/in/alexjohn"
+                                                    target="_blank">https://www.linkedin.com/in/alexjohn</a>
+                                            </div>
+                                            <div class="co-cp-ci-row">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                                    stroke="#0f172a" stroke-width="2">
+                                                    <path
+                                                        d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22">
+                                                    </path>
+                                                </svg>
+                                                <a href="https://github.com/alexjohn"
+                                                    target="_blank">https://github.com/alexjohn</a>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Technical Skills Card -->
+                                    <div class="co-cp-card">
+                                        <div class="co-cp-card-title-row">
+                                            <div class="co-cp-title-left">
+                                                <span class="co-cp-card-icon blue">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <polygon
+                                                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                                                        </polygon>
+                                                    </svg>
+                                                </span>
+                                                <h3 class="co-cp-card-title">Skills (16)</h3>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-skills-cat-group">
+                                            <div class="co-skill-cat-row">
+                                                <div class="co-skill-item-row">
+                                                    <div class="co-skill-name-used">
+                                                        <span class="name">Backend Engineering &amp; Microservices</span>
+                                                        <span class="used">Senior Backend Engineer at Oracle</span>
+                                                    </div>
+                                                    <span class="co-skill-endorsed-badge">⚡ Top Match (98%)</span>
+                                                </div>
+                                            </div>
+                                            <div class="co-skill-cat-row">
+                                                <div class="co-skill-item-row">
+                                                    <div class="co-skill-name-used">
+                                                        <span class="name">Java 21 &amp; Spring Boot 3</span>
+                                                        <span class="used">Used at Amazon &amp; Oracle</span>
+                                                    </div>
+                                                    <span class="co-skill-endorsed-badge">⚡ Endorsed • 42 Endorsements</span>
+                                                </div>
+                                            </div>
+                                            <div class="co-skill-cat-row">
+                                                <div class="co-skill-item-row">
+                                                    <div class="co-skill-name-used">
+                                                        <span class="name">Cloud &amp; DevOps (AWS, Docker, Kubernetes)</span>
+                                                        <span class="used">Backend Engineer at Amazon</span>
+                                                    </div>
+                                                    <span class="co-skill-endorsed-badge">⚡ Endorsed</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-section-footer">
+                                            <button type="button" class="co-cp-show-all-btn">Show all 16 skills &rarr;</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Professional Certifications Card -->
+                                    <div class="co-cp-card">
+                                        <div class="co-cp-card-title-row">
+                                            <div class="co-cp-title-left">
+                                                <span class="co-cp-card-icon blue">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                                    </svg>
+                                                </span>
+                                                <h3 class="co-cp-card-title">Certifications</h3>
+                                            </div>
+                                        </div>
+
+                                        <div class="co-cp-certs-list" style="margin-top: 10px; gap: 8px;">
+                                            <div class="co-cert-mini-row" style="padding: 10px;">
+                                                <div class="co-cert-mini-logo aws" style="width: 32px; height: 32px;">
+                                                    aws</div>
+                                                <div class="co-cert-mini-info">
+                                                    <h5 class="title" style="font-size: 12.5px;">AWS Solutions Architect
+                                                    </h5>
+                                                    <div class="issuer" style="font-size: 11px;">Amazon Web Services
+                                                    </div>
+                                                </div>
+                                                <span class="date" style="font-size: 11px; font-weight:600;">2024</span>
+                                            </div>
+                                            <div class="co-cert-mini-row" style="padding: 10px;">
+                                                <div class="co-cert-mini-logo oracle"
+                                                    style="width: 32px; height: 32px;">O</div>
+                                                <div class="co-cert-mini-info">
+                                                    <h5 class="title" style="font-size: 12.5px;">Oracle Certified Java
+                                                        Professional</h5>
+                                                    <div class="issuer" style="font-size: 11px;">Oracle Corporation
+                                                    </div>
+                                                </div>
+                                                <span class="date" style="font-size: 11px; font-weight:600;">2022</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Resume Document Card -->
+                                    <div class="co-cp-card">
+                                        <div class="co-cp-card-title-row">
+                                            <div class="co-cp-title-left">
+                                                <span class="co-cp-card-icon blue">
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2">
+                                                        <path
+                                                            d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z">
+                                                        </path>
+                                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                                    </svg>
+                                                </span>
+                                                <h3 class="co-cp-card-title">Resume Document</h3>
+                                            </div>
+                                            <button type="button" class="co-btn-cand-action blue"
+                                                onclick="alert('Downloading Resume PDF...');"
+                                                style="padding: 6px 14px; font-size: 12.5px;">
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="2">
+                                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                                </svg>
+                                                <span>Download PDF</span>
+                                            </button>
+                                        </div>
+                                        <div class="co-cp-resume-box" style="margin-top: 12px; padding: 12px;">
+                                            <div class="co-resume-doc-icon" style="width: 36px; height: 36px;">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                                    stroke="#2563eb" stroke-width="2">
+                                                    <path
+                                                        d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z">
+                                                    </path>
+                                                </svg>
+                                            </div>
+                                            <div class="co-resume-meta">
+                                                <div class="co-resume-name-line">
+                                                    <span class="co-resume-filename"
+                                                        style="font-size: 13px;">Candidate_Resume_2026.pdf</span>
+                                                </div>
+                                                <div class="co-resume-sub" style="font-size: 11px;">Verified PDF
+                                                    Document &bull; 824 KB</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+
+
+                    </div>
+                    <!-- END #co-candidate-profile-view -->
+            </main>
+        </div>
+    </div>
+
+    <!-- Layout Mounts -->
+    <div id="co-notifications-mount"></div>
+    <div id="co-profile-menu-mount"></div>
+
+    <!-- Scripts -->
+    <script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
+    <script type="module" src="/app/company-owner/layout/notifications/notifications.js"></script>
+    <script type="module" src="/app/company-owner/layout/profile-menu/profile-menu.js"></script>
+    <script type="module" src="candidates.js"></script>
+</body>
+
+</html>

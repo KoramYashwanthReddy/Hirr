@@ -1,0 +1,322 @@
+/* System Diagnostics Styles */
+
+.sa-diag-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+/* 4 Top Status Cards Grid */
+.sa-status-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.sa-status-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+.sa-status-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    border-color: #cbd5e1;
+}
+
+.sa-status-dot-top {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.1rem;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a34a;
+}
+
+.sa-status-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sa-status-icon-box.green { background: #dcfce7; color: #16a34a; }
+.sa-status-icon-box.blue { background: #dbeafe; color: #2563eb; }
+.sa-status-icon-box.purple { background: #f3e8ff; color: #9333ea; }
+.sa-status-icon-box.orange { background: #ffedd5; color: #ea580c; }
+
+.sa-status-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    flex: 1;
+}
+
+.sa-status-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.sa-status-desc {
+    font-size: 0.76rem;
+    color: #64748b;
+}
+
+.sa-status-val-green {
+    color: #16a34a;
+    font-weight: 700;
+}
+
+.sa-memory-bar-track {
+    width: 100%;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 0.35rem;
+}
+
+.sa-memory-bar-fill {
+    height: 100%;
+    background: #16a34a;
+    border-radius: 3px;
+}
+
+/* 3 Charts Grid Row */
+.sa-charts-3grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.sa-chart-card-sm {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.sa-chart-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.sa-chart-title-left {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.sa-chart-title-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sa-chart-title-icon.blue { background: #eff6ff; color: #2563eb; }
+.sa-chart-title-icon.purple { background: #faf5ff; color: #9333ea; }
+.sa-chart-title-icon.green { background: #f0fdf4; color: #16a34a; }
+
+.sa-select-timeframe {
+    padding: 0.25rem 1.4rem 0.25rem 0.5rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: #475569;
+    background: #f8fafc;
+    appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2064748B'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.4rem center;
+    background-size: 0.7rem;
+}
+
+.sa-chart-box-h180 {
+    position: relative;
+    width: 100%;
+    height: 170px;
+}
+
+/* Bottom Row 2 Columns Grid */
+.sa-diag-bottom-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+}
+
+/* Table Cards */
+.sa-diag-card-full {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.sa-table-services {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+}
+
+.sa-table-services th {
+    text-align: left;
+    padding: 0.55rem 0.65rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.sa-table-services td {
+    padding: 0.65rem 0.65rem;
+    border-bottom: 1px solid #f1f5f9;
+    color: #1e293b;
+    vertical-align: middle;
+}
+
+.sa-table-services tr:last-child td {
+    border-bottom: none;
+}
+
+.sa-service-name {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.sa-status-dot-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+    color: #16a34a;
+}
+
+.sa-status-dot-label::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16a34a;
+}
+
+.sa-btn-tb-view-sm {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.sa-btn-tb-view-sm:hover {
+    background: #f1f5f9;
+}
+
+/* Sidebar Widgets Column */
+.sa-diag-sidebar-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+/* Recent Events Table */
+.sa-table-events {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.74rem;
+}
+
+.sa-table-events th {
+    text-align: left;
+    padding: 0.45rem 0.5rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+    text-transform: uppercase;
+}
+
+.sa-table-events td {
+    padding: 0.55rem 0.5rem;
+    border-bottom: 1px solid #f8fafc;
+    color: #1e293b;
+    vertical-align: middle;
+}
+
+.sa-table-events tr:last-child td {
+    border-bottom: none;
+}
+
+.sa-event-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.sa-event-pill.success { background: #dcfce7; color: #15803d; }
+.sa-event-pill.success::before { content: '•'; color: #15803d; font-size: 0.8rem; margin-right: 2px; }
+
+.sa-event-pill.info { background: #dbeafe; color: #1d4ed8; }
+.sa-event-pill.info::before { content: '•'; color: #1d4ed8; font-size: 0.8rem; margin-right: 2px; }
+
+/* System Info Grid */
+.sa-sysinfo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    font-size: 0.76rem;
+}
+
+.sa-sysinfo-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sa-sysinfo-label {
+    color: #64748b;
+    font-weight: 500;
+}
+
+.sa-sysinfo-val {
+    color: #0f172a;
+    font-weight: 600;
+}

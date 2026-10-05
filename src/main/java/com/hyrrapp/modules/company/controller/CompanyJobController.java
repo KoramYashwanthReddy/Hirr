@@ -96,4 +96,15 @@ public class CompanyJobController {
         companyJobService.deleteJob(companyId, jobId);
         return ResponseEntity.ok(ApiResponse.success("Job posting deleted successfully", null));
     }
+
+    @PostMapping("/{jobId}/share")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'HIRING_MANAGER', 'INTERVIEWER')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> generateShareLink(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @RequestBody(required = false) Map<String, String> body) {
+        String channel = (body != null && body.containsKey("channel")) ? body.get("channel") : "DIRECT_LINK";
+        Map<String, Object> shareData = companyJobService.generateJobShareLink(companyId, jobId, channel);
+        return ResponseEntity.ok(ApiResponse.success("Job share link generated successfully", shareData));
+    }
 }

@@ -76,6 +76,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     @Transactional(readOnly = true)
+    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'summary:' + #userEmail")
     public DashboardSummaryResponse getDashboardSummary(String userEmail) {
         User user = findUserByEmail(userEmail);
         Long userId = user.getId();
@@ -361,6 +362,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     @Transactional(readOnly = true)
+    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'overview:' + #userEmail")
     public DashboardOverviewResponse getDashboardOverview(String userEmail) {
         return DashboardOverviewResponse.builder()
                 .summary(getDashboardSummary(userEmail))

@@ -1,0 +1,24 @@
+/* Notifications Styles */
+.usr-notif-item {
+    padding: 16px;
+    border-bottom: 1px solid var(--usr-border-light);
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.usr-notif-item:last-child {
+    border-bottom: none;
+}
+
+.usr-notif-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #EFF6FF;
+    color: #2563EB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}

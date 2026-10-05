@@ -2,10 +2,20 @@ spring:
   config:
     activate:
       on-profile: dev
+  cache:
+    type: none
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: false
+
+app:
+  redis:
+    enabled: false
+
+hyrrapp:
+  redis:
+    enabled: false
 
 logging:
   level:

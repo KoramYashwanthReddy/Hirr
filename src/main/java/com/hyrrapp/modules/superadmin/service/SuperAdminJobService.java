@@ -18,4 +18,12 @@ public interface SuperAdminJobService {
     void deleteJob(Long id, String actorEmail);
 
     JobStatsResponse getJobStats();
+
+    java.util.List<com.hyrrapp.modules.application.dto.JobApplicationResponse> getJobApplications(Long jobId);
+
+    java.util.Map<String, Object> getJobCompany(Long jobId);
+
+    java.util.List<java.util.Map<String, Object>> getJobActivityLogs(Long jobId);
+
+    java.util.Map<String, Object> getJobModeration(Long jobId);
 }

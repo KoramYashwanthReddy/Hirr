@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Verification Center — Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <style>
+        .verif-card { background: #1E293B; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+        .badge-status { padding: 4px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .badge-status.submitted { background: rgba(59, 130, 246, 0.2); color: #60A5FA; border: 1px solid rgba(59, 130, 246, 0.4); }
+        .badge-status.under_review { background: rgba(245, 158, 11, 0.2); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .badge-status.changes_requested { background: rgba(239, 68, 68, 0.2); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+        .badge-status.approved { background: rgba(16, 185, 129, 0.2); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .btn-action { padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: none; }
+        .btn-approve { background: #10B981; color: white; }
+        .btn-request-changes { background: #F59E0B; color: white; }
+        .btn-reject { background: #EF4444; color: white; }
+        .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); z-index: 1000; display: none; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-page-header">
+                    <div>
+                        <h1 class="sa-page-title">Company Verification Center</h1>
+                        <p class="sa-page-desc">Progressive 6-stage verification queue, document version audit, & reviewer assignments.</p>
+                    </div>
+                    <div class="sa-header-actions">
+                        <select id="filter-status" class="sa-search-input" style="padding-left:14px; width:auto;" onchange="loadCases()">
+                            <option value="">All Case Statuses</option>
+                            <option value="SUBMITTED">SUBMITTED</option>
+                            <option value="UNDER_REVIEW">UNDER REVIEW</option>
+                            <option value="CHANGES_REQUESTED">CHANGES REQUESTED</option>
+                            <option value="FINAL_REVIEW">FINAL REVIEW</option>
+                            <option value="APPROVED">APPROVED</option>
+                            <option value="REJECTED">REJECTED</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="sa-card" style="padding: 1rem;">
+                    <div class="sa-table-container">
+                        <table class="sa-table">
+                            <thead>
+                                <tr>
+                                    <th>Case #</th>
+                                    <th>Company</th>
+                                    <th>Owner</th>
+                                    <th>Current Stage</th>
+                                    <th>Priority</th>
+                                    <th>Submitted</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cases-table-body">
+                                <tr><td colspan="8" class="sa-empty-text">Loading verification cases...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- DETAIL MODAL -->
+    <div id="detail-modal" class="modal-bg">
+        <div style="background:#0F172A; border:1px solid #334155; border-radius:16px; max-width:850px; width:95%; max-height:90vh; overflow-y:auto; padding:2rem; color:#F8FAFC;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; border-bottom:1px solid #1E293B; padding-bottom:1rem;">
+                <h2 id="modal-company-title" style="margin:0;">Verification Case Details</h2>
+                <button onclick="closeDetailModal()" class="sa-btn-secondary" style="font-size:1.25rem;">✕</button>
+            </div>
+            <div id="modal-body-content">Loading...</div>
+        </div>
+    </div>
+
+    <!-- REQUEST CHANGES MODAL -->
+    <div id="request-changes-modal" class="modal-bg">
+        <div style="background:#0F172A; border:1px solid #334155; border-radius:16px; max-width:550px; width:90%; padding:1.75rem; color:#F8FAFC;">
+            <h2 style="margin-top:0;">Request Verification Changes</h2>
+            <div style="margin-bottom:1rem;">
+                <label style="font-size:0.85rem; color:#94A3B8; display:block; margin-bottom:4px;">Target Stage</label>
+                <select id="rc-stage" class="sa-search-input" style="width:100%;">
+                    <option value="COMPANY_INFORMATION">Company Information</option>
+                    <option value="BUSINESS_PROFILE">Business Profile</option>
+                    <option value="DOCUMENT_VERIFICATION">Document Verification</option>
+                    <option value="DOMAIN_VERIFICATION">Domain Verification</option>
+                </select>
+            </div>
+            <div style="margin-bottom:1rem;">
+                <label style="font-size:0.85rem; color:#94A3B8; display:block; margin-bottom:4px;">Feedback Category</label>
+                <select id="rc-category" class="sa-search-input" style="width:100%;">
+                    <option value="INCOMPLETE_INFORMATION">Incomplete Information</option>
+                    <option value="DOCUMENT_EXPIRED_OR_UNCLEAR">Document Expired or Unclear</option>
+                    <option value="MISMATCHED_LEGAL_NAME">Mismatched Legal Name</option>
+                    <option value="DOMAIN_VERIFICATION_FAILED">Domain Verification Failed</option>
+                </select>
+            </div>
+            <div style="margin-bottom:1.5rem;">
+                <label style="font-size:0.85rem; color:#94A3B8; display:block; margin-bottom:4px;">Reason / Specific Instructions</label>
+                <textarea id="rc-reason" style="width:100%; height:90px; background:#1E293B; border:1px solid #334155; border-radius:8px; color:white; padding:10px;" placeholder="Specify exact changes needed..."></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button onclick="closeRequestChangesModal()" class="sa-btn-secondary">Cancel</button>
+                <button onclick="submitRequestChanges()" class="btn-action btn-request-changes">Send Change Request</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

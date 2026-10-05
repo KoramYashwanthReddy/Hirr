@@ -63,14 +63,14 @@ document.addEventListener('DOMContentLoaded', () => {
         switch (role) {
             case 'SUPER_ADMIN':   return '/app/superadmin/';
             case 'ADMIN':         return '/app/admin/';
-            case 'COMPANY_OWNER': return '/app/company/';
+            case 'COMPANY_OWNER': return '/app/company-owner/dashboard/';
             case 'COMPANY_ADMIN': return '/app/company-admin/';
             case 'RECRUITER':     return '/app/recruiter/';
             case 'HIRING_MANAGER':return '/app/hiring-manager/';
             case 'INTERVIEWER':   return '/app/interviewer/';
-            case 'USER':          return '/app/dashboard/';
-            case 'CANDIDATE':     return '/app/dashboard/';
-            default:              return '/app/dashboard/';
+            case 'USER':          return '/app/user/';
+            case 'CANDIDATE':     return '/app/user/';
+            default:              return '/app/user/';
         }
     }
 
@@ -128,9 +128,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 const user = (res && res.data && res.data.user) || storage.getUser();
                 
+                const urlParams = new URLSearchParams(window.location.search);
+                const inviteToken = urlParams.get('inviteToken') || urlParams.get('token');
                 const isTrusted = localStorage.getItem('hyrr_trusted_device_choice') === 'TRUST';
                 if (!isTrusted) {
-                    window.location.replace('/auth/device-trust/');
+                    const trustUrl = inviteToken ? `/auth/device-trust/?inviteToken=${encodeURIComponent(inviteToken)}` : '/auth/device-trust/';
+                    window.location.replace(trustUrl);
                 } else {
                     const targetUrl = await getRoleRedirectUrl(user ? user.role : 'USER');
                     window.location.replace(targetUrl);

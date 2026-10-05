@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interviews Monitoring — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Auth Defense -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <!-- Modern Typography: Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js for interactive line graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE BODY -->
+            <main class="sa-content">
+                <!-- INTERVIEWS LIST VIEW CONTAINER -->
+                <div id="interviews-list-view">
+                    <!-- BREADCRUMB & PAGE HEADER -->
+                    <div class="sa-int-page-header">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:500;">Interviews</span>
+                        </div>
+                        <div class="sa-int-header-flex">
+                            <div>
+                                <h1 class="sa-int-title">Interviews Monitoring</h1>
+                                <p class="sa-int-subtitle">High-level visibility over platform interview schedules and completion statuses.</p>
+                            </div>
+                            <div class="sa-header-action-group">
+                                <div style="display:inline-flex; align-items:center; gap:6px; background:#FFFFFF; border:1px solid #E2E8F0; padding:6px 12px; border-radius:8px; font-size:0.78125rem; color:#475569; font-weight:500; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <span id="header-current-datetime">Tue, Sep 22, 2026, 10:56 PM (IST)</span>
+                                </div>
+                                <button class="sa-btn sa-btn-outline" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    Export
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                <button class="sa-btn sa-btn-outline" onclick="openIntFilterDrawer()" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    Filters
+                                </button>
+                                <button id="btn-open-schedule-modal" class="sa-btn-schedule-int" onclick="openScheduleInterviewView()" style="display:inline-flex; align-items:center; gap:6px; background:#0F172A; color:#FFF; font-weight:600; font-size:0.8125rem; padding:8px 16px; border-radius:8px; border:none; cursor:pointer;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Schedule Interview
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TOP 4 SUMMARY METRICS CARDS GRID WITH SPARKELINES -->
+                    <div class="sa-int-stats-grid" id="int-stats-grid-container">
+                        <!-- Dynamic Stats -->
+                    </div>
+
+                    <!-- MAIN STACKED LAYOUT: FULL WIDTH TABLE CARD + BOTTOM WIDGETS -->
+                    <div class="sa-int-layout-stack">
+                        <!-- TOP: FULL WIDTH TABLE CARD -->
+                        <div class="sa-table-card">
+                            <!-- FILTER TOOLBAR -->
+                            <div class="sa-filter-bar-flex">
+                                <div class="sa-filter-search-wrap">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input type="text" id="int-search-input" class="sa-filter-search-input" placeholder="Search interviews by candidate, interviewer, or company...">
+                                </div>
+                                <button class="sa-btn-more-filters" id="btn-more-filters" onclick="openIntFilterDrawer()">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    Filters
+                                </button>
+                                <button class="sa-btn-reset-filters" id="btn-reset-filters" onclick="resetIntFilters()">Reset Filters</button>
+                            </div>
+
+                            <!-- DATA TABLE -->
+                            <div style="overflow-x:auto; min-height: 280px; padding-bottom: 40px;">
+                                <table class="sa-int-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 30px;"><input type="checkbox" id="check-all-ints" style="cursor:pointer;" onchange="toggleSelectAllInts(this)"></th>
+                                            <th style="width: 30px;">#</th>
+                                            <th>CANDIDATE</th>
+                                            <th>INTERVIEWER</th>
+                                            <th>JOB TITLE</th>
+                                            <th>COMPANY</th>
+                                            <th>STATUS</th>
+                                            <th>SCHEDULED TIME</th>
+                                            <th style="text-align:right;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="interviews-table-body">
+                                        <!-- Dynamic Body -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- FLOATING BULK ACTIONS BAR (SHOWN WHEN CHECKBOXES ARE SELECTED) -->
+                            <div id="int-bulk-actions-bar" class="sa-bulk-bar hidden">
+                                <div class="sa-bulk-selected-badge">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                    <span id="bulk-selected-count">0 interviews selected</span>
+                                </div>
+                                <div class="sa-bulk-actions-group">
+                                    <button class="sa-btn-bulk-action" onclick="bulkUpdateIntStatus('Scheduled')">Set Scheduled</button>
+                                    <button class="sa-btn-bulk-action" onclick="bulkUpdateIntStatus('Completed')">Set Completed</button>
+                                    <button class="sa-btn-bulk-action" onclick="bulkUpdateIntStatus('Cancelled')">Set Cancelled</button>
+                                    <button class="sa-btn-bulk-action danger" onclick="bulkDeleteIntRecords()">Delete Selected</button>
+                                    <button class="sa-btn-bulk-clear" onclick="clearIntSelections()">Clear Selection</button>
+                                </div>
+                            </div>
+
+                            <!-- TABLE FOOTER PAGINATION BAR -->
+                            <div class="sa-table-footer-bar">
+                                <span style="font-size:0.8125rem; color:#64748B;" id="showing-ints-text">Showing 1 to 10 of 542 interviews</span>
+                                <div class="sa-pagination-controls">
+                                    <!-- Dynamic Pagination Controls -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- INTERVIEW DETAIL PAGE VIEW CONTAINER (MATCHING IMAGE 2) -->
+                <div id="interview-detail-view" class="hidden">
+                    <!-- BREADCRUMB & HEADER ACTIONS -->
+                    <div class="id-page-header">
+                        <div class="id-breadcrumb-header">
+                            <div>
+                                <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:8px;">
+                                    <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                                    <span>&gt;</span>
+                                    <a href="javascript:void(0)" onclick="showInterviewsListView()" style="color:#64748B; text-decoration:none;">Interviews</a>
+                                    <span>&gt;</span>
+                                    <span style="color:#0F172A; font-weight:500;">Interview Details</span>
+                                </div>
+                                <h1 class="sa-int-title" style="margin-bottom:4px;">Interview Details</h1>
+                                <p class="sa-int-subtitle">View complete interview information, candidate profile, feedback, and status.</p>
+                            </div>
+                            <div class="sa-header-action-group">
+                                <button class="sa-btn sa-btn-outline" onclick="showInterviewsListView()" style="display:inline-flex; align-items:center; gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Back to Interviews
+                                </button>
+                                <div class="sa-action-dropdown-wrap">
+                                    <button class="sa-btn sa-btn-outline" onclick="toggleIdActionsMenu(event)" style="display:inline-flex; align-items:center; gap:6px;">
+                                        Actions
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                    </button>
+                                    <div id="id-actions-dropdown-menu" class="sa-action-dropdown-menu hidden">
+                                        <button class="sa-dropdown-item" onclick="openEditIntModalFromDetail()">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            Edit Interview Details
+                                        </button>
+                                        <button class="sa-dropdown-item" onclick="updateCurrentIntStatus('Completed')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                            Mark Completed
+                                        </button>
+                                        <button class="sa-dropdown-item" onclick="updateCurrentIntStatus('Cancelled')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                            Cancel Interview
+                                        </button>
+                                        <div class="sa-dropdown-divider"></div>
+                                        <button class="sa-dropdown-item danger" onclick="deleteCurrentInt()">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                            Delete Record
+                                        </button>
+                                    </div>
+                                </div>
+                                <button class="sa-btn sa-btn-outline" onclick="openEditIntModalFromDetail()" style="display:inline-flex; align-items:center; gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    Edit Interview
+                                </button>
+                                <button class="id-btn-reschedule" onclick="alert('Rescheduling interview...')">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    Reschedule
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HERO CANDIDATE PROFILE CARD -->
+                    <div class="id-hero-card">
+                        <div class="id-hero-left">
+                            <div class="id-hero-avatar-wrap">
+                                <div class="id-hero-avatar" id="id-hero-avatar">VT</div>
+                                <div class="id-hero-status-dot"></div>
+                            </div>
+                            <div class="id-hero-info">
+                                <div class="id-hero-title-row">
+                                    <h2 class="id-hero-name" id="id-hero-name">Vikram Tiwari</h2>
+                                    <span id="id-hero-status-pill" class="sa-status-pill-scheduled">● INTERVIEW SCHEDULED</span>
+                                </div>
+                                <div class="id-hero-meta-sub" id="id-hero-contact-line">
+                                    vikram.tiwari@gmail.com &nbsp;•&nbsp; +91 98765 43210 &nbsp;•&nbsp; Hyderabad, Telangana, India
+                                </div>
+                                <div class="id-hero-meta-icons">
+                                    <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> <span id="id-hero-job-title">DevOps Engineer</span></span>
+                                    <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> <span id="id-hero-job-id">#JOB-45</span></span>
+                                    <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Full Time</span>
+                                    <span class="id-comp-pill">
+                                        <div class="sa-comp-avatar-square" style="background:#0F172A; width:16px; height:16px; font-size:0.6rem;" id="id-hero-comp-initial">N</div>
+                                        <span id="id-hero-company">NextGen Labs</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="id-hero-right-card">
+                            <div class="id-date-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <div>
+                                    <span class="id-date-label">Interview Date &amp; Time</span>
+                                    <div class="id-date-val" id="id-hero-scheduled-datetime">12 Sep 2026, 01:00 PM – 02:00 PM <span style="font-weight:400; color:#64748B;">(1 hour) (IST)</span></div>
+                                </div>
+                            </div>
+                            <div class="id-badges-row">
+                                <span class="id-badge-green">● Video Interview</span>
+                                <span class="id-badge-meet">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                    Google Meet
+                                </span>
+                                <span class="id-badge-blue" id="id-hero-time-status">Status: <strong>● Scheduled in 2 days</strong></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-TABS NAV -->
+                    <div class="id-tabs-nav">
+                        <button class="id-tab-btn active" onclick="switchIntSubTab('overview', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            Overview
+                        </button>
+                        <button class="id-tab-btn" onclick="switchIntSubTab('candidate', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            Candidate Profile
+                        </button>
+                        <button class="id-tab-btn" onclick="switchIntSubTab('job', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                            Job Details
+                        </button>
+                        <button class="id-tab-btn" onclick="switchIntSubTab('interviewers', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            Interviewers
+                        </button>
+                        <button class="id-tab-btn" onclick="switchIntSubTab('feedback', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            Feedback &amp; Evaluation
+                        </button>
+                        <button class="id-tab-btn" onclick="switchIntSubTab('documents', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            Documents
+                        </button>
+                        <button class="id-tab-btn" onclick="switchIntSubTab('communication', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            Communication
+                        </button>
+                        <button class="id-tab-btn" onclick="switchIntSubTab('activity', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            Activity Log
+                        </button>
+                    </div>
+
+                    <!-- OVERVIEW TAB CONTENT -->
+                    <div id="id-tab-content-overview" class="id-tab-pane active">
+                        <!-- 5 TOP STAT CARDS ROW -->
+                        <div class="id-stats-grid">
+                            <div class="id-stat-card">
+                                <div class="id-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                </div>
+                                <div>
+                                    <span class="id-stat-label">Interview Stage</span>
+                                    <div class="id-stat-val" id="id-stat-stage-val">Technical Round 1</div>
+                                    <span class="id-stat-sub" id="id-stat-stage-sub">Round 1 of 3</span>
+                                </div>
+                            </div>
+
+                            <div class="id-stat-card">
+                                <div class="id-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                                </div>
+                                <div>
+                                    <span class="id-stat-label">Interviewers</span>
+                                    <div class="id-stat-val-avatars">
+                                        <span id="id-stat-interviewer-name">Amit Verma</span>
+                                        <div class="id-avatar-group" id="id-stat-avatar-group">
+                                            <span class="id-mini-avatar">AV</span>
+                                        </div>
+                                    </div>
+                                    <span class="id-stat-sub" id="id-stat-interviewers-sub">Senior Engineer</span>
+                                </div>
+                            </div>
+
+                            <div class="id-stat-card">
+                                <div class="id-stat-icon yellow">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 16 14"/></svg>
+                                </div>
+                                <div>
+                                    <span class="id-stat-label">Duration</span>
+                                    <div class="id-stat-val" id="id-stat-duration-val">1 hour</div>
+                                    <span class="id-stat-sub" id="id-stat-duration-time">01:00 PM – 02:00 PM</span>
+                                </div>
+                            </div>
+
+                            <div class="id-stat-card">
+                                <div class="id-stat-icon green">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                </div>
+                                <div>
+                                    <span class="id-stat-label">Interview Type</span>
+                                    <div class="id-stat-val" id="id-stat-type-val">Video Interview</div>
+                                    <span class="id-stat-sub" id="id-stat-type-sub">Google Meet</span>
+                                </div>
+                            </div>
+
+                            <div class="id-stat-card">
+                                <div class="id-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </div>
+                                <div>
+                                    <span class="id-stat-label">Status</span>
+                                    <div class="id-stat-val" id="id-stat-status-text" style="font-size:1.15rem; color:#2563EB;">Scheduled</div>
+                                    <span class="id-stat-sub" id="id-stat-status-sub">Active session</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- OVERVIEW GRID: INTERVIEW DETAILS & INTERVIEW AGENDA ONLY -->
+                        <div class="id-grid-2col">
+                            <!-- INTERVIEW DETAILS -->
+                            <div class="id-card" style="min-height: 100%; box-sizing: border-box;">
+                                <div class="id-card-header">
+                                    <h3 class="id-card-title">Interview Details</h3>
+                                    <button class="id-btn-sm" onclick="openEditIntModalFromDetail()">Edit</button>
+                                </div>
+                                <div class="id-meta-rows">
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Interview Stage</span>
+                                        <span class="id-meta-val" id="id-detail-stage">Technical Round 1</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Scheduled Date</span>
+                                        <span class="id-meta-val" id="id-detail-sched-date">12 Sep 2026</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Start Time</span>
+                                        <span class="id-meta-val" id="id-detail-start-time">01:00 PM (IST)</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> End Time</span>
+                                        <span class="id-meta-val" id="id-detail-end-time">02:00 PM (IST)</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Duration</span>
+                                        <span class="id-meta-val" id="id-detail-duration">1 hour</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg> Interview Type</span>
+                                        <span class="id-meta-val" id="id-detail-type">Video Interview (Google Meet)</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Meeting Link</span>
+                                        <a href="https://meet.google.com/abc-defg-hij" target="_blank" class="id-meta-link" id="id-detail-meet-link">https://meet.google.com/abc-defg-hij ↗</a>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/></svg> Time Zone</span>
+                                        <span class="id-meta-val" id="id-detail-timezone">India Standard Time (IST)</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Created By</span>
+                                        <span class="id-meta-val" id="id-detail-created-by">Priya Sharma (Recruiter)</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Created At</span>
+                                        <span class="id-meta-val" id="id-detail-created-at">08 Sep 2026, 07:33 PM</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- INTERVIEW AGENDA -->
+                            <div class="id-card" style="min-height: 100%; box-sizing: border-box;">
+                                <div class="id-card-header">
+                                    <h3 class="id-card-title">Interview Agenda</h3>
+                                    <button class="id-btn-sm" onclick="alert('Editing agenda...')">Edit</button>
+                                </div>
+                                <div class="id-agenda-list" id="id-agenda-container">
+                                    <div class="id-agenda-item">
+                                        <div class="id-agenda-dot"></div>
+                                        <div class="id-agenda-time">01:00 PM – 01:05 PM</div>
+                                        <div class="id-agenda-desc">Introduction <span style="color:#64748B; font-weight:400;">(5 mins)</span></div>
+                                    </div>
+                                    <div class="id-agenda-item">
+                                        <div class="id-agenda-dot"></div>
+                                        <div class="id-agenda-time">01:05 PM – 01:25 PM</div>
+                                        <div class="id-agenda-desc">Technical Discussion <span style="color:#64748B; font-weight:400;">(20 mins)</span></div>
+                                    </div>
+                                    <div class="id-agenda-item">
+                                        <div class="id-agenda-dot"></div>
+                                        <div class="id-agenda-time">01:25 PM – 01:45 PM</div>
+                                        <div class="id-agenda-desc">System Design <span style="color:#64748B; font-weight:400;">(20 mins)</span></div>
+                                    </div>
+                                    <div class="id-agenda-item">
+                                        <div class="id-agenda-dot"></div>
+                                        <div class="id-agenda-time">01:45 PM – 01:55 PM</div>
+                                        <div class="id-agenda-desc">Q&amp;A <span style="color:#64748B; font-weight:400;">(10 mins)</span></div>
+                                    </div>
+                                    <div class="id-agenda-item">
+                                        <div class="id-agenda-dot"></div>
+                                        <div class="id-agenda-time">01:55 PM – 02:00 PM</div>
+                                        <div class="id-agenda-desc">Closing <span style="color:#64748B; font-weight:400;">(5 mins)</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CANDIDATE PROFILE TAB CONTENT -->
+                    <div id="id-tab-content-candidate" class="id-tab-pane hidden">
+                        <div class="id-grid-3col">
+                            <!-- CANDIDATE INFORMATION -->
+                            <div class="id-card">
+                                <div class="id-card-header">
+                                    <h3 class="id-card-title">Candidate Information</h3>
+                                    <button class="id-btn-sm" onclick="openEditIntModalFromDetail()">Edit</button>
+                                </div>
+                                <div class="id-meta-rows">
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Full Name</span>
+                                        <span class="id-meta-val" id="id-info-fullname">Vikram Tiwari</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Email</span>
+                                        <a href="mailto:vikram.tiwari@gmail.com" class="id-meta-link" id="id-info-email">vikram.tiwari@gmail.com</a>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Phone</span>
+                                        <span class="id-meta-val">+91 98765 43210</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Date of Birth</span>
+                                        <span class="id-meta-val">14 Mar 2001 (25 years)</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg> Gender</span>
+                                        <span class="id-meta-val">Male</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Location</span>
+                                        <span class="id-meta-val">Hyderabad, Telangana, India</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg> LinkedIn</span>
+                                        <a href="https://linkedin.com" target="_blank" class="id-meta-link">https://linkedin.com/in/vikramtiwari ↗</a>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg> GitHub</span>
+                                        <a href="https://github.com" target="_blank" class="id-meta-link">https://github.com/vikramtiwari ↗</a>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Portfolio</span>
+                                        <a href="https://vikramtiwari.dev" target="_blank" class="id-meta-link">https://vikramtiwari.dev ↗</a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- CANDIDATE NOTES -->
+                            <div class="id-card" style="grid-column: span 2;">
+                                <div class="id-card-header">
+                                    <h3 class="id-card-title">Candidate Notes &amp; Recruiter Comments</h3>
+                                    <button class="id-btn-sm-outline" onclick="alert('Adding note...')">Add Note</button>
+                                </div>
+                                <div class="id-note-item" style="margin-bottom:16px;">
+                                    <div class="id-note-avatar">PS</div>
+                                    <div class="id-note-content">
+                                        <div class="id-note-header">
+                                            <span class="id-note-author">Priya Sharma <span style="font-weight:400; color:#64748B;">(Recruiter)</span></span>
+                                            <span class="id-note-time">08 Sep 2026, 07:40 PM</span>
+                                        </div>
+                                        <p class="id-note-text">Good communication skills. Confirmed availability for the interview session on 12 Sep 2026.</p>
+                                    </div>
+                                </div>
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:16px; border-radius:8px;">
+                                    <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:0 0 8px 0;">Technical Background &amp; Skills Summary</h4>
+                                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                                        <span class="sa-status-pill-in-review" style="font-size:0.75rem;">Kubernetes</span>
+                                        <span class="sa-status-pill-in-review" style="font-size:0.75rem;">Docker</span>
+                                        <span class="sa-status-pill-in-review" style="font-size:0.75rem;">Terraform</span>
+                                        <span class="sa-status-pill-in-review" style="font-size:0.75rem;">AWS CI/CD</span>
+                                        <span class="sa-status-pill-in-review" style="font-size:0.75rem;">Ansible</span>
+                                    </div>
+                                    <p style="font-size:0.8125rem; color:#475569; margin:0; line-height:1.5;">3 years of experience automating cloud deployments and infrastructure monitoring.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- JOB DETAILS TAB CONTENT -->
+                    <div id="id-tab-content-job" class="id-tab-pane hidden">
+                        <div class="id-grid-3col">
+                            <!-- JOB INFORMATION -->
+                            <div class="id-card">
+                                <div class="id-card-header">
+                                    <h3 class="id-card-title">Job Information</h3>
+                                    <button class="id-btn-sm-outline" onclick="alert('Viewing Job details...')">View Job</button>
+                                </div>
+                                <div class="id-meta-rows">
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Job Title</span>
+                                        <span class="id-meta-val" id="id-job-title-val">DevOps Engineer</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Job ID</span>
+                                        <span class="id-meta-val">#JOB-45</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Company</span>
+                                        <div style="display:flex; align-items:center; gap:6px;">
+                                            <div class="sa-comp-avatar-square" style="background:#0F172A; width:20px; height:20px; font-size:0.65rem;" id="id-comp-avatar-val">N</div>
+                                            <a href="javascript:void(0)" class="id-meta-link" id="id-comp-name-val">NextGen Labs ↗</a>
+                                        </div>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Employment Type</span>
+                                        <span class="id-meta-val">Full Time</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Department</span>
+                                        <span class="id-meta-val">Engineering</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Work Mode</span>
+                                        <span class="id-meta-val">Hybrid</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Posted Date</span>
+                                        <span class="id-meta-val">02 Sep 2026</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Experience Required</span>
+                                        <span class="id-meta-val">2 – 5 years</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Salary Range</span>
+                                        <span class="id-meta-val">₹ 8 – 14 LPA</span>
+                                    </div>
+                                    <div class="id-meta-row">
+                                        <span class="id-meta-label">Job Location</span>
+                                        <span class="id-meta-val">Hyderabad, India</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- JOB SCOPE & OVERVIEW -->
+                            <div class="id-card" style="grid-column: span 2;">
+                                <div class="id-card-header">
+                                    <h3 class="id-card-title">Role Scope &amp; Responsibilities</h3>
+                                </div>
+                                <div style="font-size:0.8125rem; color:#334155; line-height:1.6;">
+                                    <h5 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:0 0 6px 0;">DevOps Engineer Role Description</h5>
+                                    <p style="margin:0 0 12px 0;">NextGen Labs is hiring a DevOps Engineer to manage multi-region AWS cloud infrastructure, Kubernetes clusters, and automated CI/CD pipelines.</p>
+                                    <h5 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:12px 0 6px 0;">Core Responsibilities</h5>
+                                    <ul style="margin:0; padding-left:20px;">
+                                        <li>Manage and scale production Kubernetes clusters on AWS EKS.</li>
+                                        <li>Build and maintain Terraform IaC scripts and GitHub Actions workflows.</li>
+                                        <li>Ensure 99.9% application uptime with Prometheus and Grafana alerting.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INTERVIEWERS TAB CONTENT -->
+                    <div id="id-tab-content-interviewers" class="id-tab-pane hidden">
+                        <div class="id-card">
+                            <div class="id-card-header">
+                                <h3 class="id-card-title">Assigned Interviewer Panel (3)</h3>
+                                <button class="id-btn-sm-primary" onclick="alert('Adding interviewer...')">+ Add Interviewer</button>
+                            </div>
+                            <div style="overflow-x:auto;">
+                                <table class="sa-int-table id-sub-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>NAME</th>
+                                            <th>ROLE</th>
+                                            <th>EMAIL</th>
+                                            <th>CALENDAR STATUS</th>
+                                            <th style="text-align:right;">ACTION</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td style="color:#64748B;">1</td>
+                                            <td>
+                                                <div style="display:flex; align-items:center; gap:8px;">
+                                                    <div class="sa-interviewer-avatar" style="background:#EFF6FF; color:#2563EB; font-weight:700;">AV</div>
+                                                    <span style="font-weight:600; color:#0F172A;" id="id-interviewer-1-name">Amit Verma</span>
+                                                </div>
+                                            </td>
+                                            <td style="color:#475569;">Senior Engineer (Lead Interviewer)</td>
+                                            <td style="color:#64748B; font-size:0.75rem;">amit.verma@nextgenlabs.com</td>
+                                            <td><span class="sa-status-pill-offer" style="font-size:0.72rem;">● Accepted</span></td>
+                                            <td style="text-align:right;"><button class="sa-action-btn-more">...</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748B;">2</td>
+                                            <td>
+                                                <div style="display:flex; align-items:center; gap:8px;">
+                                                    <div class="sa-interviewer-avatar" style="background:#F5F3FF; color:#7C3AED; font-weight:700;">SJ</div>
+                                                    <span style="font-weight:600; color:#0F172A;">Sneha Jain</span>
+                                                </div>
+                                            </td>
+                                            <td style="color:#475569;">Engineering Manager</td>
+                                            <td style="color:#64748B; font-size:0.75rem;">sneha.jain@nextgenlabs.com</td>
+                                            <td><span class="sa-status-pill-offer" style="font-size:0.72rem;">● Accepted</span></td>
+                                            <td style="text-align:right;"><button class="sa-action-btn-more">...</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748B;">3</td>
+                                            <td>
+                                                <div style="display:flex; align-items:center; gap:8px;">
+                                                    <div class="sa-interviewer-avatar" style="background:#F1F5F9; color:#475569; font-weight:700;">RK</div>
+                                                    <span style="font-weight:600; color:#0F172A;">Rohan Kulkarni</span>
+                                                </div>
+                                            </td>
+                                            <td style="color:#475569;">DevOps Lead</td>
+                                            <td style="color:#64748B; font-size:0.75rem;">rohan.kulkarni@nextgenlabs.com</td>
+                                            <td><span class="sa-status-pill-in-review" style="font-size:0.72rem;">● Tentative</span></td>
+                                            <td style="text-align:right;"><button class="sa-action-btn-more">...</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FEEDBACK TAB CONTENT -->
+                    <div id="id-tab-content-feedback" class="id-tab-pane hidden">
+                        <div class="id-card">
+                            <div class="id-card-header">
+                                <h3 class="id-card-title">Interview Feedback &amp; Evaluation Scorecards</h3>
+                                <button class="id-btn-sm-primary" onclick="alert('Submitting evaluation...')">+ Submit Scorecard</button>
+                            </div>
+                            <div class="id-feedback-banner" style="margin-bottom:20px;">
+                                <div class="id-feedback-icon">✏️</div>
+                                <div>
+                                    <strong style="display:block; color:#78350F; margin-bottom:2px;">Feedback will be available after the interview is completed.</strong>
+                                    <span style="font-size:0.75rem; color:#92400E;">Interviewers can submit their feedback, ratings, and comments here.</span>
+                                </div>
+                            </div>
+                            <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:20px; border-radius:8px;">
+                                <h4 style="font-size:0.9rem; font-weight:700; color:#0F172A; margin:0 0 12px 0;">Evaluation Rubric Criteria</h4>
+                                <div style="display:grid; grid-template-columns: repeat( auto-fit, minmax(200px, 1fr) ); gap:16px;">
+                                    <div style="background:#FFF; border:1px solid #E2E8F0; padding:12px; border-radius:6px;">
+                                        <span style="font-size:0.75rem; font-weight:600; color:#64748B;">Infrastructure &amp; K8s</span>
+                                        <div style="font-size:0.9rem; font-weight:600; color:#0F172A; margin-top:2px;">Pending Rating</div>
+                                    </div>
+                                    <div style="background:#FFF; border:1px solid #E2E8F0; padding:12px; border-radius:6px;">
+                                        <span style="font-size:0.75rem; font-weight:600; color:#64748B;">CI/CD &amp; Automation</span>
+                                        <div style="font-size:0.9rem; font-weight:600; color:#0F172A; margin-top:2px;">Pending Rating</div>
+                                    </div>
+                                    <div style="background:#FFF; border:1px solid #E2E8F0; padding:12px; border-radius:6px;">
+                                        <span style="font-size:0.75rem; font-weight:600; color:#64748B;">Communication &amp; Mindset</span>
+                                        <div style="font-size:0.9rem; font-weight:600; color:#0F172A; margin-top:2px;">Pending Rating</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DOCUMENTS TAB CONTENT -->
+                    <div id="id-tab-content-documents" class="id-tab-pane hidden">
+                        <div class="id-grid-3col">
+                            <!-- DOCUMENTS LIST -->
+                            <div class="id-card">
+                                <div class="id-card-header">
+                                    <h3 class="id-card-title">Candidate Documents</h3>
+                                    <a href="javascript:void(0)" class="sa-widget-link">View All</a>
+                                </div>
+                                <div class="id-docs-list">
+                                    <div class="id-doc-item">
+                                        <div class="id-doc-icon red">📄</div>
+                                        <div class="id-doc-info">
+                                            <span class="id-doc-name" id="id-doc-resume-name">Resume_VikramTiwari.pdf</span>
+                                            <span class="id-doc-sub">Uploaded on 08 Sep 2026</span>
+                                        </div>
+                                        <div class="id-doc-actions">
+                                            <button class="id-btn-doc-view" onclick="alert('Viewing Resume...')">View</button>
+                                            <button class="sa-action-btn-more">...</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="id-doc-item">
+                                        <div class="id-doc-icon purple">📄</div>
+                                        <div class="id-doc-info">
+                                            <span class="id-doc-name">Cover_Letter.pdf</span>
+                                            <span class="id-doc-sub">Uploaded on 08 Sep 2026</span>
+                                        </div>
+                                        <div class="id-doc-actions">
+                                            <button class="id-btn-doc-view" onclick="alert('Viewing Cover Letter...')">View</button>
+                                            <button class="sa-action-btn-more">...</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="id-doc-item">
+                                        <div class="id-doc-icon yellow">📄</div>
+                                        <div class="id-doc-info">
+                                            <span class="id-doc-name">Certificates.pdf</span>
+                                            <span class="id-doc-sub">Uploaded on 07 Sep 2026</span>
+                                        </div>
+                                        <div class="id-doc-actions">
+                                            <button class="id-btn-doc-view" onclick="alert('Viewing Certificates...')">View</button>
+                                            <button class="sa-action-btn-more">...</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="id-doc-item">
+                                        <div class="id-doc-icon blue">📄</div>
+                                        <div class="id-doc-info">
+                                            <span class="id-doc-name">Portfolio.pdf</span>
+                                            <span class="id-doc-sub">Uploaded on 07 Sep 2026</span>
+                                        </div>
+                                        <div class="id-doc-actions">
+                                            <button class="id-btn-doc-view" onclick="alert('Viewing Portfolio...')">View</button>
+                                            <button class="sa-action-btn-more">...</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PREVIEW FRAME -->
+                            <div class="id-card" style="grid-column: span 2;">
+                                <div class="id-card-header">
+                                    <h3 class="id-card-title">Document Preview: Resume_VikramTiwari.pdf</h3>
+                                    <button class="id-btn-sm-outline" onclick="alert('Downloading...')">Download PDF</button>
+                                </div>
+                                <div style="background:#F8FAFC; border:1px dashed #CBD5E1; min-height:300px; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center;">
+                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.5" style="margin-bottom:8px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    <h4 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:0 0 4px 0;">Vikram_Tiwari_DevOps_Resume.pdf</h4>
+                                    <p style="font-size:0.78125rem; color:#64748B; margin:0;">1.8 MB • Verified PDF Document</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COMMUNICATION TAB CONTENT -->
+                    <div id="id-tab-content-communication" class="id-tab-pane hidden">
+                        <div class="id-card">
+                            <div class="id-card-header">
+                                <h3 class="id-card-title">Candidate Communication &amp; Meeting Invites</h3>
+                                <button class="id-btn-sm-primary" onclick="alert('Sending email...')">Send Email</button>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:16px;">
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:16px; border-radius:8px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                        <span style="font-size:0.84375rem; font-weight:700; color:#0F172A;">Calendar Invite Sent (Google Meet)</span>
+                                        <span style="font-size:0.75rem; color:#64748B;">08 Sep 2026, 07:34 PM</span>
+                                    </div>
+                                    <p style="font-size:0.8125rem; color:#475569; margin:0 0 8px 0;">To: vikram.tiwari@gmail.com • Subject: Interview Invitation for DevOps Engineer at NextGen Labs</p>
+                                    <div style="background:#FFF; border:1px solid #CBD5E1; padding:8px 12px; border-radius:6px; font-size:0.78125rem; font-family:monospace; color:#2563EB;">https://meet.google.com/abc-defg-hij</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ACTIVITY LOG TAB CONTENT -->
+                    <div id="id-tab-content-activity" class="id-tab-pane hidden">
+                        <div class="id-card">
+                            <div class="id-card-header">
+                                <h3 class="id-card-title">Full Activity Log &amp; Audit Trail</h3>
+                            </div>
+                            <div class="id-activity-timeline">
+                                <div class="id-timeline-item">
+                                    <div class="id-timeline-icon red">📅</div>
+                                    <div class="id-timeline-content">
+                                        <span class="id-timeline-title">Interview scheduled for 12 Sep 2026, 01:00 PM IST</span>
+                                        <span class="id-timeline-time">08 Sep 2026, 07:33 PM — Scheduled by Priya Sharma (Recruiter)</span>
+                                    </div>
+                                </div>
+
+                                <div class="id-timeline-item">
+                                    <div class="id-timeline-icon blue">✉️</div>
+                                    <div class="id-timeline-content">
+                                        <span class="id-timeline-title">Candidate invitation email dispatched</span>
+                                        <span class="id-timeline-sub" id="id-activity-invited-sub">Email sent to vikram.tiwari@gmail.com</span>
+                                        <span class="id-timeline-time">08 Sep 2026, 07:34 PM</span>
+                                    </div>
+                                </div>
+
+                                <div class="id-timeline-item">
+                                    <div class="id-timeline-icon green">🔗</div>
+                                    <div class="id-timeline-content">
+                                        <span class="id-timeline-title">Google Meet video conference link generated</span>
+                                        <span class="id-timeline-time">08 Sep 2026, 07:34 PM — Link: https://meet.google.com/abc-defg-hij</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SCHEDULE INTERVIEW FORM VIEW CONTAINER (MATCHING IMAGE 1) -->
+                <div id="schedule-interview-view" class="hidden">
+                    <!-- BREADCRUMB & HEADER ACTIONS -->
+                    <div class="si-page-header" style="margin-bottom: 24px;">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <a href="javascript:void(0)" onclick="showInterviewsListView()" style="color:#64748B; text-decoration:none;">Interviews</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:500;">Schedule Interview</span>
+                        </div>
+                        <div class="sa-int-header-flex" style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px;">
+                            <div>
+                                <h1 class="sa-int-title" style="font-size:1.5rem; font-weight:700; color:#0F172A; margin:0 0 4px 0;">Schedule Interview</h1>
+                                <p class="sa-int-subtitle" style="font-size:0.875rem; color:#64748B; margin:0;">Set up a new interview for a candidate. Provide all details including date, time, interviewers, and meeting information.</p>
+                            </div>
+                            <div>
+                                <button type="button" class="sa-btn sa-btn-outline" onclick="showInterviewsListView()" style="display:inline-flex; align-items:center; gap:6px; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:8px; padding:8px 16px; font-size:0.84375rem; font-weight:600; color:#334155; cursor:pointer;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Back to Interviews
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5-STEP HORIZONTAL STEPPER WIZARD BAR -->
+                    <div class="si-stepper-bar" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:16px 24px; margin-bottom:24px; display:flex; align-items:center; justify-content:space-between; gap:16px; overflow-x:auto;">
+                        <div class="si-step-item active" onclick="switchSiWizardStep(1)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px; border-bottom:2px solid #2563EB;">
+                            <div class="si-step-num" style="width:32px; height:32px; border-radius:50%; background:#2563EB; color:#FFFFFF; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">1</div>
+                            <div>
+                                <div class="si-step-title" style="font-size:0.84375rem; font-weight:700; color:#2563EB;">Interview Details</div>
+                                <div class="si-step-sub" style="font-size:0.75rem; color:#64748B;">Basic information</div>
+                            </div>
+                        </div>
+                        <div class="si-step-item" onclick="switchSiWizardStep(2)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="si-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">2</div>
+                            <div>
+                                <div class="si-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Date &amp; Time</div>
+                                <div class="si-step-sub" style="font-size:0.75rem; color:#94A3B8;">Schedule interview</div>
+                            </div>
+                        </div>
+                        <div class="si-step-item" onclick="switchSiWizardStep(3)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="si-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">3</div>
+                            <div>
+                                <div class="si-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Interviewers</div>
+                                <div class="si-step-sub" style="font-size:0.75rem; color:#94A3B8;">Assign interviewers</div>
+                            </div>
+                        </div>
+                        <div class="si-step-item" onclick="switchSiWizardStep(4)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="si-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">4</div>
+                            <div>
+                                <div class="si-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Meeting &amp; Communication</div>
+                                <div class="si-step-sub" style="font-size:0.75rem; color:#94A3B8;">Meeting link and notifications</div>
+                            </div>
+                        </div>
+                        <div class="si-step-item" onclick="switchSiWizardStep(5)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="si-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">5</div>
+                            <div>
+                                <div class="si-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Review &amp; Confirm</div>
+                                <div class="si-step-sub" style="font-size:0.75rem; color:#94A3B8;">Verify and schedule</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MAIN FORM (5 STEP WIZARD PANES) -->
+                    <form id="schedule-interview-form" onsubmit="handleScheduleInterviewSubmit(event)">
+                        
+                        <!-- STEP PANE 1: INTERVIEW DETAILS -->
+                        <div id="si-step-pane-1" class="si-step-pane active">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%;">
+                                <!-- CARD 1: CANDIDATE & JOB INFORMATION -->
+                                <div class="si-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Candidate &amp; Job Information</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Select candidate and job posting for this interview.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px 24px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Select Candidate <span style="color:#EF4444;">*</span></label>
+                                            <select id="si-select-candidate" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="">Select candidate</option>
+                                                <option value="Vikram Tiwari" selected>Vikram Tiwari (vikram.tiwari@gmail.com)</option>
+                                                <option value="Aarav Sharma">Aarav Sharma (aarav.sharma@gmail.com)</option>
+                                                <option value="Rohan Kulkarni">Rohan Kulkarni (rohan.kulkarni@gmail.com)</option>
+                                                <option value="Priya Nair">Priya Nair (priya.nair@gmail.com)</option>
+                                                <option value="Sneha Patel">Sneha Patel (sneha.patel@gmail.com)</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Related Application</label>
+                                            <select id="si-select-app" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;">
+                                                <option value="">Select application</option>
+                                                <option value="APP-2026-081" selected>APP-2026-081 (Vikram Tiwari)</option>
+                                                <option value="APP-2026-074">APP-2026-074 (Aarav Sharma)</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Job Posting <span style="color:#EF4444;">*</span></label>
+                                            <select id="si-select-job" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="">Select job posting</option>
+                                                <option value="DevOps Engineer" selected>DevOps Engineer (NextGen Labs)</option>
+                                                <option value="Backend Developer">Backend Developer (TechNova Solutions)</option>
+                                                <option value="Product Manager">Product Manager (CloudWave)</option>
+                                                <option value="UI/UX Designer">UI/UX Designer (DesignHub)</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Job Title</label>
+                                            <input type="text" id="si-input-jobtitle" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem; background:#F8FAFC; color:#64748B;" value="DevOps Engineer" readonly>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 2: INTERVIEW DETAILS -->
+                                <div class="si-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Interview Format</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Specify type, stage, mode, and duration.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px 24px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Type <span style="color:#EF4444;">*</span></label>
+                                            <select id="si-select-type" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="Technical Round" selected>Technical Round</option>
+                                                <option value="HR Screening">HR Screening</option>
+                                                <option value="System Design">System Design</option>
+                                                <option value="Cultural Fit">Cultural Fit</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Stage <span style="color:#EF4444;">*</span></label>
+                                            <select id="si-select-stage" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="Round 1 (Technical)" selected>Round 1 (Technical)</option>
+                                                <option value="Round 2 (Architecture)">Round 2 (Architecture)</option>
+                                                <option value="Final Round">Final Round</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Interview Mode <span style="color:#EF4444;">*</span></label>
+                                            <div class="si-radio-tile-group">
+                                                <label class="si-radio-tile-label">
+                                                    <input type="radio" name="si-mode" value="Video (Online)" checked>
+                                                    📹 Video (Online)
+                                                </label>
+                                                <label class="si-radio-tile-label">
+                                                    <input type="radio" name="si-mode" value="On-site">
+                                                    🏢 On-site
+                                                </label>
+                                                <label class="si-radio-tile-label">
+                                                    <input type="radio" name="si-mode" value="Phone Call">
+                                                    📞 Phone Call
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Duration <span style="color:#EF4444;">*</span></label>
+                                            <select id="si-select-duration" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="30 mins">30 minutes</option>
+                                                <option value="45 mins">45 minutes</option>
+                                                <option value="60 mins" selected>60 minutes</option>
+                                                <option value="90 mins">90 minutes</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 2: DATE & TIME -->
+                        <div id="si-step-pane-2" class="si-step-pane hidden" style="display:none;">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%;">
+                                <!-- CARD 4: DATE & TIME -->
+                                <div class="si-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Date &amp; Time Schedule</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Select date, start &amp; end time, and time zone.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px 24px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Interview Date <span style="color:#EF4444;">*</span></label>
+                                            <input type="date" id="si-input-date" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" value="2026-09-28" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Start Time <span style="color:#EF4444;">*</span></label>
+                                            <input type="time" id="si-input-starttime" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" value="10:00" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">End Time <span style="color:#EF4444;">*</span></label>
+                                            <input type="time" id="si-input-endtime" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" value="11:00" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Time Zone <span style="color:#EF4444;">*</span></label>
+                                            <select id="si-select-timezone" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="IST" selected>(GMT+05:30) India Standard Time</option>
+                                                <option value="PST">(GMT-08:00) Pacific Standard Time</option>
+                                                <option value="EST">(GMT-05:00) Eastern Standard Time</option>
+                                                <option value="UTC">(GMT+00:00) UTC</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 3: INTERVIEWERS -->
+                        <div id="si-step-pane-3" class="si-step-pane hidden" style="display:none;">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%;">
+                                <div class="si-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Assign Interviewers</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Select primary and co-interviewers for this session.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px 24px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Primary Interviewer <span style="color:#EF4444;">*</span></label>
+                                            <select id="si-select-interviewer" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="Amit Verma" selected>Amit Verma (DevOps Lead)</option>
+                                                <option value="Rahul Mehta">Rahul Mehta (Tech Lead)</option>
+                                                <option value="Sneha Jain">Sneha Jain (Product Manager)</option>
+                                                <option value="Priya Reddy">Priya Reddy (Engineering Manager)</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Co-Interviewer (Optional)</label>
+                                            <select class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;">
+                                                <option value="">None</option>
+                                                <option value="Rahul Mehta">Rahul Mehta (Tech Lead)</option>
+                                                <option value="Sneha Jain">Sneha Jain (Product Manager)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="si-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Instructions / Agenda</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Add notes and interview instructions for candidate and interviewers.</span>
+                                        </div>
+                                    </div>
+                                    <textarea id="si-input-description" rows="4" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:12px 14px; font-size:0.875rem; font-family:inherit; resize:vertical;" placeholder="Add interview agenda, evaluation criteria, coding notes..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 4: MEETING & COMMUNICATION -->
+                        <div id="si-step-pane-4" class="si-step-pane hidden" style="display:none;">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%;">
+                                <!-- CARD 5: MEETING DETAILS -->
+                                <div class="si-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Meeting Link &amp; Platform</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Configure video platform and meeting link.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 2fr; gap:18px 24px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Platform <span style="color:#EF4444;">*</span></label>
+                                            <select id="si-select-platform" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="Google Meet" selected>Google Meet</option>
+                                                <option value="Zoom">Zoom</option>
+                                                <option value="Microsoft Teams">Microsoft Teams</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#1E293B; margin-bottom:6px;">Meeting Link <span style="color:#EF4444;">*</span></label>
+                                            <input type="text" id="si-input-link" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" value="https://meet.google.com/xyz-abc-def" required>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 6: ADDITIONAL SETTINGS -->
+                                <div class="si-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:22px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Notifications &amp; Reminders</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Send automated calendar invites and notifications.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px;">
+                                        <label class="si-checkbox-chip"><input type="checkbox" checked style="accent-color:#2563EB; width:16px; height:16px;"> Email invite to candidate</label>
+                                        <label class="si-checkbox-chip"><input type="checkbox" checked style="accent-color:#2563EB; width:16px; height:16px;"> Calendar invite to interviewers</label>
+                                        <label class="si-checkbox-chip"><input type="checkbox" checked style="accent-color:#2563EB; width:16px; height:16px;"> Reminder 30 mins before</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 5: REVIEW & CONFIRM -->
+                        <div id="si-step-pane-5" class="si-step-pane hidden" style="display:none;">
+                            <div class="si-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:24px; width:100%; box-sizing:border-box;">
+                                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid #F1F5F9;">
+                                    <div style="display:flex; align-items:center; gap:12px;">
+                                        <div style="width:40px; height:40px; border-radius:10px; background:#ECFDF5; color:#059669; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1.125rem; font-weight:700; color:#0F172A; margin:0;">Review Interview Schedule</h3>
+                                            <span style="font-size:0.8125rem; color:#64748B;">Verify all parameters before confirming the interview schedule.</span>
+                                        </div>
+                                    </div>
+                                    <span style="background:#EFF6FF; color:#2563EB; font-weight:700; font-size:0.75rem; padding:4px 12px; border-radius:12px;">Ready to Schedule</span>
+                                </div>
+
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:8px;">Candidate</div>
+                                        <div id="si-review-val-cand" style="font-size:1rem; font-weight:700; color:#0F172A;">Vikram Tiwari</div>
+                                        <div style="font-size:0.8125rem; color:#64748B; margin-top:2px;">vikram.tiwari@gmail.com</div>
+                                    </div>
+
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:8px;">Job Position</div>
+                                        <div id="si-review-val-job" style="font-size:1rem; font-weight:700; color:#0F172A;">DevOps Engineer</div>
+                                        <div style="font-size:0.8125rem; color:#64748B; margin-top:2px;">NextGen Labs</div>
+                                    </div>
+
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:8px;">Interview Round</div>
+                                        <div id="si-review-val-type" style="font-size:0.875rem; font-weight:600; color:#0F172A;">Technical Round (Round 1)</div>
+                                        <div id="si-review-val-mode" style="font-size:0.8125rem; color:#64748B; margin-top:2px;">Video (Online)</div>
+                                    </div>
+
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:8px;">Date &amp; Time</div>
+                                        <div id="si-review-val-datetime" style="font-size:0.875rem; font-weight:600; color:#2563EB;">2026-09-28 • 10:00 AM - 11:00 AM (IST)</div>
+                                    </div>
+                                </div>
+
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px; margin-bottom:20px;">
+                                    <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:6px;">Meeting Access</div>
+                                    <div id="si-review-val-platform" style="font-size:0.875rem; color:#059669; font-weight:600;">Google Meet • https://meet.google.com/xyz-abc-def</div>
+                                </div>
+
+                                <label style="display:flex; align-items:center; gap:10px; font-size:0.84375rem; color:#334155; font-weight:600; cursor:pointer;">
+                                    <input type="checkbox" required checked style="accent-color:#2563EB; width:16px; height:16px;"> Confirm scheduling and send automated calendar invites to candidate and interviewers.
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- BOTTOM ACTION FOOTER BAR -->
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:28px; padding-top:20px; border-top:1px solid #E2E8F0;">
+                            <button type="button" class="sa-btn sa-btn-outline" onclick="showInterviewsListView()">Cancel</button>
+                            <div style="display:flex; gap:12px; align-items:center;">
+                                <button type="button" id="si-btn-prev" class="sa-btn sa-btn-outline hidden" onclick="prevSiStep()" style="display:none; align-items:center; gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Previous
+                                </button>
+                                <button type="button" id="si-btn-next" class="sa-btn-schedule-int" onclick="nextSiStep()" style="padding:10px 24px; font-size:0.875rem; background:#2563EB; color:#FFF; font-weight:600; border:none; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                    Next Step
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                                </button>
+                                <button type="submit" id="si-btn-submit" class="sa-btn-schedule-int hidden" style="padding:10px 24px; font-size:0.875rem; background:#059669; color:#FFF; font-weight:600; border:none; border-radius:8px; cursor:pointer; display:none; align-items:center; gap:6px;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                    Schedule Interview
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Create / Edit Interview Modal -->
+    <div id="int-modal" class="sa-modal-backdrop hidden">
+        <div class="sa-modal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 700; color:#0F172A; margin:0;" id="int-modal-title-text">Schedule New Interview</h3>
+                <button type="button" id="btn-close-int-modal" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:#64748B;">✕</button>
+            </div>
+            <form id="int-form">
+                <input type="hidden" id="int-input-edit-id" value="">
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Candidate Name</label>
+                    <input type="text" id="int-input-candidate" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Alice Walker">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Interviewer Name</label>
+                    <input type="text" id="int-input-interviewer" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Dave Miller">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Job Title</label>
+                    <input type="text" id="int-input-title" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Senior Java Backend Engineer">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Company Name</label>
+                    <input type="text" id="int-input-company" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Acme Tech">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Scheduled Date & Time</label>
+                    <input type="text" id="int-input-time" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="24/09/2026 10:00 AM">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Status</label>
+                    <select id="int-input-status" class="sa-filter-select-pill" style="width:100%;">
+                        <option value="Scheduled">Scheduled</option>
+                        <option value="Completed">Completed</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Cancelled">Cancelled</option>
+                        <option value="No-Show">No-Show</option>
+                    </select>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:1.5rem;">
+                    <button type="button" id="btn-cancel-int-modal" class="sa-action-btn-view" style="padding:8px 14px;">Cancel</button>
+                    <button type="submit" class="sa-btn-schedule-int" id="btn-submit-int-modal" style="padding:8px 16px;">Save Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Side Pop-Up Hover Filter Drawer Modal -->
+    <div id="int-filter-drawer-backdrop" class="sa-drawer-backdrop hidden" onclick="if(event.target===this) closeIntFilterDrawer()">
+        <div class="sa-filter-drawer-panel">
+            <div class="sa-drawer-header">
+                <h3 class="sa-drawer-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    Filter Interviews
+                </h3>
+                <button class="sa-drawer-close-btn" onclick="closeIntFilterDrawer()">✕</button>
+            </div>
+            <div class="sa-drawer-body">
+                <!-- Status Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Interview Status</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="status" data-value="" onclick="selectIntFilterChip(this)">All Statuses</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Scheduled" onclick="selectIntFilterChip(this)">Scheduled</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Completed" onclick="selectIntFilterChip(this)">Completed</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="In Progress" onclick="selectIntFilterChip(this)">In Progress</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Cancelled" onclick="selectIntFilterChip(this)">Cancelled</span>
+                    </div>
+                </div>
+
+                <!-- Company Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Company</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="company" data-value="" onclick="selectIntFilterChip(this)">All Companies</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Acme Tech" onclick="selectIntFilterChip(this)">Acme Tech</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Global Logistics" onclick="selectIntFilterChip(this)">Global Logistics</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Starlight Financial" onclick="selectIntFilterChip(this)">Starlight Financial</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="NextGen Solutions" onclick="selectIntFilterChip(this)">NextGen Solutions</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Bright Minds" onclick="selectIntFilterChip(this)">Bright Minds</span>
+                    </div>
+                </div>
+
+                <!-- Interviewer Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Interviewer</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="interviewer" data-value="" onclick="selectIntFilterChip(this)">All Interviewers</span>
+                        <span class="sa-filter-chip" data-filter="interviewer" data-value="Dave Miller" onclick="selectIntFilterChip(this)">Dave Miller</span>
+                        <span class="sa-filter-chip" data-filter="interviewer" data-value="Sarah Jenkins" onclick="selectIntFilterChip(this)">Sarah Jenkins</span>
+                        <span class="sa-filter-chip" data-filter="interviewer" data-value="Michael Chen" onclick="selectIntFilterChip(this)">Michael Chen</span>
+                        <span class="sa-filter-chip" data-filter="interviewer" data-value="Emily Brown" onclick="selectIntFilterChip(this)">Emily Brown</span>
+                    </div>
+                </div>
+            </div>
+            <div class="sa-drawer-footer">
+                <button class="sa-btn-drawer-reset" onclick="resetIntFilterDrawerChips()">Reset All</button>
+                <button class="sa-btn-drawer-apply" onclick="applyIntFilterDrawer()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moderation Queue — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Auth Defense -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <!-- Modern Typography: Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js for interactive status donut chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE BODY -->
+            <main class="sa-content">
+                <!-- BREADCRUMB & PAGE HEADER -->
+                <div class="sa-mod-page-header">
+                    <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                        <span>&gt;</span>
+                        <span style="color:#0F172A; font-weight:500;">Moderation Queue</span>
+                    </div>
+                    <div class="sa-mod-header-flex">
+                        <div>
+                            <h1 class="sa-mod-title">Moderation Queue</h1>
+                            <p class="sa-mod-subtitle">Investigate user and recruiter reports, inappropriate content, and enforce platform security policies.</p>
+                        </div>
+                        <div class="sa-header-action-group">
+                            <div style="display:inline-flex; align-items:center; gap:6px; background:#FFFFFF; border:1px solid #E2E8F0; padding:6px 12px; border-radius:8px; font-size:0.78125rem; color:#475569; font-weight:500; white-space:nowrap;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span id="header-current-datetime">Tue, Sep 22, 2026, 10:56 PM (IST)</span>
+                            </div>
+                            <button class="sa-btn sa-btn-outline" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Export
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                            <button class="sa-btn sa-btn-outline" onclick="openModFilterDrawer()" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                Filters
+                            </button>
+                            <button id="btn-open-review-modal" class="sa-btn-new-review">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                New Review
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOP 4 SUMMARY METRICS CARDS GRID -->
+                <div class="sa-mod-stats-grid" id="mod-stats-grid-container">
+                    <!-- Dynamic Stats -->
+                </div>
+
+                <!-- MAIN STACKED LAYOUT: FULL WIDTH TABLE CARD + BOTTOM WIDGETS BELOW -->
+                <div class="sa-mod-layout-stack">
+                    <!-- TOP: FULL WIDTH TABLE CARD -->
+                    <div class="sa-table-card">
+                        <!-- FILTER TOOLBAR -->
+                        <div class="sa-filter-bar-flex">
+                            <div class="sa-filter-search-wrap">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" id="mod-search-input" class="sa-filter-search-input" placeholder="Search reports by entity, content, reporter, or keywords...">
+                            </div>
+                            <button class="sa-btn-more-filters" id="btn-more-filters" onclick="openModFilterDrawer()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                Filters
+                            </button>
+                            <button class="sa-btn-reset-filters" id="btn-reset-filters" onclick="resetModFilters()">Reset Filters</button>
+                        </div>
+
+                        <!-- DATA TABLE -->
+                        <div style="overflow-x:auto;">
+                            <table class="sa-mod-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 30px;"><input type="checkbox" id="check-all-reports" style="cursor:pointer;" onchange="toggleSelectAllModReports(this)"></th>
+                                        <th style="width: 30px;">#</th>
+                                        <th>REPORT ID</th>
+                                        <th>ENTITY</th>
+                                        <th>TARGET ITEM</th>
+                                        <th>REPORTER</th>
+                                        <th>CATEGORY</th>
+                                        <th>SEVERITY</th>
+                                        <th>STATUS</th>
+                                        <th style="text-align:right;">ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="moderation-table-body">
+                                    <!-- Dynamic Body -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- FLOATING BULK ACTIONS BAR -->
+                        <div id="mod-bulk-actions-bar" class="sa-bulk-bar hidden">
+                            <div class="sa-bulk-selected-badge">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                <span id="bulk-selected-count">0 reports selected</span>
+                            </div>
+                            <div class="sa-bulk-actions-group">
+                                <button class="sa-btn-bulk-action" onclick="bulkUpdateModStatus('Resolved')">Set Resolved</button>
+                                <button class="sa-btn-bulk-action" onclick="bulkUpdateModStatus('In Review')">Set In Review</button>
+                                <button class="sa-btn-bulk-action" onclick="bulkUpdateModStatus('Escalated')">Set Escalated</button>
+                                <button class="sa-btn-bulk-action danger" onclick="bulkDeleteModRecords()">Delete Selected</button>
+                                <button class="sa-btn-bulk-clear" onclick="clearModSelections()">Clear Selection</button>
+                            </div>
+                        </div>
+
+                        <!-- TABLE FOOTER PAGINATION BAR -->
+                        <div class="sa-table-footer-bar">
+                            <span style="font-size:0.8125rem; color:#64748B;" id="showing-reports-text">Showing 1 to 10 of 48 reports</span>
+                            <div class="sa-pagination-controls">
+                                <!-- Dynamic Pagination Controls -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BOTTOM: 2-COLUMN WIDGETS BELOW TABLE (REPORTS BY STATUS + RECENT ACTIVITY) -->
+                    <div class="sa-mod-bottom-widgets-grid">
+                        <!-- WIDGET 1: REPORTS BY STATUS (DONUT CHART) -->
+                        <div class="sa-widget-card">
+                            <div class="sa-widget-header-flex">
+                                <h3 class="sa-widget-title">Reports by Status</h3>
+                                <a href="#" class="sa-widget-link">View All</a>
+                            </div>
+                            <div class="sa-mod-chart-flex">
+                                <div class="sa-mod-gauge-wrap">
+                                    <canvas id="modStatusChart" width="115" height="115"></canvas>
+                                    <div class="sa-mod-gauge-center">
+                                        <div class="sa-mod-center-val" id="donut-center-total-reports">48</div>
+                                        <div class="sa-mod-center-lbl">Reports</div>
+                                    </div>
+                                </div>
+                                <div class="sa-mod-legend-list" id="mod-legend-list-container">
+                                    <div class="sa-legend-item">
+                                        <div class="sa-legend-dot-name">
+                                            <span class="sa-legend-dot" style="background:#F59E0B;"></span>
+                                            <span>Pending</span>
+                                        </div>
+                                        <span class="sa-legend-val" id="legend-val-pending">12 (25.0%)</span>
+                                    </div>
+                                    <div class="sa-legend-item">
+                                        <div class="sa-legend-dot-name">
+                                            <span class="sa-legend-dot" style="background:#3B82F6;"></span>
+                                            <span>In Review</span>
+                                        </div>
+                                        <span class="sa-legend-val" id="legend-val-review">8 (16.7%)</span>
+                                    </div>
+                                    <div class="sa-legend-item">
+                                        <div class="sa-legend-dot-name">
+                                            <span class="sa-legend-dot" style="background:#10B981;"></span>
+                                            <span>Resolved</span>
+                                        </div>
+                                        <span class="sa-legend-val" id="legend-val-resolved">32 (66.7%)</span>
+                                    </div>
+                                    <div class="sa-legend-item">
+                                        <div class="sa-legend-dot-name">
+                                            <span class="sa-legend-dot" style="background:#EF4444;"></span>
+                                            <span>Escalated</span>
+                                        </div>
+                                        <span class="sa-legend-val" id="legend-val-escalated">4 (8.3%)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- WIDGET 2: RECENT ACTIVITY TIMELINE -->
+                        <div class="sa-widget-card">
+                            <div class="sa-widget-header-flex">
+                                <h3 class="sa-widget-title">Recent Activity</h3>
+                                <a href="#" class="sa-widget-link">View All</a>
+                            </div>
+                            <div class="sa-mod-activity-timeline" id="recent-activity-container">
+                                <!-- Dynamic Activity Items -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Create / Review Moderation Modal -->
+    <div id="mod-modal" class="sa-modal-backdrop hidden">
+        <div class="sa-modal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 700; color:#0F172A; margin:0;" id="mod-modal-title-text">New Moderation Review</h3>
+                <button type="button" id="btn-close-mod-modal" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:#64748B;">✕</button>
+            </div>
+            <form id="mod-form">
+                <input type="hidden" id="mod-input-edit-id" value="">
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Entity Name</label>
+                    <input type="text" id="mod-input-entity" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Alice Walker">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Target Item</label>
+                    <input type="text" id="mod-input-target" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Inappropriate message">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Category</label>
+                    <select id="mod-input-category" class="sa-filter-select-pill" style="width:100%;">
+                        <option value="Harassment">Harassment</option>
+                        <option value="Inappropriate Content">Inappropriate Content</option>
+                        <option value="Explicit Content">Explicit Content</option>
+                        <option value="Misleading Information">Misleading Information</option>
+                        <option value="Hate Speech">Hate Speech</option>
+                        <option value="Spam">Spam</option>
+                        <option value="Malware / Security">Malware / Security</option>
+                        <option value="Phishing">Phishing</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Severity</label>
+                    <select id="mod-input-severity" class="sa-filter-select-pill" style="width:100%;">
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Status</label>
+                    <select id="mod-input-status" class="sa-filter-select-pill" style="width:100%;">
+                        <option value="Pending">Pending</option>
+                        <option value="In Review">In Review</option>
+                        <option value="Resolved">Resolved</option>
+                        <option value="Escalated">Escalated</option>
+                    </select>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:1.5rem;">
+                    <button type="button" id="btn-cancel-mod-modal" class="sa-action-btn-view" style="padding:8px 14px;">Cancel</button>
+                    <button type="submit" class="sa-btn-new-review" id="btn-submit-mod-modal" style="padding:8px 16px;">Save Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Side Pop-Up Filter Drawer -->
+    <div id="mod-filter-drawer-backdrop" class="sa-drawer-backdrop hidden" onclick="if(event.target===this) closeModFilterDrawer()">
+        <div class="sa-filter-drawer-panel">
+            <div class="sa-drawer-header">
+                <h3 class="sa-drawer-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    Filter Moderation Reports
+                </h3>
+                <button class="sa-drawer-close-btn" onclick="closeModFilterDrawer()">✕</button>
+            </div>
+            <div class="sa-drawer-body">
+                <!-- Status Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Report Status</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="status" data-value="" onclick="selectModFilterChip(this)">All Statuses</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Pending" onclick="selectModFilterChip(this)">Pending</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="In Review" onclick="selectModFilterChip(this)">In Review</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Resolved" onclick="selectModFilterChip(this)">Resolved</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Escalated" onclick="selectModFilterChip(this)">Escalated</span>
+                    </div>
+                </div>
+
+                <!-- Severity Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Severity</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="severity" data-value="" onclick="selectModFilterChip(this)">All Severities</span>
+                        <span class="sa-filter-chip" data-filter="severity" data-value="High" onclick="selectModFilterChip(this)">High</span>
+                        <span class="sa-filter-chip" data-filter="severity" data-value="Medium" onclick="selectModFilterChip(this)">Medium</span>
+                        <span class="sa-filter-chip" data-filter="severity" data-value="Low" onclick="selectModFilterChip(this)">Low</span>
+                    </div>
+                </div>
+
+                <!-- Entity Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Entity Type</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="entity" data-value="" onclick="selectModFilterChip(this)">All Entities</span>
+                        <span class="sa-filter-chip" data-filter="entity" data-value="User" onclick="selectModFilterChip(this)">User</span>
+                        <span class="sa-filter-chip" data-filter="entity" data-value="Recruiter" onclick="selectModFilterChip(this)">Recruiter</span>
+                    </div>
+                </div>
+
+                <!-- Category Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Category</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="category" data-value="" onclick="selectModFilterChip(this)">All Categories</span>
+                        <span class="sa-filter-chip" data-filter="category" data-value="Harassment" onclick="selectModFilterChip(this)">Harassment</span>
+                        <span class="sa-filter-chip" data-filter="category" data-value="Inappropriate Content" onclick="selectModFilterChip(this)">Inappropriate Content</span>
+                        <span class="sa-filter-chip" data-filter="category" data-value="Explicit Content" onclick="selectModFilterChip(this)">Explicit Content</span>
+                        <span class="sa-filter-chip" data-filter="category" data-value="Hate Speech" onclick="selectModFilterChip(this)">Hate Speech</span>
+                    </div>
+                </div>
+            </div>
+            <div class="sa-drawer-footer">
+                <button class="sa-btn-drawer-reset" onclick="resetModFilterDrawerChips()">Reset All</button>
+                <button class="sa-btn-drawer-apply" onclick="applyModFilterDrawer()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

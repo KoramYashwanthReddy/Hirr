@@ -47,7 +47,9 @@ public class PreferenceResolverImpl implements PreferenceResolver {
             case INTERVIEW_CREATED, INTERVIEW_RESCHEDULED, INTERVIEW_CANCELLED, INTERVIEW_COMPLETED, INTERVIEW_NO_SHOW ->
                     pref.isInterviewNotificationsEnabled();
             case INTERVIEW_REMINDER -> pref.isInterviewReminderNotificationsEnabled();
-            case GENERAL -> pref.isGeneralNotificationsEnabled();
+            case COMPANY_INVITATION, ROLE_ACTIVATED, INVITATION_ACCEPTED, INVITATION_REVOKED, INVITATION_EXPIRED, GENERAL ->
+                    pref.isGeneralNotificationsEnabled();
+            default -> pref.isGeneralNotificationsEnabled();
         };
     }
 

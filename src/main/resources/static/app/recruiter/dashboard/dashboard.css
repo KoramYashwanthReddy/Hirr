@@ -1,0 +1,299 @@
+.rc-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.rc-page-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin-bottom: 4px;
+}
+
+.rc-page-subtitle {
+    font-size: 0.875rem;
+    color: #64748B;
+}
+
+/* KPI Cards Grid */
+.rc-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.rc-sub-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.rc-kpi-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.rc-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.rc-kpi-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.rc-kpi-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.rc-kpi-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.rc-kpi-icon.blue { background: #DBEAFE; color: #2563EB; }
+.rc-kpi-icon.purple { background: #F3E8FF; color: #9333EA; }
+.rc-kpi-icon.amber { background: #FEF3C7; color: #D97706; }
+.rc-kpi-icon.green { background: #DCFCE7; color: #16A34A; }
+.rc-kpi-icon.teal { background: #CCFBF1; color: #0D9488; }
+
+.rc-kpi-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1.1;
+}
+
+/* Needs Your Attention Section */
+.rc-attention-box {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 28px;
+}
+
+.rc-section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.rc-attention-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.rc-attention-card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #2563EB;
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.rc-attention-card.warning { border-left-color: #F59E0B; }
+.rc-attention-card.danger { border-left-color: #EF4444; }
+.rc-attention-card.success { border-left-color: #10B981; }
+
+.rc-attention-text {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1E293B;
+    margin-bottom: 12px;
+}
+
+.rc-attention-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #2563EB;
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+.rc-attention-btn:hover {
+    color: #1D4ED8;
+    text-decoration: underline;
+}
+
+/* Pipeline Flow & Main Grid Layout */
+.rc-dashboard-dual {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+    margin-bottom: 28px;
+}
+
+.rc-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.rc-funnel-bar {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.rc-funnel-step {
+    flex: 1;
+    background: #F1F5F9;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #E2E8F0;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.rc-funnel-step:hover {
+    background: #DBEAFE;
+    border-color: #93C5FD;
+}
+
+.rc-funnel-count {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0F172A;
+}
+
+.rc-funnel-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748B;
+    text-transform: uppercase;
+    margin-top: 2px;
+}
+
+.rc-funnel-conv {
+    font-size: 0.7rem;
+    color: #2563EB;
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+/* Upcoming Interviews List */
+.rc-interview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.rc-interview-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+}
+
+.rc-interview-meta h4 {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.rc-interview-meta p {
+    font-size: 0.78rem;
+    color: #64748B;
+    margin: 2px 0 0 0;
+}
+
+.rc-interview-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.rc-btn-sm {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+}
+
+.rc-btn-primary { background: #2563EB; color: #FFFFFF; }
+.rc-btn-primary:hover { background: #1D4ED8; }
+.rc-btn-secondary { background: #E2E8F0; color: #334155; }
+.rc-btn-secondary:hover { background: #CBD5E1; }
+
+/* Table Styling */
+.rc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+
+.rc-table th {
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748B;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    border-bottom: 2px solid #F1F5F9;
+}
+
+.rc-table td {
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    color: #1E293B;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.rc-status-pill {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.rc-status-pill.blue { background: #DBEAFE; color: #2563EB; }
+.rc-status-pill.green { background: #DCFCE7; color: #15803D; }
+.rc-status-pill.amber { background: #FEF3C7; color: #D97706; }
+
+@media (max-width: 1200px) {
+    .rc-kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .rc-sub-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .rc-attention-grid { grid-template-columns: repeat(2, 1fr); }
+    .rc-dashboard-dual { grid-template-columns: 1fr; }
+}

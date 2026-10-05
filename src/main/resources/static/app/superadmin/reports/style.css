@@ -1,0 +1,485 @@
+/* Platform Export Reports Styles */
+
+.sa-reports-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+/* 4 Metric Cards Grid */
+.sa-reports-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.sa-report-metric-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    transition: all 0.2s ease;
+}
+
+.sa-report-metric-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    border-color: #cbd5e1;
+}
+
+.sa-rmetric-left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.sa-rmetric-label {
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: #64748b;
+}
+
+.sa-rmetric-val {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+}
+
+.sa-rmetric-subtrend {
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.1rem;
+}
+
+.sa-rmetric-subtrend.up { color: #16a34a; }
+.sa-rmetric-subtrend.down { color: #dc2626; }
+
+.sa-rmetric-icon-sparkline {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+}
+
+.sa-rmetric-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sa-rmetric-icon.blue { background: #eff6ff; color: #2563eb; }
+.sa-rmetric-icon.green { background: #f0fdf4; color: #16a34a; }
+.sa-rmetric-icon.orange { background: #fffbe6; color: #d97706; }
+.sa-rmetric-icon.red { background: #fef2f2; color: #dc2626; }
+
+.sa-rmetric-sparkline {
+    width: 65px;
+    height: 32px;
+}
+
+/* Quick Generator Cards 3-Grid */
+.sa-generator-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.sa-generator-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.sa-gcard-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.sa-gcard-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sa-gcard-icon.blue { background: #eff6ff; color: #2563eb; }
+.sa-gcard-icon.green { background: #f0fdf4; color: #16a34a; }
+
+.sa-gcard-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+}
+
+.sa-gcard-desc {
+    font-size: 0.78rem;
+    color: #64748b;
+    line-height: 1.35;
+    margin-bottom: 0.25rem;
+}
+
+.sa-gcard-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.sa-btn-export-csv {
+    background: #dc2626;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.sa-btn-export-csv:hover {
+    background: #b91c1c;
+}
+
+.sa-btn-export-excel {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.sa-btn-export-excel:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+/* 2-Column Grid Layout */
+.sa-reports-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 1.25rem;
+}
+
+/* Table Area */
+.sa-reports-table-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.sa-reports-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.sa-reports-filters-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex: 1;
+    flex-wrap: wrap;
+}
+
+.sa-search-wrap-reports {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 220px;
+}
+
+.sa-search-wrap-reports svg {
+    position: absolute;
+    left: 0.75rem;
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+.sa-input-search-reports {
+    width: 100%;
+    padding: 0.45rem 0.75rem 0.45rem 2.2rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    color: #0f172a;
+    background: #ffffff;
+}
+
+.sa-input-search-reports:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+.sa-select-filter-reports {
+    padding: 0.45rem 1.6rem 0.45rem 0.65rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #334155;
+    background: #ffffff;
+    appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2064748B'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    background-size: 0.75rem;
+}
+
+.sa-btn-create-report {
+    background: #0f172a;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    white-space: nowrap;
+}
+
+.sa-btn-create-report:hover {
+    background: #1e293b;
+}
+
+/* Reports Data Table */
+.sa-table-reports {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.sa-table-reports th {
+    text-align: left;
+    padding: 0.6rem 0.65rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.sa-table-reports td {
+    padding: 0.7rem 0.65rem;
+    border-bottom: 1px solid #f1f5f9;
+    color: #1e293b;
+    vertical-align: middle;
+}
+
+.sa-table-reports tr:last-child td {
+    border-bottom: none;
+}
+
+.sa-report-name-cell {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+/* Status Badges */
+.sa-status-pill-rep {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.55rem;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.sa-status-pill-rep.completed { background: #dcfce7; color: #15803d; }
+.sa-status-pill-rep.in-progress { background: #fef3c7; color: #b45309; }
+.sa-status-pill-rep.pending { background: #ffedd5; color: #c2410c; }
+.sa-status-pill-rep.failed { background: #fee2e2; color: #b91c1c; }
+
+/* Table Action Buttons */
+.sa-btn-tb-download {
+    color: #0f172a;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 0.25rem 0.6rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.sa-btn-tb-download:hover {
+    background: #e2e8f0;
+}
+
+.sa-btn-tb-view {
+    color: #2563eb;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 4px;
+    padding: 0.25rem 0.6rem;
+    cursor: pointer;
+}
+
+.sa-btn-tb-retry {
+    color: #dc2626;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 4px;
+    padding: 0.25rem 0.6rem;
+    cursor: pointer;
+}
+
+.sa-btn-tb-more {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    font-weight: bold;
+    padding: 0.2rem 0.4rem;
+    font-size: 1rem;
+    border-radius: 4px;
+}
+
+.sa-btn-tb-more:hover {
+    color: #0f172a;
+    background: #f1f5f9;
+}
+
+/* Sidebar Widgets */
+.sa-reports-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.sa-sidebar-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.sa-downloads-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.sa-download-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.sa-download-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sa-download-icon.blue { background: #eff6ff; color: #2563eb; }
+.sa-download-icon.green { background: #f0fdf4; color: #16a34a; }
+.sa-download-icon.red { background: #fef2f2; color: #dc2626; }
+
+.sa-download-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.sa-download-name {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.sa-download-meta {
+    font-size: 0.7rem;
+    color: #64748b;
+}
+
+/* Quick Actions Grid (2x2) */
+.sa-quick-actions-4grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.65rem;
+}
+
+.sa-qaction-btn {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.75rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+}
+
+.sa-qaction-btn:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+}
+
+.sa-qaction-icon {
+    color: #475569;
+}
+
+.sa-qaction-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #334155;
+    text-align: center;
+    line-height: 1.2;
+}

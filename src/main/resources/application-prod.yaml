@@ -2,10 +2,30 @@ spring:
   config:
     activate:
       on-profile: prod
+  cache:
+    type: redis
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD}}
   jpa:
     hibernate:
       ddl-auto: validate
     show-sql: false
+
+app:
+  redis:
+    enabled: ${REDIS_ENABLED:true}
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD}
+    database: ${REDIS_DATABASE:0}
+
+hyrrapp:
+  redis:
+    enabled: true
+  jwt:
+    secret: ${JWT_SECRET}
 
 logging:
   level:

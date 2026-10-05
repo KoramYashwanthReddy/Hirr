@@ -33,12 +33,84 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                 LocalDateTime now = LocalDateTime.now();
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
+                        .targetId(482L).targetEmail("Company #482")
+                        .action("MOVE_COMPANY_TO_DELETED_POOL")
+                        .details("Moved company profile #482 to deleted pool due to compliance request.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusHours(1))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
+                        .targetId(928L).targetEmail("User #928")
+                        .action("USER_PERMANENTLY_PURGED")
+                        .details("Permanently purged user account #928 and associated telemetry data.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusHours(2))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
+                        .targetId(99L).targetEmail("admin.temp@hyrr.io")
+                        .action("ADMIN_ROLE_REMOVED")
+                        .details("Revoked Super Admin role from administrative user admin.temp@hyrr.io.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusHours(3))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
+                        .targetId(null).targetEmail("user@company.com")
+                        .action("INVITATION_CREATED")
+                        .details("Created new organization invitation link for user@company.com.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusHours(4))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
+                        .targetId(null).targetEmail("Users Report")
+                        .action("REPORT_EXPORTED")
+                        .details("Exported platform Users analytics report in CSV format.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusHours(5))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
+                        .targetId(null).targetEmail("Applications Report")
+                        .action("REPORT_EXPORTED")
+                        .details("Exported candidate Applications summary report in PDF format.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusHours(6))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
+                        .targetId(null).targetEmail("Interviews Report")
+                        .action("REPORT_EXPORTED")
+                        .details("Exported Interviews scheduling telemetry report.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusHours(7))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
+                        .targetId(null).targetEmail("Jobs Report")
+                        .action("REPORT_EXPORTED")
+                        .details("Exported active Jobs listings report.")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusHours(8))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
                         .actorId(1L).actorEmail("koramcharanya@gmail.com")
                         .targetId(null).targetEmail(null)
                         .action("USER_LOGIN")
                         .details("User logged in successfully via email and password authentication.")
                         .ipAddress("192.168.1.10")
-                        .timestamp(now.minusMinutes(15))
+                        .timestamp(now.minusHours(9))
                         .build());
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
@@ -47,7 +119,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                         .action("USER_UPDATE")
                         .details("Updated user profile contact details and address preferences.")
                         .ipAddress("192.168.1.14")
-                        .timestamp(now.minusMinutes(45))
+                        .timestamp(now.minusHours(10))
                         .build());
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
@@ -56,7 +128,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                         .action("CONFIGURATION_CHANGED")
                         .details("Automation engine configuration settings modified globally.")
                         .ipAddress("127.0.0.1")
-                        .timestamp(now.minusHours(2))
+                        .timestamp(now.minusHours(12))
                         .build());
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
@@ -65,7 +137,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                         .action("APPLICATION_CREATE")
                         .details("New candidate job application created for Job #101.")
                         .ipAddress("192.168.1.88")
-                        .timestamp(now.minusHours(3))
+                        .timestamp(now.minusHours(14))
                         .build());
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
@@ -74,7 +146,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                         .action("INTERVIEW_SCHEDULED")
                         .details("Interview scheduled with 2 candidates for Senior Developer role.")
                         .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(4))
+                        .timestamp(now.minusHours(16))
                         .build());
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
@@ -83,7 +155,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                         .action("ROLE_CHANGED")
                         .details("Changed user role from USER to RECRUITER.")
                         .ipAddress("192.168.1.42")
-                        .timestamp(now.minusHours(5))
+                        .timestamp(now.minusHours(18))
                         .build());
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
@@ -92,7 +164,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                         .action("SECURITY_FAILED_LOGIN")
                         .details("Invalid credentials attempt recorded from IP 192.168.1.110.")
                         .ipAddress("192.168.1.110")
-                        .timestamp(now.minusHours(6))
+                        .timestamp(now.minusHours(20))
                         .build());
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
@@ -101,7 +173,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                         .action("APPLICATION_UPDATE")
                         .details("Updated application status to Under Review.")
                         .ipAddress("192.168.1.53")
-                        .timestamp(now.minusHours(7))
+                        .timestamp(now.minusHours(22))
                         .build());
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
@@ -110,19 +182,55 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                         .action("AUTOMATION_RULE_EXECUTED")
                         .details("Automatic email notification dispatched by Automation Rule #5.")
                         .ipAddress("127.0.0.1")
-                        .timestamp(now.minusHours(8))
+                        .timestamp(now.minusHours(24))
                         .build());
 
                 auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(2L).actorEmail("koramsuguna@gmail.com")
-                        .targetId(null).targetEmail(null)
-                        .action("USER_LOGOUT")
-                        .details("User session terminated cleanly and JWT token revoked.")
-                        .ipAddress("192.168.1.14")
-                        .timestamp(now.minusHours(9))
+                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
+                        .targetId(1L).targetEmail("admin@acme.com")
+                        .action("COMPANY_VERIFICATION")
+                        .details("Verification approved for company Acme Tech Pvt Ltd")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusDays(2))
                         .build());
 
-                log.info("Successfully seeded super_admin_audit_logs DB table.");
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(2L).actorEmail("superadmin@hyrrapp.com")
+                        .targetId(4L).targetEmail("contact@techsphere.co")
+                        .action("COMPANY_REGISTRATION")
+                        .details("Submitted for verification: TechSphere")
+                        .ipAddress("192.168.1.14")
+                        .timestamp(now.minusDays(3))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(null).actorEmail("system@hyrr.io")
+                        .targetId(6L).targetEmail("admin@cloudmatrix.io")
+                        .action("COMPANY_STATUS_UPDATE")
+                        .details("Company status updated to Inactive: CloudMatrix")
+                        .ipAddress("127.0.0.1")
+                        .timestamp(now.minusDays(4))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(3L).actorEmail("yashwanth@hyrr.io")
+                        .targetId(7L).targetEmail("admin@datanest.ai")
+                        .action("COMPANY_UPDATE")
+                        .details("Company profile details updated: DataNest")
+                        .ipAddress("192.168.1.88")
+                        .timestamp(now.minusDays(5))
+                        .build());
+
+                auditLogRepository.save(SuperAdminAuditLog.builder()
+                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
+                        .targetId(8L).targetEmail("contact@brightminds.in")
+                        .action("COMPANY_REGISTRATION")
+                        .details("New company registered: Bright Minds")
+                        .ipAddress("192.168.1.10")
+                        .timestamp(now.minusDays(6))
+                        .build());
+
+                log.info("Successfully seeded super_admin_audit_logs DB table with comprehensive events.");
             }
         } catch (Exception e) {
             log.warn("Could not seed initial audit log records: {}", e.getMessage());
@@ -246,6 +354,9 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
     private String deriveType(String action) {
         if (action == null) return "System";
         String u = action.toUpperCase();
+        if (u.contains("COMPANY")) {
+            return "Company";
+        }
         if (u.contains("LOGIN") || u.contains("PASSWORD") || u.contains("OTP") || u.contains("SECURITY") || u.contains("2FA")) {
             return "Security";
         }

@@ -12,7 +12,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/admin/system-health")
+@RequestMapping({"/api/admin/system-health", "/api/app/admin/system-health", "/api/super-admin/system-health"})
 @RequiredArgsConstructor
 public class SystemHealthAdminController {
 

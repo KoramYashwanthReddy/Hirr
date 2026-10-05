@@ -210,6 +210,10 @@ export async function loadAuditLogsView() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'audit-logs/index.html',
+            './audit-logs/index.html',
+            'admin/audit-logs/index.html',
+            '/app/admin/audit-logs/index.html',
             'audit-logs/audit-logs.html',
             './audit-logs/audit-logs.html',
             'admin/audit-logs/audit-logs.html',
@@ -221,7 +225,10 @@ export async function loadAuditLogsView() {
                 if (res && res.ok) {
                     const html = await res.text();
                     if (html && html.trim().length > 0) {
-                        viewContainer.innerHTML = html;
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const targetEl = doc.querySelector('#view-audit-logs');
+                        viewContainer.innerHTML = targetEl ? targetEl.innerHTML : html;
                         break;
                     }
                 }

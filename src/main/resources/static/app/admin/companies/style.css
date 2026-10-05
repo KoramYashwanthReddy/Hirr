@@ -1082,11 +1082,34 @@
 
 .cm-wizard-grid-3 {
     display: grid !important;
-    grid-template-columns: 220px 1fr 240px !important;
-    gap: 20px !important;
+    grid-template-columns: 210px 1fr !important;
+    gap: 24px !important;
     padding: 24px !important;
     max-height: calc(85vh - 140px) !important;
     overflow-y: auto !important;
+}
+
+.cm-wizard-grid-3::-webkit-scrollbar,
+.cm-wizard-body::-webkit-scrollbar {
+    width: 5px !important;
+    height: 5px !important;
+}
+
+.cm-wizard-grid-3::-webkit-scrollbar-track,
+.cm-wizard-body::-webkit-scrollbar-track {
+    background: #F1F5F9 !important;
+    border-radius: 4px !important;
+}
+
+.cm-wizard-grid-3::-webkit-scrollbar-thumb,
+.cm-wizard-body::-webkit-scrollbar-thumb {
+    background: #CBD5E1 !important;
+    border-radius: 4px !important;
+}
+
+.cm-wizard-grid-3::-webkit-scrollbar-thumb:hover,
+.cm-wizard-body::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8 !important;
 }
 
 .cm-wizard-stepper {
@@ -1354,8 +1377,8 @@
 #cm-modal-add-company .um-form-group {
     display: flex !important;
     flex-direction: column !important;
-    gap: 6px !important;
-    margin-bottom: 14px !important;
+    gap: 5px !important;
+    margin-bottom: 10px !important;
     width: 100% !important;
     box-sizing: border-box !important;
 }
@@ -1377,7 +1400,7 @@
 #cm-modal-add-company .um-form-row-2 {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 14px !important;
+    gap: 12px !important;
     margin-bottom: 0 !important;
     width: 100% !important;
 }
@@ -1385,7 +1408,7 @@
 #cm-modal-add-company .um-form-row-3 {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 12px !important;
+    gap: 10px !important;
     margin-bottom: 0 !important;
     width: 100% !important;
 }
@@ -1414,7 +1437,7 @@
 #cm-modal-add-company .um-form-group input,
 #cm-modal-add-company .um-form-group select {
     width: 100% !important;
-    height: 38px !important;
+    height: 36px !important;
     padding: 0 12px 0 36px !important;
     border: 1px solid #CBD5E1 !important;
     border-radius: 8px !important;

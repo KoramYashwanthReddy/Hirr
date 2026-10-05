@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platform Automation Rules — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Auth Defense -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <!-- Modern Typography: Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js for status donut chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE BODY -->
+            <main class="sa-content">
+                <!-- VIEW 1: AUTOMATION LIST VIEW -->
+                <div id="automation-list-view">
+                    <!-- BREADCRUMB & PAGE HEADER -->
+                    <div class="sa-auto-page-header">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <a href="/app/superadmin/automation/" style="color:#64748B; text-decoration:none;">Automation</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:500;">Platform Automation Rules</span>
+                        </div>
+                        <div class="sa-auto-header-flex">
+                            <div>
+                                <h1 class="sa-auto-title">Platform Automation Rules</h1>
+                                <p class="sa-auto-subtitle">Automate security responses, user notifications, and verification event triggers.</p>
+                            </div>
+                            <div class="sa-header-action-group">
+                                <div style="display:inline-flex; align-items:center; gap:6px; background:#FFFFFF; border:1px solid #E2E8F0; padding:6px 12px; border-radius:8px; font-size:0.78125rem; color:#475569; font-weight:500; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <span id="header-current-datetime">Tue, Sep 22, 2026, 10:56 PM (IST)</span>
+                                </div>
+                                <button class="sa-btn sa-btn-outline" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    Export
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                <button id="btn-open-create-view" class="sa-btn-create-rule" onclick="openCreateRuleWizard()">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Create Rule
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                <!-- TOP 4 SUMMARY METRICS CARDS GRID WITH SPARKELINES -->
+                <div class="sa-auto-stats-grid" id="auto-stats-grid-container">
+                    <!-- Dynamic Stats -->
+                </div>
+
+                <!-- FULL HORIZONTAL WIDTH DATA TABLE CARD -->
+                <div class="sa-table-card" style="margin-bottom: 24px;">
+                    <!-- FILTER TOOLBAR -->
+                    <div class="sa-filter-bar-flex">
+                        <div class="sa-filter-search-wrap">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="auto-search-input" class="sa-filter-search-input" placeholder="Search rules by name, event, or action...">
+                        </div>
+                        <select id="filter-status-select" class="sa-filter-select-pill">
+                            <option value="">All Statuses</option>
+                            <option value="Active">Active</option>
+                            <option value="Disabled">Disabled</option>
+                        </select>
+                        <select id="filter-event-select" class="sa-filter-select-pill">
+                            <option value="">All Trigger Events</option>
+                            <option value="USER_REPORTED_3X">USER_REPORTED_3X</option>
+                            <option value="COMPANY_APPROVED">COMPANY_APPROVED</option>
+                            <option value="CONTENT_FLAGGED">CONTENT_FLAGGED</option>
+                            <option value="FAILED_LOGIN_5X">FAILED_LOGIN_5X</option>
+                            <option value="APPLICATION_INCOMPLETE">APPLICATION_INCOMPLETE</option>
+                            <option value="RISK_SCORE_HIGH">RISK_SCORE_HIGH</option>
+                            <option value="INTERVIEW_SCHEDULED">INTERVIEW_SCHEDULED</option>
+                            <option value="REPORT_AGE_30D">REPORT_AGE_30D</option>
+                        </select>
+                        <select id="filter-action-select" class="sa-filter-select-pill">
+                            <option value="">All Actions</option>
+                            <option value="SUSPEND_ACCOUNT">SUSPEND_ACCOUNT</option>
+                            <option value="SEND_EMAIL_TEMPLATE">SEND_EMAIL_TEMPLATE</option>
+                            <option value="CREATE_MODERATION_REPORT">CREATE_MODERATION_REPORT</option>
+                            <option value="SEND_SLACK_ALERT">SEND_SLACK_ALERT</option>
+                            <option value="REJECT_APPLICATION">REJECT_APPLICATION</option>
+                            <option value="CREATE_REVIEW_TASK">CREATE_REVIEW_TASK</option>
+                            <option value="CLOSE_REPORT">CLOSE_REPORT</option>
+                        </select>
+                        <button class="sa-btn-more-filters" id="btn-toggle-select-mode" onclick="toggleAutoSelectMode()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                            <span id="btn-select-mode-text">Select Mode</span>
+                        </button>
+                    </div>
+
+                    <!-- FLOATING BULK ACTIONS BAR (SHOWN IN SELECT MODE WHEN CHECKBOXES ARE SELECTED) -->
+                    <div id="auto-bulk-actions-bar" class="sa-bulk-bar hidden">
+                        <div class="sa-bulk-selected-badge" style="display:flex; align-items:center; gap:8px; font-weight:600; font-size:0.8125rem;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span id="bulk-selected-count">0 rules selected</span>
+                        </div>
+                        <div class="sa-bulk-actions-group" style="display:flex; align-items:center; gap:8px;">
+                            <button class="sa-btn-bulk-action" onclick="bulkUpdateAutoStatus('Active')">Set Active</button>
+                            <button class="sa-btn-bulk-action" onclick="bulkUpdateAutoStatus('Disabled')">Set Disabled</button>
+                            <button class="sa-btn-bulk-action danger" onclick="bulkDeleteAutoRules()">Delete Selected</button>
+                            <button class="sa-btn-bulk-clear" onclick="clearAutoSelections()">Clear Selection</button>
+                        </div>
+                    </div>
+
+                    <!-- DATA TABLE -->
+                    <div style="overflow-x:auto;">
+                        <table class="sa-auto-table" id="automation-rules-table">
+                            <thead>
+                                <tr>
+                                    <th class="sa-col-checkbox"><input type="checkbox" id="check-all-rules" style="cursor:pointer;" onchange="toggleSelectAllAutoRules(this)"></th>
+                                    <th style="width: 30px;">#</th>
+                                    <th>RULE NAME</th>
+                                    <th>TRIGGER EVENT</th>
+                                    <th>AUTOMATED ACTION</th>
+                                    <th>STATUS</th>
+                                    <th>LAST TRIGGERED</th>
+                                    <th style="text-align:right;">ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="automation-table-body">
+                                <!-- Dynamic Body -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- TABLE FOOTER PAGINATION BAR -->
+                    <div class="sa-table-footer-bar">
+                        <span style="font-size:0.8125rem; color:#64748B;" id="showing-rules-text">Showing 1 to 8 of 12 rules</span>
+                        <div class="sa-pagination-controls" id="auto-pagination-controls">
+                            <!-- Dynamic Pagination -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HORIZONTAL BOTTOM WIDGETS GRID BELOW TABLE (2 EQUAL COLUMNS) -->
+                <div class="sa-auto-bottom-widgets-grid">
+                    <!-- WIDGET 1: RULES BY STATUS (DONUT CHART) -->
+                    <div class="sa-widget-card">
+                        <div class="sa-widget-header-flex">
+                            <h3 class="sa-widget-title">Rules by Status</h3>
+                            <a href="#" class="sa-widget-link">View All</a>
+                        </div>
+                        <div class="sa-auto-chart-flex">
+                            <div class="sa-auto-gauge-wrap">
+                                <canvas id="autoStatusChart" width="115" height="115"></canvas>
+                                <div class="sa-auto-gauge-center">
+                                    <div class="sa-auto-center-val" id="donut-center-total-rules">12</div>
+                                    <div class="sa-auto-center-lbl">Rules</div>
+                                </div>
+                            </div>
+                            <div class="sa-auto-legend-list" id="auto-legend-list-container">
+                                <div class="sa-legend-item">
+                                    <div class="sa-legend-dot-name">
+                                        <span class="sa-legend-dot" style="background:#10B981;"></span>
+                                        <span>Active</span>
+                                    </div>
+                                    <span class="sa-legend-val">9 (75.0%)</span>
+                                </div>
+                                <div class="sa-legend-item">
+                                    <div class="sa-legend-dot-name">
+                                        <span class="sa-legend-dot" style="background:#EF4444;"></span>
+                                        <span>Disabled</span>
+                                    </div>
+                                    <span class="sa-legend-val">2 (16.7%)</span>
+                                </div>
+                                <div class="sa-legend-item">
+                                    <div class="sa-legend-dot-name">
+                                        <span class="sa-legend-dot" style="background:#F59E0B;"></span>
+                                        <span>Draft</span>
+                                    </div>
+                                    <span class="sa-legend-val">1 (8.3%)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WIDGET 2: RECENT ACTIVITY TIMELINE -->
+                    <div class="sa-widget-card">
+                        <div class="sa-widget-header-flex">
+                            <h3 class="sa-widget-title">Recent Activity</h3>
+                            <a href="#" class="sa-widget-link">View All</a>
+                        </div>
+                        <div class="sa-auto-activity-timeline" id="auto-activity-timeline-container">
+                            <div class="sa-auto-activity-item">
+                                <div class="sa-auto-activity-avatar" style="background:#ECFDF5; color:#059669;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                </div>
+                                <div class="sa-auto-activity-meta">
+                                    <span class="sa-auto-activity-title">Rule activated</span>
+                                    <span class="sa-auto-activity-sub">Auto-Reject Incomplete Applications • 2 hours ago</span>
+                                </div>
+                            </div>
+                            <div class="sa-auto-activity-item">
+                                <div class="sa-auto-activity-avatar" style="background:#FFFBEB; color:#D97706;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                                </div>
+                                <div class="sa-auto-activity-meta">
+                                    <span class="sa-auto-activity-title">Rule disabled</span>
+                                    <span class="sa-auto-activity-sub">Auto-Close Old Reports • 5 hours ago</span>
+                                </div>
+                            </div>
+                            <div class="sa-auto-activity-item">
+                                <div class="sa-auto-activity-avatar" style="background:#EFF6FF; color:#2563EB;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                </div>
+                                <div class="sa-auto-activity-meta">
+                                    <span class="sa-auto-activity-title">Rule updated</span>
+                                    <span class="sa-auto-activity-sub">Send Interview Reminders • 1 day ago</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div><!-- END sa-auto-bottom-widgets-grid -->
+            </div><!-- END VIEW 1: AUTOMATION LIST VIEW -->
+
+            <!-- VIEW 2: CREATE / EDIT AUTOMATION RULE WIZARD VIEW -->
+                <div id="automation-create-rule-view" class="hidden">
+                    <!-- BREADCRUMB & PAGE HEADER -->
+                    <div class="sa-auto-page-header">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <a href="#" onclick="closeCreateRuleWizard(); return false;" style="color:#64748B; text-decoration:none;">Automation</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:500;" id="wizard-breadcrumb-title">Create Automation Rule</span>
+                        </div>
+                        <div class="sa-auto-header-flex">
+                            <div>
+                                <h1 class="sa-auto-title" id="wizard-page-title">Create Automation Rule</h1>
+                                <p class="sa-auto-subtitle">Set up automated actions for security, notifications, verifications, and platform events.</p>
+                            </div>
+                            <div class="sa-header-action-group">
+                                <button class="sa-btn-back-to-rules" onclick="closeCreateRuleWizard()">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Back to Rules
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5-STEP PROGRESS STEPPER HEADER -->
+                    <div class="sa-wizard-stepper-card">
+                        <div class="sa-wizard-stepper">
+                            <div class="sa-wizard-step active" id="step-tab-1" onclick="goToWizardStep(1)">
+                                <div class="sa-step-number">1</div>
+                                <div class="sa-step-text">
+                                    <span class="sa-step-title">Basic Information</span>
+                                    <span class="sa-step-desc">Rule details and description</span>
+                                </div>
+                            </div>
+                            <div class="sa-wizard-step" id="step-tab-2" onclick="goToWizardStep(2)">
+                                <div class="sa-step-number">2</div>
+                                <div class="sa-step-text">
+                                    <span class="sa-step-title">Trigger Event</span>
+                                    <span class="sa-step-desc">When to run this rule</span>
+                                </div>
+                            </div>
+                            <div class="sa-wizard-step" id="step-tab-3" onclick="goToWizardStep(3)">
+                                <div class="sa-step-number">3</div>
+                                <div class="sa-step-text">
+                                    <span class="sa-step-title">Conditions</span>
+                                    <span class="sa-step-desc">Set conditions (optional)</span>
+                                </div>
+                            </div>
+                            <div class="sa-wizard-step" id="step-tab-4" onclick="goToWizardStep(4)">
+                                <div class="sa-step-number">4</div>
+                                <div class="sa-step-text">
+                                    <span class="sa-step-title">Actions</span>
+                                    <span class="sa-step-desc">What to do</span>
+                                </div>
+                            </div>
+                            <div class="sa-wizard-step" id="step-tab-5" onclick="goToWizardStep(5)">
+                                <div class="sa-step-number">5</div>
+                                <div class="sa-step-text">
+                                    <span class="sa-step-title">Review & Create</span>
+                                    <span class="sa-step-desc">Confirm and activate</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WIZARD MAIN TWO-COLUMN CONTAINER -->
+                    <div class="sa-wizard-main-grid">
+                        <!-- LEFT COLUMN: STEP CARDS FORM -->
+                        <div class="sa-wizard-left-col">
+                            <!-- STEP 1 CONTENT: BASIC INFORMATION -->
+                            <div id="wizard-step-1-content" class="wizard-step-pane">
+                                <!-- Card 1: Basic Information -->
+                                <div class="sa-form-card">
+                                    <div class="sa-card-icon-header">
+                                        <div class="sa-card-header-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sa-card-header-title">Basic Information</h3>
+                                            <p class="sa-card-header-sub">Define the basic details of the automation rule.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-form-grid-2">
+                                        <div class="sa-field-group">
+                                            <label class="sa-field-label">Rule Name <span class="required">*</span></label>
+                                            <input type="text" id="wizard-rule-name" class="sa-input-text" placeholder="e.g. Auto-Suspend Flagged Spam Accounts" oninput="onWizardNameInput(this.value)">
+                                        </div>
+                                        <div class="sa-field-group">
+                                            <label class="sa-field-label">Rule Key (Identifier) <span class="required">*</span></label>
+                                            <input type="text" id="wizard-rule-key" class="sa-input-text" placeholder="e.g. AUTO_SUSPEND_SPAM_ACCOUNTS" oninput="onWizardKeyInput(this.value)">
+                                            <span class="sa-field-help">Use UPPERCASE with underscores (A-Z, 0-9, _). Must be unique.</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-field-group" style="margin-top: 16px;">
+                                        <label class="sa-field-label">Description <span class="required">*</span></label>
+                                        <div style="position:relative;">
+                                            <textarea id="wizard-rule-desc" class="sa-textarea" rows="4" maxlength="500" placeholder="Explain what this rule does, why it is needed, and its purpose..." oninput="updateWizardDescCount(this.value)"></textarea>
+                                            <div class="sa-char-count"><span id="wizard-desc-count">0</span>/500</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-form-grid-2" style="margin-top: 16px;">
+                                        <div class="sa-field-group">
+                                            <label class="sa-field-label">Rule Category <span class="required">*</span></label>
+                                            <select id="wizard-rule-category" class="sa-select" onchange="updateWizardPreview()">
+                                                <option value="">Select category</option>
+                                                <option value="Security & Compliance">Security & Compliance</option>
+                                                <option value="User Management">User Management</option>
+                                                <option value="Content Moderation">Content Moderation</option>
+                                                <option value="System Notifications">System Notifications</option>
+                                                <option value="Risk Management">Risk Management</option>
+                                            </select>
+                                        </div>
+                                        <div class="sa-field-group">
+                                            <label class="sa-field-label">Rule Type <span class="required">*</span></label>
+                                            <select id="wizard-rule-type" class="sa-select" onchange="updateWizardPreview()">
+                                                <option value="">Select rule type</option>
+                                                <option value="Event Triggered">Event Triggered</option>
+                                                <option value="Scheduled Batch">Scheduled Batch</option>
+                                                <option value="System Health">System Health</option>
+                                                <option value="Threshold Alert">Threshold Alert</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 2: Rule Status & Execution -->
+                                <div class="sa-form-card" style="margin-top: 20px;">
+                                    <div class="sa-card-icon-header">
+                                        <div class="sa-card-header-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sa-card-header-title">Rule Status & Execution</h3>
+                                            <p class="sa-card-header-sub">Set the current status and execution behavior.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-exec-grid-3">
+                                        <!-- Status Toggle -->
+                                        <div class="sa-field-group">
+                                            <label class="sa-field-label">Status <span class="required">*</span></label>
+                                            <div class="sa-status-toggle-group">
+                                                <button type="button" class="sa-status-toggle-btn active-btn active" id="wizard-status-active-btn" onclick="setWizardRuleStatus('Active')">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                                                    Active
+                                                </button>
+                                                <button type="button" class="sa-status-toggle-btn disabled-btn" id="wizard-status-disabled-btn" onclick="setWizardRuleStatus('Disabled')">
+                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                                    Disabled
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Execution Mode -->
+                                        <div class="sa-field-group">
+                                            <label class="sa-field-label">Execution Mode <span class="required">*</span></label>
+                                            <div class="sa-exec-mode-flex">
+                                                <div class="sa-exec-mode-card active" id="exec-card-realtime" onclick="setWizardExecMode('Real-time')">
+                                                    <div class="sa-exec-radio-dot"></div>
+                                                    <div class="sa-exec-card-content">
+                                                        <strong>Real-time</strong>
+                                                        <span>Run immediately when triggered</span>
+                                                    </div>
+                                                </div>
+                                                <div class="sa-exec-mode-card" id="exec-card-scheduled" onclick="setWizardExecMode('Scheduled')">
+                                                    <div class="sa-exec-radio-dot"></div>
+                                                    <div class="sa-exec-card-content">
+                                                        <strong>Scheduled</strong>
+                                                        <span>Run at specific intervals</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Priority -->
+                                        <div class="sa-field-group">
+                                            <label class="sa-field-label">Priority <span class="required">*</span></label>
+                                            <select id="wizard-rule-priority" class="sa-select" onchange="updateWizardPreview()">
+                                                <option value="Medium" selected>Medium</option>
+                                                <option value="High">High</option>
+                                                <option value="Critical">Critical</option>
+                                                <option value="Low">Low</option>
+                                            </select>
+                                            <span class="sa-field-help">Higher priority rules run first</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 3: Tags & Organization -->
+                                <div class="sa-form-card" style="margin-top: 20px;">
+                                    <div class="sa-card-icon-header">
+                                        <div class="sa-card-header-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sa-card-header-title">Tags & Organization</h3>
+                                            <p class="sa-card-header-sub">Add tags for better organization and search.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-form-grid-2">
+                                        <div class="sa-field-group">
+                                            <label class="sa-field-label">Tags (Optional)</label>
+                                            <input type="text" id="wizard-rule-tags" class="sa-input-text" placeholder="e.g. security, spam, suspension" oninput="updateWizardPreview()">
+                                            <span class="sa-field-help">Add multiple tags separated by commas</span>
+                                        </div>
+                                        <div class="sa-field-group">
+                                            <label class="sa-field-label">Apply to Environment <span class="required">*</span></label>
+                                            <div class="sa-env-checkbox-grid">
+                                                <label class="sa-checkbox-label">
+                                                    <input type="checkbox" id="cb-env-prod" checked onchange="updateWizardPreview()">
+                                                    <span>Production</span>
+                                                </label>
+                                                <label class="sa-checkbox-label">
+                                                    <input type="checkbox" id="cb-env-staging" checked onchange="updateWizardPreview()">
+                                                    <span>Staging</span>
+                                                </label>
+                                                <label class="sa-checkbox-label">
+                                                    <input type="checkbox" id="cb-env-dev" onchange="updateWizardPreview()">
+                                                    <span>Development</span>
+                                                </label>
+                                                <label class="sa-checkbox-label">
+                                                    <input type="checkbox" id="cb-env-all" onchange="toggleAllWizardEnvs(this.checked)">
+                                                    <span>All Environments</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 2 CONTENT: TRIGGER EVENT -->
+                            <div id="wizard-step-2-content" class="wizard-step-pane hidden">
+                                <div class="sa-form-card">
+                                    <div class="sa-card-icon-header">
+                                        <div class="sa-card-header-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sa-card-header-title">Trigger Event</h3>
+                                            <p class="sa-card-header-sub">Select the exact event or system trigger that initiates this rule.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-field-group" style="margin-bottom: 20px;">
+                                        <label class="sa-field-label">Primary Trigger Event <span class="required">*</span></label>
+                                        <select id="wizard-trigger-event" class="sa-select" style="max-width: 480px;" onchange="onWizardTriggerChange(this.value)">
+                                            <option value="USER_REPORTED_3X">USER_REPORTED_3X (User account reported 3 times)</option>
+                                            <option value="COMPANY_APPROVED">COMPANY_APPROVED (New employer company verified & approved)</option>
+                                            <option value="CONTENT_FLAGGED">CONTENT_FLAGGED (Job post or comment flagged by AI filter)</option>
+                                            <option value="FAILED_LOGIN_5X">FAILED_LOGIN_5X (5 consecutive failed authentication attempts)</option>
+                                            <option value="APPLICATION_INCOMPLETE">APPLICATION_INCOMPLETE (Application missing mandatory documents)</option>
+                                            <option value="RISK_SCORE_HIGH">RISK_SCORE_HIGH (User risk score threshold exceeded > 80%)</option>
+                                            <option value="INTERVIEW_SCHEDULED">INTERVIEW_SCHEDULED (Candidate interview confirmed by recruiter)</option>
+                                            <option value="REPORT_AGE_30D">REPORT_AGE_30D (Pending moderation ticket older than 30 days)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="sa-trigger-info-box" id="wizard-trigger-desc-box">
+                                        <h4 id="wizard-trigger-title" style="margin:0 0 6px 0; font-size:0.9rem; font-weight:600; color:#0F172A;">USER_REPORTED_3X</h4>
+                                        <p id="wizard-trigger-text" style="margin:0; font-size:0.8125rem; color:#475569; line-height:1.5;">Fires automatically whenever a user account receives 3 distinct user report submissions within a 24-hour rolling window.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 3 CONTENT: CONDITIONS -->
+                            <div id="wizard-step-3-content" class="wizard-step-pane hidden">
+                                <div class="sa-form-card">
+                                    <div class="sa-card-icon-header">
+                                        <div class="sa-card-header-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sa-card-header-title">Conditions (Optional)</h3>
+                                            <p class="sa-card-header-sub">Add fine-grained evaluation criteria to prevent false positives.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-conditions-builder">
+                                        <div class="sa-condition-row">
+                                            <select class="sa-select" id="cond-field-1" style="flex:1;">
+                                                <option value="report_count">report_count</option>
+                                                <option value="user_age_days">user_age_days</option>
+                                                <option value="risk_score">risk_score</option>
+                                                <option value="account_status">account_status</option>
+                                            </select>
+                                            <select class="sa-select" id="cond-op-1" style="width:130px;">
+                                                <option value=">=">&gt;= (Greater or Equal)</option>
+                                                <option value=">">&gt; (Greater Than)</option>
+                                                <option value="=">= (Equals)</option>
+                                                <option value="!=">!= (Not Equal)</option>
+                                            </select>
+                                            <input type="text" class="sa-input-text" id="cond-val-1" value="3" style="width:120px;" placeholder="Value">
+                                        </div>
+                                        <div style="font-size:0.75rem; color:#64748B; margin-top:8px;">
+                                            <span style="background:#EFF6FF; color:#2563EB; font-weight:600; padding:2px 8px; border-radius:4px; margin-right:6px;">AND</span>
+                                            Additional conditions can be appended as required.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 4 CONTENT: ACTIONS -->
+                            <div id="wizard-step-4-content" class="wizard-step-pane hidden">
+                                <div class="sa-form-card">
+                                    <div class="sa-card-icon-header">
+                                        <div class="sa-card-header-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sa-card-header-title">Automated Actions</h3>
+                                            <p class="sa-card-header-sub">Specify what the system should do when trigger conditions are met.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-field-group" style="margin-bottom: 20px;">
+                                        <label class="sa-field-label">Target Action <span class="required">*</span></label>
+                                        <select id="wizard-action-type" class="sa-select" style="max-width: 480px;" onchange="onWizardActionChange(this.value)">
+                                            <option value="SUSPEND_ACCOUNT">SUSPEND_ACCOUNT (Automatically suspend user or employer account)</option>
+                                            <option value="SEND_EMAIL_TEMPLATE">SEND_EMAIL_TEMPLATE (Send automated email notification)</option>
+                                            <option value="CREATE_MODERATION_REPORT">CREATE_MODERATION_REPORT (Flag and log moderation report ticket)</option>
+                                            <option value="SEND_SLACK_ALERT">SEND_SLACK_ALERT (Dispatch webhook alert to admin Slack channel)</option>
+                                            <option value="REJECT_APPLICATION">REJECT_APPLICATION (Automatically mark application as rejected)</option>
+                                            <option value="CREATE_REVIEW_TASK">CREATE_REVIEW_TASK (Assign urgent review task to superadmin)</option>
+                                            <option value="CLOSE_REPORT">CLOSE_REPORT (Auto-resolve and close stale moderation report)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="sa-trigger-info-box" id="wizard-action-desc-box">
+                                        <h4 id="wizard-action-title" style="margin:0 0 6px 0; font-size:0.9rem; font-weight:600; color:#0F172A;">SUSPEND_ACCOUNT</h4>
+                                        <p id="wizard-action-text" style="margin:0; font-size:0.8125rem; color:#475569; line-height:1.5;">Immediately changes target account status to Suspended and revokes active session JWT tokens.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 5 CONTENT: REVIEW & CREATE -->
+                            <div id="wizard-step-5-content" class="wizard-step-pane hidden">
+                                <div class="sa-form-card">
+                                    <div class="sa-card-icon-header">
+                                        <div class="sa-card-header-icon blue">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 class="sa-card-header-title">Review & Confirm Automation Rule</h3>
+                                            <p class="sa-card-header-sub">Verify rule settings before publishing to live platform automation engine.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-review-summary-table">
+                                        <div class="sa-review-row">
+                                            <div class="sa-review-key">Rule Name</div>
+                                            <div class="sa-review-val" id="review-rule-name">Auto-Suspend Flagged Spam Accounts</div>
+                                        </div>
+                                        <div class="sa-review-row">
+                                            <div class="sa-review-key">Identifier Key</div>
+                                            <div class="sa-review-val" id="review-rule-key"><code class="sa-code-pill">AUTO_SUSPEND_SPAM_ACCOUNTS</code></div>
+                                        </div>
+                                        <div class="sa-review-row">
+                                            <div class="sa-review-key">Description</div>
+                                            <div class="sa-review-val" id="review-rule-desc">Suspend accounts with multiple spam reports</div>
+                                        </div>
+                                        <div class="sa-review-row">
+                                            <div class="sa-review-key">Category & Type</div>
+                                            <div class="sa-review-val" id="review-rule-cat-type">Security & Compliance • Event Triggered</div>
+                                        </div>
+                                        <div class="sa-review-row">
+                                            <div class="sa-review-key">Trigger Event</div>
+                                            <div class="sa-review-val" id="review-trigger-event"><span class="sa-code-pill">USER_REPORTED_3X</span></div>
+                                        </div>
+                                        <div class="sa-review-row">
+                                            <div class="sa-review-key">Automated Action</div>
+                                            <div class="sa-review-val" id="review-action-type"><span class="sa-code-pill">SUSPEND_ACCOUNT</span></div>
+                                        </div>
+                                        <div class="sa-review-row">
+                                            <div class="sa-review-key">Execution Mode & Priority</div>
+                                            <div class="sa-review-val" id="review-exec-priority">Real-time • Priority: Medium</div>
+                                        </div>
+                                        <div class="sa-review-row">
+                                            <div class="sa-review-key">Target Environments</div>
+                                            <div class="sa-review-val" id="review-target-envs"><span class="sa-status-pill-active" style="background:#EFF6FF; color:#2563EB;">Production</span> <span class="sa-status-pill-active" style="background:#F1F5F9; color:#475569;">Staging</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT COLUMN SIDEBAR WIDGETS -->
+                        <div class="sa-wizard-right-col">
+                            <!-- WIDGET 1: QUICK TIPS -->
+                            <div class="sa-quick-tips-card">
+                                <div class="sa-widget-title-flex">
+                                    <div class="sa-tips-bulb-icon">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+                                    </div>
+                                    <h4 class="sa-widget-card-title">Quick Tips</h4>
+                                </div>
+                                <ul class="sa-quick-tips-list">
+                                    <li>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>Use a clear and descriptive rule name</span>
+                                    </li>
+                                    <li>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>Choose the correct trigger event</span>
+                                    </li>
+                                    <li>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>Add conditions to avoid false positives</span>
+                                    </li>
+                                    <li>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>Set appropriate actions</span>
+                                    </li>
+                                    <li>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>Test the rule in staging before enabling</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- WIDGET 2: RULE PREVIEW -->
+                            <div class="sa-rule-preview-card">
+                                <div class="sa-widget-title-flex">
+                                    <div class="sa-widget-icon-blue">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </div>
+                                    <h4 class="sa-widget-card-title">Rule Preview</h4>
+                                </div>
+                                <div class="sa-preview-kv-list">
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Name</span>
+                                        <span class="sa-preview-v bold" id="prev-name">Auto-Suspend Flagged Spam Accounts</span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Key</span>
+                                        <span class="sa-preview-v code" id="prev-key">AUTO_SUSPEND_SPAM_ACCOUNTS</span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Category</span>
+                                        <span class="sa-preview-v muted" id="prev-category">Not selected</span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Type</span>
+                                        <span class="sa-preview-v muted" id="prev-type">Not selected</span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Status</span>
+                                        <span class="sa-preview-v" id="prev-status">
+                                            <span class="sa-status-pill-active"><span style="font-size:0.55rem;">●</span> Active</span>
+                                        </span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Environment</span>
+                                        <span class="sa-preview-v" id="prev-env" style="display:inline-flex; gap:4px; flex-wrap:wrap;">
+                                            <span class="sa-env-pill prod">Production</span>
+                                            <span class="sa-env-pill staging">Staging</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- WIDGET 3: SUMMARY -->
+                            <div class="sa-summary-card">
+                                <div class="sa-widget-title-flex">
+                                    <div class="sa-widget-icon-blue">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    </div>
+                                    <h4 class="sa-widget-card-title">Summary</h4>
+                                </div>
+                                <div class="sa-preview-kv-list">
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Trigger Event</span>
+                                        <span class="sa-preview-v code" id="summary-trigger-val">Not configured</span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Conditions</span>
+                                        <span class="sa-preview-v muted" id="summary-conditions-val">Not configured</span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Actions</span>
+                                        <span class="sa-preview-v code" id="summary-actions-val">Not configured</span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Schedule</span>
+                                        <span class="sa-preview-v" id="summary-schedule-val">Real-time</span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Priority</span>
+                                        <span class="sa-preview-v" id="summary-priority-val">Medium</span>
+                                    </div>
+                                    <div class="sa-preview-kv-item">
+                                        <span class="sa-preview-k">Tags</span>
+                                        <span class="sa-preview-v muted" id="summary-tags-val">None</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FOOTER NAVIGATION BAR -->
+                    <div class="sa-wizard-footer-bar">
+                        <button type="button" class="sa-btn-wizard-cancel" onclick="closeCreateRuleWizard()">Cancel</button>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <button type="button" class="sa-btn-wizard-draft" onclick="saveWizardRuleDraft()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                Save as Draft
+                            </button>
+                            <button type="button" class="sa-btn-wizard-prev" id="btn-wizard-prev" onclick="prevWizardStep()" disabled>← Previous</button>
+                            <button type="button" class="sa-btn-wizard-next" id="btn-wizard-next" onclick="nextWizardStep()">Next →</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

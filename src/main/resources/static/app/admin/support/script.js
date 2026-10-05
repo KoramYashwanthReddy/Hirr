@@ -40,6 +40,10 @@ export async function ensureSupportViewLoaded() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'support/index.html',
+            './support/index.html',
+            'admin/support/index.html',
+            '/app/admin/support/index.html',
             'support/support.html',
             './support/support.html',
             'admin/support/support.html',

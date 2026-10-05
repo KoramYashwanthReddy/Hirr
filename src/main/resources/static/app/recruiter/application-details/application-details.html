@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Details — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="application-details.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <a href="/app/recruiter/applications/applications.html" style="color:#64748B; text-decoration:none; font-weight:600; font-size:0.85rem; display:inline-block; margin-bottom:16px;">← Back to Applications</a>
+
+                <div class="rc-card" style="margin-bottom:24px;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <span class="rc-status-pill blue" id="ad-stage">● Technical Interview</span>
+                            <h1 class="rc-page-title" style="margin-top:8px;" id="ad-candidate-name">Rahul Kumar</h1>
+                            <p style="font-size:0.9rem; color:#64748B;" id="ad-job-title">Java Backend Developer • Application #<span id="ad-id">HIR-10291</span></p>
+                        </div>
+
+                        <div style="display:flex; gap:10px;">
+                            <a href="/app/recruiter/interview-scheduling/interview-scheduling.html" class="rc-btn-sm rc-btn-primary">Schedule Interview</a>
+                            <a href="/app/recruiter/communications/communications.html" class="rc-btn-sm rc-btn-secondary">Contact Candidate</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rc-dashboard-dual">
+                    <div>
+                        <div class="rc-card" style="margin-bottom:20px;">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">Candidate Information</h3>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:0.875rem;">
+                                <div><span style="color:#64748B;">Email:</span> <strong id="ad-email">rahul.kumar@gmail.com</strong></div>
+                                <div><span style="color:#64748B;">Phone:</span> <strong id="ad-phone">+91 98765 43210</strong></div>
+                                <div><span style="color:#64748B;">Location:</span> <strong id="ad-loc">Hyderabad, India</strong></div>
+                                <div><span style="color:#64748B;">Experience:</span> <strong id="ad-exp">2.4 Years</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="rc-card" style="margin-bottom:20px;">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">Screening Match & Notes</h3>
+                            <div style="display:flex; align-items:center; gap:14px; margin-bottom:12px;">
+                                <div style="background:#DBEAFE; color:#2563EB; font-weight:800; font-size:1.2rem; padding:8px 14px; border-radius:8px;" id="ad-score">87% Match</div>
+                                <div>
+                                    <div style="font-weight:700; color:#0F172A;">Resume Match Passed</div>
+                                    <div style="font-size:0.8rem; color:#64748B;" id="ad-skills">Java, Spring Boot, SQL, PostgreSQL</div>
+                                </div>
+                            </div>
+                            <p style="font-size:0.875rem; color:#334155;" id="ad-screening-notes">Strong core Java fundamentals and database optimization knowledge.</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="rc-card">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">Application Timeline</h3>
+                            <div class="rc-timeline-list" id="ad-timeline">
+                                <!-- Loaded dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="application-details.js"></script>
+</body>
+</html>

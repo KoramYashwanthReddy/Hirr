@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Audit Logs — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-audit-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span class="active">Security Audit Logs</span>
+                            </div>
+                            <h1 class="sa-page-title">Security Audit Logs</h1>
+                            <p class="sa-page-desc">Immutable platform audit trail tracking administrative actions, security modifications, authentication events, and account state changes.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <div class="sa-date-range-badge" onclick="openDateRangeModal()" style="display:flex; flex-direction:column; align-items:flex-end; background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:0.35rem 0.75rem; font-size:0.75rem;">
+                                <div style="display:flex; align-items:center; gap:0.4rem; font-weight:600; color:#1e293b;">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                    <span id="dateRangeText">Sep 01, 2026 &ndash; Sep 30, 2026</span>
+                                    <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </div>
+                                <span style="font-size:0.65rem; color:#64748b;">Compared to Aug 01, 2026 &ndash; Aug 31, 2026</span>
+                            </div>
+
+                            <button class="sa-btn sa-btn-secondary" onclick="openExportModal()" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                Export
+                                <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+
+                            <button class="sa-btn sa-btn-secondary" onclick="openRetentionModal()" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                Retention Policy
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 TOP METRIC SPARKLINE CARDS -->
+                    <div class="sa-audit-metrics-grid">
+                        <!-- Metric 1 -->
+                        <div class="sa-audit-metric-card">
+                            <div class="sa-ametric-left">
+                                <span class="sa-ametric-label">Total Events</span>
+                                <div class="sa-ametric-val">1,842</div>
+                                <div class="sa-ametric-subtrend up">
+                                    <span>&uarr; 12.4%</span>
+                                    <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                </div>
+                            </div>
+                            <div class="sa-ametric-icon-sparkline">
+                                <div class="sa-ametric-icon blue">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                </div>
+                                <svg class="sa-ametric-sparkline" viewBox="0 0 65 32">
+                                    <path d="M 0 26 Q 18 20, 35 15 T 65 6" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Metric 2 -->
+                        <div class="sa-audit-metric-card">
+                            <div class="sa-ametric-left">
+                                <span class="sa-ametric-label">Critical Events</span>
+                                <div class="sa-ametric-val">24</div>
+                                <div class="sa-ametric-subtrend alert">
+                                    <span>&uarr; 33.3%</span>
+                                    <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                </div>
+                            </div>
+                            <div class="sa-ametric-icon-sparkline">
+                                <div class="sa-ametric-icon red">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                                </div>
+                                <svg class="sa-ametric-sparkline" viewBox="0 0 65 32">
+                                    <path d="M 0 28 Q 20 22, 40 18 T 65 8" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Metric 3 -->
+                        <div class="sa-audit-metric-card">
+                            <div class="sa-ametric-left">
+                                <span class="sa-ametric-label">Failed Actions</span>
+                                <div class="sa-ametric-val">86</div>
+                                <div class="sa-ametric-subtrend down">
+                                    <span>&darr; 18.9%</span>
+                                    <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                </div>
+                            </div>
+                            <div class="sa-ametric-icon-sparkline">
+                                <div class="sa-ametric-icon orange">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <svg class="sa-ametric-sparkline" viewBox="0 0 65 32">
+                                    <path d="M 0 22 Q 20 18, 40 24 T 65 10" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Metric 4 -->
+                        <div class="sa-audit-metric-card">
+                            <div class="sa-ametric-left">
+                                <span class="sa-ametric-label">Events Today</span>
+                                <div class="sa-ametric-val">142</div>
+                                <div class="sa-ametric-subtrend up">
+                                    <span>&uarr; 28.6%</span>
+                                    <span style="color:#64748b; font-weight:400;">vs yesterday</span>
+                                </div>
+                            </div>
+                            <div class="sa-ametric-icon-sparkline">
+                                <div class="sa-ametric-icon purple">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                </div>
+                                <svg class="sa-ametric-sparkline" viewBox="0 0 65 32">
+                                    <path d="M 0 26 Q 20 20, 40 14 T 65 6" fill="none" stroke="#9333ea" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FULL-WIDTH AUDIT LOGS CONTENT AREA -->
+                    <div class="sa-audit-full-col" style="display:flex; flex-direction:column; gap:1.25rem; width:100%;">
+                        
+                        <!-- TABLE CARD (FULL 100% HORIZONTAL WIDTH) -->
+                        <div class="sa-audit-table-card">
+                            
+                            <!-- Filters Controls Bar -->
+                            <div class="sa-audit-filters-bar">
+                                <div class="sa-audit-filters-row" style="display:flex; align-items:center; gap:0.65rem; width:100%;">
+                                    <div class="sa-search-wrap-audit" style="flex:1;">
+                                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                        <input type="text" class="sa-input-search-audit" placeholder="Search by event ID, user, actor, action, IP address..." id="searchAuditInput">
+                                    </div>
+
+                                    <select class="sa-select-filter-audit" id="filterTimeRange" style="width:auto; min-width:130px;">
+                                        <option>Last 30 Days</option>
+                                        <option>Last 7 Days</option>
+                                        <option>Last 24 Hours</option>
+                                    </select>
+
+                                    <!-- POP-UP / HOVER FILTERS MENU -->
+                                    <div class="sa-filter-popover-container">
+                                        <button class="sa-btn-filter-trigger" id="btnFilterTrigger" type="button">
+                                            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+                                            <span>Filters</span>
+                                            <span class="sa-filter-badge-count" id="activeFilterBadge" style="display:none;">0</span>
+                                            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-left:2px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                        </button>
+
+                                        <div class="sa-filter-popover-menu" id="filterPopoverMenu">
+                                            <div class="sa-popover-header">
+                                                <span class="sa-popover-title">Filter Audit Logs</span>
+                                                <button class="sa-btn-popover-reset" id="btnResetAuditFilters" type="button">
+                                                    <svg width="11" height="11" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-right:2px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                                    Reset All
+                                                </button>
+                                            </div>
+                                            <div class="sa-popover-grid">
+                                                <div class="sa-popover-field">
+                                                    <label>Category</label>
+                                                    <select class="sa-select-filter-audit" id="filterCategory">
+                                                        <option value="ALL">All Categories</option>
+                                                        <option value="Data Management">Data Management</option>
+                                                        <option value="User Management">User Management</option>
+                                                        <option value="Authentication">Authentication</option>
+                                                        <option value="Reporting">Reporting</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="sa-popover-field">
+                                                    <label>Severity</label>
+                                                    <select class="sa-select-filter-audit" id="filterSeverity">
+                                                        <option value="ALL">All Severities</option>
+                                                        <option value="Critical">Critical</option>
+                                                        <option value="High">High</option>
+                                                        <option value="Medium">Medium</option>
+                                                        <option value="Low">Low</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="sa-popover-field">
+                                                    <label>Action</label>
+                                                    <select class="sa-select-filter-audit" id="filterAction">
+                                                        <option value="ALL">All Actions</option>
+                                                        <option value="MOVE_COMPANY_TO_DELETED_POOL">MOVE_COMPANY_TO_DELETED_POOL</option>
+                                                        <option value="INVITATION_CREATED">INVITATION_CREATED</option>
+                                                        <option value="USER_CREATED">USER_CREATED</option>
+                                                        <option value="REPORT_EXPORTED">REPORT_EXPORTED</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="sa-popover-field">
+                                                    <label>Actor</label>
+                                                    <select class="sa-select-filter-audit" id="filterActor">
+                                                        <option value="ALL">All Actors</option>
+                                                        <option value="System">System</option>
+                                                        <option value="Admin">Admin</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="sa-popover-field">
+                                                    <label>Result</label>
+                                                    <select class="sa-select-filter-audit" id="filterResult">
+                                                        <option value="ALL">All Results</option>
+                                                        <option value="Success">Success</option>
+                                                        <option value="Failed">Failed</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Audit Table -->
+                            <div class="sa-table-wrapper">
+                                <table class="sa-table-audit">
+                                    <thead>
+                                        <tr>
+                                            <th>EVENT ID</th>
+                                            <th>TIMESTAMP &darr;</th>
+                                            <th>ACTOR</th>
+                                            <th>ACTION</th>
+                                            <th>TARGET</th>
+                                            <th>SEVERITY</th>
+                                            <th style="text-align:right;">DETAILS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="auditLogsTableBody">
+                                        <!-- Dynamic JS Rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Pagination -->
+                            <div class="sa-pagination">
+                                <span class="sa-pagination-info">Showing 1 to 10 of 135 events</span>
+                                <div style="display:flex; align-items:center; gap:0.75rem;">
+                                    <div class="sa-pagination-controls">
+                                        <button class="sa-page-btn">&lt;</button>
+                                        <button class="sa-page-btn active">1</button>
+                                        <button class="sa-page-btn">2</button>
+                                        <button class="sa-page-btn">3</button>
+                                        <button class="sa-page-btn">4</button>
+                                        <button class="sa-page-btn">5</button>
+                                        <span style="color:#94a3b8; font-size:0.75rem; padding:0 3px;">...</span>
+                                        <button class="sa-page-btn">14</button>
+                                        <button class="sa-page-btn">&gt;</button>
+                                    </div>
+                                    <select class="sa-page-size-select" id="pageSizeSelect">
+                                        <option value="10">10 per page</option>
+                                        <option value="25">25 per page</option>
+                                        <option value="50">50 per page</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- EVENT DETAILS CENTER POP-UP MODAL -->
+    <div id="audit-details-modal" class="sa-drawer-backdrop hidden">
+        <div class="sa-drawer-modal">
+            <div id="audit-details-container">
+                <!-- Dynamically rendered on click View -->
+            </div>
+        </div>
+    </div>
+
+    <!-- DATE RANGE PICKER MODAL -->
+    <div id="date-range-modal" class="sa-drawer-backdrop hidden">
+        <div class="sa-drawer-modal" style="width:480px;">
+            <div class="sa-event-details-card">
+                <div class="sa-event-details-header">
+                    <div>
+                        <h3 class="sa-ed-title">Select Date Range</h3>
+                        <p style="font-size:0.75rem; color:#64748b; margin:2px 0 0 0;">Filter security audit log events by custom timeframe.</p>
+                    </div>
+                    <button class="sa-ed-close" onclick="closeDateRangeModal()">&times;</button>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:0.85rem; margin-top:0.5rem;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+                        <button class="sa-btn sa-btn-secondary date-preset-btn active" onclick="selectDatePreset('sep2026', this)" style="height:36px; font-size:0.78rem;">Sep 01 &ndash; Sep 30, 2026</button>
+                        <button class="sa-btn sa-btn-secondary date-preset-btn" onclick="selectDatePreset('aug2026', this)" style="height:36px; font-size:0.78rem;">Aug 01 &ndash; Aug 31, 2026</button>
+                        <button class="sa-btn sa-btn-secondary date-preset-btn" onclick="selectDatePreset('last7', this)" style="height:36px; font-size:0.78rem;">Last 7 Days</button>
+                        <button class="sa-btn sa-btn-secondary date-preset-btn" onclick="selectDatePreset('all', this)" style="height:36px; font-size:0.78rem;">All Time</button>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; margin-top:0.25rem;">
+                        <div style="flex:1;">
+                            <label style="font-size:0.72rem; font-weight:700; color:#64748b;">START DATE</label>
+                            <input type="date" id="customStartDate" value="2026-09-01" style="width:100%; height:36px; padding:0 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem; box-sizing:border-box;">
+                        </div>
+                        <div style="flex:1;">
+                            <label style="font-size:0.72rem; font-weight:700; color:#64748b;">END DATE</label>
+                            <input type="date" id="customEndDate" value="2026-09-30" style="width:100%; height:36px; padding:0 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem; box-sizing:border-box;">
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.5rem; border-top:1px solid #f1f5f9; padding-top:0.85rem;">
+                        <button class="sa-btn sa-btn-secondary" onclick="closeDateRangeModal()" style="height:36px;">Cancel</button>
+                        <button class="sa-btn sa-btn-primary" onclick="applyCustomDateRange()" style="height:36px; background:#2563eb; color:#fff; border:none; padding:0 16px; border-radius:6px; font-weight:600; cursor:pointer;">Apply Range</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXPORT MODAL -->
+    <div id="export-modal" class="sa-drawer-backdrop hidden">
+        <div class="sa-drawer-modal" style="width:480px;">
+            <div class="sa-event-details-card">
+                <div class="sa-event-details-header">
+                    <div>
+                        <h3 class="sa-ed-title">Export Audit Trail</h3>
+                        <p style="font-size:0.75rem; color:#64748b; margin:2px 0 0 0;">Download platform security logs for compliance & auditing.</p>
+                    </div>
+                    <button class="sa-ed-close" onclick="closeExportModal()">&times;</button>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:0.85rem; margin-top:0.5rem;">
+                    <div>
+                        <label style="font-size:0.72rem; font-weight:700; color:#64748b;">EXPORT FORMAT</label>
+                        <select id="exportFormat" style="width:100%; height:38px; padding:0 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8125rem; margin-top:4px;">
+                            <option value="csv">CSV Spreadsheet (.csv)</option>
+                            <option value="json">JSON File Payload (.json)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.72rem; font-weight:700; color:#64748b;">RECORD SCOPE</label>
+                        <select id="exportScope" style="width:100%; height:38px; padding:0 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8125rem; margin-top:4px;">
+                            <option value="current">Current Page View (10 logs)</option>
+                            <option value="all">All Filtered Events (135 logs)</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.5rem; border-top:1px solid #f1f5f9; padding-top:0.85rem;">
+                        <button class="sa-btn sa-btn-secondary" onclick="closeExportModal()" style="height:36px;">Cancel</button>
+                        <button class="sa-btn sa-btn-primary" onclick="triggerLogExport()" style="height:36px; background:#2563eb; color:#fff; border:none; padding:0 16px; border-radius:6px; font-weight:600; cursor:pointer;">Download File</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RETENTION POLICY MODAL -->
+    <div id="retention-modal" class="sa-drawer-backdrop hidden">
+        <div class="sa-drawer-modal" style="width:520px;">
+            <div class="sa-event-details-card">
+                <div class="sa-event-details-header">
+                    <div>
+                        <h3 class="sa-ed-title">Retention Policy & Storage</h3>
+                        <p style="font-size:0.75rem; color:#64748b; margin:2px 0 0 0;">Platform compliance and automated archive retention rules.</p>
+                    </div>
+                    <button class="sa-ed-close" onclick="closeRetentionModal()">&times;</button>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:0.85rem; margin-top:0.5rem;">
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:0.75rem 0.85rem; display:flex; flex-direction:column; gap:0.4rem; font-size:0.78125rem;">
+                        <div style="display:flex; justify-content:space-between;"><span style="color:#64748b;">Retention Period:</span><strong style="color:#0f172a;">365 Days (Active)</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:#64748b;">Storage Engine:</span><strong style="color:#0f172a;">WORM Immutable Cloud Store</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:#64748b;">Total Storage Size:</span><strong style="color:#0f172a;">42.8 MB (184,920 logs)</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:#64748b;">Compliance:</span><strong style="color:#16a34a;">SOC2 Type II / ISO 27001</strong></div>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.25rem; border-top:1px solid #f1f5f9; padding-top:0.85rem;">
+                        <button class="sa-btn sa-btn-secondary" onclick="closeRetentionModal()" style="height:36px;">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

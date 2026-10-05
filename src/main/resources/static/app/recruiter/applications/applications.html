@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applications — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="applications.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <div class="rc-apps-header">
+                    <div>
+                        <h1 class="rc-page-title">Applications</h1>
+                        <p class="rc-page-subtitle">Track, screen, and manage candidate job applications.</p>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="rc-tabs">
+                    <button class="rc-tab active" data-stage="ALL">All</button>
+                    <button class="rc-tab" data-stage="New">New</button>
+                    <button class="rc-tab" data-stage="Screening">Screening</button>
+                    <button class="rc-tab" data-stage="Shortlisted">Shortlisted</button>
+                    <button class="rc-tab" data-stage="Interview">Interview</button>
+                    <button class="rc-tab" data-stage="Offer">Offer</button>
+                    <button class="rc-tab" data-stage="Rejected">Rejected</button>
+                    <button class="rc-tab" data-stage="Hired">Hired</button>
+                </div>
+
+                <!-- Filters -->
+                <div class="rc-filter-bar">
+                    <input type="text" class="rc-text-input" id="apps-search-input" placeholder="Search candidate, application ID..." style="width:280px;">
+                    <div style="display:flex; gap:10px;">
+                        <select class="rc-select-input" id="apps-job-filter">
+                            <option value="">All Jobs</option>
+                            <option value="Java Backend Developer">Java Backend Developer</option>
+                            <option value="Product Designer">Product Designer</option>
+                            <option value="DevOps Specialist">DevOps Specialist</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="rc-card">
+                    <table class="rc-table">
+                        <thead>
+                            <tr>
+                                <th>Candidate</th>
+                                <th>Job Title</th>
+                                <th>Applied Date</th>
+                                <th>Experience</th>
+                                <th>Current Stage</th>
+                                <th>Status</th>
+                                <th>Assigned Recruiter</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="apps-table-body">
+                            <!-- Loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="applications.js"></script>
+</body>
+</html>

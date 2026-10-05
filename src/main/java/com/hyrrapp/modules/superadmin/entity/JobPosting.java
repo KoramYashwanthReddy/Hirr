@@ -72,6 +72,12 @@ public class JobPosting {
     @Column(length = 1000)
     private String skills;
 
+    @Builder.Default
+    private Integer viewsCount = 0;
+
+    @Builder.Default
+    private Integer savedCount = 0;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

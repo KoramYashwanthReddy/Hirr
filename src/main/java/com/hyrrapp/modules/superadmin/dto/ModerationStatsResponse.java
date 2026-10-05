@@ -14,6 +14,9 @@ public class ModerationStatsResponse {
     private long reportedJobs;
     private long reportedCompanies;
     private long pendingReviews;
+    private long pendingCount;
+    private long inReviewCount;
     private long resolvedReports;
+    private long escalatedCount;
     private long totalReports;
 }

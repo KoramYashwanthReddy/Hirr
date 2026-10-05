@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin API Documentation — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-docs-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span class="active">API Documentation</span>
+                            </div>
+                            <h1 class="sa-page-title">Super Admin API Documentation</h1>
+                            <p class="sa-page-desc">Interactive REST API specification for Hyrr Super Admin platform control endpoints.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <button class="sa-btn sa-btn-secondary" id="btnDownloadOpenAPI" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                Download OpenAPI
+                            </button>
+
+                            <div id="btnApiStatusIndicator" style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.4rem 0.75rem; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; font-size:0.76rem; font-weight:600; color:#15803d; height:38px; cursor:pointer;" title="Click to view API health details">
+                                <span style="width:8px; height:8px; border-radius:50%; background:#16a34a;"></span>
+                                API Status
+                            </div>
+
+                            <button class="sa-btn sa-btn-primary" id="btnTryApiHeader" style="height:38px; background:#4f46e5; border-color:#4f46e5;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path></svg>
+                                Try API
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 TOP METRIC CARDS -->
+                    <div class="sa-docs-metrics-grid">
+                        <!-- Metric 1 -->
+                        <div class="sa-docs-metric-card">
+                            <div class="sa-dmetric-top">
+                                <div class="sa-dmetric-icon purple">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                </div>
+                                <span class="sa-dmetric-label">Total Endpoints</span>
+                            </div>
+                            <div class="sa-docs-metric-middle">
+                                <div class="sa-dmetric-val">28</div>
+                            </div>
+                            <div class="sa-docs-metric-bottom">
+                                <div class="sa-dmetric-subtrend up">
+                                    <span>&uarr; 12%</span>
+                                    <span style="color:#64748b; font-weight:400;">vs last version</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Metric 2 -->
+                        <div class="sa-docs-metric-card">
+                            <div class="sa-dmetric-top">
+                                <div class="sa-dmetric-icon green">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                </div>
+                                <span class="sa-dmetric-label">GET Endpoints</span>
+                            </div>
+                            <div class="sa-docs-metric-middle">
+                                <div class="sa-dmetric-val">14</div>
+                            </div>
+                            <div class="sa-docs-metric-bottom">
+                                <div class="sa-dmetric-subtrend neutral">
+                                    <span>50.0%</span>
+                                    <span style="color:#64748b; font-weight:400;">Read operations</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Metric 3 -->
+                        <div class="sa-docs-metric-card">
+                            <div class="sa-dmetric-top">
+                                <div class="sa-dmetric-icon blue">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                </div>
+                                <span class="sa-dmetric-label">POST Endpoints</span>
+                            </div>
+                            <div class="sa-docs-metric-middle">
+                                <div class="sa-dmetric-val">8</div>
+                            </div>
+                            <div class="sa-docs-metric-bottom">
+                                <div class="sa-dmetric-subtrend neutral">
+                                    <span>28.6%</span>
+                                    <span style="color:#64748b; font-weight:400;">Create/Update operations</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Metric 4 -->
+                        <div class="sa-docs-metric-card">
+                            <div class="sa-dmetric-top">
+                                <div class="sa-dmetric-icon lock">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                                </div>
+                                <span class="sa-dmetric-label">Protected Endpoints</span>
+                            </div>
+                            <div class="sa-docs-metric-middle">
+                                <div class="sa-dmetric-val">24</div>
+                            </div>
+                            <div class="sa-docs-metric-bottom">
+                                <div class="sa-dmetric-subtrend neutral">
+                                    <span>85.7%</span>
+                                    <span style="color:#64748b; font-weight:400;">Require authentication</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FULL-WIDTH API DOCS CONTENT AREA -->
+                    <div class="sa-docs-full-col">
+                        
+                        <!-- TABLE CARD (FULL 100% HORIZONTAL WIDTH) -->
+                        <div class="sa-docs-table-card">
+                            
+                            <!-- Filter Bar -->
+                            <div class="sa-docs-filters-bar">
+                                <div class="sa-search-wrap-docs">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                    <input type="text" class="sa-input-search-docs" placeholder="Search endpoints by path or description..." id="searchDocsInput">
+                                </div>
+
+                                <select class="sa-select-filter-docs" id="filterMethod">
+                                    <option value="ALL">All Methods</option>
+                                    <option value="GET">GET</option>
+                                    <option value="POST">POST</option>
+                                    <option value="PUT">PUT</option>
+                                    <option value="PATCH">PATCH</option>
+                                    <option value="DELETE">DELETE</option>
+                                </select>
+
+                                <select class="sa-select-filter-docs" id="filterResource">
+                                    <option value="ALL">All Resources</option>
+                                    <option value="Dashboard">Dashboard</option>
+                                    <option value="Admins">Admins</option>
+                                    <option value="Verifications">Verifications</option>
+                                    <option value="Audit Logs">Audit Logs</option>
+                                    <option value="Analytics">Analytics</option>
+                                    <option value="Integrations">Integrations</option>
+                                    <option value="System">System</option>
+                                    <option value="Reports">Reports</option>
+                                </select>
+
+                                <select class="sa-select-filter-docs" id="filterAuth">
+                                    <option value="ALL">All Authentication</option>
+                                    <option value="Required">Required (Bearer Token)</option>
+                                    <option value="Public">Public</option>
+                                </select>
+
+                                <button class="sa-btn-reset-docs" id="btnResetDocsFilters">
+                                    <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                    Reset Filters
+                                </button>
+                            </div>
+
+                            <!-- Endpoints Table -->
+                            <div style="overflow-x: auto;">
+                                <table class="sa-table-docs">
+                                    <thead>
+                                        <tr>
+                                            <th>HTTP METHOD</th>
+                                            <th>ENDPOINT</th>
+                                            <th>DESCRIPTION</th>
+                                            <th>AUTH</th>
+                                            <th>RESOURCE</th>
+                                            <th>RATE LIMIT</th>
+                                            <th>ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="endpointsTableBody">
+                                        <!-- Dynamic JS Rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Pagination & Controls -->
+                            <div class="sa-pagination" style="margin-top: 1rem; border-top: 1px solid #f1f5f9; padding-top: 0.85rem; display:flex; justify-content:space-between; align-items:center;">
+                                <span class="sa-pagination-info">Showing 1 to 12 of 28 endpoints</span>
+
+                                <div style="display:flex; align-items:center; gap:0.75rem;">
+                                    <div class="sa-pagination-controls" style="display:flex; align-items:center; gap:0.25rem;">
+                                        <button class="sa-page-btn">&lt;</button>
+                                        <button class="sa-page-btn active">1</button>
+                                        <button class="sa-page-btn">2</button>
+                                        <button class="sa-page-btn">3</button>
+                                        <button class="sa-page-btn">&gt;</button>
+                                    </div>
+                                    <select class="sa-select-filter-docs" style="padding: 0.25rem 1.4rem 0.25rem 0.5rem; font-size:0.75rem;">
+                                        <option>10 per page</option>
+                                        <option>25 per page</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TWO SIDE-BY-SIDE SUB CARDS (BELOW TABLE) -->
+                        <div class="sa-docs-row-2col">
+                            <!-- Card A: API Authentication -->
+                            <div class="sa-docs-card">
+                                <div style="display:flex; align-items:center; gap:0.4rem; margin-bottom:0.2rem;">
+                                    <svg width="15" height="15" fill="none" stroke="#4f46e5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+                                    <h3 style="font-size:0.92rem; font-weight:700; color:#0f172a; margin:0;">API Authentication</h3>
+                                </div>
+                                <p style="font-size:0.72rem; color:#64748b; margin:0 0 0.75rem 0;">All Super Admin API endpoints require authentication using a Bearer token.</p>
+                                
+                                <div style="display:flex; gap:0.5rem; margin-bottom:0.75rem;">
+                                    <button class="sa-btn-sub-tab active">Bearer Token</button>
+                                    <button class="sa-btn-sub-tab">Headers Example</button>
+                                </div>
+
+                                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:0.65rem 0.85rem; display:flex; flex-direction:column; gap:0.4rem;">
+                                    <span style="font-size:0.7rem; font-weight:600; color:#475569;">Your Super Admin API Token</span>
+                                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                                        <span style="font-family:monospace; font-size:0.75rem; color:#0f172a;">••••••••••••9X42</span>
+                                        <button class="sa-btn-copy-token" id="btnCopyToken">
+                                            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                            Copy
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.75rem; font-size:0.7rem;">
+                                    <span style="color:#64748b; display:flex; align-items:center; gap:0.25rem;">
+                                        <svg width="12" height="12" fill="none" stroke="#2563eb" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        Keep your API token secure. Do not share it publicly.
+                                    </span>
+                                    <a href="#" style="color:#2563eb; font-weight:600; text-decoration:none; display:flex; align-items:center; gap:0.2rem;">
+                                        <svg width="11" height="11" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                        Rotate Token
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- Card B: Recent API Activity -->
+                            <div class="sa-docs-card">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                                        <svg width="15" height="15" fill="none" stroke="#4f46e5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        <h3 style="font-size:0.92rem; font-weight:700; color:#0f172a; margin:0;">Recent API Activity</h3>
+                                    </div>
+                                    <a href="#" style="color:#2563eb; font-size:0.75rem; font-weight:600; text-decoration:none;">View All</a>
+                                </div>
+                                <div style="overflow-x:auto;">
+                                    <table class="sa-table-sub">
+                                        <thead>
+                                            <tr>
+                                                <th>TIMESTAMP</th>
+                                                <th>ENDPOINT</th>
+                                                <th>STATUS</th>
+                                                <th>LATENCY</th>
+                                                <th>RESULT</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td style="color:#64748b; font-size:0.72rem;">22/09/2026, 10:45 PM</td>
+                                                <td><span class="sa-code-pill">/verifications/123/action</span></td>
+                                                <td><span class="sa-status-code-pill g200">200</span></td>
+                                                <td style="color:#475569; font-size:0.72rem;">320ms</td>
+                                                <td><span class="sa-status-pill-docs success">Success</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color:#64748b; font-size:0.72rem;">22/09/2026, 10:42 PM</td>
+                                                <td><span class="sa-code-pill">/admins</span></td>
+                                                <td><span class="sa-status-code-pill g200">201</span></td>
+                                                <td style="color:#475569; font-size:0.72rem;">480ms</td>
+                                                <td><span class="sa-status-pill-docs success">Success</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color:#64748b; font-size:0.72rem;">22/09/2026, 10:38 PM</td>
+                                                <td><span class="sa-code-pill">/integrations</span></td>
+                                                <td><span class="sa-status-code-pill g200">200</span></td>
+                                                <td style="color:#475569; font-size:0.72rem;">210ms</td>
+                                                <td><span class="sa-status-pill-docs success">Success</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color:#64748b; font-size:0.72rem;">22/09/2026, 10:31 PM</td>
+                                                <td><span class="sa-code-pill">/system/health</span></td>
+                                                <td><span class="sa-status-code-pill g200">200</span></td>
+                                                <td style="color:#475569; font-size:0.72rem;">95ms</td>
+                                                <td><span class="sa-status-pill-docs success">Success</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color:#64748b; font-size:0.72rem;">22/09/2026, 10:28 PM</td>
+                                                <td><span class="sa-code-pill">/audit-logs</span></td>
+                                                <td><span class="sa-status-code-pill g200">200</span></td>
+                                                <td style="color:#475569; font-size:0.72rem;">410ms</td>
+                                                <td><span class="sa-status-pill-docs success">Success</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+    <!-- ENDPOINT DETAILS POP-UP SIDE DRAWER MODAL -->
+    <div id="api-details-modal" class="sa-drawer-backdrop hidden">
+        <div class="sa-drawer-modal sa-docs-drawer-panel">
+            <div class="sa-docs-details-card">
+                <div class="sa-edd-header">
+                    <div style="display:flex; align-items:center; gap:0.4rem; overflow:hidden;">
+                        <h3 class="sa-edd-title" id="eddPath" style="font-family:monospace; font-size:0.85rem; word-break:break-all;">/api/super-admin/verifications/{id}/action</h3>
+                    </div>
+                    <button class="sa-ed-close" onclick="closeApiDetailsDrawer()">&times;</button>
+                </div>
+
+                            <div style="display:flex; align-items:center; gap:0.5rem; margin-top:-0.2rem;">
+                                <span class="sa-method-badge post" id="eddMethod">POST</span>
+                                <span style="font-family:monospace; font-size:0.74rem; color:#334155;" id="eddSubPath">/api/super-admin/verifications/{id}/action</span>
+                            </div>
+
+                            <p style="font-size:0.76rem; color:#475569; line-height:1.35; margin:0;" id="eddDesc">
+                                Approve, reject, or request changes on company verification.
+                            </p>
+
+                            <!-- Tabs Row -->
+                            <div class="sa-edd-tabs">
+                                <button class="sa-edd-tab active">Overview</button>
+                                <button class="sa-edd-tab">Request</button>
+                                <button class="sa-edd-tab">Response</button>
+                                <button class="sa-edd-tab">Examples</button>
+                            </div>
+
+                            <!-- Key Metadata Grid -->
+                            <div class="sa-edd-meta-grid">
+                                <span class="sa-edd-label">Authentication</span>
+                                <span style="font-weight:600; color:#0f172a; display:flex; align-items:center; gap:0.25rem;">
+                                    <svg width="12" height="12" fill="none" stroke="#64748b" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                                    <span id="eddAuth">Required (Bearer Token)</span>
+                                </span>
+
+                                <span class="sa-edd-label">Resource</span>
+                                <span class="sa-edd-val" id="eddResource">Verifications</span>
+
+                                <span class="sa-edd-label">Rate Limit</span>
+                                <span class="sa-edd-val" id="eddRateLimit">100 requests per minute</span>
+
+                                <span class="sa-edd-label">Content Type</span>
+                                <span class="sa-code-pill" id="eddContentType">application/json</span>
+                            </div>
+
+                            <!-- Path Parameters Section -->
+                            <div style="border-top:1px solid #f1f5f9; padding-top:0.75rem;">
+                                <h4 style="font-size:0.78rem; font-weight:700; color:#0f172a; margin:0 0 0.4rem 0;">Path Parameters</h4>
+                                <table class="sa-table-sub" style="font-size:0.72rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>PARAMETER</th>
+                                            <th>TYPE</th>
+                                            <th>REQUIRED</th>
+                                            <th>DESCRIPTION</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="eddParamsBody">
+                                        <tr>
+                                            <td style="font-family:monospace; font-weight:700;">id</td>
+                                            <td style="color:#64748b;">string</td>
+                                            <td style="color:#dc2626; font-weight:600;">Yes</td>
+                                            <td style="color:#475569;">Verification ID</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Request Body Section -->
+                            <div style="border-top:1px solid #f1f5f9; padding-top:0.75rem;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                                    <h4 style="font-size:0.78rem; font-weight:700; color:#0f172a; margin:0;">Request Body</h4>
+                                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                                        <span class="sa-tag-json">JSON</span>
+                                        <span class="sa-tag-opt">Example</span>
+                                    </div>
+                                </div>
+                                <div class="sa-json-box">
+                                    <button class="sa-btn-copy-code" title="Copy JSON">
+                                        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    </button>
+                                    <pre id="eddReqBody"><code>{
+  "action": "approve",
+  "notes": "All documents verified",
+  "notifyCompany": true
+}</code></pre>
+                                </div>
+                            </div>
+
+                            <!-- Success Response Section -->
+                            <div style="border-top:1px solid #f1f5f9; padding-top:0.75rem;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
+                                    <h4 style="font-size:0.78rem; font-weight:700; color:#0f172a; margin:0;" id="eddResStatus">Success Response (200)</h4>
+                                </div>
+                                <div class="sa-json-box">
+                                    <button class="sa-btn-copy-code" title="Copy JSON">
+                                        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 002 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    </button>
+                                    <pre id="eddResBody"><code>{
+  "success": true,
+  "message": "Verification updated successfully",
+  "data": {
+    "id": "ver_123",
+    "status": "approved",
+    "updatedAt": "2026-09-22T10:45:00Z"
+  }
+}</code></pre>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div style="display:flex; gap:0.5rem; margin-top:0.3rem;">
+                                <button class="sa-btn-try-request" id="btnTryRequest">
+                                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    Try Request
+                                </button>
+                                <button class="sa-btn-edd-sec" id="btnCopyCurl" style="flex:1;">Copy cURL</button>
+                                <button class="sa-btn-edd-sec" id="btnViewOpenApi" style="flex:1;">View in OpenAPI</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

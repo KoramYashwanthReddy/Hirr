@@ -14,6 +14,10 @@ export async function ensureCommunicationsViewLoaded() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'communications/index.html',
+            './communications/index.html',
+            'admin/communications/index.html',
+            '/app/admin/communications/index.html',
             'communications/communications.html',
             './communications/communications.html',
             'admin/communications/communications.html',

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Communications — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="communications.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Candidate Communications</h1>
+                        <p class="rc-page-subtitle">Direct candidate messaging and interview reminders.</p>
+                    </div>
+                </div>
+
+                <div class="rc-chat-layout">
+                    <!-- Conversations Sidebar -->
+                    <div class="rc-chat-sidebar" id="comm-conversations-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+
+                    <!-- Chat Active Window -->
+                    <div class="rc-chat-main">
+                        <div style="padding:14px 20px; border-bottom:1px solid #E2E8F0; font-weight:700; color:#0F172A;" id="comm-active-title">
+                            Select a candidate conversation
+                        </div>
+
+                        <div class="rc-chat-messages" id="comm-messages-body">
+                            <div style="text-align:center; color:#94A3B8; margin-auto:auto;">Select a conversation to view messages</div>
+                        </div>
+
+                        <form id="form-send-msg" style="padding:14px; border-top:1px solid #E2E8F0; display:flex; gap:10px;">
+                            <input type="text" class="rc-text-input" id="comm-msg-input" placeholder="Type a message to candidate..." style="flex:1;" required>
+                            <button type="submit" class="rc-btn-sm rc-btn-primary" style="padding:0 20px;">Send</button>
+                        </form>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="communications.js"></script>
+</body>
+</html>

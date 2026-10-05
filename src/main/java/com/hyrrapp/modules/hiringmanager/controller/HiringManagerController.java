@@ -38,6 +38,7 @@ public class HiringManagerController {
     private final InterviewEvaluationRepository interviewEvaluationRepository;
 
     @GetMapping("/dashboard")
+    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'hiringmanager:' + (#userPrincipal != null ? #userPrincipal.id : 0)")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getDashboard(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         long openPositions = jobPostingRepository.countByStatus("ACTIVE");
         long pendingReviews = jobApplicationRepository.countByStatus(ApplicationStatus.SCREENING);

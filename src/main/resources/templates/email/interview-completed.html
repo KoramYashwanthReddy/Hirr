@@ -18,7 +18,7 @@
                             </span>
                             <span style="color: #475569;">From: <strong>HirrApp Interview Coordinator</strong> &lt;interviews@hirrapp.com&gt;</span>
                             <div style="margin-top: 4px; color: #94a3b8; font-size: 11px;">
-                                To: <span style="color: #64748b;">{{toEmail != null ? toEmail : 'alex.rivera@designmail.com'}}</span>
+                                To: <span style="color: #64748b;">{{toEmail}}</span>
                             </div>
                         </td>
                     </tr>
@@ -77,7 +77,7 @@
                                             Interview Session Completed Successfully
                                         </div>
                                         <div style="font-size: 12px; color: #047857; margin-top: 4px; line-height: 1.4;">
-                                            Ref: <strong style="color: #064e3b;">{{interviewRef != null ? interviewRef : '#HIRR-INT-883921'}}</strong> • Position: <strong>{{jobTitle != null ? jobTitle : 'Senior Product Designer'}} at {{companyName != null ? companyName : 'Stripe'}}</strong> • Completed on {{completedDate != null ? completedDate : 'Thursday, July 16, 2026'}}
+                                            Ref: <strong style="color: #064e3b;">{{interviewRef}}</strong> • Position: <strong>{{jobTitle}} at {{companyName}}</strong> • Completed on {{completedDate}}
                                         </div>
                                     </td>
                                 </tr>
@@ -89,10 +89,10 @@
                     <tr>
                         <td style="padding: 0 36px 24px 36px;">
                             <h1 style="margin: 0 0 16px 0; font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.25; letter-spacing: -0.02em;">
-                                Great job! Your interview with {{companyName != null ? companyName : 'Stripe'}} is complete.
+                                Great job! Your interview with {{companyName}} is complete.
                             </h1>
                             <p style="margin: 0 0 14px 0; font-size: 14px; color: #475569; line-height: 1.6;">
-                                Hi {{name != null ? name : 'Alex'}}, thank you for taking the time to meet with <strong>Marcus Vance</strong> and <strong>Elena Rostova</strong> today for your <strong>{{interviewRound != null ? interviewRound : 'Technical Portfolio Review'}}</strong>. The hiring team at {{companyName != null ? companyName : 'Stripe'}} appreciated learning more about your design philosophy and background.
+                                Hi {{name}}, thank you for taking the time to meet with <strong>Marcus Vance</strong> and <strong>Elena Rostova</strong> today for your <strong>{{interviewRound}}</strong>. The hiring team at {{companyName}} appreciated learning more about your design philosophy and background.
                             </p>
                             <p style="margin: 0 0 24px 0; font-size: 14px; color: #475569; line-height: 1.6;">
                                 The panel is currently reviewing notes and submitting structured scorecard evaluations. You can track your candidacy status or share feedback about today's interview experience at any time.
@@ -102,19 +102,19 @@
                             <table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 12px;">
                                 <tr>
                                     <td style="padding-right: 12px;">
-                                        <a href="{{trackStatusUrl != null ? trackStatusUrl : '#'}}" style="background-color: #0f172a; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);">
+                                        <a href="{{trackStatusUrl}}" style="background-color: #0f172a; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);">
                                             Track Application Status &rarr;
                                         </a>
                                     </td>
                                     <td>
-                                        <a href="{{feedbackUrl != null ? feedbackUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block;">
+                                        <a href="{{feedbackUrl}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-block;">
                                             Leave Interview Feedback
                                         </a>
                                     </td>
                                 </tr>
                             </table>
 
-                            <div style="font-size: 11px; color: #94a3b8; display: flex; align-items: center;">
+                            <div style="font-size: 11px; color: #94a3b8; display: block; align-items: center;">
                                 <span style="font-size: 12px; margin-right: 4px;">🔒</span> All candidate documents and submitted portfolio files remain secure.
                             </div>
                         </td>
@@ -135,7 +135,7 @@
                                                 </td>
                                                 <td align="right">
                                                     <span style="font-size: 10px; font-weight: 700; color: #64748b; background-color: #f1f5f9; border: 1px solid #e2e8f0; padding: 3px 8px; border-radius: 6px;">
-                                                        {{interviewRef != null ? interviewRef : '#HIRR-INT-883921'}}
+                                                        {{interviewRef}}
                                                     </span>
                                                 </td>
                                             </tr>
@@ -151,13 +151,13 @@
                                                 <!-- Row 1 Left -->
                                                 <td valign="top" width="50%" style="padding-right: 12px; padding-bottom: 14px;">
                                                     <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">COMPANY</div>
-                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">{{companyName != null ? companyName : 'Stripe'}}</div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">{{companyName}}</div>
                                                     <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Design Systems & Product Org</div>
                                                 </td>
                                                 <!-- Row 1 Right -->
                                                 <td valign="top" width="50%" style="padding-left: 12px; padding-bottom: 14px;">
                                                     <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">ROLE & STAGE</div>
-                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">{{jobTitle != null ? jobTitle : 'Senior Product Designer'}}</div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">{{jobTitle}}</div>
                                                     <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Stage 3: Portfolio Deep-Dive</div>
                                                 </td>
                                             </tr>
@@ -165,8 +165,8 @@
                                                 <!-- Row 2 Left -->
                                                 <td valign="top" width="50%" style="padding-right: 12px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
                                                     <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px;">COMPLETED TIME</div>
-                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">{{completedDate != null ? completedDate : 'Thursday, July 16, 2026'}}</div>
-                                                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">{{completedTime != null ? completedTime : '2:00 PM – 3:00 PM EDT (Duration: 60 mins)'}}</div>
+                                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">{{completedDate}}</div>
+                                                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">{{completedTime}}</div>
                                                 </td>
                                                 <!-- Row 2 Right -->
                                                 <td valign="top" width="50%" style="padding-left: 12px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
@@ -288,7 +288,7 @@
                                         </div>
                                     </td>
                                     <td align="right" valign="middle" style="padding-left: 12px;">
-                                        <a href="{{advocateUrl != null ? advocateUrl : '#'}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 11px; display: inline-block; whitespace: nowrap;">
+                                        <a href="{{advocateUrl}}" style="background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 11px; display: inline-block; whitespace: nowrap;">
                                             Contact Talent Advocate &rarr;
                                         </a>
                                     </td>
@@ -308,7 +308,7 @@
                                 <a href="#" style="color: #64748b; text-decoration: none; margin: 0 8px;">Support Desk</a>
                             </div>
                             <div style="font-size: 11px; color: #94a3b8; line-height: 1.5; max-width: 520px; margin: 0 auto 8px auto;">
-                                You are receiving this transactional update because you completed an interview for {{jobTitle != null ? jobTitle : 'Senior Product Designer'}} at {{companyName != null ? companyName : 'Stripe'}} via HirrApp. Operational notifications regarding scheduled interviews cannot be unsubscribed.
+                                You are receiving this transactional update because you completed an interview for {{jobTitle}} at {{companyName}} via HirrApp. Operational notifications regarding scheduled interviews cannot be unsubscribed.
                             </div>
                             <div style="font-size: 11px; color: #cbd5e1;">
                                 © 2026 HirrApp Technologies Inc. All rights reserved. 500 Howard Street, Suite 400, San Francisco, CA 94105.
@@ -322,3 +322,5 @@
     </table>
 </body>
 </html>
+
+

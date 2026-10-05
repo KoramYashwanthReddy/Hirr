@@ -3,709 +3,742 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enterprise Company Registration — HirrApp</title>
-    <meta name="description" content="Register your organization workspace on HirrApp — Enterprise Recruitment, Verification & Audit Ecosystem">
+    <title>Workspace Onboarding — Hirr</title>
+    <meta name="description" content="Set up your foundational organization profile on Hirr">
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
     <link rel="stylesheet" href="/css/reset.css">
     <link rel="stylesheet" href="/css/variables.css">
     <link rel="stylesheet" href="/css/base.css">
-    <link rel="stylesheet" href="/css/components.css">
-    <link rel="stylesheet" href="/css/sections.css">
-    <link rel="stylesheet" href="/css/responsive.css">
     <link rel="stylesheet" href="/landing/company-register/style.css">
 </head>
 <body>
 
-<div class="split-layout">
-    <!-- LEFT SIDEBAR -->
-    <aside class="brand-sidebar">
-        <div>
-            <a href="/landing/home/" class="brand-header-logo">
-                <svg width="36" height="36" viewBox="0 0 32 32" fill="none">
-                    <rect width="32" height="32" rx="8" fill="#2563EB"/>
-                    <path d="M9 10H14V22H9V10Z" fill="white"/>
-                    <path d="M18 10H23V22H18V10Z" fill="white"/>
-                    <path d="M9 15H23V17H9V15Z" fill="white"/>
-                </svg>
-                HirrApp
+<div class="onboarding-page-wrapper">
+    <!-- TOP NAVIGATION BAR -->
+    <header class="top-nav-bar">
+        <div class="nav-left">
+            <a href="/landing/home/" class="brand-logo-badge">
+                <div class="brand-square">H</div>
+                <span class="brand-name">Hirr</span>
             </a>
+            <span class="nav-sep">/</span>
+            <span class="nav-sub-text">Workspace Onboarding</span>
+            <span class="nav-sep">/</span>
+            <div class="cloud-save-status">
+                <span class="status-dot"></span>
+                <span>Saved to cloud</span>
+            </div>
+        </div>
 
-            <div style="margin-top: 48px;">
-                <div class="sidebar-pill-badge">
-                    <span class="dot"></span>
-                    ENTERPRISE ONBOARDING V2.0
+        <div class="nav-right">
+            <a href="#" class="nav-help-link">Help & docs</a>
+        </div>
+    </header>
+
+    <!-- MAIN CENTERING CANVAS -->
+    <main class="onboarding-main-container">
+        
+        <!-- WIZARD HEADER & PROGRESS (HIDDEN DURING STANDALONE PRE-REGISTRATION EMAIL VERIFICATION) -->
+        <div id="registration-wizard-header" style="display: none;">
+            <!-- STEP COUNTER & STEP PROGRESS NODES -->
+            <div class="step-progress-header">
+                <div class="step-meta-row">
+                    <span class="step-meta-counter" id="step-counter-text">STEP 01 / 06</span>
+                    <span class="step-meta-pct" id="step-percentage-text">20% COMPLETED</span>
                 </div>
 
-                <h2 class="sidebar-title">
-                    Build your <span class="gradient-span">hiring workspace</span>
-                </h2>
-                
-                <p class="sidebar-description">
-                    Centralized recruitment, multi-tenant RBAC, risk compliance, and automated verification built for high-growth enterprise teams.
+                <!-- STEP NODES BAR -->
+                <div class="step-nodes-row">
+                    <div class="step-node active" id="step-node-1" onclick="goToStep(1)">
+                        <span class="node-bullet">•</span>
+                        <span class="node-title">01 Account</span>
+                    </div>
+                    <div class="node-line-divider"></div>
+
+                    <div class="step-node" id="step-node-2" onclick="goToStep(2)">
+                        <span class="node-bullet">•</span>
+                        <span class="node-title">02 Company</span>
+                    </div>
+                    <div class="node-line-divider"></div>
+
+                    <div class="step-node" id="step-node-3" onclick="goToStep(3)">
+                        <span class="node-bullet">•</span>
+                        <span class="node-title">03 Business</span>
+                    </div>
+                    <div class="node-line-divider"></div>
+
+                    <div class="step-node" id="step-node-4" onclick="goToStep(4)">
+                        <span class="node-bullet">•</span>
+                        <span class="node-title">04 Documents</span>
+                    </div>
+                    <div class="node-line-divider"></div>
+
+                    <div class="step-node" id="step-node-5" onclick="goToStep(5)">
+                        <span class="node-bullet">•</span>
+                        <span class="node-title">05 Verification</span>
+                    </div>
+                    <div class="node-line-divider"></div>
+
+                    <div class="step-node" id="step-node-6" onclick="goToStep(6)">
+                        <span class="node-bullet">•</span>
+                        <span class="node-title">06 Review</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HERO HEADING AREA -->
+            <div class="hero-header-section">
+                <h1 class="hero-main-title" id="hero-step-title">Let’s get to know you</h1>
+                <p class="hero-main-subtitle" id="hero-step-subtitle">
+                    Set up your foundational profile to unlock personalized talent benchmarks, verified recruiters, and roles curated for your seniority.
                 </p>
-            </div>
-
-            <div class="benefit-cards-group">
-                <div class="benefit-card-box">
-                    <div class="benefit-icon-circle">✓</div>
-                    <div>
-                        <div class="benefit-card-title">Multi-Tenant Architecture</div>
-                        <div class="benefit-card-sub">Strict tenant isolation and server-side RBAC control</div>
-                    </div>
-                </div>
-
-                <div class="benefit-card-box">
-                    <div class="benefit-icon-circle">✓</div>
-                    <div>
-                        <div class="benefit-card-title">Domain Verification Signal</div>
-                        <div class="benefit-card-sub">Automated email & website domain matching for fast approval</div>
-                    </div>
-                </div>
-
-                <div class="benefit-card-box">
-                    <div class="benefit-icon-circle">✓</div>
-                    <div>
-                        <div class="benefit-card-title">Risk Scoring Engine</div>
-                        <div class="benefit-card-sub">Pluggable duplicate check, velocity limit, and review queue</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="sidebar-footer-badge">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>SOC-2 Type II & ISO 27001 Security Ready</span>
-        </div>
-    </aside>
-
-    <!-- RIGHT MAIN WORKSPACE -->
-    <main class="main-workspace">
-
-        <!-- Progress Steps Bar -->
-        <div class="stepper-progress-bar">
-            <div class="step-node-item active" id="step-nav-1" onclick="goToStep(1)">
-                <div class="step-node-circle">1</div>
-                <div class="step-node-label">Account</div>
-            </div>
-            <div class="step-node-item" id="step-nav-2" onclick="goToStep(2)">
-                <div class="step-node-circle">2</div>
-                <div class="step-node-label">Company</div>
-            </div>
-            <div class="step-node-item" id="step-nav-3" onclick="goToStep(3)">
-                <div class="step-node-circle">3</div>
-                <div class="step-node-label">Business</div>
-            </div>
-            <div class="step-node-item" id="step-nav-4" onclick="goToStep(4)">
-                <div class="step-node-circle">4</div>
-                <div class="step-node-label">Documents</div>
-            </div>
-            <div class="step-node-item" id="step-nav-5" onclick="goToStep(5)">
-                <div class="step-node-circle">5</div>
-                <div class="step-node-label">Verification</div>
-            </div>
-            <div class="step-node-item" id="step-nav-6" onclick="goToStep(6)">
-                <div class="step-node-circle">6</div>
-                <div class="step-node-label">Review</div>
             </div>
         </div>
 
         <div id="alert-container"></div>
 
-        <div class="form-card-container">
+        <!-- PAGE 1: PRE-REGISTRATION EMAIL OTP VERIFICATION GATE -->
+        <div id="otp-gate-container" class="otp-gate-card">
+            <!-- STEP 0A: ENTER WORK EMAIL -->
+            <div id="otp-send-view">
+                <h2 style="font-size:1.5rem; font-weight:700; color:#111827; margin-top:0; margin-bottom:8px;">Register your company</h2>
+                <p style="color:#6B7280; font-size:0.9rem; margin-bottom:24px;">Verify your business email address to get started.</p>
+                <div class="baseline-field-group" style="margin-bottom:20px;">
+                    <label class="field-label" style="font-weight:500; margin-bottom:6px; color:#374151;">Work Email <span class="blue-asterisk">*</span></label>
+                    <input type="email" id="otp-email-input" class="otp-input-field" placeholder="founder@company.com" required oninput="const err = document.getElementById('err-otp-email'); if (err) err.style.display='none'; this.classList.remove('is-invalid');">
+                    <div id="err-otp-email" style="display:none;"></div>
+                </div>
+                <button type="button" id="btn-send-otp" class="btn-primary-dark" style="width:100%; height:48px; font-size:15px; margin-bottom:20px;" onclick="handleSendOtp()">Send Verification Code</button>
+                <div style="font-size:13px; color:#6B7280; text-align:center;">
+                    Already have an account? <a href="/auth/login/" style="color:#2563EB; font-weight:600; text-decoration:none;">Sign in</a>
+                </div>
+            </div>
+
+            <!-- STEP 0B: ENTER 6-DIGIT OTP -->
+            <div id="otp-verify-view" style="display:none;">
+                <h2 style="font-size:1.5rem; font-weight:700; color:#111827; margin-top:0; margin-bottom:8px;">Verify your work email</h2>
+                <p style="color:#6B7280; font-size:0.875rem; margin-bottom:20px;">
+                    We've sent a 6-digit verification code to: <br><strong id="otp-target-email-text" style="color:#111827;">founder@company.com</strong>
+                </p>
+                
+                <div class="otp-box-grid">
+                    <input type="text" class="otp-digit-input" maxlength="1" id="otp-digit-1" autofocus>
+                    <input type="text" class="otp-digit-input" maxlength="1" id="otp-digit-2">
+                    <input type="text" class="otp-digit-input" maxlength="1" id="otp-digit-3">
+                    <input type="text" class="otp-digit-input" maxlength="1" id="otp-digit-4">
+                    <input type="text" class="otp-digit-input" maxlength="1" id="otp-digit-5">
+                    <input type="text" class="otp-digit-input" maxlength="1" id="otp-digit-6">
+                </div>
+
+                <div id="err-otp-verify" style="display:none; margin-bottom:12px;"></div>
+
+                <div id="otp-timer-display" class="otp-timer-text">Code expires in 10:00</div>
+
+                <button type="button" id="btn-verify-otp" class="btn-primary-dark" style="width:100%; height:48px; font-size:15px; margin-bottom:16px;" onclick="handleVerifyOtp()">Verify Email</button>
+
+                <div style="display:flex; justify-content:space-between; font-size:13px; color:#6B7280;">
+                    <a href="javascript:void(0)" id="btn-resend-otp" onclick="handleSendOtp(true)" style="color:#2563EB; font-weight:600; text-decoration:none;">Resend Code</a>
+                    <a href="javascript:void(0)" id="btn-change-email" onclick="handleChangeEmailPrompt()" style="color:#6B7280; font-weight:600; text-decoration:none;">Change Email</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- WIZARD STEP FORMS (LOCKED UNTIL EMAIL OTP VERIFIED) -->
+        <div class="wizard-forms-wrapper" id="wizard-forms-wrapper" style="display:none;">
+            
             <!-- STEP 1: OWNER ACCOUNT -->
-            <form id="step-1-form" class="wizard-step-form">
-                <div class="step-header-tag">STEP 1 OF 6 • OWNER ACCOUNT</div>
-                <h3 class="step-form-heading">Create Owner Account</h3>
-                <p class="step-form-subheading">Create your primary administrator account to manage the organization workspace.</p>
+            <form id="step-1-form" class="wizard-step-form" novalidate>
+                <!-- Section 01 -->
+                <div class="section-divider-header">
+                    <div class="section-title-left">
+                        <span class="sec-num">01</span>
+                        <span class="sec-name">Legal Identity</span>
+                    </div>
+                    <span class="sec-right-note">Matches official ID & tax records</span>
+                </div>
 
-                <div class="input-grid-row">
-                    <div class="input-group">
-                        <label class="custom-label">First Name<span class="req">*</span></label>
-                        <input type="text" id="firstName" class="custom-input" placeholder="e.g. John" required>
-                        <div class="field-error-msg" id="err-firstName">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>First name is required</span>
+                <div class="input-grid-2">
+                    <div class="baseline-field-group">
+                        <label class="field-label">First name <span class="blue-asterisk">*</span></label>
+                        <input type="text" id="firstName" class="baseline-text-input" placeholder="e.g. Koram" required oninput="recalculateRegistrationProgress()">
+                        <div class="field-error-msg" id="err-firstName">First name is required</div>
+                    </div>
+
+                    <div class="baseline-field-group">
+                        <label class="field-label">Last name <span class="blue-asterisk">*</span></label>
+                        <input type="text" id="lastName" class="baseline-text-input" placeholder="e.g. Reddy" required oninput="recalculateRegistrationProgress()">
+                        <div class="field-error-msg" id="err-lastName">Last name is required</div>
+                    </div>
+
+                    <div class="baseline-field-group full-width">
+                        <div style="display:flex; align-items:center; justify-content:space-between;">
+                            <label class="field-label">Work email <span class="blue-asterisk">*</span> <span class="verified-email-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px; vertical-align:-1px;"><polyline points="20 6 9 17 4 12"/></svg> Email Verified</span></label>
+                            <a href="javascript:void(0)" class="change-email-link" onclick="handleChangeEmailPrompt()">Change Email</a>
                         </div>
+                        <input type="email" id="workEmail" class="baseline-text-input verified-readonly" placeholder="john@company.com" readonly required>
+                        <div class="field-error-msg" id="err-workEmail">Work email address is required</div>
                     </div>
 
-                    <div class="input-group">
-                        <label class="custom-label">Last Name<span class="req">*</span></label>
-                        <input type="text" id="lastName" class="custom-input" placeholder="e.g. Smith" required>
-                        <div class="field-error-msg" id="err-lastName">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Last name is required</span>
-                        </div>
+                    <div class="baseline-field-group">
+                        <label class="field-label">Phone number</label>
+                        <input type="tel" id="phone" class="baseline-text-input" placeholder="+1 (555) 000-0000" oninput="recalculateRegistrationProgress()">
                     </div>
 
-                    <div class="input-group full-width">
-                        <label class="custom-label">Work Email<span class="req">*</span></label>
-                        <input type="email" id="workEmail" class="custom-input" placeholder="john@acme.com" required onblur="evaluateDomainSignal()">
-                        <span style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">Use your official business email domain for instant verification.</span>
-                        <div class="field-error-msg" id="err-workEmail">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Work email address is required</span>
-                        </div>
+                    <div class="baseline-field-group">
+                        <label class="field-label">Job title / Role</label>
+                        <input type="text" id="contactJobTitle" class="baseline-text-input" placeholder="Head of Talent / VP HR" oninput="recalculateRegistrationProgress()">
                     </div>
+                </div>
 
-                    <div class="input-group">
-                        <label class="custom-label">Phone Number</label>
-                        <input type="tel" id="phone" class="custom-input" placeholder="+1 (555) 000-0000">
+                <!-- Section 02 -->
+                <div class="section-divider-header" style="margin-top: 40px;">
+                    <div class="section-title-left">
+                        <span class="sec-num">02</span>
+                        <span class="sec-name">Account Security</span>
                     </div>
+                    <span class="sec-right-note">Required for workspace admin access</span>
+                </div>
 
-                    <div class="input-group">
-                        <label class="custom-label">Company Title / Role</label>
-                        <input type="text" id="contactJobTitle" class="custom-input" placeholder="e.g. Head of Talent / VP HR">
-                    </div>
-
-                    <!-- PASSWORD & CONFIRM PASSWORD PROPERLY PAIRED -->
-                    <div class="input-group">
-                        <label class="custom-label">Password<span class="req">*</span></label>
-                        <div class="password-wrapper">
-                            <input type="password" id="password" class="custom-input" placeholder="At least 8 characters" required style="padding-right: 44px;">
-                            <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('password', 'toggle-pw-icon-1')" aria-label="Toggle password visibility" title="Show/Hide Password">
-                                <svg id="toggle-pw-icon-1" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                </svg>
+                <div class="input-grid-2">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Password <span class="blue-asterisk">*</span></label>
+                        <div class="password-input-relative">
+                            <input type="password" id="password" class="baseline-text-input" placeholder="At least 8 characters" required oninput="handlePasswordInput(); recalculateRegistrationProgress();">
+                            <button type="button" class="pw-eye-btn" onclick="togglePasswordVisibility('password', 'pw-icon-1')">
+                                <svg id="pw-icon-1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
-                        <div class="password-strength-container">
-                            <div class="password-meter-bg">
-                                <div class="password-meter-fill" id="password-strength-bar"></div>
-                            </div>
-                            <div class="password-strength-label" id="password-strength-label">Password strength</div>
-                        </div>
 
-                        <!-- PASSWORD REQUIREMENTS CHECKLIST -->
-                        <div class="password-requirements-box" style="margin-top: 10px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 12px;">
-                            <div style="font-size: 0.775rem; font-weight: 700; color: #475569; margin-bottom: 6px;">Password Requirements:</div>
-                            <div style="display: flex; flex-direction: column; gap: 4px; font-size: 0.775rem;">
-                                <div id="req-length" class="pw-req-item">
-                                    <span class="req-icon" style="font-weight:bold;">•</span> At least 8 characters
-                                </div>
-                                <div id="req-uppercase" class="pw-req-item">
-                                    <span class="req-icon" style="font-weight:bold;">•</span> One uppercase letter (A-Z)
-                                </div>
-                                <div id="req-number" class="pw-req-item">
-                                    <span class="req-icon" style="font-weight:bold;">•</span> One number (0-9)
-                                </div>
-                                <div id="req-special" class="pw-req-item">
-                                    <span class="req-icon" style="font-weight:bold;">•</span> One special character (!@#$%^&*)
-                                </div>
+                        <!-- AUTO-HIDING PASSWORD REQUIREMENTS BOX -->
+                        <div id="pw-requirements-box" class="pw-requirements-box">
+                            <div class="pw-req-heading">Password Requirements:</div>
+                            <div class="pw-req-grid">
+                                <div id="req-length" class="pw-req-item"><span class="req-bullet">•</span> 8+ characters</div>
+                                <div id="req-uppercase" class="pw-req-item"><span class="req-bullet">•</span> One uppercase (A-Z)</div>
+                                <div id="req-number" class="pw-req-item"><span class="req-bullet">•</span> One number (0-9)</div>
+                                <div id="req-special" class="pw-req-item"><span class="req-bullet">•</span> One special char (!@#$)</div>
                             </div>
                         </div>
 
-                        <div class="field-error-msg" id="err-password">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Password is required</span>
-                        </div>
+                        <div class="field-error-msg" id="err-password">Password matching all security criteria is required</div>
                     </div>
 
-                    <div class="input-group">
-                        <label class="custom-label">Confirm Password<span class="req">*</span></label>
-                        <div class="password-wrapper">
-                            <input type="password" id="confirmPassword" class="custom-input" placeholder="Re-enter password" required style="padding-right: 44px;">
-                            <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('confirmPassword', 'toggle-pw-icon-2')" aria-label="Toggle confirm password visibility" title="Show/Hide Password">
-                                <svg id="toggle-pw-icon-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                </svg>
+                    <div class="baseline-field-group">
+                        <label class="field-label">Confirm password <span class="blue-asterisk">*</span></label>
+                        <div class="password-input-relative">
+                            <input type="password" id="confirmPassword" class="baseline-text-input" placeholder="Re-enter password" required oninput="recalculateRegistrationProgress()">
+                            <button type="button" class="pw-eye-btn" onclick="togglePasswordVisibility('confirmPassword', 'pw-icon-2')">
+                                <svg id="pw-icon-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
-                        <div class="field-error-msg" id="err-confirmPassword">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Please confirm your password</span>
-                        </div>
+                        <div class="field-error-msg" id="err-confirmPassword">Passwords must match</div>
                     </div>
 
-                    <div class="input-group full-width" style="margin-top: 8px;">
-                        <label style="display: flex; align-items: flex-start; gap: 12px; font-size: 0.875rem; cursor: pointer; color: var(--text-main);">
-                            <input type="checkbox" id="termsAccepted" required style="width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary);">
-                            <span>I agree to HirrApp's <a href="/landing/data-policy/" target="_blank" style="color: var(--primary); font-weight:700;">Terms of Service</a> and <a href="/landing/privacy/" target="_blank" style="color: var(--primary); font-weight:700;">Privacy Policy</a>.</span>
+                    <div class="baseline-field-group full-width" style="margin-top: 12px;">
+                        <label class="terms-check-wrapper">
+                            <input type="checkbox" id="termsAccepted" class="terms-checkbox" required onchange="recalculateRegistrationProgress()">
+                            <span>I agree to Hirr's <a href="/landing/data-policy/" target="_blank">Terms of Service</a> and <a href="/landing/privacy/" target="_blank">Privacy Policy</a>.</span>
                         </label>
-                        <div class="field-error-msg" id="err-termsAccepted">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>You must agree to the Terms of Service and Privacy Policy</span>
-                        </div>
+                        <div class="field-error-msg" id="err-termsAccepted">Terms of Service agreement is required</div>
                     </div>
                 </div>
 
-                <div class="actions-btn-bar">
-                    <div></div>
-                    <button type="button" class="btn-cta-primary" onclick="goToStep(2)">Continue to Company Details &rarr;</button>
+                <!-- ACTION BAR -->
+                <div class="sticky-action-row">
+                    <div class="action-left-keyboard">
+                        <span class="press-text">Press</span>
+                        <kbd class="key-box">⌘</kbd>
+                        <kbd class="key-box">Enter</kbd>
+                        <span class="press-text">to continue</span>
+                    </div>
+                    <div class="action-right-buttons">
+                        <button type="button" class="btn-save-draft-pill" onclick="saveDraftProgress()">Save draft</button>
+                        <button type="button" class="btn-continue-dark-pill" onclick="goToStep(2)">
+                            <span>Continue to Company</span>
+                            <span class="arrow">&rarr;</span>
+                        </button>
+                    </div>
                 </div>
             </form>
 
-            <!-- STEP 2: COMPANY DETAILS -->
-            <form id="step-2-form" class="wizard-step-form hidden-step">
-                <div class="step-header-tag">STEP 2 OF 6 • COMPANY INFORMATION</div>
-                <h3 class="step-form-heading">Company Information</h3>
-                <p class="step-form-subheading">Provide your legal business identity and website for domain verification.</p>
+            <!-- STEP 2: COMPANY INFORMATION -->
+            <form id="step-2-form" class="wizard-step-form hidden-step" novalidate>
+                <!-- Section 01 -->
+                <div class="section-divider-header">
+                    <div class="section-title-left">
+                        <span class="sec-num">01</span>
+                        <span class="sec-name">Legal Identity</span>
+                    </div>
+                    <span class="sec-right-note">Matches official registration & tax records</span>
+                </div>
 
-                <div class="input-grid-row">
-                    <div class="input-group">
-                        <label class="custom-label">Legal Company Name<span class="req">*</span></label>
-                        <input type="text" id="legalName" class="custom-input" placeholder="Acme Technologies Inc." required>
-                        <div class="field-error-msg" id="err-legalName">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Legal company name is required</span>
-                        </div>
+                <div class="input-grid-2">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Legal company name <span class="blue-asterisk">*</span></label>
+                        <input type="text" id="legalName" class="baseline-text-input" placeholder="Acme Technologies Inc." required oninput="recalculateRegistrationProgress()">
+                        <div class="field-error-msg" id="err-legalName">Legal company name is required</div>
                     </div>
 
-                    <div class="input-group">
-                        <label class="custom-label">Display Company Name</label>
-                        <input type="text" id="displayName" class="custom-input" placeholder="Acme Tech">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Display company name</label>
+                        <input type="text" id="displayName" class="baseline-text-input" placeholder="Acme Tech" oninput="recalculateRegistrationProgress()">
                     </div>
 
-                    <div class="input-group full-width">
-                        <label class="custom-label">Company Website<span class="req">*</span></label>
-                        <input type="url" id="website" class="custom-input" placeholder="https://acme.com" required onblur="evaluateDomainSignal()">
+                    <div class="baseline-field-group full-width">
+                        <label class="field-label">Company website <span class="blue-asterisk">*</span></label>
+                        <input type="url" id="website" class="baseline-text-input" placeholder="https://acme.com" required oninput="recalculateRegistrationProgress()" onblur="evaluateDomainSignal()">
                         <div id="domain-signal-container"></div>
-                        <div class="field-error-msg" id="err-website">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Company website URL is required</span>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label class="custom-label">Industry<span class="req">*</span></label>
-                        <select id="industry" class="custom-select" required>
-                            <option value="">Select Industry</option>
-                            <option value="Technology & Software">Technology & Software</option>
-                            <option value="Financial Services">Financial Services</option>
-                            <option value="Healthcare & Life Sciences">Healthcare & Life Sciences</option>
-                            <option value="E-Commerce & Retail">E-Commerce & Retail</option>
-                            <option value="Manufacturing & Industrial">Manufacturing & Industrial</option>
-                            <option value="Professional Services">Professional Services</option>
-                            <option value="Education">Education</option>
-                        </select>
-                        <div class="field-error-msg" id="err-industry">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Please select an industry</span>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label class="custom-label">Company Size<span class="req">*</span></label>
-                        <select id="companySize" class="custom-select" required>
-                            <option value="">Select Size</option>
-                            <option value="1-10 employees">1-10 employees</option>
-                            <option value="11-50 employees">11-50 employees</option>
-                            <option value="51-200 employees">51-200 employees</option>
-                            <option value="201-500 employees">201-500 employees</option>
-                            <option value="501-1000 employees">501-1000 employees</option>
-                            <option value="1000+ employees">1000+ employees</option>
-                        </select>
-                        <div class="field-error-msg" id="err-companySize">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Please select company size</span>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label class="custom-label">Country<span class="req">*</span></label>
-                        <select id="country" class="custom-select" required>
-                            <option value="">Select Country</option>
-                            <option value="United States">United States</option>
-                            <option value="United Kingdom">United Kingdom</option>
-                            <option value="Canada">Canada</option>
-                            <option value="India">India</option>
-                            <option value="Germany">Germany</option>
-                            <option value="Australia">Australia</option>
-                            <option value="Singapore">Singapore</option>
-                        </select>
-                        <div class="field-error-msg" id="err-country">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Please select country</span>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label class="custom-label">State / Province</label>
-                        <input type="text" id="state" class="custom-input" placeholder="California">
-                    </div>
-
-                    <div class="input-group">
-                        <label class="custom-label">City<span class="req">*</span></label>
-                        <input type="text" id="city" class="custom-input" placeholder="San Francisco" required>
-                        <div class="field-error-msg" id="err-city">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>City location is required</span>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label class="custom-label">Postal Code</label>
-                        <input type="text" id="postalCode" class="custom-input" placeholder="94105">
-                    </div>
-
-                    <div class="input-group">
-                        <label class="custom-label">Registration Number</label>
-                        <input type="text" id="registrationNumber" class="custom-input" placeholder="Reg / CRN Number">
-                    </div>
-
-                    <div class="input-group">
-                        <label class="custom-label">Tax / EIN Number</label>
-                        <input type="text" id="taxId" class="custom-input" placeholder="Tax Identifier">
-                    </div>
-
-                    <div class="input-group full-width">
-                        <label class="custom-label">Company Description</label>
-                        <textarea id="description" class="custom-textarea" rows="3" placeholder="Brief description of your business and hiring focus..."></textarea>
+                        <div class="field-error-msg" id="err-website">Valid website URL is required</div>
                     </div>
                 </div>
 
-                <div class="actions-btn-bar">
-                    <button type="button" class="btn-cta-secondary" onclick="goToStep(1)">&larr; Back</button>
-                    <button type="button" class="btn-cta-primary" onclick="goToStep(3)">Continue to Business Details &rarr;</button>
+                <!-- Section 02 -->
+                <div class="section-divider-header" style="margin-top: 40px;">
+                    <div class="section-title-left">
+                        <span class="sec-num">02</span>
+                        <span class="sec-name">Geographic Base</span>
+                    </div>
+                    <span class="sec-right-note">For compensation & jurisdiction match</span>
+                </div>
+
+                <div class="input-grid-3">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Country <span class="blue-asterisk">*</span></label>
+                        <div class="baseline-select-relative">
+                            <select id="country" class="baseline-select-input" required onchange="recalculateRegistrationProgress()">
+                                <option value="">Select Country</option>
+                                <option value="United States">United States</option>
+                                <option value="United Kingdom">United Kingdom</option>
+                                <option value="Canada">Canada</option>
+                                <option value="India">India (IN)</option>
+                                <option value="Germany">Germany</option>
+                                <option value="Australia">Australia</option>
+                                <option value="Singapore">Singapore</option>
+                            </select>
+                            <span class="select-arrows">vv</span>
+                        </div>
+                        <div class="field-error-msg" id="err-country">Country selection is required</div>
+                    </div>
+
+                    <div class="baseline-field-group">
+                        <label class="field-label">State / Province <span class="blue-asterisk">*</span></label>
+                        <input type="text" id="state" class="baseline-text-input" placeholder="Telangana" oninput="recalculateRegistrationProgress()">
+                    </div>
+
+                    <div class="baseline-field-group">
+                        <label class="field-label">City <span class="blue-asterisk">*</span></label>
+                        <input type="text" id="city" class="baseline-text-input" placeholder="Hyderabad" required oninput="recalculateRegistrationProgress()">
+                        <div class="field-error-msg" id="err-city">City location is required</div>
+                    </div>
+                </div>
+
+                <!-- Section 03 -->
+                <div class="section-divider-header" style="margin-top: 40px;">
+                    <div class="section-title-left">
+                        <span class="sec-num">03</span>
+                        <span class="sec-name">Industry & Scale</span>
+                    </div>
+                    <span class="sec-right-note">Select options matching your scope</span>
+                </div>
+
+                <div class="input-grid-2">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Industry <span class="blue-asterisk">*</span></label>
+                        <div class="baseline-select-relative">
+                            <select id="industry" class="baseline-select-input" required onchange="recalculateRegistrationProgress()">
+                                <option value="">Select Industry</option>
+                                <option value="Technology & Software">Technology & Software</option>
+                                <option value="Financial Services">Financial Services</option>
+                                <option value="Healthcare & Life Sciences">Healthcare & Life Sciences</option>
+                                <option value="E-Commerce & Retail">E-Commerce & Retail</option>
+                                <option value="Manufacturing & Industrial">Manufacturing & Industrial</option>
+                                <option value="Professional Services">Professional Services</option>
+                            </select>
+                            <span class="select-arrows">vv</span>
+                        </div>
+                        <div class="field-error-msg" id="err-industry">Industry is required</div>
+                    </div>
+
+                    <div class="baseline-field-group">
+                        <label class="field-label">Company size <span class="blue-asterisk">*</span></label>
+                        <div class="baseline-select-relative">
+                            <select id="companySize" class="baseline-select-input" required onchange="recalculateRegistrationProgress()">
+                                <option value="">Select Size</option>
+                                <option value="1-10 employees">1-10 employees</option>
+                                <option value="11-50 employees">11-50 employees</option>
+                                <option value="51-200 employees">51-200 employees</option>
+                                <option value="201-500 employees">201-500 employees</option>
+                                <option value="500+ employees">500+ employees</option>
+                            </select>
+                            <span class="select-arrows">vv</span>
+                        </div>
+                        <div class="field-error-msg" id="err-companySize">Company size is required</div>
+                    </div>
+
+                    <div class="baseline-field-group">
+                        <label class="field-label">Registration / CRN</label>
+                        <input type="text" id="registrationNumber" class="baseline-text-input" placeholder="CRN Number" oninput="recalculateRegistrationProgress()">
+                    </div>
+
+                    <div class="baseline-field-group">
+                        <label class="field-label">Tax / EIN Number</label>
+                        <input type="text" id="taxId" class="baseline-text-input" placeholder="Tax Identifier" oninput="recalculateRegistrationProgress()">
+                    </div>
+
+                    <!-- AVATAR & HEADLINE ROW -->
+                    <div class="baseline-field-group full-width" style="margin-top: 16px;">
+                        <div class="photo-upload-row">
+                            <div class="photo-avatar-badge" id="logo-preview-box">
+                                <span class="init-code">$ init<br>koram.dev</span>
+                            </div>
+                            <div class="photo-upload-info">
+                                <div class="photo-action-links">
+                                    <button type="button" class="btn-photo-action bold" onclick="triggerFileInput('logoDoc')">Upload photo</button>
+                                    <span class="dot-sep">•</span>
+                                    <button type="button" class="btn-photo-action muted" onclick="removeUploadedFile(event, 'logoDoc')">Remove</button>
+                                </div>
+                                <span class="photo-spec-text">JPG or PNG (max 5MB)</span>
+                            </div>
+                            <input type="file" id="logoDoc" accept=".png,.jpg,.jpeg,.svg" style="display:none;" onchange="handleFileSelect('logoDoc', this)">
+
+                            <div class="headline-input-box">
+                                <div class="headline-header-row">
+                                    <label class="field-label" style="margin:0;">Professional Headline</label>
+                                    <span class="char-count-text" id="desc-char-count">dfgsdfg (7 / 120)</span>
+                                </div>
+                                <input type="text" id="description" class="baseline-text-input" value="dfgsdfg" placeholder="Headline / bio..." oninput="handleDescriptionCount(); recalculateRegistrationProgress();">
+                                
+                                <div class="suggestion-chips-row">
+                                    <span class="sugg-label">Suggestions:</span>
+                                    <button type="button" class="chip-btn" onclick="addSuggestion('Software Engineer')">+ Software Engineer</button>
+                                    <button type="button" class="chip-btn" onclick="addSuggestion('Frontend (React/Next)')">+ Frontend (React/Next)</button>
+                                    <button type="button" class="chip-btn" onclick="addSuggestion('Data Analyst')">+ Data Analyst</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ACTION BAR -->
+                <div class="sticky-action-row">
+                    <div class="action-left-keyboard">
+                        <button type="button" class="btn-prev-text" onclick="handlePrevStep()">&larr; Back</button>
+                    </div>
+                    <div class="action-right-buttons">
+                        <button type="button" class="btn-save-draft-pill" onclick="saveDraftProgress()">Save draft</button>
+                        <button type="button" class="btn-continue-dark-pill" onclick="goToStep(3)">
+                            <span>Continue to Business</span>
+                            <span class="arrow">&rarr;</span>
+                        </button>
+                    </div>
                 </div>
             </form>
 
-            <!-- STEP 3: BUSINESS DETAILS -->
-            <form id="step-3-form" class="wizard-step-form hidden-step">
-                <div class="step-header-tag">STEP 3 OF 6 • BUSINESS METRICS</div>
-                <h3 class="step-form-heading">Business & Hiring Metrics</h3>
-                <p class="step-form-subheading">Set expected recruiting volume to tailor your organization dashboard.</p>
+            <!-- STEP 3: BUSINESS METRICS & STAGE -->
+            <form id="step-3-form" class="wizard-step-form hidden-step" novalidate>
+                <!-- Section 01 -->
+                <div class="section-divider-header">
+                    <div class="section-title-left">
+                        <span class="sec-num">03</span>
+                        <span class="sec-name">Current Stage</span>
+                    </div>
+                    <span class="sec-right-note">Select one that matches your timeline</span>
+                </div>
 
-                <div class="input-grid-row">
-                    <div class="input-group">
-                        <label class="custom-label">Company Structure</label>
-                        <select id="companyType" class="custom-select">
-                            <option value="Private Equity / Venture Backed">Private Equity / Venture Backed</option>
-                            <option value="Public Corporation">Public Corporation</option>
-                            <option value="Privately Owned">Privately Owned</option>
-                            <option value="Non-Profit / NGO">Non-Profit / NGO</option>
-                        </select>
+                <!-- 3-COLUMN OPTION CARDS GRID -->
+                <div class="cards-option-grid">
+                    <label class="stage-option-card" onclick="selectRadioCard(this, 'companyType', 'Student')">
+                        <input type="radio" name="stageTypeRadio" value="Student" style="display:none;">
+                        <div class="stage-radio-circle"><span class="radio-check">✓</span></div>
+                        <div class="stage-card-text">
+                            <span class="stage-card-title">Student</span>
+                            <p class="stage-card-desc">Pursuing degree program</p>
+                        </div>
+                    </label>
+
+                    <label class="stage-option-card" onclick="selectRadioCard(this, 'companyType', 'Fresher / Graduate')">
+                        <input type="radio" name="stageTypeRadio" value="Fresher / Graduate" style="display:none;">
+                        <div class="stage-radio-circle"><span class="radio-check">✓</span></div>
+                        <div class="stage-card-text">
+                            <span class="stage-card-title">Fresher / Graduate</span>
+                            <p class="stage-card-desc">0-1 years experience</p>
+                        </div>
+                    </label>
+
+                    <label class="stage-option-card" onclick="selectRadioCard(this, 'companyType', 'Working Professional')">
+                        <input type="radio" name="stageTypeRadio" value="Working Professional" style="display:none;">
+                        <div class="stage-radio-circle"><span class="radio-check">✓</span></div>
+                        <div class="stage-card-text">
+                            <span class="stage-card-title">Working Professional</span>
+                            <p class="stage-card-desc">Employed, open to offers</p>
+                        </div>
+                    </label>
+
+                    <label class="stage-option-card active" onclick="selectRadioCard(this, 'companyType', 'Looking for a Job')">
+                        <input type="radio" name="stageTypeRadio" value="Looking for a Job" checked style="display:none;">
+                        <div class="stage-radio-circle"><span class="radio-check">✓</span></div>
+                        <div class="stage-card-text">
+                            <div class="stage-title-with-badge">
+                                <span class="stage-card-title">Looking for a Job</span>
+                                <span class="immediate-badge">Immediate</span>
+                            </div>
+                            <p class="stage-card-desc">Actively interviewing now</p>
+                        </div>
+                    </label>
+
+                    <label class="stage-option-card" onclick="selectRadioCard(this, 'companyType', 'Career Switcher')">
+                        <input type="radio" name="stageTypeRadio" value="Career Switcher" style="display:none;">
+                        <div class="stage-radio-circle"><span class="radio-check">✓</span></div>
+                        <div class="stage-card-text">
+                            <span class="stage-card-title">Career Switcher</span>
+                            <p class="stage-card-desc">Pivoting industry or stack</p>
+                        </div>
+                    </label>
+                </div>
+                <input type="hidden" id="companyType" value="Looking for a Job">
+
+                <!-- Section 02 -->
+                <div class="section-divider-header" style="margin-top: 40px;">
+                    <div class="section-title-left">
+                        <span class="sec-num">02</span>
+                        <span class="sec-name">Recruitment Velocity</span>
+                    </div>
+                    <span class="sec-right-note">Configures your team seats & quotas</span>
+                </div>
+
+                <div class="input-grid-2">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Annual hiring volume</label>
+                        <div class="baseline-select-relative">
+                            <select id="annualHiringVolume" class="baseline-select-input" onchange="recalculateRegistrationProgress()">
+                                <option value="1-10 hires/year">1-10 hires/year</option>
+                                <option value="11-50 hires/year">11-50 hires/year</option>
+                                <option value="51-200 hires/year">51-200 hires/year</option>
+                                <option value="200+ hires/year">200+ hires/year</option>
+                            </select>
+                            <span class="select-arrows">vv</span>
+                        </div>
                     </div>
 
-                    <div class="input-group">
-                        <label class="custom-label">Annual Hiring Volume</label>
-                        <select id="annualHiringVolume" class="custom-select">
-                            <option value="1-10 hires/year">1-10 hires/year</option>
-                            <option value="11-50 hires/year">11-50 hires/year</option>
-                            <option value="51-200 hires/year">51-200 hires/year</option>
-                            <option value="200+ hires/year">200+ hires/year</option>
-                        </select>
+                    <div class="baseline-field-group">
+                        <label class="field-label">Primary hiring regions</label>
+                        <input type="text" id="primaryHiringRegions" class="baseline-text-input" placeholder="e.g. North America, Europe, Remote" oninput="recalculateRegistrationProgress()">
                     </div>
 
-                    <div class="input-group">
-                        <label class="custom-label">Expected Recruiters</label>
-                        <input type="number" id="expectedRecruiters" class="custom-input" value="2" min="1" max="100">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Expected recruiters</label>
+                        <input type="number" id="expectedRecruiters" class="baseline-text-input" value="2" min="1" max="100" oninput="recalculateRegistrationProgress()">
                     </div>
 
-                    <div class="input-group">
-                        <label class="custom-label">Expected Interviewers</label>
-                        <input type="number" id="expectedInterviewers" class="custom-input" value="5" min="1" max="500">
-                    </div>
-
-                    <div class="input-group full-width">
-                        <label class="custom-label">Primary Hiring Regions</label>
-                        <input type="text" id="primaryHiringRegions" class="custom-input" placeholder="e.g. North America, Europe, Remote">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Expected interviewers</label>
+                        <input type="number" id="expectedInterviewers" class="baseline-text-input" value="5" min="1" max="500" oninput="recalculateRegistrationProgress()">
                     </div>
                 </div>
 
-                <div class="actions-btn-bar">
-                    <button type="button" class="btn-cta-secondary" onclick="goToStep(2)">&larr; Back</button>
-                    <button type="button" class="btn-cta-primary" onclick="goToStep(4)">Continue to Documents &rarr;</button>
+                <!-- ACTION BAR -->
+                <div class="sticky-action-row">
+                    <div class="action-left-keyboard">
+                        <button type="button" class="btn-prev-text" onclick="handlePrevStep()">&larr; Back</button>
+                    </div>
+                    <div class="action-right-buttons">
+                        <button type="button" class="btn-save-draft-pill" onclick="saveDraftProgress()">Save draft</button>
+                        <button type="button" class="btn-continue-dark-pill" onclick="goToStep(4)">
+                            <span>Continue to Documents</span>
+                            <span class="arrow">&rarr;</span>
+                        </button>
+                    </div>
                 </div>
             </form>
 
             <!-- STEP 4: REQUIRED DOCUMENTS -->
-            <form id="step-4-form" class="wizard-step-form hidden-step">
-                <div class="step-header-tag">STEP 4 OF 6 • REQUIRED DOCUMENTS</div>
-                <h3 class="step-form-heading">Upload Verification Documents</h3>
-                <p class="step-form-subheading">Upload official business documents to verify your organization identity and expedite workspace approval.</p>
+            <form id="step-4-form" class="wizard-step-form hidden-step" novalidate>
+                <div class="section-divider-header">
+                    <div class="section-title-left">
+                        <span class="sec-num">04</span>
+                        <span class="sec-name">Identity Documents</span>
+                    </div>
+                    <span class="sec-right-note">Expedites workspace verification badge</span>
+                </div>
 
-                <div class="input-grid-row">
-                    <!-- Document 1: Certificate of Incorporation (Required) -->
-                    <div class="input-group">
-                        <label class="custom-label">Certificate of Incorporation / License<span class="req">*</span></label>
-                        <div class="file-upload-card" id="card-incorporationDoc" onclick="triggerFileInput('incorporationDoc')">
+                <div class="input-grid-2">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Incorporation Certificate <span class="blue-asterisk">*</span></label>
+                        <div class="sleek-upload-box" id="card-incorporationDoc" onclick="triggerFileInput('incorporationDoc')">
                             <input type="file" id="incorporationDoc" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" style="display:none;" onchange="handleFileSelect('incorporationDoc', this)">
                             
-                            <!-- Empty State -->
-                            <div class="upload-empty-state">
-                                <div class="file-upload-icon">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                                </div>
-                                <div class="file-upload-title" id="title-incorporationDoc">Upload Incorporation Certificate</div>
-                                <div class="file-upload-sub">PDF, PNG, JPG up to 10MB</div>
+                            <div class="upload-idle-state">
+                                <span class="upload-emoji">📄</span>
+                                <span class="upload-title-text" id="title-incorporationDoc">Upload Certificate of Incorporation</span>
+                                <span class="upload-sub-text">PDF, PNG, or JPG up to 10MB</span>
                             </div>
 
-                            <!-- Uploaded State -->
-                            <div class="upload-file-state">
-                                <div class="file-preview-header">
-                                    <div class="file-type-icon-box">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                                    </div>
-                                    <div class="file-details">
-                                        <span class="file-name-text" id="name-incorporationDoc" title="">file.pdf</span>
-                                        <div class="file-meta-text">
-                                            <span id="size-incorporationDoc" class="meta-size">0 KB</span>
-                                            <span>•</span>
-                                            <span>✓ Ready</span>
-                                        </div>
-                                    </div>
+                            <div class="upload-active-state">
+                                <div class="file-name-left">
+                                    <span class="check-icon">✓</span>
+                                    <span id="name-incorporationDoc" class="file-name-str">file.pdf</span>
                                 </div>
-                                <div class="file-actions-row">
-                                    <button type="button" class="btn-file-change" onclick="event.stopPropagation(); triggerFileInput('incorporationDoc')">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                                        Change
-                                    </button>
-                                    <button type="button" class="btn-file-remove" onclick="removeUploadedFile(event, 'incorporationDoc')">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                        Remove
-                                    </button>
+                                <div class="file-actions">
+                                    <button type="button" class="btn-file-act" onclick="event.stopPropagation(); triggerFileInput('incorporationDoc')">Change</button>
+                                    <button type="button" class="btn-file-act remove" onclick="removeUploadedFile(event, 'incorporationDoc')">Remove</button>
                                 </div>
                             </div>
                         </div>
-                        <div class="field-error-msg" id="err-incorporationDoc">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Certificate of Incorporation is required</span>
-                        </div>
+                        <div class="field-error-msg" id="err-incorporationDoc">Incorporation certificate is required</div>
                     </div>
 
-                    <!-- Document 2: Tax / EIN Document (Required) -->
-                    <div class="input-group">
-                        <label class="custom-label">Tax ID / EIN Verification Document<span class="req">*</span></label>
-                        <div class="file-upload-card" id="card-taxDoc" onclick="triggerFileInput('taxDoc')">
+                    <div class="baseline-field-group">
+                        <label class="field-label">Tax ID / EIN Document <span class="blue-asterisk">*</span></label>
+                        <div class="sleek-upload-box" id="card-taxDoc" onclick="triggerFileInput('taxDoc')">
                             <input type="file" id="taxDoc" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" style="display:none;" onchange="handleFileSelect('taxDoc', this)">
                             
-                            <!-- Empty State -->
-                            <div class="upload-empty-state">
-                                <div class="file-upload-icon">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                                </div>
-                                <div class="file-upload-title" id="title-taxDoc">Upload Tax / EIN Document</div>
-                                <div class="file-upload-sub">IRS letter, W-9, or VAT certificate up to 10MB</div>
+                            <div class="upload-idle-state">
+                                <span class="upload-emoji">🧾</span>
+                                <span class="upload-title-text" id="title-taxDoc">Upload Tax / EIN Verification</span>
+                                <span class="upload-sub-text">IRS Letter, W-9, or VAT document up to 10MB</span>
                             </div>
 
-                            <!-- Uploaded State -->
-                            <div class="upload-file-state">
-                                <div class="file-preview-header">
-                                    <div class="file-type-icon-box">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                                    </div>
-                                    <div class="file-details">
-                                        <span class="file-name-text" id="name-taxDoc" title="">file.pdf</span>
-                                        <div class="file-meta-text">
-                                            <span id="size-taxDoc" class="meta-size">0 KB</span>
-                                            <span>•</span>
-                                            <span>✓ Ready</span>
-                                        </div>
-                                    </div>
+                            <div class="upload-active-state">
+                                <div class="file-name-left">
+                                    <span class="check-icon">✓</span>
+                                    <span id="name-taxDoc" class="file-name-str">file.pdf</span>
                                 </div>
-                                <div class="file-actions-row">
-                                    <button type="button" class="btn-file-change" onclick="event.stopPropagation(); triggerFileInput('taxDoc')">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                                        Change
-                                    </button>
-                                    <button type="button" class="btn-file-remove" onclick="removeUploadedFile(event, 'taxDoc')">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                        Remove
-                                    </button>
+                                <div class="file-actions">
+                                    <button type="button" class="btn-file-act" onclick="event.stopPropagation(); triggerFileInput('taxDoc')">Change</button>
+                                    <button type="button" class="btn-file-act remove" onclick="removeUploadedFile(event, 'taxDoc')">Remove</button>
                                 </div>
                             </div>
                         </div>
-                        <div class="field-error-msg" id="err-taxDoc">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            <span>Tax ID / EIN verification document is required</span>
-                        </div>
-                    </div>
-
-                    <!-- Document 3: Proof of Address (Optional) -->
-                    <div class="input-group">
-                        <label class="custom-label">Proof of Business Address</label>
-                        <div class="file-upload-card" id="card-addressDoc" onclick="triggerFileInput('addressDoc')">
-                            <input type="file" id="addressDoc" accept=".pdf,.png,.jpg,.jpeg" style="display:none;" onchange="handleFileSelect('addressDoc', this)">
-                            
-                            <!-- Empty State -->
-                            <div class="upload-empty-state">
-                                <div class="file-upload-icon">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                                </div>
-                                <div class="file-upload-title" id="title-addressDoc">Upload Proof of Address</div>
-                                <div class="file-upload-sub">Utility bill, lease, or bank statement (Optional)</div>
-                            </div>
-
-                            <!-- Uploaded State -->
-                            <div class="upload-file-state">
-                                <div class="file-preview-header">
-                                    <div class="file-type-icon-box">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                                    </div>
-                                    <div class="file-details">
-                                        <span class="file-name-text" id="name-addressDoc" title="">file.pdf</span>
-                                        <div class="file-meta-text">
-                                            <span id="size-addressDoc" class="meta-size">0 KB</span>
-                                            <span>•</span>
-                                            <span>✓ Ready</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="file-actions-row">
-                                    <button type="button" class="btn-file-change" onclick="event.stopPropagation(); triggerFileInput('addressDoc')">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                                        Change
-                                    </button>
-                                    <button type="button" class="btn-file-remove" onclick="removeUploadedFile(event, 'addressDoc')">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                        Remove
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Document 4: Company Logo (Optional) -->
-                    <div class="input-group">
-                        <label class="custom-label">Company Logo</label>
-                        <div class="file-upload-card" id="card-logoDoc" onclick="triggerFileInput('logoDoc')">
-                            <input type="file" id="logoDoc" accept=".png,.jpg,.jpeg,.svg" style="display:none;" onchange="handleFileSelect('logoDoc', this)">
-                            
-                            <!-- Empty State -->
-                            <div class="upload-empty-state">
-                                <div class="file-upload-icon">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                                </div>
-                                <div class="file-upload-title" id="title-logoDoc">Upload Company Logo</div>
-                                <div class="file-upload-sub">PNG, JPG, or SVG up to 5MB (Optional)</div>
-                            </div>
-
-                            <!-- Uploaded State -->
-                            <div class="upload-file-state">
-                                <div class="file-preview-header">
-                                    <div class="file-type-icon-box">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                                    </div>
-                                    <div class="file-details">
-                                        <span class="file-name-text" id="name-logoDoc" title="">file.png</span>
-                                        <div class="file-meta-text">
-                                            <span id="size-logoDoc" class="meta-size">0 KB</span>
-                                            <span>•</span>
-                                            <span>✓ Ready</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="file-actions-row">
-                                    <button type="button" class="btn-file-change" onclick="event.stopPropagation(); triggerFileInput('logoDoc')">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                                        Change
-                                    </button>
-                                    <button type="button" class="btn-file-remove" onclick="removeUploadedFile(event, 'logoDoc')">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                        Remove
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
+                        <div class="field-error-msg" id="err-taxDoc">Tax ID verification document is required</div>
                     </div>
                 </div>
 
-                <div class="actions-btn-bar">
-                    <button type="button" class="btn-cta-secondary" onclick="goToStep(3)">&larr; Back</button>
-                    <button type="button" class="btn-cta-primary" onclick="goToStep(5)">Continue to Verification &rarr;</button>
+                <!-- ACTION BAR -->
+                <div class="sticky-action-row">
+                    <div class="action-left-keyboard">
+                        <button type="button" class="btn-prev-text" onclick="handlePrevStep()">&larr; Back</button>
+                    </div>
+                    <div class="action-right-buttons">
+                        <button type="button" class="btn-save-draft-pill" onclick="saveDraftProgress()">Save draft</button>
+                        <button type="button" class="btn-continue-dark-pill" onclick="goToStep(5)">
+                            <span>Continue to Verification</span>
+                            <span class="arrow">&rarr;</span>
+                        </button>
+                    </div>
                 </div>
             </form>
 
             <!-- STEP 5: VERIFICATION -->
             <div id="step-5-form" class="wizard-step-form hidden-step">
-                <div class="step-header-tag">STEP 5 OF 6 • SECURITY SIGNALS</div>
-                <h3 class="step-form-heading">Automated Compliance Signals</h3>
-                <p class="step-form-subheading">HirrApp evaluates domain matching and risk indicators for auto-approval.</p>
+                <div class="section-divider-header">
+                    <div class="section-title-left">
+                        <span class="sec-num">05</span>
+                        <span class="sec-name">Compliance Signals</span>
+                    </div>
+                    <span class="sec-right-note">Automated compliance signals</span>
+                </div>
 
-                <div style="display: flex; flex-direction: column; gap: 16px;">
-                    <div style="background: #F8FAFC; border: 1px solid var(--border); padding: 20px; border-radius: 12px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                            <strong style="font-size:0.95rem;">Domain Alignment Signal</strong>
-                            <span id="step4-domain-badge" class="signal-indicator-box match">Evaluating...</span>
+                <div class="signals-list-box">
+                    <div class="signal-row-item">
+                        <div>
+                            <strong class="sig-title">Domain Alignment Signal</strong>
+                            <p class="sig-desc">Validates matching between work email domain and official website domain.</p>
                         </div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0; line-height: 1.5;">
-                            Validates whether your work email domain matches your official business domain.
-                        </p>
+                        <span id="step4-domain-badge" class="sig-badge match">DOMAIN MATCHED ✓</span>
                     </div>
 
-                    <div style="background: #F8FAFC; border: 1px solid var(--border); padding: 20px; border-radius: 12px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                            <strong style="font-size:0.95rem;">Email Verification Token</strong>
-                            <span style="background: #EFF6FF; color: #1E40AF; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 800;">TOKEN READY</span>
+                    <div class="signal-row-item">
+                        <div>
+                            <strong class="sig-title">Email Verification Token</strong>
+                            <p class="sig-desc">A cryptographic verification token will be dispatched upon submission.</p>
                         </div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0; line-height: 1.5;">
-                            A secure cryptographic email verification link will be sent upon submission.
-                        </p>
-                    </div>
-
-                    <div style="background: #F8FAFC; border: 1px solid var(--border); padding: 20px; border-radius: 12px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                            <strong style="font-size:0.95rem;">Duplicate Prevention</strong>
-                            <span style="background: #D1FAE5; color: #065F46; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 800;">PASSED</span>
-                        </div>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0; line-height: 1.5;">
-                            Checks for existing active companies on HirrApp.
-                        </p>
+                        <span class="sig-badge match">TOKEN READY</span>
                     </div>
                 </div>
 
-                <div class="actions-btn-bar">
-                    <button type="button" class="btn-cta-secondary" onclick="goToStep(4)">&larr; Back</button>
-                    <button type="button" class="btn-cta-primary" onclick="goToStep(6)">Review & Confirm Submission &rarr;</button>
+                <!-- ACTION BAR -->
+                <div class="sticky-action-row">
+                    <div class="action-left-keyboard">
+                        <button type="button" class="btn-prev-text" onclick="handlePrevStep()">&larr; Back</button>
+                    </div>
+                    <div class="action-right-buttons">
+                        <button type="button" class="btn-save-draft-pill" onclick="saveDraftProgress()">Save draft</button>
+                        <button type="button" class="btn-continue-dark-pill" onclick="goToStep(6)">
+                            <span>Review Registration</span>
+                            <span class="arrow">&rarr;</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- STEP 6: REVIEW & CONFIRM -->
+            <!-- STEP 6: FINAL REVIEW -->
             <div id="step-6-form" class="wizard-step-form hidden-step">
-                <div class="step-header-tag">STEP 6 OF 6 • FINAL REVIEW</div>
-                <h3 class="step-form-heading">Review & Submit Registration</h3>
-                <p class="step-form-subheading">Please review your organization details before launching your workspace.</p>
-
-                <div id="review-summary-container" style="background: #F8FAFC; border: 1px solid var(--border); border-radius: 14px; padding: 24px; font-size: 0.9rem; display: flex; flex-direction: column; gap: 18px;">
-                    <!-- Rendered dynamically -->
+                <div class="section-divider-header">
+                    <div class="section-title-left">
+                        <span class="sec-num">06</span>
+                        <span class="sec-name">Final Review</span>
+                    </div>
+                    <span class="sec-right-note">Verify details before launching workspace</span>
                 </div>
 
-                <div class="actions-btn-bar">
-                    <button type="button" class="btn-cta-secondary" onclick="goToStep(5)">&larr; Back</button>
-                    <button type="button" class="btn-cta-primary" id="submit-btn" onclick="submitCompanyRegistration()">Submit & Launch Workspace &rarr;</button>
+                <div id="review-summary-container" class="review-box-card"></div>
+
+                <!-- ACTION BAR -->
+                <div class="sticky-action-row">
+                    <div class="action-left-keyboard">
+                        <button type="button" class="btn-prev-text" onclick="handlePrevStep()">&larr; Back</button>
+                    </div>
+                    <div class="action-right-buttons">
+                        <button type="button" class="btn-save-draft-pill" onclick="saveDraftProgress()">Save draft</button>
+                        <button type="button" class="btn-continue-dark-pill" id="submit-btn" onclick="submitCompanyRegistration()">
+                            <span>Submit & Launch Workspace</span>
+                            <span class="arrow">&rarr;</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- STEP 7: COMPLETION STATUS -->
+            <!-- COMPLETION VIEW -->
             <div id="step-6-completion" class="wizard-step-form hidden-step" style="text-align: center; padding: 24px 0;">
-                <div id="completion-status-icon" style="width: 72px; height: 72px; border-radius: 50%; background: #D1FAE5; color: #10B981; font-size: 2.2rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.25);">✓</div>
+                <div class="completion-check-icon">✓</div>
+                <h3 class="completion-heading">Registration Submitted Successfully</h3>
+                <p class="completion-para">Your company workspace registration has been created and initialized.</p>
 
-                <h3 id="completion-title" style="font-size: 1.65rem; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.02em;">Registration Submitted Successfully</h3>
-                <p id="completion-message" style="color: var(--text-muted); max-width: 560px; margin: 0 auto 32px; line-height: 1.6; font-size: 0.975rem;">
-                    Your company workspace registration has been created.
-                </p>
+                <div id="completion-details-box" class="completion-summary-card"></div>
 
-                <div id="completion-details-box" style="background: #F8FAFC; border: 1px solid var(--border); border-radius: 14px; padding: 24px; text-align: left; max-width: 560px; margin: 0 auto 32px; font-size: 0.925rem;"></div>
-
-                <div style="display: flex; justify-content: center; margin-top: 8px;">
-                    <button
-                        type="button"
-                        id="btn-enter-workspace"
-                        class="btn-enter-workspace"
-                        onclick="enterCompanyWorkspace()"
-                    >
-                        <span class="btn-workspace-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="3" width="7" height="7" rx="1"/>
-                                <rect x="14" y="3" width="7" height="7" rx="1"/>
-                                <rect x="3" y="14" width="7" height="7" rx="1"/>
-                                <rect x="14" y="14" width="7" height="7" rx="1"/>
-                            </svg>
-                        </span>
-                        <span class="btn-workspace-text">Enter Company Workspace</span>
-                        <span class="btn-workspace-arrow">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M5 12h14"/>
-                                <path d="m12 5 7 7-7 7"/>
-                            </svg>
-                        </span>
+                <div style="display: flex; justify-content: center; margin-top: 16px;">
+                    <button type="button" class="btn-enter-workspace-pill" onclick="enterCompanyWorkspace()">
+                        <span>Enter Company Workspace</span>
+                        <span class="arrow">&rarr;</span>
                     </button>
                 </div>
             </div>
+
         </div>
+
+        <!-- SECURITY FOOTER BAR -->
+        <div class="security-meta-bar">
+            <div class="sec-meta-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#6B7280; vertical-align:middle; margin-right:4px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>End-to-end encrypted • Enterprise ISO 27001 & GDPR verified</span>
+            </div>
+            <div class="sec-meta-right">
+                <span>AUTOSAVE: <strong style="color:#111827;">ON</strong></span>
+            </div>
+        </div>
+
+        <!-- BOTTOM SITE FOOTER -->
+        <footer class="bottom-legal-footer">
+            <span class="copyright-text">&copy; 2025 Hirr Technologies Inc.</span>
+            <div class="footer-legal-links">
+                <a href="/landing/privacy/" target="_blank">Privacy</a>
+                <a href="/landing/data-policy/" target="_blank">Terms</a>
+                <a href="#">Cookies</a>
+                <a href="#">System Status</a>
+            </div>
+        </footer>
+
     </main>
 </div>
 

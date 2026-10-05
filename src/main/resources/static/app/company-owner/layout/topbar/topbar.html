@@ -1,0 +1,35 @@
+<!-- ============================================================
+     COMPANY OWNER TOPBAR COMPONENT (STITCH DESIGN SYSTEM)
+     Role: COMPANY OWNER
+     Location: company-owner/layout/topbar/topbar.html
+     ============================================================ -->
+<header class="co-topbar" id="co-topbar-component" role="banner" aria-label="Company Owner Top Header">
+    <!-- LEFT: Mobile toggle & Global Search -->
+    <div class="co-topbar-left">
+        <button class="co-topbar-toggle-btn" id="co-topbar-sidebar-toggle" aria-label="Toggle navigation menu" title="Toggle Navigation">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+
+        <div class="co-search-bar" role="search">
+            <div class="co-search-icon-wrapper">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <input 
+                type="text" 
+                class="co-search-input" 
+                id="co-global-search-input" 
+                placeholder="Search candidates, jobs, applications... (Ctrl+K)" 
+                aria-label="Search candidates, jobs, applications"
+                autocomplete="off"
+            >
+        </div>
+    </div>
+
+    <!-- RIGHT: Single Allowed Functionality (Profile Account Menu) -->
+    <div class="co-topbar-right">
+        <!-- Topbar Profile Button Trigger -->
+        <div class="co-topbar-profile-btn" id="co-topbar-profile-trigger" role="button" tabindex="0" aria-label="User account menu" aria-haspopup="true" aria-expanded="false" title="Owner Profile & Account Settings">
+            <div class="co-topbar-avatar" id="co-topbar-user-avatar">BR</div>
+        </div>
+    </div>
+</header>

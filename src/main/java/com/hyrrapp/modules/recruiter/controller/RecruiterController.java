@@ -35,6 +35,10 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.*;
 
+import com.hyrrapp.modules.application.entity.EmploymentType;
+import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
+
 @RestController
 @RequestMapping("/api/recruiter")
 @RequiredArgsConstructor
@@ -46,9 +50,12 @@ public class RecruiterController {
     private final InterviewRepository interviewRepository;
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
+    private final CompanyMemberRepository companyMemberRepository;
+    private final com.hyrrapp.config.redis.CacheInvalidationService cacheInvalidationService;
 
     @GetMapping("/dashboard")
     @Transactional(readOnly = true)
+    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'recruiter:' + (#userPrincipal != null ? #userPrincipal.username : 'anon')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getRecruiterDashboard(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         long totalJobs = jobPostingRepository.count();
         long activeJobs = jobPostingRepository.countByStatus("ACTIVE");
@@ -81,9 +88,11 @@ public class RecruiterController {
     @Transactional
     public ResponseEntity<ApiResponse<JobPosting>> createJob(@RequestBody JobPosting job) {
         if (job.getStatus() == null || job.getStatus().isBlank()) {
+            job.getStatus();
             job.setStatus("ACTIVE");
         }
         JobPosting saved = jobPostingRepository.save(job);
+        cacheInvalidationService.invalidateJobCache(saved.getCompanyId(), saved.getId());
         return ResponseEntity.ok(ApiResponse.success("Job posting created successfully", saved));
     }
 
@@ -112,20 +121,48 @@ public class RecruiterController {
     public ResponseEntity<ApiResponse<PageResponse<JobApplicationResponse>>> getApplications(
             @RequestParam(required = false) Long companyId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String status) {
+            @RequestParam(defaultValue = "50") int size,
+            @RequestParam(required = false) String status,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<JobApplication> apps;
-        if (companyId != null) {
-            Optional<Company> compOpt = companyRepository.findById(companyId);
+        Long targetCompanyId = companyId;
+        String companyName = null;
+
+        if (targetCompanyId == null && userPrincipal != null) {
+            User user = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
+            if (user != null && companyMemberRepository != null) {
+                List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
+                if (memberships != null && !memberships.isEmpty() && memberships.get(0).getCompany() != null) {
+                    targetCompanyId = memberships.get(0).getCompany().getId();
+                    companyName = memberships.get(0).getCompany().getName();
+                } else if (user.getCompanyName() != null && !user.getCompanyName().isBlank()) {
+                    companyName = user.getCompanyName();
+                }
+            }
+        }
+
+        if (targetCompanyId != null) {
+            Optional<Company> compOpt = companyRepository.findById(targetCompanyId);
             if (compOpt.isPresent() && compOpt.get().getName() != null) {
-                apps = jobApplicationRepository.findByCompanyNameIgnoreCase(compOpt.get().getName(), pageable);
-            } else {
-                apps = Page.empty(pageable);
+                companyName = compOpt.get().getName();
+            }
+        }
+
+        if (companyName == null || companyName.isBlank()) {
+            return ResponseEntity.ok(ApiResponse.success("Applications retrieved successfully", PageResponse.of(Page.empty(pageable))));
+        }
+
+        Page<JobApplication> apps;
+        if (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL")) {
+            try {
+                ApplicationStatus appStatus = ApplicationStatus.valueOf(status.toUpperCase());
+                apps = jobApplicationRepository.findByCompanyNameIgnoreCaseAndStatus(companyName, appStatus, pageable);
+            } catch (Exception e) {
+                apps = jobApplicationRepository.findByCompanyNameIgnoreCase(companyName, pageable);
             }
         } else {
-            apps = Page.empty(pageable);
+            apps = jobApplicationRepository.findByCompanyNameIgnoreCase(companyName, pageable);
         }
 
         List<JobApplicationResponse> dtoList = apps.getContent().stream()
@@ -151,18 +188,64 @@ public class RecruiterController {
 
     @GetMapping("/pipeline")
     @Transactional(readOnly = true)
-    public ResponseEntity<ApiResponse<Map<String, Long>>> getPipelineStats(@RequestParam(required = false) Long companyId) {
-        Map<String, Long> pipeline = new LinkedHashMap<>();
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getPipelineStats(
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Map<String, Object> pipeline = new LinkedHashMap<>();
+        Long targetCompanyId = companyId;
         String compName = null;
-        if (companyId != null) {
-            Optional<Company> compOpt = companyRepository.findById(companyId);
+
+        if (targetCompanyId == null && userPrincipal != null) {
+            User user = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
+            if (user != null && companyMemberRepository != null) {
+                List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
+                if (memberships != null && !memberships.isEmpty() && memberships.get(0).getCompany() != null) {
+                    targetCompanyId = memberships.get(0).getCompany().getId();
+                    compName = memberships.get(0).getCompany().getName();
+                } else if (user.getCompanyName() != null && !user.getCompanyName().isBlank()) {
+                    compName = user.getCompanyName();
+                }
+            }
+        }
+
+        if (targetCompanyId != null && compName == null) {
+            Optional<Company> compOpt = companyRepository.findById(targetCompanyId);
             if (compOpt.isPresent()) {
                 compName = compOpt.get().getName();
             }
         }
 
+        long total = 0;
+        long applied = 0;
+        long screening = 0;
+        long interviews = 0;
+        long offers = 0;
+        long hired = 0;
+
+        if (compName != null && !compName.isBlank()) {
+            total = jobApplicationRepository.countByCompanyNameIgnoreCase(compName);
+            applied = jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.APPLIED);
+            screening = jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.SCREENING);
+            interviews = jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.INTERVIEW);
+            offers = jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.OFFER);
+            hired = 0;
+        }
+
+        long activeReview = applied + screening;
+        double acceptanceRate = total > 0 ? (double) (offers + hired) / total * 100.0 : 0.0;
+
+        pipeline.put("total", total);
+        pipeline.put("applied", applied);
+        pipeline.put("new", applied);
+        pipeline.put("screening", screening);
+        pipeline.put("interviews", interviews);
+        pipeline.put("offers", offers + hired);
+        pipeline.put("activeReview", activeReview);
+        pipeline.put("offerAcceptanceRate", Math.round(acceptanceRate * 10.0) / 10.0);
+
         for (ApplicationStatus status : ApplicationStatus.values()) {
-            if (compName != null) {
+            if (compName != null && !compName.isBlank()) {
                 pipeline.put(status.name(), jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, status));
             } else {
                 pipeline.put(status.name(), 0L);

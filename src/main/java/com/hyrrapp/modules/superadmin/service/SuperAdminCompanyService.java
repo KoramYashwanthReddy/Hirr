@@ -40,4 +40,10 @@ public interface SuperAdminCompanyService {
     java.util.List<CompanyActivityResponse> getCompanyActivity(Long companyId);
 
     java.util.List<CompanyReportResponse> getCompanyReports(Long companyId);
+
+    java.util.List<java.util.Map<String, Object>> getCompanyInterviews(Long companyId);
+
+    java.util.List<java.util.Map<String, Object>> getCompanyDocuments(Long companyId);
+
+    java.util.Map<String, Object> getCompanySubscription(Long companyId);
 }

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/admin/applications")
+@RequestMapping({"/api/admin/applications", "/api/app/admin/applications"})
 @RequiredArgsConstructor
 public class AdminJobApplicationController {
 
@@ -25,12 +25,14 @@ public class AdminJobApplicationController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<JobApplicationResponse>>> getAllApplications(
+            @RequestParam(required = false) Long jobId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
-        PageResponse<JobApplicationResponse> response = jobApplicationService.getAllApplicationsForAdmin(pageable);
+        PageResponse<JobApplicationResponse> response = jobApplicationService.getAllApplicationsForAdmin(jobId, pageable);
         return ResponseEntity.ok(ApiResponse.success("All job applications retrieved successfully", response));
     }
+
 
     @GetMapping("/pipeline")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.application.dto.ApplicationPipelineResponse>> getAdminPipeline() {

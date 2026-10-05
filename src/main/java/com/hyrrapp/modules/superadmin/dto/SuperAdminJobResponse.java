@@ -34,6 +34,8 @@ public class SuperAdminJobResponse {
     private Integer openingsCount;
     private String contactEmail;
     private String skills;
+    private Integer viewsCount;
+    private Integer savedCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

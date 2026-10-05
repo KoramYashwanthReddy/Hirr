@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Settings — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+
+    <div class="usr-app-layout">
+        <div id="user-sidebar"></div>
+
+        <div class="usr-main-wrapper">
+            <div id="user-topbar"></div>
+
+            <main class="usr-content">
+                <div class="usr-page-header">
+                    <div>
+                        <h1 class="usr-page-title">Account & Security Settings</h1>
+                        <p class="usr-page-subtitle">Update your login security and application notification preferences.</p>
+                    </div>
+                </div>
+
+                <div class="usr-settings-section">
+                    <!-- Change Password Card -->
+                    <div class="usr-card">
+                        <div class="usr-section-title" style="margin-bottom:18px;">Security & Password</div>
+                        <form id="change-pwd-form">
+                            <div class="usr-form-group">
+                                <label class="usr-form-label">Current Password</label>
+                                <input type="password" class="usr-form-input" id="pwd-current" required>
+                            </div>
+
+                            <div class="usr-form-group">
+                                <label class="usr-form-label">New Password</label>
+                                <input type="password" class="usr-form-input" id="pwd-new" required minlength="8">
+                            </div>
+
+                            <div class="usr-form-group">
+                                <label class="usr-form-label">Confirm New Password</label>
+                                <input type="password" class="usr-form-input" id="pwd-confirm" required minlength="8">
+                            </div>
+
+                            <button type="submit" class="usr-btn usr-btn-primary">Update Password</button>
+                        </form>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="settings.js"></script>
+</body>
+</html>

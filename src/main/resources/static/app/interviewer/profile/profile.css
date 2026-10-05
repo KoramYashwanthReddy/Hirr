@@ -1,0 +1,104 @@
+.iv-content {
+    padding: 32px 32px 48px 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.iv-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.iv-prof-hero {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.iv-prof-avatar-lg {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563EB, #1D4ED8);
+    color: #FFFFFF;
+    font-size: 1.6rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.iv-prof-name {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0 0 6px 0;
+}
+
+.iv-prof-dept {
+    font-size: 0.875rem;
+    color: #64748B;
+    margin: 6px 0 0 0;
+}
+
+.iv-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+}
+
+.iv-card-heading {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0 0 16px 0;
+    color: #0F172A;
+}
+
+.iv-details-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.iv-det-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    border-bottom: 1px solid #F1F5F9;
+    padding-bottom: 10px;
+}
+
+.iv-det-row .label {
+    color: #64748B;
+}
+
+.iv-det-row strong {
+    color: #0F172A;
+}
+
+.iv-skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.skill-pill {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    color: #2563EB;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .iv-grid-2 {
+        grid-template-columns: 1fr;
+    }
+}

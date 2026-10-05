@@ -57,6 +57,14 @@ public class UserDetailResponse {
      */
     private long loginCount;
 
+    /** Counts for user subtabs */
+    private long applicationsCount;
+    private long interviewsCount;
+    private long savedJobsCount;
+    private long documentsCount;
+    private long educationCount;
+    private long experienceCount;
+
     /** Last login timestamp derived from most recent audit log entry for this user */
     private LocalDateTime lastLogin;
 
@@ -68,6 +76,19 @@ public class UserDetailResponse {
 
     // ── Factory ───────────────────────────────────────────────────────────────
     public static UserDetailResponse fromEntity(User user, List<AuditLogResponse> recentActivity, long loginCount) {
+        return fromEntity(user, recentActivity, loginCount, 0, 0, 0, 0, 0, 0);
+    }
+
+    public static UserDetailResponse fromEntity(
+            User user,
+            List<AuditLogResponse> recentActivity,
+            long loginCount,
+            long applicationsCount,
+            long interviewsCount,
+            long savedJobsCount,
+            long documentsCount,
+            long educationCount,
+            long experienceCount) {
         if (user == null) return null;
 
         String accountType = deriveAccountType(user.getRole());
@@ -81,7 +102,6 @@ public class UserDetailResponse {
         if (recentActivity != null && !recentActivity.isEmpty()) {
             lastLogin = recentActivity.get(0).getTimestamp();
         }
-        // Fall back to updatedAt if no audit entry exists
         if (lastLogin == null) {
             lastLogin = user.getUpdatedAt() != null ? user.getUpdatedAt() : user.getCreatedAt();
         }
@@ -107,6 +127,12 @@ public class UserDetailResponse {
                 .accountSource(accountSource)
                 .accountAgeDays(ageDays)
                 .loginCount(loginCount)
+                .applicationsCount(applicationsCount)
+                .interviewsCount(interviewsCount)
+                .savedJobsCount(savedJobsCount)
+                .documentsCount(documentsCount)
+                .educationCount(educationCount)
+                .experienceCount(experienceCount)
                 .lastLogin(lastLogin)
                 .timeZone(user.getTimezone() != null ? user.getTimezone() : "Asia/Kolkata (IST)")
                 .recentActivity(recentActivity)

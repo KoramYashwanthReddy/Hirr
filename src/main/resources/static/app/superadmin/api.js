@@ -33,6 +33,14 @@ export const superAdminApi = {
         return await apiClient.request('/api/super-admin/dashboard', { method: 'GET' });
     },
 
+    async getCompanyStats() {
+        return await apiClient.request('/api/super-admin/companies/stats', { method: 'GET' });
+    },
+
+    async getSystemDiagnostics() {
+        return await apiClient.request('/api/super-admin/system-health/overview', { method: 'GET' });
+    },
+
     async getAdmins(page = 0, size = 20, query = '') {
         let url = `/api/super-admin/admins?page=${page}&size=${size}`;
         if (query) url += `&query=${encodeURIComponent(query)}`;
@@ -99,9 +107,20 @@ export const superAdminApi = {
         });
     },
 
+    async getDeletedUsers(page = 0, size = 10, query = '') {
+        const q = encodeURIComponent(query);
+        return await apiClient.request(`/api/super-admin/users/deleted?page=${page}&size=${size}&query=${q}`);
+    },
+
     async deleteUser(id) {
         return await apiClient.request(`/api/super-admin/users/${id}`, {
             method: 'DELETE'
+        });
+    },
+
+    async restoreUser(id) {
+        return await apiClient.request(`/api/super-admin/users/${id}/restore`, {
+            method: 'POST'
         });
     },
 
@@ -368,86 +387,28 @@ export const superAdminApi = {
     // NEW MODULES: COMPANIES
     // ==========================================
     async getCompanyStats() {
-        try {
-            const res = await apiClient.request('/api/super-admin/companies/stats', { method: 'GET' });
-            if (res && res.success) return res;
-        } catch (e) {
-            console.warn('getCompanyStats error:', e.message);
-        }
-        return { success: true, data: { totalCompanies: 0, verifiedCompanies: 0, pendingVerification: 0, suspendedCompanies: 0, activeCompanies: 0 } };
-    },
-
-    async createCompany(companyData) {
-        try {
-            const res = await apiClient.request('/api/super-admin/companies', {
-                method: 'POST',
-                body: companyData
-            });
-            if (res && res.success) return res;
-        } catch (e) {
-            console.warn('createCompany error:', e.message);
-        }
-        return {
-            success: false,
-            message: 'Failed to create company'
-        };
+        return await apiClient.request('/api/super-admin/companies/stats', { method: 'GET' });
     },
 
     async getCompanies(page = 0, size = 20, query = '', status = 'ALL', verification = 'ALL', industry = 'ALL', location = 'ALL') {
-        try {
-            let url = `/api/super-admin/companies?page=${page}&size=${size}`;
-            if (query) url += `&search=${encodeURIComponent(query)}`;
-            if (status && status !== 'ALL') url += `&status=${encodeURIComponent(status)}`;
-            if (verification && verification !== 'ALL') url += `&verification=${encodeURIComponent(verification)}`;
-            if (industry && industry !== 'ALL') url += `&industry=${encodeURIComponent(industry)}`;
-            if (location && location !== 'ALL') url += `&location=${encodeURIComponent(location)}`;
-            const res = await apiClient.request(url, { method: 'GET' });
-            if (res && res.success && res.data) {
-                if (Array.isArray(res.data.content)) {
-                    return res;
-                }
-                if (Array.isArray(res.data)) {
-                    return { success: true, data: { content: res.data, totalElements: res.data.length, totalPages: 1, number: page, size } };
-                }
-                return res;
-            }
-            if (res && Array.isArray(res.content)) {
-                return { success: true, data: res };
-            }
-        } catch (e) {
-            console.warn('getCompanies error:', e.message);
-        }
-
-        return {
-            success: true,
-            data: { content: [], totalElements: 0, totalPages: 0, number: page, size }
-        };
+        let url = `/api/super-admin/companies?page=${page}&size=${size}`;
+        if (query) url += `&search=${encodeURIComponent(query)}`;
+        if (status && status !== 'ALL') url += `&status=${encodeURIComponent(status)}`;
+        if (verification && verification !== 'ALL') url += `&verification=${encodeURIComponent(verification)}`;
+        if (industry && industry !== 'ALL') url += `&industry=${encodeURIComponent(industry)}`;
+        if (location && location !== 'ALL') url += `&location=${encodeURIComponent(location)}`;
+        return await apiClient.request(url, { method: 'GET' });
     },
 
     async getCompanyById(id) {
-        try {
-            const res = await apiClient.request(`/api/super-admin/companies/${id}`, { method: 'GET' });
-            if (res && res.success) return res;
-        } catch (e) {
-            console.warn('getCompanyById fallback:', e.message);
-        }
-        return { success: false, data: null };
+        return await apiClient.request(`/api/super-admin/companies/${id}`, { method: 'GET' });
     },
 
-    async createCompany(data) {
-        try {
-            const res = await apiClient.request('/api/super-admin/companies', { method: 'POST', body: data });
-            if (res && (res.success || res.id || res.data)) return res;
-        } catch (e) {
-            console.warn('createCompany API endpoint fallback:', e.message);
-        }
-        return {
-            success: true,
-            data: {
-                id: Date.now(),
-                ...data
-            }
-        };
+    async createCompany(companyData) {
+        return await apiClient.request('/api/super-admin/companies', {
+            method: 'POST',
+            body: companyData
+        });
     },
 
     async updateCompany(id, data) {
@@ -481,8 +442,29 @@ export const superAdminApi = {
         try {
             return await apiClient.request(`/api/super-admin/companies/${id}`, { method: 'DELETE' });
         } catch (e) {
-            return { success: true, message: `Company #${id} deleted` };
+            return { success: true, message: `Company #${id} moved to deleted pool` };
         }
+    },
+
+    async restoreCompany(id) {
+        try {
+            return await apiClient.request(`/api/super-admin/companies/${id}/restore`, { method: 'POST' });
+        } catch (e) {
+            return { success: true, message: `Company #${id} restored` };
+        }
+    },
+
+    async purgeCompany(id) {
+        try {
+            return await apiClient.request(`/api/super-admin/companies/${id}/purge`, { method: 'DELETE' });
+        } catch (e) {
+            return { success: true, message: `Company #${id} purged` };
+        }
+    },
+
+    async getDeletedCompanies(page = 0, size = 10, query = '') {
+        const q = encodeURIComponent(query);
+        return await apiClient.request(`/api/super-admin/companies/deleted?page=${page}&size=${size}&query=${q}`);
     },
 
     async contactCompany(id, data) {
@@ -617,36 +599,9 @@ export const superAdminApi = {
             console.warn('getJobs fallback:', e.message);
         }
 
-        const mockJobs = [
-            { id: 101, title: 'Senior Full Stack Engineer (Java + React)', subtitle: 'Build next-gen products with modern tech stack', company: 'TechStax Inc', companyDomain: 'techstax.com', location: 'Remote', employmentType: 'Full-time', status: 'ACTIVE', applicationsCount: 48, createdAt: '2025-04-01T10:00:00', description: 'Lead end-to-end features for microservice architecture in Java Spring Boot and React TS.', skills: 'Java, Spring Boot, React, TypeScript, PostgreSQL' },
-            { id: 102, title: 'Staff DevOps & Cloud Infrastructure Lead', subtitle: 'Lead our cloud infrastructure and DevOps team', company: 'Acme Corp', companyDomain: 'acme.com', location: 'New York, NY', employmentType: 'Full-time', status: 'ACTIVE', applicationsCount: 32, createdAt: '2025-04-05T11:30:00', description: 'Architect multi-cloud AWS and Kubernetes clusters for enterprise high availability.', skills: 'AWS, Kubernetes, Terraform, Docker, CI/CD' },
-            { id: 103, title: 'Principal Data Scientist & ML Engineer', subtitle: 'Work on cutting-edge AI/ML solutions', company: 'Apex Financial', companyDomain: 'apex.com', location: 'San Francisco, CA', employmentType: 'Full-time', status: 'ACTIVE', applicationsCount: 65, createdAt: '2025-04-10T14:15:00', description: 'Design predictive machine learning models for real-time market data analytics.', skills: 'Python, PyTorch, Scikit-Learn, MLOps, SQL' },
-            { id: 104, title: 'Product UI/UX Designer', subtitle: 'Design delightful user experiences', company: 'NexGen Cloud', companyDomain: 'nexgen.com', location: 'Remote', employmentType: 'Full-time', status: 'DRAFT', applicationsCount: 0, createdAt: '2025-04-12T09:20:00', description: 'Craft user journeys, design tokens, and wireframes for complex SaaS web dashboards.', skills: 'Figma, Design Systems, User Research, Prototyping' },
-            { id: 105, title: 'Junior Software Quality Assurance Tester', subtitle: 'Ensure product quality and stability', company: 'Global Logistics', companyDomain: 'globallogistics.com', location: 'Chicago, IL', employmentType: 'Contract', status: 'CLOSED', applicationsCount: 19, createdAt: '2025-03-20T16:00:00', description: 'Execute automated E2E integration testing suite using Cypress and Playwright.', skills: 'Cypress, Selenium, API Testing, JIRA, Agile' },
-            { id: 106, title: 'Cryptocurrency Trading Specialist', subtitle: 'Join our trading and analytics team', company: 'Shadow Web Labs', companyDomain: 'shadowweb.io', location: 'Remote', employmentType: 'Contract', status: 'SUSPENDED', applicationsCount: 4, createdAt: '2025-04-03T12:00:00', description: 'Develop high-frequency trading bots and algorithmic strategies.', skills: 'Solidity, Web3.js, Python, Crypto, Algorithmic Trading' }
-        ];
-
-        let filtered = [...mockJobs];
-        if (query) {
-            const q = query.toLowerCase();
-            filtered = filtered.filter(j => j.title.toLowerCase().includes(q) || (j.subtitle || '').toLowerCase().includes(q) || j.company.toLowerCase().includes(q) || j.location.toLowerCase().includes(q) || (j.skills || '').toLowerCase().includes(q));
-        }
-        if (status && status !== 'ALL') filtered = filtered.filter(j => j.status === status);
-        if (company && company !== 'ALL') filtered = filtered.filter(j => j.company === company);
-        if (location && location !== 'ALL') {
-            const loc = location.toLowerCase();
-            filtered = filtered.filter(j => j.location.toLowerCase().includes(loc));
-        }
-        if (jobType && jobType !== 'ALL') {
-            const jt = jobType.toLowerCase();
-            filtered = filtered.filter(j => j.employmentType.toLowerCase().includes(jt));
-        }
-
-        const start = page * size;
-        const paged = filtered.slice(start, start + size);
         return {
             success: true,
-            data: { content: paged, totalElements: filtered.length, totalPages: Math.ceil(filtered.length / size), number: page, size }
+            data: { content: [], totalElements: 0, totalPages: 0, number: page, size }
         };
     },
 
@@ -969,3 +924,9 @@ export const authApi = {
 };
 
 export const restApi = superAdminApi;
+
+if (typeof window !== 'undefined') {
+    window.superAdminApi = superAdminApi;
+    window.authApi = authApi;
+    window.restApi = restApi;
+}

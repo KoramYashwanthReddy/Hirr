@@ -26,6 +26,8 @@ public class CompanyRegistrationRequest {
     @Email(message = "Work email must be a valid email address")
     private String workEmail;
 
+    private String verificationSessionToken;
+
     private String phone;
 
     @NotBlank(message = "Password is required")

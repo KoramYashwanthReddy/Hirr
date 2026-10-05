@@ -17,4 +17,6 @@ public interface CompanyActivityLogService {
     List<CompanyActivityLogResponse> getActivityLogs(Long companyId, int page, int size, User currentUser);
 
     CompanyAuditStatsResponse getActivityStats(Long companyId, User currentUser);
+
+    byte[] exportAuditLogsCsv(Long companyId, User currentUser);
 }

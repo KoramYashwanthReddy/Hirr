@@ -47,6 +47,7 @@ public class InterviewerController {
 
     @GetMapping("/dashboard")
     @Transactional(readOnly = true)
+    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'interviewer:' + (#userPrincipal != null ? #userPrincipal.id : 0)")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getInterviewerDashboard(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));

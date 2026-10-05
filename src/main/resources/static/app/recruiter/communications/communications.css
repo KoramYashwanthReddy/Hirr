@@ -1,0 +1,61 @@
+.rc-chat-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 16px;
+    height: calc(100vh - 180px);
+}
+
+.rc-chat-sidebar {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    overflow-y: auto;
+}
+
+.rc-chat-item {
+    padding: 14px;
+    border-bottom: 1px solid #F1F5F9;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.rc-chat-item:hover, .rc-chat-item.active {
+    background: #F8FAFC;
+}
+
+.rc-chat-main {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+}
+
+.rc-chat-messages {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.rc-msg-bubble {
+    max-width: 70%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.rc-msg-bubble.me {
+    align-self: flex-end;
+    background: #2563EB;
+    color: #FFFFFF;
+}
+
+.rc-msg-bubble.them {
+    align-self: flex-start;
+    background: #F1F5F9;
+    color: #0F172A;
+}

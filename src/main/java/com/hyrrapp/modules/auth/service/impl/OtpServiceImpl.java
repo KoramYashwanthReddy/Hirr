@@ -1,7 +1,9 @@
 package com.hyrrapp.modules.auth.service.impl;
 
+import com.hyrrapp.config.redis.RedisProperties;
 import com.hyrrapp.modules.auth.dto.OtpResponse;
 import com.hyrrapp.modules.auth.service.OtpService;
+import com.hyrrapp.modules.auth.service.OtpStore;
 import com.hyrrapp.modules.email.dto.SendEmailRequest;
 import com.hyrrapp.modules.email.entity.EmailType;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
@@ -10,10 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -21,28 +22,35 @@ import java.util.concurrent.ConcurrentHashMap;
 public class OtpServiceImpl implements OtpService {
 
     private final EmailCommunicationService emailCommunicationService;
+    private final OtpStore otpStore;
+    private final RedisProperties redisProperties;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    private static class OtpEntry {
-        final String code;
-        final Instant expiresAt;
-
-        OtpEntry(String code, Instant expiresAt) {
-            this.code = code;
-            this.expiresAt = expiresAt;
-        }
-    }
-
-    private final Map<String, OtpEntry> otpCache = new ConcurrentHashMap<>();
+    private static final int MAX_VERIFY_ATTEMPTS = 5;
+    private static final long COOLDOWN_SECONDS = 60;
 
     @Override
     public OtpResponse sendOtp(String email) {
         String cleanEmail = email.trim().toLowerCase();
-        String code = String.format("%06d", secureRandom.nextInt(1000000));
-        Instant expiresAt = Instant.now().plusSeconds(300); // 5 minutes expiration
 
-        otpCache.put(cleanEmail, new OtpEntry(code, expiresAt));
-        log.info("Generated 6-digit OTP verification code [{}] for email [{}]", code, cleanEmail);
+        // 1. Check resend cooldown
+        if (otpStore.isCoolingDown(cleanEmail)) {
+            return OtpResponse.builder()
+                    .email(cleanEmail)
+                    .verified(false)
+                    .message("Please wait 60 seconds before requesting another OTP.")
+                    .build();
+        }
+
+        String code = String.format("%06d", secureRandom.nextInt(1000000));
+        long ttlSeconds = (redisProperties != null && redisProperties.getTtl() != null) 
+                ? redisProperties.getTtl().getOtpSeconds() : 300;
+
+        // 2. Store OTP via OtpStore abstraction (Redis or In-Memory Development Store)
+        otpStore.storeOtp(cleanEmail, code, ttlSeconds);
+        otpStore.setCooldown(cleanEmail, COOLDOWN_SECONDS);
+
+        log.info("Generated 6-digit OTP verification code [***{}] for email [{}]", code.substring(4), cleanEmail);
 
         try {
             Map<String, Object> vars = new HashMap<>();
@@ -60,7 +68,7 @@ public class OtpServiceImpl implements OtpService {
 
             emailCommunicationService.sendEmail(emailReq);
         } catch (Exception ex) {
-            log.warn("SMTP email sending failed or email service disabled. OTP code is available in development mode: {}", ex.getMessage());
+            log.warn("SMTP email sending failed or email service disabled: {}", ex.getMessage());
         }
 
         return OtpResponse.builder()
@@ -74,26 +82,30 @@ public class OtpServiceImpl implements OtpService {
     @Override
     public OtpResponse verifyOtp(String email, String otpCode) {
         String cleanEmail = email.trim().toLowerCase();
-        OtpEntry entry = otpCache.get(cleanEmail);
+        Optional<String> cachedCodeOpt = otpStore.getOtp(cleanEmail);
 
-        if (entry == null) {
+        if (cachedCodeOpt.isEmpty()) {
             return OtpResponse.builder()
                     .email(cleanEmail)
                     .verified(false)
-                    .message("No OTP request found for this email. Please request a new code.")
+                    .message("No OTP request found for this email or OTP expired. Please request a new code.")
                     .build();
         }
 
-        if (Instant.now().isAfter(entry.expiresAt)) {
-            otpCache.remove(cleanEmail);
+        long ttlSeconds = (redisProperties != null && redisProperties.getTtl() != null) 
+                ? redisProperties.getTtl().getOtpSeconds() : 300;
+        Long attempts = otpStore.incrementAttempts(cleanEmail, ttlSeconds);
+
+        if (attempts != null && attempts > MAX_VERIFY_ATTEMPTS) {
+            otpStore.removeOtp(cleanEmail);
             return OtpResponse.builder()
                     .email(cleanEmail)
                     .verified(false)
-                    .message("OTP verification code has expired. Please request a new code.")
+                    .message("Too many failed attempts. This OTP has been invalidated. Please request a new code.")
                     .build();
         }
 
-        if (!entry.code.equals(otpCode.trim())) {
+        if (!cachedCodeOpt.get().equals(otpCode.trim())) {
             return OtpResponse.builder()
                     .email(cleanEmail)
                     .verified(false)
@@ -101,7 +113,9 @@ public class OtpServiceImpl implements OtpService {
                     .build();
         }
 
-        otpCache.remove(cleanEmail);
+        // Success -> Clear OTP
+        otpStore.removeOtp(cleanEmail);
+
         return OtpResponse.builder()
                 .email(cleanEmail)
                 .verified(true)

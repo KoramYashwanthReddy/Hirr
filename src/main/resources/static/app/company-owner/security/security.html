@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security &amp; Authentication — HirrApp Company Owner</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="security.css">
+</head>
+<body class="co-body">
+
+    <div class="co-app-layout">
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <div class="co-main-wrapper">
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <main class="co-content-body">
+                <!-- Page Header -->
+                <div class="co-page-header">
+                    <div>
+                        <h1 class="co-page-title">Enterprise Security &amp; Access Controls</h1>
+                        <p class="co-page-subtitle">Configure organization authentication policies, two-factor verification, and active sessions.</p>
+                    </div>
+
+                    <div class="co-header-actions">
+                        <span class="co-badge-soft green">Organization Protected</span>
+                    </div>
+                </div>
+
+                <!-- Security Cards Grid -->
+                <div class="co-security-grid">
+                    <!-- Two Factor Authentication Card -->
+                    <div class="co-card co-sec-card">
+                        <div class="co-sec-card-header">
+                            <div class="co-sec-icon-box green">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </div>
+                            <div class="co-sec-meta">
+                                <h3 class="co-sec-title">Two-Factor Authentication (2FA)</h3>
+                                <p class="co-sec-desc">Require TOTP authenticator app or SMS code verification for all company members logging into HirrApp.</p>
+                            </div>
+                        </div>
+                        <div class="co-sec-card-footer">
+                            <span class="co-badge-status green">Enforced for Organization</span>
+                            <button class="co-btn-secondary">Configure Policy</button>
+                        </div>
+                    </div>
+
+                    <!-- Single Sign-On (SSO / SAML) Card -->
+                    <div class="co-card co-sec-card">
+                        <div class="co-sec-card-header">
+                            <div class="co-sec-icon-box blue">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <div class="co-sec-meta">
+                                <h3 class="co-sec-title">SAML 2.0 / Okta SSO</h3>
+                                <p class="co-sec-desc">Integrate corporate identity providers (Google Workspace, Okta, Microsoft Entra ID) for single sign-on.</p>
+                            </div>
+                        </div>
+                        <div class="co-sec-card-footer">
+                            <span class="co-badge-soft">Available on Enterprise</span>
+                            <button class="co-btn-primary">Setup SSO</button>
+                        </div>
+                    </div>
+
+                    <!-- Active Sessions Card -->
+                    <div class="co-card co-sec-card">
+                        <div class="co-sec-card-header">
+                            <div class="co-sec-icon-box purple">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                            </div>
+                            <div class="co-sec-meta">
+                                <h3 class="co-sec-title">Active Device Sessions</h3>
+                                <p class="co-sec-desc">Manage currently authenticated devices and browser sessions logged into the organization.</p>
+                            </div>
+                        </div>
+                        <div class="co-sec-card-footer">
+                            <span class="co-status-hint">2 active web sessions</span>
+                            <button class="co-btn-danger" id="co-btn-revoke-sessions">Revoke Other Sessions</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Layout Mounts -->
+    <div id="co-notifications-mount"></div>
+    <div id="co-profile-menu-mount"></div>
+
+    <!-- Scripts -->
+    <script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
+    <script type="module" src="/app/company-owner/layout/notifications/notifications.js"></script>
+    <script type="module" src="/app/company-owner/layout/profile-menu/profile-menu.js"></script>
+    <script type="module" src="security.js"></script>
+</body>
+</html>

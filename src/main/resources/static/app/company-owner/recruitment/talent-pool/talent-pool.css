@@ -1,0 +1,268 @@
+/* ============================================================
+   COMPANY OWNER TALENT POOL STYLES
+   Role: COMPANY OWNER
+   Location: company-owner/recruitment/talent-pool/talent-pool.css
+   ============================================================ */
+
+body.co-body {
+    background-color: #F8FAFC;
+    color: #0F172A;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+.co-app-layout {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+.co-main-wrapper {
+    flex: 1;
+    margin-left: 260px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100vh;
+    transition: margin-left 0.25s ease;
+}
+
+@media (max-width: 1024px) {
+    .co-main-wrapper {
+        margin-left: 0;
+    }
+}
+
+.co-content-body {
+    padding: 28px 32px 48px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Page Header */
+.co-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.co-page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.02em;
+}
+
+.co-page-subtitle {
+    font-size: 0.875rem;
+    color: #64748B;
+    margin: 0;
+}
+
+.co-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2);
+    transition: background 0.15s ease;
+}
+
+.co-btn-primary:hover {
+    background: #1D4ED8;
+}
+
+/* Pools Summary Pills */
+.co-pools-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+}
+
+.co-pool-pill {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.co-pool-pill:hover {
+    background: #F8FAFC;
+    color: #0F172A;
+}
+
+.co-pool-pill.active {
+    background: #EFF6FF;
+    border-color: #BFDBFE;
+    color: #2563EB;
+    font-weight: 600;
+}
+
+/* Toolbar */
+.co-toolbar-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.co-search-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 6px 12px;
+    flex: 1;
+}
+
+.co-search-field svg {
+    color: #94A3B8;
+}
+
+.co-search-field input {
+    border: none;
+    background: transparent;
+    font-size: 0.8125rem;
+    color: #0F172A;
+    outline: none;
+    width: 100%;
+}
+
+/* Table Card */
+.co-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+}
+
+.co-table-responsive {
+    overflow-x: auto;
+}
+
+.co-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+}
+
+.co-table th {
+    text-align: left;
+    font-weight: 600;
+    color: #64748B;
+    padding: 12px 16px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.co-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #F1F5F9;
+    color: #334155;
+}
+
+.co-cand-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.co-cand-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.co-cand-avatar.teal { background: #0D9488; }
+.co-cand-avatar.orange { background: #EA580C; }
+
+.co-cand-name {
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.co-cand-email {
+    font-size: 0.6875rem;
+    color: #64748B;
+    margin-top: 1px;
+}
+
+.co-pool-badge {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.co-pool-badge.purple { background: #F3E8FF; color: #7C3AED; }
+.co-pool-badge.blue { background: #EFF6FF; color: #2563EB; }
+.co-pool-badge.amber { background: #FFFBEB; color: #B45309; }
+
+.co-badge-status {
+    display: inline-flex;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.co-badge-status.green { background: #ECFDF5; color: #059669; }
+.co-badge-status.amber { background: #FFFBEB; color: #B45309; }
+
+.co-btn-xs {
+    background: #EFF6FF;
+    color: #2563EB;
+    border: 1px solid #BFDBFE;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.co-btn-xs:hover {
+    background: #DBEAFE;
+}

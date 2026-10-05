@@ -26,6 +26,7 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
     private final com.hyrrapp.modules.superadmin.repository.SuperAdminAuditLogRepository auditLogRepository;
     private final SuperAdminAuditLogService auditLogService;
     private final com.hyrrapp.modules.company.repository.CompanyDocumentRepository companyDocumentRepository;
+    private final com.hyrrapp.modules.company.repository.CompanyInvitationRepository companyInvitationRepository;
     private final jakarta.persistence.EntityManager entityManager;
 
     @Override
@@ -53,6 +54,8 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
                 .domain(domain)
                 .website(request.getWebsite() != null ? request.getWebsite() : "https://www." + domain)
                 .industry(request.getIndustry())
+                .companyType(request.getCompanyType() != null ? request.getCompanyType() : "Private Limited")
+                .foundedYear(request.getFoundedYear())
                 .companySize(request.getCompanySize())
                 .email(request.getEmail())
                 .phone(request.getPhone())
@@ -72,7 +75,7 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
                 .legalRegisteredName(request.getLegalRegisteredName() != null ? request.getLegalRegisteredName() : request.getName())
                 .businessRegistrationNo(request.getBusinessRegistrationNo())
                 .taxIdEin(request.getTaxIdEin())
-                .membersCount(1)
+                .membersCount(request.getEmployerSeatsQuota() != null ? request.getEmployerSeatsQuota() : 1)
                 .jobsCount(0)
                 .build();
 
@@ -200,6 +203,7 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
         Company company = companyRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Company not found with id: " + id));
         company.setDeleted(true);
+        company.setStatus("DELETED");
         company.setDeletedAt(java.time.LocalDateTime.now());
         companyRepository.save(company);
         auditSafe(null, actorEmail, id, company.getEmail(),
@@ -212,6 +216,9 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
         Company company = companyRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Company not found with id: " + id));
         company.setDeleted(false);
+        if ("DELETED".equals(company.getStatus())) {
+            company.setStatus("ACTIVE");
+        }
         company.setDeletedAt(null);
         Company restored = companyRepository.save(company);
         auditSafe(null, actorEmail, id, restored.getEmail(),
@@ -306,35 +313,130 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
 
         String domain = (company.getDomain() != null && !company.getDomain().isBlank()) ? company.getDomain() : company.getName().toLowerCase().replaceAll("[^a-z0-9]", "") + ".com";
         String contactName = (company.getContactPersonName() != null && !company.getContactPersonName().isBlank()) ? company.getContactPersonName() : "Primary Admin";
-        String contactTitle = (company.getContactJobTitle() != null && !company.getContactJobTitle().isBlank()) ? company.getContactJobTitle() : "Head of Talent Acquisition";
+        String contactTitle = (company.getContactJobTitle() != null && !company.getContactJobTitle().isBlank()) ? company.getContactJobTitle() : "Company Owner";
         String contactEmail = (company.getContactEmail() != null && !company.getContactEmail().isBlank()) ? company.getContactEmail() : "admin@" + domain;
-        String contactPhone = (company.getContactPhone() != null && !company.getContactPhone().isBlank()) ? company.getContactPhone() : "+1 (555) 019-2831";
+        String contactPhone = (company.getContactPhone() != null && !company.getContactPhone().isBlank()) ? company.getContactPhone() : "N/A";
 
         java.util.List<CompanyTeamMemberDto> allMembers = new java.util.ArrayList<>();
+        java.util.Set<String> processedEmails = new java.util.HashSet<>();
 
-        // Check real DB company members first
+        // 1. Check real DB company members from CompanyMemberRepository
         var dbMembers = companyMemberRepository.findByCompanyId(companyId);
         if (dbMembers != null && !dbMembers.isEmpty()) {
             for (var m : dbMembers) {
                 var u = m.getUser();
-                String uName = (u != null && u.getFirstName() != null) ? (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim() : (u != null ? u.getEmail() : "Team Member");
-                String uRolePill = m.getRole() != null ? m.getRole().name() : "Member";
+                String uName = (u != null && u.getName() != null && !u.getName().isBlank()) ? u.getName() :
+                               ((u != null && u.getFirstName() != null && !u.getFirstName().isBlank()) ? (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim() : (u != null ? u.getEmail() : "Team Member"));
+                String uEmail = u != null ? u.getEmail() : contactEmail;
+                if (uEmail != null) processedEmails.add(uEmail.toLowerCase());
+
+                String uRolePill = m.getRole() != null ? m.getRole().name() : "MEMBER";
+                String uDept = (m.getDepartment() != null && !m.getDepartment().isBlank()) ? m.getDepartment() : (u != null && u.getDepartment() != null ? u.getDepartment() : "General");
+                String uTitle = (m.getTitle() != null && !m.getTitle().isBlank()) ? m.getTitle() : (u != null && u.getTitle() != null ? u.getTitle() : uRolePill);
+                String uAccess = (m.getAccessType() != null && !m.getAccessType().isBlank()) ? m.getAccessType() : uRolePill;
+
                 allMembers.add(CompanyTeamMemberDto.builder()
                         .id(m.getId())
                         .name(uName)
-                        .email(u != null ? u.getEmail() : contactEmail)
-                        .roleTitle(m.getRole() != null ? m.getRole().name() : "Team Member")
+                        .email(uEmail)
+                        .roleTitle(uTitle)
+                        .department(uDept)
+                        .accessPermission(uAccess)
                         .rolePill(uRolePill)
                         .roleColor("#7C3AED")
                         .roleBg("#F3E8FF")
-                        .status(m.getStatus() != null ? m.getStatus().name() : "Active")
-                        .joinedDate(m.getJoinedAt() != null ? m.getJoinedAt().toLocalDate().toString() : "Jan 2024")
+                        .status(m.getStatus() != null ? m.getStatus().name() : "ACTIVE")
+                        .joinedDate(m.getJoinedAt() != null ? m.getJoinedAt().toLocalDate().toString() : (m.getCreatedAt() != null ? m.getCreatedAt().toLocalDate().toString() : "N/A"))
                         .lastActive("Active recently")
-                        .phone(contactPhone)
+                        .phone(m.getPhone() != null ? m.getPhone() : (u != null && u.getPhone() != null ? u.getPhone() : contactPhone))
                         .build());
             }
-        } else if (contactEmail != null && !contactEmail.isBlank()) {
-            allMembers.add(CompanyTeamMemberDto.builder().id(1L).name(contactName).email(contactEmail).roleTitle(contactTitle).rolePill("Company Owner").roleColor("#7C3AED").roleBg("#F3E8FF").status("Active").joinedDate(company.getCreatedAt() != null ? company.getCreatedAt().toLocalDate().toString() : "2026-09-06").lastActive("Active recently").phone(contactPhone).build());
+        }
+
+        // 2. Also check UserRepository for registered users associated with this company
+        try {
+            var users = userRepository.findAll();
+            if (users != null) {
+                for (var u : users) {
+                    if (u.getEmail() != null && !processedEmails.contains(u.getEmail().toLowerCase())) {
+                        boolean matchName = u.getCompanyName() != null && u.getCompanyName().equalsIgnoreCase(company.getName());
+                        boolean matchDomain = domain.length() > 3 && u.getEmail().toLowerCase().endsWith("@" + domain.toLowerCase());
+                        if (matchName || matchDomain) {
+                            processedEmails.add(u.getEmail().toLowerCase());
+                            String uName = u.getName() != null && !u.getName().isBlank() ? u.getName() :
+                                           ((u.getFirstName() != null && !u.getFirstName().isBlank()) ? (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim() : u.getEmail());
+                            String uRolePill = u.getRole() != null ? u.getRole().name() : "MEMBER";
+                            allMembers.add(CompanyTeamMemberDto.builder()
+                                    .id(200000L + u.getId())
+                                    .name(uName)
+                                    .email(u.getEmail())
+                                    .roleTitle(u.getTitle() != null && !u.getTitle().isBlank() ? u.getTitle() : uRolePill)
+                                    .department(u.getDepartment() != null && !u.getDepartment().isBlank() ? u.getDepartment() : "General")
+                                    .accessPermission(uRolePill)
+                                    .rolePill(uRolePill)
+                                    .roleColor("#2563EB")
+                                    .roleBg("#EFF6FF")
+                                    .status(u.isActive() ? "ACTIVE" : "INACTIVE")
+                                    .joinedDate("N/A")
+                                    .lastActive("Active recently")
+                                    .phone(u.getPhone() != null ? u.getPhone() : contactPhone)
+                                    .build());
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("User lookup notice for team members: {}", e.getMessage());
+        }
+
+        // 3. Check CompanyInvitationRepository for pending invitations
+        if (companyInvitationRepository != null) {
+            try {
+                var invitations = companyInvitationRepository.findByCompanyId(companyId);
+                if (invitations != null) {
+                    for (var inv : invitations) {
+                        if (inv.getEmail() != null && !processedEmails.contains(inv.getEmail().toLowerCase())) {
+                            processedEmails.add(inv.getEmail().toLowerCase());
+                            allMembers.add(CompanyTeamMemberDto.builder()
+                                    .id(100000L + inv.getId())
+                                    .name(inv.getFullName() != null && !inv.getFullName().isBlank() ? inv.getFullName() : inv.getEmail())
+                                    .email(inv.getEmail())
+                                    .roleTitle(inv.getRole() != null ? inv.getRole().name() : "Invited Member")
+                                    .department(inv.getDepartment() != null && !inv.getDepartment().isBlank() ? inv.getDepartment() : "General")
+                                    .accessPermission(inv.getAccessType() != null ? inv.getAccessType() : "MEMBER")
+                                    .rolePill(inv.getRole() != null ? inv.getRole().name() : "INVITED")
+                                    .roleColor("#D97706")
+                                    .roleBg("#FEF3C7")
+                                    .status(inv.getStatus() != null ? inv.getStatus().name() : "INVITED")
+                                    .joinedDate(inv.getCreatedAt() != null ? inv.getCreatedAt().toLocalDate().toString() : "Pending")
+                                    .lastActive("Pending Acceptance")
+                                    .phone("N/A")
+                                    .build());
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Invitation lookup notice for team members: {}", e.getMessage());
+            }
+        }
+
+        // 4. Fallback to contact email/person if list is empty
+        if (allMembers.isEmpty() && contactEmail != null && !contactEmail.isBlank()) {
+            allMembers.add(CompanyTeamMemberDto.builder()
+                    .id(1L)
+                    .name(contactName)
+                    .email(contactEmail)
+                    .roleTitle(contactTitle)
+                    .department("Management")
+                    .accessPermission("COMPANY_OWNER")
+                    .rolePill("COMPANY_OWNER")
+                    .roleColor("#7C3AED")
+                    .roleBg("#F3E8FF")
+                    .status("ACTIVE")
+                    .joinedDate(company.getCreatedAt() != null ? company.getCreatedAt().toLocalDate().toString() : "N/A")
+                    .lastActive("Active recently")
+                    .phone(contactPhone)
+                    .build());
         }
 
         String cleanRole = cleanFilter(role);
@@ -348,9 +450,9 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
                 .collect(java.util.stream.Collectors.toList());
 
         long total = allMembers.size();
-        long activeCount = allMembers.stream().filter(m -> "Active".equalsIgnoreCase(m.getStatus())).count();
-        long pendingCount = allMembers.stream().filter(m -> "Invited".equalsIgnoreCase(m.getStatus()) || "Pending".equalsIgnoreCase(m.getStatus())).count();
-        long inactiveCount = allMembers.stream().filter(m -> "Inactive".equalsIgnoreCase(m.getStatus())).count();
+        long activeCount = allMembers.stream().filter(m -> "ACTIVE".equalsIgnoreCase(m.getStatus()) || "Active".equalsIgnoreCase(m.getStatus())).count();
+        long pendingCount = allMembers.stream().filter(m -> "INVITED".equalsIgnoreCase(m.getStatus()) || "Pending".equalsIgnoreCase(m.getStatus())).count();
+        long inactiveCount = allMembers.stream().filter(m -> "INACTIVE".equalsIgnoreCase(m.getStatus()) || "Inactive".equalsIgnoreCase(m.getStatus())).count();
 
         int fromIndex = (int) pageable.getOffset();
         int toIndex = Math.min(fromIndex + pageable.getPageSize(), filtered.size());
@@ -520,6 +622,92 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
         return java.util.Collections.emptyList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<java.util.Map<String, Object>> getCompanyInterviews(Long companyId) {
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new RuntimeException("Company not found with id: " + companyId));
+
+        java.util.List<java.util.Map<String, Object>> res = new java.util.ArrayList<>();
+        var dbApps = jobApplicationRepository.findAll().stream()
+                .filter(a -> a.getCompanyName() != null && a.getCompanyName().equalsIgnoreCase(company.getName()))
+                .filter(a -> a.getStatus() != null && a.getStatus().name().contains("INTERVIEW"))
+                .collect(java.util.stream.Collectors.toList());
+
+        for (var a : dbApps) {
+            var u = a.getUser();
+            String cName = (u != null && u.getFirstName() != null) ? (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim() : "Candidate";
+            java.util.Map<String, Object> item = new java.util.HashMap<>();
+            item.put("id", a.getId());
+            item.put("candidate", cName);
+            item.put("job", a.getJobTitle());
+            item.put("stage", "Technical Interview");
+            item.put("interviewer", company.getContactPersonName() != null ? company.getContactPersonName() : "Hiring Team");
+            item.put("time", "Scheduled");
+            item.put("format", "Google Meet");
+            item.put("status", "Scheduled");
+            res.add(item);
+        }
+        return res;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<java.util.Map<String, Object>> getCompanyDocuments(Long companyId) {
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new RuntimeException("Company not found with id: " + companyId));
+
+        java.util.List<java.util.Map<String, Object>> docs = new java.util.ArrayList<>();
+        String cin = company.getBusinessRegistrationNo() != null ? company.getBusinessRegistrationNo() : ("CIN-" + (company.getId() + 90000));
+        String gstin = company.getTaxIdEin() != null ? company.getTaxIdEin() : ("GST-" + (company.getId() + 80000));
+        String regDate = company.getCreatedAt() != null ? company.getCreatedAt().toLocalDate().toString() : "2026-09-12";
+        String verif = company.getVerification() != null ? company.getVerification() : "Verified";
+
+        java.util.Map<String, Object> doc1 = new java.util.HashMap<>();
+        doc1.put("title", company.getName() + " - Certificate of Incorporation");
+        doc1.put("type", "PDF Document");
+        doc1.put("size", "2.4 MB");
+        doc1.put("date", regDate);
+        doc1.put("status", verif);
+        doc1.put("refNo", cin);
+        docs.add(doc1);
+
+        java.util.Map<String, Object> doc2 = new java.util.HashMap<>();
+        doc2.put("title", company.getName() + " - Tax ID (GSTIN / PAN)");
+        doc2.put("type", "PDF Document");
+        doc2.put("size", "1.1 MB");
+        doc2.put("date", regDate);
+        doc2.put("status", verif);
+        doc2.put("refNo", gstin);
+        docs.add(doc2);
+
+        return docs;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getCompanySubscription(Long companyId) {
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new RuntimeException("Company not found with id: " + companyId));
+
+        int realJobs = (int) jobPostingRepository.findAll().stream()
+                .filter(j -> (j.getCompanyId() != null && j.getCompanyId().equals(companyId)) || (j.getCompany() != null && j.getCompany().equalsIgnoreCase(company.getName())))
+                .count();
+        int realMembers = companyMemberRepository.findByCompanyId(companyId) != null ? companyMemberRepository.findByCompanyId(companyId).size() : 1;
+
+        java.util.Map<String, Object> res = new java.util.HashMap<>();
+        res.put("planName", company.getCompanyType() != null ? company.getCompanyType() : "Pro Enterprise Tier");
+        res.put("status", "Active");
+        res.put("price", "$299 / month");
+        res.put("activeJobsCount", realJobs);
+        res.put("jobLimit", 50);
+        res.put("membersCount", Math.max(1, realMembers));
+        res.put("seatsLimit", 200);
+        res.put("aiCreditsUsed", 2450);
+        res.put("aiCreditsLimit", 5000);
+        return res;
+    }
+
     private void auditSafe(Long userId, String actor, Long targetId, String targetEmail,
                            String action, String detail) {
         try {
@@ -533,49 +721,72 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
         var realJobs = jobPostingRepository.findAll().stream()
                 .filter(j -> j.getCompany() != null && j.getCompany().equalsIgnoreCase(c.getName()))
                 .collect(java.util.stream.Collectors.toList());
-        int jobs = realJobs.size();
+        java.util.Set<String> memberEmails = new java.util.HashSet<>();
         var realMembers = companyMemberRepository.findByCompanyId(c.getId());
-        int members = (realMembers != null && !realMembers.isEmpty()) ? realMembers.size() : ((c.getContactEmail() != null || c.getEmail() != null) ? 1 : 0);
+        if (realMembers != null) {
+            for (var m : realMembers) {
+                if (m.getUser() != null && m.getUser().getEmail() != null) {
+                    memberEmails.add(m.getUser().getEmail().toLowerCase());
+                }
+            }
+        }
+        if (c.getDomain() != null && c.getDomain().length() > 3) {
+            String domain = c.getDomain().toLowerCase();
+            userRepository.findAll().stream()
+                .filter(u -> u.getEmail() != null && ((u.getCompanyName() != null && u.getCompanyName().equalsIgnoreCase(c.getName())) || u.getEmail().toLowerCase().endsWith("@" + domain)))
+                .forEach(u -> memberEmails.add(u.getEmail().toLowerCase()));
+        }
+        if (companyInvitationRepository != null) {
+            var invitations = companyInvitationRepository.findByCompanyId(c.getId());
+            if (invitations != null) {
+                for (var inv : invitations) {
+                    if (inv.getEmail() != null) memberEmails.add(inv.getEmail().toLowerCase());
+                }
+            }
+        }
+        int dbMemberCount = (realMembers != null) ? realMembers.size() : 0;
+        int entityMemberCount = (c.getMembersCount() != null && c.getMembersCount() > 0) ? c.getMembersCount() : 0;
+        int members = Math.max(memberEmails.size(), Math.max(dbMemberCount, entityMemberCount));
+        if (members == 0 && c.getContactEmail() != null && !c.getContactEmail().isBlank()) {
+            members = 1;
+        }
+        int jobs = realJobs.size();
         int totalApps = (int) jobApplicationRepository.countByCompanyName(c.getName());
         int interviews = 0;
         int hires = 0;
-
-        String domain = c.getDomain() != null ? c.getDomain() : (c.getName() != null ? c.getName().toLowerCase().replaceAll("[^a-z0-9]", "") + ".com" : "company.com");
-        String contactEmail = c.getContactEmail() != null ? c.getContactEmail() : (c.getEmail() != null ? c.getEmail() : "admin@" + domain);
-        String contactName = c.getContactPersonName() != null ? c.getContactPersonName() : (c.getName() != null ? c.getName() + " Admin" : "Company Admin");
 
         return SuperAdminCompanyResponse.builder()
                 .id(c.getId())
                 .name(c.getName())
                 .domain(c.getDomain())
-                .website(c.getWebsite() != null ? c.getWebsite() : c.getDomain())
-                .industry(c.getIndustry() != null ? c.getIndustry() : "Technology")
-                .companySize(c.getCompanySize() != null ? c.getCompanySize() : "50-200 employees")
-                .email(c.getEmail() != null ? c.getEmail() : contactEmail)
-                .phone(c.getPhone() != null ? c.getPhone() : (c.getContactPhone() != null ? c.getContactPhone() : "+1 (555) 019-2831"))
-                .address(c.getAddress() != null ? c.getAddress() : (c.getCity() != null ? c.getCity() + (c.getCountry() != null ? ", " + c.getCountry() : "") : "Corporate Headquarters"))
+                .website(c.getWebsite())
+                .industry(c.getIndustry())
+                .companySize(c.getCompanySize())
+                .email(c.getEmail())
+                .phone(c.getPhone())
+                .address(c.getAddress())
                 .country(c.getCountry())
                 .state(c.getState())
                 .city(c.getCity())
                 .description(c.getDescription())
-                .contactPersonName(contactName)
-                .contactJobTitle(c.getContactJobTitle() != null ? c.getContactJobTitle() : "Head of Talent Acquisition")
-                .contactEmail(contactEmail)
-                .contactPhone(c.getContactPhone() != null ? c.getContactPhone() : "+1 (555) 019-2831")
+                .contactPersonName(c.getContactPersonName())
+                .contactJobTitle(c.getContactJobTitle())
+                .contactEmail(c.getContactEmail())
+                .contactPhone(c.getContactPhone())
                 .sendDirectMessage(c.getSendDirectMessage())
                 .status(c.getStatus())
                 .verification(c.getVerification())
                 .adminNotes(c.getAdminNotes())
                 .membersCount(members)
                 .jobsCount(jobs)
-                .legalRegisteredName(c.getLegalRegisteredName() != null ? c.getLegalRegisteredName() : c.getName() + " LLC")
-                .businessRegistrationNo(c.getBusinessRegistrationNo() != null ? c.getBusinessRegistrationNo() : "US-REG-" + c.getId() + "-X")
-                .taxIdEin(c.getTaxIdEin() != null ? c.getTaxIdEin() : "XX-EIN" + (c.getId() * 763))
-                .foundedYear(c.getFoundedYear() != null ? c.getFoundedYear() : 2018)
-                .companyType(c.getCompanyType() != null ? c.getCompanyType() : "Private Corporation")
-                .socialLinkedin(c.getSocialLinkedin() != null ? c.getSocialLinkedin() : c.getName().toLowerCase().replaceAll("[^a-z0-9]", ""))
-                .socialTwitter(c.getSocialTwitter() != null ? c.getSocialTwitter() : "@" + c.getName().toLowerCase().replaceAll("[^a-z0-9]", "") + "_hq")
-                .socialGithub(c.getSocialGithub() != null ? c.getSocialGithub() : c.getName().toLowerCase().replaceAll("[^a-z0-9]", "") + "-dev")
+                .legalRegisteredName(c.getLegalRegisteredName())
+                .businessRegistrationNo(c.getBusinessRegistrationNo())
+                .taxIdEin(c.getTaxIdEin())
+                .foundedYear(c.getFoundedYear())
+                .companyType(c.getCompanyType())
+                .socialLinkedin(c.getSocialLinkedin())
+                .socialTwitter(c.getSocialTwitter())
+                .socialGithub(c.getSocialGithub())
                 .totalApplicationsCount(totalApps)
                 .interviewsCount(interviews)
                 .hiresCount(hires)

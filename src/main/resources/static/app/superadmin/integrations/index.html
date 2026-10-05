@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API &amp; Integrations — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                
+                <!-- ──────────────────────────────────────────────────────────
+                     VIEW 1: MAIN INTEGRATIONS DASHBOARD
+                ────────────────────────────────────────────────────────── -->
+                <div id="view-integrations-list" class="sa-integ-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span class="active">Integrations</span>
+                            </div>
+                            <h1 class="sa-page-title">API &amp; Integrations</h1>
+                            <p class="sa-page-desc">Manage third-party services, authentication providers, infrastructure connections, API credentials, and webhooks.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <button class="sa-btn sa-btn-secondary" id="btnRefreshInteg" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                Refresh
+                            </button>
+
+                            <button class="sa-btn sa-btn-secondary" style="height:38px;" onclick="window.location.href='/app/superadmin/api-docs/'">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                View API Documentation
+                            </button>
+
+                            <button class="sa-btn sa-btn-primary" id="btnOpenAddIntegWizard" style="height:38px; background:#2563eb; border-color:#2563eb;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                Add Integration
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 TOP METRIC CARDS -->
+                    <div class="sa-integ-metrics-grid">
+                        <!-- Metric 1 -->
+                        <div class="sa-integ-metric-card">
+                            <div class="sa-imetric-top">
+                                <div class="sa-imetric-icon blue">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                                </div>
+                                <span class="sa-imetric-label">Total Integrations</span>
+                            </div>
+                            <div class="sa-imetric-middle">
+                                <div class="sa-imetric-val" id="metric-total-integ">8</div>
+                            </div>
+                            <div class="sa-imetric-bottom">
+                                <div class="sa-imetric-subtrend up">
+                                    <span>&uarr; 20%</span>
+                                    <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                </div>
+                                <svg class="sa-imetric-sparkline" viewBox="0 0 70 24">
+                                    <path d="M 0 20 Q 20 16, 40 12 T 70 4" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Metric 2 -->
+                        <div class="sa-integ-metric-card">
+                            <div class="sa-imetric-top">
+                                <div class="sa-imetric-icon green">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <span class="sa-imetric-label">Connected</span>
+                            </div>
+                            <div class="sa-imetric-middle">
+                                <div class="sa-imetric-val" id="metric-connected-integ">5</div>
+                            </div>
+                            <div class="sa-imetric-bottom">
+                                <div class="sa-imetric-subtrend up">
+                                    <span>&uarr; 14%</span>
+                                    <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                </div>
+                                <svg class="sa-imetric-sparkline" viewBox="0 0 70 24">
+                                    <path d="M 0 22 Q 22 18, 45 10 T 70 4" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Metric 3 -->
+                        <div class="sa-integ-metric-card">
+                            <div class="sa-imetric-top">
+                                <div class="sa-imetric-icon yellow">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                                </div>
+                                <span class="sa-imetric-label">Attention Required</span>
+                            </div>
+                            <div class="sa-imetric-middle">
+                                <div class="sa-imetric-val" id="metric-attention-integ">2</div>
+                            </div>
+                            <div class="sa-imetric-bottom">
+                                <div class="sa-imetric-subtrend down">
+                                    <span>&darr; 33%</span>
+                                    <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                </div>
+                                <svg class="sa-imetric-sparkline" viewBox="0 0 70 24">
+                                    <path d="M 0 16 Q 25 12, 45 18 T 70 8" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Metric 4 -->
+                        <div class="sa-integ-metric-card">
+                            <div class="sa-imetric-top">
+                                <div class="sa-imetric-icon red">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <span class="sa-imetric-label">Failed / Offline</span>
+                            </div>
+                            <div class="sa-imetric-middle">
+                                <div class="sa-imetric-val" id="metric-failed-integ">1</div>
+                            </div>
+                            <div class="sa-imetric-bottom">
+                                <div class="sa-imetric-subtrend neutral">
+                                    <span>&mdash; 0%</span>
+                                    <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                </div>
+                                <svg class="sa-imetric-sparkline" viewBox="0 0 70 24">
+                                    <path d="M 0 20 Q 25 18, 45 20 T 70 14" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FULL WIDTH MAIN TABLE CARD -->
+                    <div class="sa-integ-table-card">
+                        
+                        <!-- Filter Bar -->
+                        <div class="sa-integ-filters-bar">
+                            <div class="sa-search-wrap-integ">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                <input type="text" class="sa-input-search-integ" placeholder="Search integrations by name, provider, or category..." id="searchIntegInput">
+                            </div>
+
+                            <select class="sa-select-filter-integ" id="filterIntegCategory">
+                                <option value="ALL">All Categories</option>
+                                <option value="Authentication">Authentication</option>
+                                <option value="Database">Database</option>
+                                <option value="Email & Messaging">Email &amp; Messaging</option>
+                                <option value="Calendar">Calendar</option>
+                                <option value="Storage">Storage</option>
+                                <option value="Payments">Payments</option>
+                                <option value="AI Services">AI Services</option>
+                                <option value="Webhooks">Webhooks</option>
+                            </select>
+
+                            <select class="sa-select-filter-integ" id="filterIntegStatus">
+                                <option value="ALL">All Statuses</option>
+                                <option value="Connected">Connected</option>
+                                <option value="Configuration Required">Configuration Required</option>
+                                <option value="Disconnected">Disconnected</option>
+                                <option value="Degraded">Degraded</option>
+                            </select>
+
+                            <select class="sa-select-filter-integ" id="filterIntegEnv">
+                                <option value="ALL">All Environments</option>
+                                <option value="Production">Production</option>
+                                <option value="Staging">Staging</option>
+                            </select>
+
+                            <button class="sa-btn-reset-integ" id="btnResetIntegFilters">
+                                <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                Reset Filters
+                            </button>
+                        </div>
+
+                        <!-- Header Title Inside Table Card -->
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.85rem; padding:0 0.2rem;">
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <svg width="16" height="16" fill="none" stroke="#475569" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z"></path></svg>
+                                <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">Platform Integrations</h3>
+                                <span class="sa-scope-tag" id="integCountBadge" style="font-weight:700; background:#e0e7ff; color:#4338ca;">8 Total</span>
+                            </div>
+                            <span style="font-size:0.75rem; color:#64748b;">Click <strong>View</strong> or <strong>•••</strong> context menu on any row</span>
+                        </div>
+
+                        <!-- Integrations Table -->
+                        <div class="sa-table-wrapper">
+                            <table class="sa-table-integ">
+                                <thead>
+                                    <tr>
+                                        <th>INTEGRATION</th>
+                                        <th>CATEGORY</th>
+                                        <th>STATUS</th>
+                                        <th>ENVIRONMENT</th>
+                                        <th>LAST SYNC</th>
+                                        <th>HEALTH</th>
+                                        <th>UPDATED</th>
+                                        <th style="text-align:right; padding-right:1rem;">ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="integrationsTableBody">
+                                    <!-- Dynamic JS Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination & Controls -->
+                        <div class="sa-pagination" style="margin-top: 1rem; border-top: 1px solid #f1f5f9; padding-top: 0.85rem; display:flex; justify-content:space-between; align-items:center;">
+                            <span class="sa-pagination-info" id="integPaginationInfo">Showing 1 to 8 of 8 integrations</span>
+
+                            <div style="display:flex; align-items:center; gap:0.75rem;">
+                                <div class="sa-pagination-controls" style="display:flex; align-items:center; gap:0.25rem;">
+                                    <button class="sa-page-btn">&lt;</button>
+                                    <button class="sa-page-btn active">1</button>
+                                    <button class="sa-page-btn">2</button>
+                                    <button class="sa-page-btn">&gt;</button>
+                                </div>
+                                <select class="sa-select-filter-integ" style="padding: 0.25rem 1.4rem 0.25rem 0.5rem; font-size:0.75rem;">
+                                    <option>10 per page</option>
+                                    <option>25 per page</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TWO SIDE-BY-SIDE CARDS BELOW TABLE -->
+                    <div class="sa-integ-row-2col">
+                        <!-- Card A: API Credentials -->
+                        <div class="sa-integ-card">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.85rem;">
+                                <div>
+                                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                                        <svg width="16" height="16" fill="none" stroke="#2563eb" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+                                        <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">API Credentials</h3>
+                                    </div>
+                                    <p style="font-size:0.75rem; color:#64748b; margin:0.2rem 0 0 0;">Manage platform API keys and service credentials.</p>
+                                </div>
+                                <button class="sa-btn-sub-action" onclick="openGenerateApiKeyModal()">+ Generate New Key</button>
+                            </div>
+                            <div class="sa-table-wrapper">
+                                <table class="sa-table-sub">
+                                    <thead>
+                                        <tr>
+                                            <th>NAME</th>
+                                            <th>KEY (MASKED)</th>
+                                            <th>STATUS</th>
+                                            <th>LAST USED</th>
+                                            <th style="text-align:right; padding-right:0.6rem;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="apiCredsTableBody">
+                                        <!-- Rendered dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Card B: Webhook Endpoints -->
+                        <div class="sa-integ-card">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.85rem;">
+                                <div>
+                                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                                        <svg width="16" height="16" fill="none" stroke="#16a34a" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                        <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">Webhook Endpoints</h3>
+                                    </div>
+                                    <p style="font-size:0.75rem; color:#64748b; margin:0.2rem 0 0 0;">Monitor outbound platform events and delivery health.</p>
+                                </div>
+                                <button class="sa-btn-sub-action" onclick="openAddWebhookModal()">+ Add Webhook</button>
+                            </div>
+                            <div class="sa-table-wrapper">
+                                <table class="sa-table-sub">
+                                    <thead>
+                                        <tr>
+                                            <th>ENDPOINT</th>
+                                            <th>STATUS</th>
+                                            <th>SUCCESS RATE</th>
+                                            <th style="text-align:right; padding-right:0.6rem;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="webhooksTableBody">
+                                        <!-- Rendered dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BOTTOM CARD: RECENT INTEGRATION ACTIVITY -->
+                    <div class="sa-integ-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+                            <div style="display:flex; align-items:center; gap:0.4rem;">
+                                <svg width="16" height="16" fill="none" stroke="#6366f1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">Recent Integration Activity</h3>
+                            </div>
+                            <button class="sa-btn-sub-action" onclick="window.showToast('Activity logs fetched in real-time.', 'info')">View All Logs</button>
+                        </div>
+                        <div class="sa-table-wrapper">
+                            <table class="sa-table-sub">
+                                <thead>
+                                    <tr>
+                                        <th>TIMESTAMP</th>
+                                        <th>INTEGRATION</th>
+                                        <th>EVENT</th>
+                                        <th>ACTOR</th>
+                                        <th>RESULT</th>
+                                        <th style="text-align:right; padding-right:0.6rem;">ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentActivityTableBody">
+                                    <!-- Rendered dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ──────────────────────────────────────────────────────────
+                     VIEW 2: MNC-GRADE ADD INTEGRATION 5-STEP WIZARD
+                ────────────────────────────────────────────────────────── -->
+                <div id="view-add-integration-wizard" class="sa-integ-container hidden">
+                    
+                    <!-- PAGE HEADER WITH BACK BUTTON -->
+                    <div class="sa-page-header" style="margin-bottom: 1.25rem;">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span>Integrations</span> &rsaquo; <span class="active">Add Integration</span>
+                            </div>
+                            <h1 class="sa-page-title">Add Integration</h1>
+                            <p class="sa-page-desc">Connect a new third-party service to the platform. Configure authentication, environment, and settings.</p>
+                        </div>
+                        <button class="sa-btn sa-btn-secondary" id="btnBackToIntegrations" style="height:38px; font-weight:600;">
+                            &larr; Back to Integrations
+                        </button>
+                    </div>
+
+                    <!-- 5-STEP WIZARD PROGRESS BAR -->
+                    <div class="sa-wiz-stepper-card">
+                        <div class="sa-wiz-step active" data-wiz-step="1">
+                            <div class="sa-wiz-num">1</div>
+                            <div class="sa-wiz-label-group">
+                                <span class="sa-wiz-title">Select Integration</span>
+                                <span class="sa-wiz-sub">Choose service &amp; type</span>
+                            </div>
+                        </div>
+
+                        <div class="sa-wiz-divider"></div>
+
+                        <div class="sa-wiz-step" data-wiz-step="2">
+                            <div class="sa-wiz-num">2</div>
+                            <div class="sa-wiz-label-group">
+                                <span class="sa-wiz-title">Configuration</span>
+                                <span class="sa-wiz-sub">Authentication &amp; settings</span>
+                            </div>
+                        </div>
+
+                        <div class="sa-wiz-divider"></div>
+
+                        <div class="sa-wiz-step" data-wiz-step="3">
+                            <div class="sa-wiz-num">3</div>
+                            <div class="sa-wiz-label-group">
+                                <span class="sa-wiz-title">Environment</span>
+                                <span class="sa-wiz-sub">Choose where to enable</span>
+                            </div>
+                        </div>
+
+                        <div class="sa-wiz-divider"></div>
+
+                        <div class="sa-wiz-step" data-wiz-step="4">
+                            <div class="sa-wiz-num">4</div>
+                            <div class="sa-wiz-label-group">
+                                <span class="sa-wiz-title">Testing</span>
+                                <span class="sa-wiz-sub">Verify connection</span>
+                            </div>
+                        </div>
+
+                        <div class="sa-wiz-divider"></div>
+
+                        <div class="sa-wiz-step" data-wiz-step="5">
+                            <div class="sa-wiz-num">5</div>
+                            <div class="sa-wiz-label-group">
+                                <span class="sa-wiz-title">Review &amp; Add</span>
+                                <span class="sa-wiz-sub">Confirm and create</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WIZARD STEP 1 CONTENT: SELECT INTEGRATION (2 COLUMNS) -->
+                    <div id="wiz-step-content-1" class="sa-wiz-content-panel active">
+                        <div class="sa-wiz-2col-layout">
+                            
+                            <!-- LEFT COLUMN: PROVIDER SELECTOR & GRID -->
+                            <div class="sa-wiz-main-col">
+                                <div class="sa-wiz-banner">
+                                    <div class="sa-wiz-info-icon">
+                                        <svg width="18" height="18" fill="none" stroke="#2563eb" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h4 style="margin:0; font-size:0.85rem; font-weight:700; color:#0f172a;">1. Select Integration</h4>
+                                        <p style="margin:0.15rem 0 0 0; font-size:0.75rem; color:#64748b;">Choose the integration you want to add from the available providers.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Search Input -->
+                                <div class="sa-search-wrap-integ" style="margin-bottom: 0.85rem; width:100%;">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                    <input type="text" class="sa-input-search-integ" id="wizSearchInput" placeholder="Search integrations (e.g., Google, Stripe, AWS...)" style="height:38px; font-size:0.8rem;">
+                                </div>
+
+                                <!-- Category Filter Pills -->
+                                <div class="sa-wiz-cat-pills" id="wizCatPills">
+                                    <button class="sa-wiz-pill active" data-cat="All">All</button>
+                                    <button class="sa-wiz-pill" data-cat="Authentication">Authentication</button>
+                                    <button class="sa-wiz-pill" data-cat="Communication">Communication</button>
+                                    <button class="sa-wiz-pill" data-cat="Database">Database</button>
+                                    <button class="sa-wiz-pill" data-cat="Storage">Storage</button>
+                                    <button class="sa-wiz-pill" data-cat="Payments">Payments</button>
+                                    <button class="sa-wiz-pill" data-cat="Calendar">Calendar</button>
+                                    <button class="sa-wiz-pill" data-cat="AI Services">AI Services</button>
+                                    <button class="sa-wiz-pill" data-cat="Webhooks">Webhooks</button>
+                                    <button class="sa-wiz-pill" data-cat="Others">Others</button>
+                                </div>
+
+                                <!-- 12 SERVICE PROVIDER CARDS GRID -->
+                                <div class="sa-wiz-services-grid" id="wizServicesGrid">
+                                    <!-- Rendered dynamically -->
+                                </div>
+                            </div>
+
+                            <!-- RIGHT COLUMN: INTEGRATION DETAILS SIDEBAR PANEL -->
+                            <div class="sa-wiz-side-col">
+                                <div class="sa-wiz-details-card">
+                                    <div style="border-bottom:1px solid #f1f5f9; padding-bottom:0.75rem; margin-bottom:0.85rem;">
+                                        <h4 style="margin:0; font-size:0.88rem; font-weight:700; color:#0f172a;">Integration Details</h4>
+                                        <p style="margin:0.2rem 0 0 0; font-size:0.73rem; color:#64748b;">Provide basic information about this integration.</p>
+                                    </div>
+
+                                    <div style="display:flex; flex-direction:column; gap:0.85rem; font-size:0.78rem;">
+                                        <div class="sa-form-group">
+                                            <label class="sa-wiz-form-label">Integration Name <span style="color:#dc2626;">*</span></label>
+                                            <input type="text" id="wiz-input-name" class="sa-wiz-form-input" value="Google OAuth 2.0" placeholder="e.g. Google OAuth 2.0">
+                                        </div>
+
+                                        <div class="sa-form-group">
+                                            <label class="sa-wiz-form-label">Description <span style="color:#dc2626;">*</span></label>
+                                            <textarea id="wiz-input-desc" class="sa-wiz-form-textarea" placeholder="Describe the purpose of this integration...">Enable Google OAuth login for users and sync Google Calendar events.</textarea>
+                                            <div style="text-align:right; font-size:0.68rem; color:#94a3b8; margin-top:0.15rem;">78/500</div>
+                                        </div>
+
+                                        <div class="sa-form-group">
+                                            <label class="sa-wiz-form-label">Category <span style="color:#dc2626;">*</span></label>
+                                            <select id="wiz-select-category" class="sa-wiz-form-select">
+                                                <option value="Authentication" selected>Authentication</option>
+                                                <option value="Communication">Communication</option>
+                                                <option value="Database">Database</option>
+                                                <option value="Storage">Storage</option>
+                                                <option value="Payments">Payments</option>
+                                                <option value="Calendar">Calendar</option>
+                                                <option value="AI Services">AI Services</option>
+                                                <option value="Webhooks">Webhooks</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="sa-form-group">
+                                            <label class="sa-wiz-form-label">Logo (Optional)</label>
+                                            <div class="sa-dropzone-box">
+                                                <svg width="24" height="24" fill="none" stroke="#2563eb" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                                                <div style="font-size:0.74rem; color:#2563eb; font-weight:600; margin-top:0.3rem;">Click to upload <span style="color:#64748b; font-weight:400;">or drag and drop</span></div>
+                                                <div style="font-size:0.68rem; color:#94a3b8;">PNG, JPG, SVG (Max 2MB)</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Need Help Box -->
+                                    <div class="sa-need-help-card">
+                                        <div style="display:flex; gap:0.5rem; align-items:flex-start;">
+                                            <div style="color:#2563eb; font-size:1.1rem; line-height:1;">ℹ️</div>
+                                            <div>
+                                                <h5 style="margin:0; font-size:0.78rem; font-weight:700; color:#0f172a;">Need Help?</h5>
+                                                <p style="margin:0.15rem 0 0.5rem 0; font-size:0.71rem; color:#64748b;">Not sure which integration to choose?</p>
+                                                <button class="sa-btn sa-btn-secondary" style="font-size:0.7rem; height:28px; padding:0 0.6rem;" onclick="window.location.href='/app/superadmin/api-docs/'">View API Documentation</button>
+                                            </div>
+                                        </div>
+                                        <div class="sa-help-links">
+                                            <a href="#">Integration Setup Guide ↗</a>
+                                            <a href="#">Supported Integrations ↗</a>
+                                            <a href="#">Authentication Methods ↗</a>
+                                            <a href="#">Troubleshooting Guide ↗</a>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- WIZARD STEP 2 CONTENT: CONFIGURATION (2 COLUMNS) -->
+                    <div id="wiz-step-content-2" class="sa-wiz-content-panel hidden">
+                        <div class="sa-wiz-2col-layout">
+                            <!-- LEFT COLUMN: AUTHENTICATION FORM -->
+                            <div class="sa-wiz-card-single" style="margin-top:0;">
+                                <div class="sa-wiz-banner">
+                                    <div class="sa-wiz-info-icon">
+                                        <svg width="18" height="18" fill="none" stroke="#2563eb" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h4 style="margin:0; font-size:0.85rem; font-weight:700; color:#0f172a;">2. Authentication &amp; Configuration</h4>
+                                        <p style="margin:0.15rem 0 0 0; font-size:0.75rem; color:#64748b;">Configure API credentials, secret keys, and scope permissions.</p>
+                                    </div>
+                                </div>
+
+                                <div class="sa-wiz-form-grid" style="margin-top:1.25rem;">
+                                    <div class="sa-form-group">
+                                        <label class="sa-wiz-form-label">Client ID / Public Key <span style="color:#dc2626;">*</span></label>
+                                        <input type="text" id="wiz-cfg-clientid" class="sa-wiz-form-input" placeholder="e.g. 1234567890-example.apps.googleusercontent.com">
+                                    </div>
+
+                                    <div class="sa-form-group">
+                                        <label class="sa-wiz-form-label">Client Secret <span style="color:#dc2626;">*</span></label>
+                                        <div style="position:relative;">
+                                            <input type="password" id="wiz-cfg-secret" class="sa-wiz-form-input" style="padding-right:2.5rem;" placeholder="Enter Client Secret">
+                                            <button style="position:absolute; right:0.5rem; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; cursor:pointer;" onclick="togglePasswordVisibility('wiz-cfg-secret')">👁</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="sa-form-group">
+                                        <label class="sa-wiz-form-label">OAuth Callback / Redirect URI</label>
+                                        <input type="text" id="wiz-cfg-redirect" class="sa-wiz-form-input" placeholder="e.g. http://localhost:8080/auth/oauth-callback">
+                                    </div>
+
+                                    <div class="sa-form-group">
+                                        <label class="sa-label">Webhook Signing Secret (Optional)</label>
+                                        <input type="password" id="wiz-cfg-whsecret" class="sa-wiz-form-input" placeholder="Enter Webhook Secret">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- RIGHT COLUMN: API SCOPES & LIVE PAYLOAD PREVIEW -->
+                            <div class="sa-wiz-side-col">
+                                <div class="sa-wiz-details-card">
+                                    <h4 style="margin:0; font-size:0.88rem; font-weight:700; color:#0f172a;">Requested API Scopes</h4>
+                                    <p style="margin:0.2rem 0 0.75rem 0; font-size:0.73rem; color:#64748b;">Select required permissions for this integration.</p>
+
+                                    <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                                        <label class="sa-wiz-checkbox-card">
+                                            <input type="checkbox" checked>
+                                            <div>
+                                                <strong style="font-size:0.78rem; color:#0f172a;">openid</strong>
+                                                <p style="margin:0; font-size:0.7rem; color:#64748b;">Authenticate user identities securely.</p>
+                                            </div>
+                                        </label>
+                                        <label class="sa-wiz-checkbox-card">
+                                            <input type="checkbox" checked>
+                                            <div>
+                                                <strong style="font-size:0.78rem; color:#0f172a;">email &amp; profile</strong>
+                                                <p style="margin:0; font-size:0.7rem; color:#64748b;">Retrieve user email, full name &amp; avatar.</p>
+                                            </div>
+                                        </label>
+                                        <label class="sa-wiz-checkbox-card">
+                                            <input type="checkbox" checked>
+                                            <div>
+                                                <strong style="font-size:0.78rem; color:#0f172a;">calendar.events</strong>
+                                                <p style="margin:0; font-size:0.7rem; color:#64748b;">Sync interview invites &amp; scheduling.</p>
+                                            </div>
+                                        </label>
+                                    </div>
+
+                                    <!-- Live JSON Preview -->
+                                    <div style="margin-top:0.75rem;">
+                                        <label class="sa-wiz-form-label">Live Payload Preview</label>
+                                        <div class="sa-wiz-code-box">
+{
+  "provider": "Google",
+  "grant_type": "authorization_code",
+  "scopes": ["openid", "email", "profile"],
+  "tls_version": "1.3"
+}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WIZARD STEP 3 CONTENT: ENVIRONMENT -->
+                    <div id="wiz-step-content-3" class="sa-wiz-content-panel hidden">
+                        <div class="sa-wiz-2col-layout">
+                            <div class="sa-wiz-card-single" style="margin-top:0;">
+                                <div class="sa-wiz-banner">
+                                    <div class="sa-wiz-info-icon">
+                                        <svg width="18" height="18" fill="none" stroke="#2563eb" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h4 style="margin:0; font-size:0.85rem; font-weight:700; color:#0f172a;">3. Environment &amp; Rate Controls</h4>
+                                        <p style="margin:0.15rem 0 0 0; font-size:0.75rem; color:#64748b;">Select target environment and rate limits for this integration.</p>
+                                    </div>
+                                </div>
+
+                                <div style="margin-top:1.25rem;">
+                                    <label class="sa-wiz-form-label" style="margin-bottom:0.6rem; display:block;">Target Deployment Environment <span style="color:#dc2626;">*</span></label>
+                                    <div class="sa-wiz-env-grid">
+                                        <div class="sa-wiz-env-card active" onclick="selectWizEnv(this, 'Production')">
+                                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                                <span class="sa-env-pill production">Production</span>
+                                                <input type="radio" name="wiz_env" checked>
+                                            </div>
+                                            <h5 style="margin:0.5rem 0 0.2rem 0; font-size:0.85rem; color:#0f172a;">Production Stack</h5>
+                                            <p style="margin:0; font-size:0.72rem; color:#64748b;">Live platform environment serving active candidates &amp; tenants.</p>
+                                        </div>
+
+                                        <div class="sa-wiz-env-card" onclick="selectWizEnv(this, 'Staging')">
+                                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                                <span class="sa-env-pill staging">Staging</span>
+                                                <input type="radio" name="wiz_env">
+                                            </div>
+                                            <h5 style="margin:0.5rem 0 0.2rem 0; font-size:0.85rem; color:#0f172a;">Staging Sandbox</h5>
+                                            <p style="margin:0; font-size:0.72rem; color:#64748b;">Pre-production testing environment for preview verification.</p>
+                                        </div>
+
+                                        <div class="sa-wiz-env-card" onclick="selectWizEnv(this, 'Development')">
+                                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                                <span class="sa-env-pill development">Development</span>
+                                                <input type="radio" name="wiz_env">
+                                            </div>
+                                            <h5 style="margin:0.5rem 0 0.2rem 0; font-size:0.85rem; color:#0f172a;">Dev Environment</h5>
+                                            <p style="margin:0; font-size:0.72rem; color:#64748b;">Local &amp; dev testing for sandbox integration builds.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sa-wiz-form-grid" style="margin-top:1.25rem;">
+                                    <div class="sa-form-group">
+                                        <label class="sa-wiz-form-label">Sync Frequency</label>
+                                        <select class="sa-wiz-form-select">
+                                            <option value="5m">Real-time (Every 5 mins)</option>
+                                            <option value="1h">Hourly sync</option>
+                                            <option value="24h">Daily batch</option>
+                                        </select>
+                                    </div>
+                                    <div class="sa-form-group">
+                                        <label class="sa-wiz-form-label">Request Rate Limit (req/min)</label>
+                                        <input type="number" class="sa-wiz-form-input" value="1000">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- RIGHT COLUMN: ENVIRONMENT COMPLIANCE -->
+                            <div class="sa-wiz-side-col">
+                                <div class="sa-wiz-details-card">
+                                    <h4 style="margin:0; font-size:0.88rem; font-weight:700; color:#0f172a;">Environment Rules</h4>
+                                    <p style="margin:0.2rem 0 0.75rem 0; font-size:0.73rem; color:#64748b;">Compliance &amp; security requirements.</p>
+
+                                    <div style="display:flex; flex-direction:column; gap:0.6rem; font-size:0.75rem;">
+                                        <div style="display:flex; align-items:center; gap:0.5rem; color:#16a34a; font-weight:600;">
+                                            <span>✓</span> SSL TLS v1.3 Encryption Enforced
+                                        </div>
+                                        <div style="display:flex; align-items:center; gap:0.5rem; color:#16a34a; font-weight:600;">
+                                            <span>✓</span> OAuth 2.0 PKCE Protection Active
+                                        </div>
+                                        <div style="display:flex; align-items:center; gap:0.5rem; color:#16a34a; font-weight:600;">
+                                            <span>✓</span> Full Audit Logging Enabled
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WIZARD STEP 4 CONTENT: TESTING -->
+                    <div id="wiz-step-content-4" class="sa-wiz-content-panel hidden">
+                        <div class="sa-wiz-2col-layout">
+                            <div class="sa-wiz-card-single" style="margin-top:0;">
+                                <div class="sa-wiz-banner">
+                                    <div class="sa-wiz-info-icon">
+                                        <svg width="18" height="18" fill="none" stroke="#2563eb" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h4 style="margin:0; font-size:0.85rem; font-weight:700; color:#0f172a;">4. Connection Verification &amp; Testing</h4>
+                                        <p style="margin:0.15rem 0 0 0; font-size:0.75rem; color:#64748b;">Verify network connectivity, API handshake, and authentication tokens.</p>
+                                    </div>
+                                </div>
+
+                                <div style="margin-top:1.25rem; display:flex; flex-direction:column; gap:0.75rem;">
+                                    <div class="sa-wiz-test-step-card passed">
+                                        <div style="display:flex; align-items:center; gap:0.6rem;">
+                                            <div class="sa-test-status-icon">✓</div>
+                                            <div>
+                                                <h5 style="margin:0; font-size:0.8rem; font-weight:700; color:#0f172a;">DNS &amp; Host Resolution</h5>
+                                                <span style="font-size:0.71rem; color:#64748b;">Resolved host: accounts.google.com (IP: 142.250.190.46)</span>
+                                            </div>
+                                        </div>
+                                        <span style="font-weight:700; color:#16a34a; font-size:0.74rem;">Passed (12ms)</span>
+                                    </div>
+
+                                    <div class="sa-wiz-test-step-card passed">
+                                        <div style="display:flex; align-items:center; gap:0.6rem;">
+                                            <div class="sa-test-status-icon">✓</div>
+                                            <div>
+                                                <h5 style="margin:0; font-size:0.8rem; font-weight:700; color:#0f172a;">TLS/SSL Handshake &amp; Cipher Suite</h5>
+                                                <span style="font-size:0.71rem; color:#64748b;">TLS v1.3 encrypted connection established</span>
+                                            </div>
+                                        </div>
+                                        <span style="font-weight:700; color:#16a34a; font-size:0.74rem;">Passed (18ms)</span>
+                                    </div>
+
+                                    <div class="sa-wiz-test-step-card passed">
+                                        <div style="display:flex; align-items:center; gap:0.6rem;">
+                                            <div class="sa-test-status-icon">✓</div>
+                                            <div>
+                                                <h5 style="margin:0; font-size:0.8rem; font-weight:700; color:#0f172a;">API Client Authorization</h5>
+                                                <span style="font-size:0.71rem; color:#64748b;">Client ID and Secret validated successfully</span>
+                                            </div>
+                                        </div>
+                                        <span style="font-weight:700; color:#16a34a; font-size:0.74rem;">Passed (24ms)</span>
+                                    </div>
+                                </div>
+
+                                <button class="sa-btn sa-btn-primary" id="btnRunWizTest" style="margin-top:1.25rem; background:#16a34a; border-color:#16a34a;" onclick="runWizDiagnosticTest()">
+                                    ⚡ Run Connection Diagnostic Test Again
+                                </button>
+                            </div>
+
+                            <!-- RIGHT COLUMN: TERMINAL LOG CONSOLE -->
+                            <div class="sa-wiz-side-col">
+                                <div class="sa-wiz-details-card" style="background:#0f172a; border-color:#1e293b; color:#f8fafc;">
+                                    <h4 style="margin:0 0 0.5rem 0; font-size:0.85rem; font-weight:700; color:#38bdf8;">Diagnostic Console Output</h4>
+                                    <div style="font-family:monospace; font-size:0.7rem; line-height:1.6; height:240px; overflow-y:auto; color:#cbd5e1;">
+                                        <div>[02:24:10] INIT: Starting diagnostic suite...</div>
+                                        <div style="color:#4ade80;">[02:24:10] PING accounts.google.com -> 12ms</div>
+                                        <div style="color:#4ade80;">[02:24:11] HANDSHAKE TLS 1.3 -> 200 OK</div>
+                                        <div style="color:#38bdf8;">[02:24:11] AUTH: Client ID validated.</div>
+                                        <div style="color:#4ade80;">[02:24:11] SUCCESS: Diagnostic complete.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WIZARD STEP 5 CONTENT: REVIEW & ADD -->
+                    <div id="wiz-step-content-5" class="sa-wiz-content-panel hidden">
+                        <div class="sa-wiz-card-single">
+                            <div class="sa-wiz-banner" style="background:#f0fdf4; border-color:#bbf7d0;">
+                                <div class="sa-wiz-info-icon" style="background:#dcfce7; color:#16a34a;">
+                                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 style="margin:0; font-size:0.85rem; font-weight:700; color:#14532d;">5. Review &amp; Confirm Integration</h4>
+                                    <p style="margin:0.15rem 0 0 0; font-size:0.75rem; color:#166534;">Review summary details before enabling this integration on the platform.</p>
+                                </div>
+                            </div>
+
+                            <div style="margin-top:1.25rem; display:grid; grid-template-columns: 140px 1fr; gap:0.75rem 1rem; font-size:0.78rem; background:#f8fafc; border:1px solid #e2e8f0; padding:1.1rem; border-radius:8px;">
+                                <span style="color:#64748b;">Selected Provider:</span>
+                                <strong style="color:#0f172a;" id="summaryProvider">Google OAuth 2.0 (Google)</strong>
+
+                                <span style="color:#64748b;">Category:</span>
+                                <span id="summaryCategory">Authentication</span>
+
+                                <span style="color:#64748b;">Target Environment:</span>
+                                <div><span class="sa-env-pill production" id="summaryEnv">Production</span></div>
+
+                                <span style="color:#64748b;">Client ID Key:</span>
+                                <span class="sa-code-pill" id="summaryClientId">984128941209-hyrr.apps.googleusercontent.com</span>
+
+                                <span style="color:#64748b;">Callback URI:</span>
+                                <span style="word-break:break-all; color:#475569;" id="summaryRedirectUri">https://api.hyrrapp.com/auth/google/callback</span>
+
+                                <span style="color:#64748b;">Verification Result:</span>
+                                <span style="font-weight:700; color:#16a34a;">✅ 100% Operational (Ping: 24ms)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WIZARD FOOTER NAVIGATION BUTTONS -->
+                    <div class="sa-wiz-footer-bar">
+                        <button class="sa-btn sa-btn-secondary" id="btnWizCancel">Cancel</button>
+                        
+                        <div style="display:flex; gap:0.6rem;">
+                            <button class="sa-btn sa-btn-secondary hidden" id="btnWizPrev">&larr; Previous</button>
+                            <button class="sa-btn sa-btn-primary" id="btnWizNext" style="background:#2563eb; border-color:#2563eb;">Next &rarr;</button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- FLOATING CONTEXT MENU -->
+    <div id="sa-pop-context-menu" class="sa-context-menu hidden"></div>
+
+    <!-- SLIDE-OVER SIDE DRAWER -->
+    <div id="integ-details-drawer-backdrop" class="sa-drawer-backdrop hidden">
+        <div class="sa-drawer-card">
+            <div class="sa-idd-header">
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <div class="sa-idd-logo" id="iddLogo">
+                        <svg width="22" height="22" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="sa-idd-title" id="iddTitle">Google OAuth 2.0</h3>
+                        <div style="display:flex; align-items:center; gap:0.4rem; margin-top:0.2rem;">
+                            <span class="sa-status-pill-integ connected" id="iddStatus">Connected</span>
+                            <span class="sa-env-pill production" id="iddEnvHeader">Production</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="sa-drawer-close-btn" id="btnCloseIntegDetailsDrawer" title="Close Drawer">&times;</button>
+            </div>
+
+            <p style="font-size:0.78rem; color:#475569; line-height:1.4; margin:0 0 0.75rem 0;" id="iddDesc">
+                Authentication provider for user login and Google services.
+            </p>
+
+            <div class="sa-idd-tabs">
+                <button class="sa-idd-tab active" data-tab="overview" onclick="switchDrawerTab('overview')">Overview</button>
+                <button class="sa-idd-tab" data-tab="config" onclick="switchDrawerTab('config')">Configuration</button>
+                <button class="sa-idd-tab" data-tab="logs" onclick="switchDrawerTab('logs')">Logs</button>
+                <button class="sa-idd-tab" data-tab="advanced" onclick="switchDrawerTab('advanced')">Advanced</button>
+            </div>
+
+            <!-- TAB 1: OVERVIEW -->
+            <div id="tab-panel-overview" class="sa-tab-panel active">
+                <div class="sa-idd-meta-grid">
+                    <span class="sa-idd-label">Provider</span>
+                    <span class="sa-idd-val" id="iddProvider">Google</span>
+
+                    <span class="sa-idd-label">Category</span>
+                    <span class="sa-idd-val" id="iddCategory">Authentication</span>
+
+                    <span class="sa-idd-label">Status</span>
+                    <div><span class="sa-status-pill-integ connected" id="iddStatusMeta">Connected</span></div>
+
+                    <span class="sa-idd-label">Environment</span>
+                    <div><span class="sa-env-pill production" id="iddEnv">Production</span></div>
+
+                    <span class="sa-idd-label">Client ID / Key</span>
+                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                        <span class="sa-code-pill" id="iddClientId">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;9X42</span>
+                        <button class="sa-icon-btn-sm" title="Copy Client ID" onclick="copyToClipboard(document.getElementById('iddClientId').textContent, 'Client ID')">
+                            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </button>
+                    </div>
+
+                    <span class="sa-idd-label">Client Secret</span>
+                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                        <span class="sa-code-pill" id="iddSecretMasked">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>
+                        <button class="sa-icon-btn-sm" title="Copy Secret" onclick="copyToClipboard('sec_live_9481729487120948', 'Client Secret')">
+                            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </button>
+                    </div>
+
+                    <span class="sa-idd-label">Redirect URI</span>
+                    <div style="display:flex; align-items:center; gap:0.4rem;">
+                        <span style="font-size:0.72rem; color:#475569; word-break:break-all;" id="iddRedirectUri">https://api.hyrrapp.com/auth/google/callback</span>
+                        <button class="sa-icon-btn-sm" title="Copy URI" onclick="copyToClipboard(document.getElementById('iddRedirectUri').textContent, 'Redirect URI')">
+                            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div style="border-top:1px solid #f1f5f9; padding-top:0.85rem; margin-top:0.85rem; display:flex; flex-direction:column; gap:0.6rem; font-size:0.76rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:#64748b;">Last Connection Test</span>
+                        <span style="font-weight:600; color:#0f172a;" id="iddLastTest">22/09/2026, 10:42 PM</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="color:#64748b;">Health Status</span>
+                        <span class="sa-status-pill-integ connected" id="iddHealth">Operational</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <span style="color:#64748b;">Active Scopes</span>
+                        <div style="display:flex; gap:0.3rem; flex-wrap:wrap;" id="iddScopes">
+                            <span class="sa-scope-tag">openid</span>
+                            <span class="sa-scope-tag">email</span>
+                            <span class="sa-scope-tag">profile</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:1.2rem; padding-top:0.85rem; border-top:1px solid #e2e8f0;">
+                    <div style="display:flex; gap:0.5rem;">
+                        <button class="sa-btn-idd-sec" style="flex:1;" id="btnIddTestConn">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            Test Connection
+                        </button>
+                        <button class="sa-btn-idd-sec" style="flex:1;" onclick="switchDrawerTab('config')">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            Update Credentials
+                        </button>
+                    </div>
+                    <button class="sa-btn-idd-danger" id="btnIddDisable">Disable Integration</button>
+                </div>
+            </div>
+
+            <!-- TAB 2: CONFIGURATION -->
+            <div id="tab-panel-config" class="sa-tab-panel hidden">
+                <div style="display:flex; flex-direction:column; gap:0.85rem; font-size:0.78rem;">
+                    <div class="sa-form-group">
+                        <label class="sa-wiz-form-label">OAuth / Server Endpoint URL</label>
+                        <input type="text" id="cfg-endpoint-input" class="sa-wiz-form-input" value="https://api.hyrrapp.com/auth/google/callback">
+                    </div>
+                    <div class="sa-form-group">
+                        <label class="sa-wiz-form-label">Max Retries on Failure</label>
+                        <select class="sa-wiz-form-select">
+                            <option value="3">3 retries (Exponential backoff)</option>
+                            <option value="5">5 retries</option>
+                            <option value="1">1 retry</option>
+                        </select>
+                    </div>
+                    <div class="sa-form-group">
+                        <label class="sa-wiz-form-label">Sync Frequency</label>
+                        <select class="sa-wiz-form-select">
+                            <option value="5m">Real-time (Every 5 minutes)</option>
+                            <option value="1h">Hourly batch</option>
+                            <option value="24h">Daily sync</option>
+                        </select>
+                    </div>
+                    <div class="sa-form-group">
+                        <label class="sa-wiz-form-label">Signing Secret Key</label>
+                        <input type="password" class="sa-wiz-form-input" value="whsec_83912839123891">
+                    </div>
+
+                    <button class="sa-btn sa-btn-primary" style="margin-top:0.5rem; background:#2563eb;" onclick="window.showToast('Configuration updated successfully!', 'success')">Save Configuration</button>
+                </div>
+            </div>
+
+            <!-- TAB 3: LOGS -->
+            <div id="tab-panel-logs" class="sa-tab-panel hidden">
+                <div style="display:flex; flex-direction:column; gap:0.5rem; font-size:0.72rem;">
+                    <div style="background:#0f172a; color:#f8fafc; font-family:monospace; padding:0.75rem; border-radius:6px; height:260px; overflow-y:auto; line-height:1.5;" id="drawerLogsContainer">
+                        <div style="color:#38bdf8;">[2026-09-22 22:45:12] INFO: Bearer token refreshed successfully.</div>
+                        <div style="color:#4ade80;">[2026-09-22 22:45:10] SUCCESS: Connection test returned 200 OK (34ms).</div>
+                        <div style="color:#94a3b8;">[2026-09-22 21:00:00] INFO: Scheduled health-check check ping sent.</div>
+                        <div style="color:#4ade80;">[2026-09-22 18:30:15] SUCCESS: Handshake verified with provider.</div>
+                        <div style="color:#fbbf24;">[2026-09-22 14:10:02] WARN: Scope 'profile' requires consent re-prompt in 30 days.</div>
+                    </div>
+                    <button class="sa-btn sa-btn-secondary" style="height:32px; font-size:0.72rem;" onclick="window.showToast('Logs downloaded', 'info')">Download Raw Log (JSON)</button>
+                </div>
+            </div>
+
+            <!-- TAB 4: ADVANCED -->
+            <div id="tab-panel-advanced" class="sa-tab-panel hidden">
+                <div style="display:flex; flex-direction:column; gap:0.85rem; font-size:0.78rem;">
+                    <div style="background:#fff1f2; border:1px solid #fecdd3; border-radius:8px; padding:0.75rem;">
+                        <h4 style="color:#9f1239; margin:0 0 0.3rem 0; font-size:0.82rem; font-weight:700;">Danger Zone</h4>
+                        <p style="color:#be123c; font-size:0.72rem; margin:0 0 0.6rem 0;">Actions taken here affect live authentications and external API integrations.</p>
+                        <div style="display:flex; flex-direction:column; gap:0.4rem;">
+                            <button class="sa-btn-idd-sec" style="color:#b91c1c; border-color:#fca5a5; font-size:0.72rem;" onclick="window.showToast('Auth tokens flushed. Users will be asked to re-login.', 'info')">Flush Cached Tokens</button>
+                            <button class="sa-btn-idd-danger" style="font-size:0.72rem;" onclick="confirmDeleteIntegration()">Delete Integration</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- API CREDENTIAL DETAILS MODAL -->
+    <div id="api-cred-modal" class="sa-modal-backdrop hidden">
+        <div class="sa-modal-card" style="width: 480px;">
+            <div class="sa-modal-header">
+                <div style="display:flex; align-items:center; gap:0.6rem;">
+                    <div class="sa-sec-icon-box blue" style="width:32px; height:32px; background:#eff6ff; color:#2563eb;">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+                    </div>
+                    <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;" id="apiCredModalTitle">API Credential Details</h3>
+                </div>
+                <button class="sa-ed-close" onclick="closeApiCredModal()">&times;</button>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:0.85rem; padding: 1rem 0; font-size:0.78rem;">
+                <div style="display:grid; grid-template-columns: 110px 1fr; gap: 0.5rem; background:#f8fafc; border:1px solid #e2e8f0; padding:0.85rem; border-radius:8px;">
+                    <span style="color:#64748b;">Key Name:</span>
+                    <strong style="color:#0f172a;" id="apiCredName">Production API</strong>
+
+                    <span style="color:#64748b;">Masked Key:</span>
+                    <span class="sa-code-pill" id="apiCredMasked">••••••••••••9X42</span>
+
+                    <span style="color:#64748b;">Full Key:</span>
+                    <div style="display:flex; align-items:center; gap:0.3rem;">
+                        <span class="sa-code-pill" id="apiCredFull">hyrr_live_pk_9X42817234098</span>
+                        <button class="sa-icon-btn-sm" title="Copy Key" onclick="copyToClipboard('hyrr_live_pk_9X42817234098', 'API Key')">
+                            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </button>
+                    </div>
+
+                    <span style="color:#64748b;">Created Date:</span>
+                    <span id="apiCredCreated">12 Sep 2026</span>
+
+                    <span style="color:#64748b;">Last Used:</span>
+                    <span id="apiCredLastUsed">2 minutes ago</span>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding-top:0.85rem;">
+                <button class="sa-btn-idd-danger" style="font-size:0.75rem; padding:0.4rem 0.75rem;" onclick="revokeApiKey()">Revoke Key</button>
+                <div style="display:flex; gap:0.5rem;">
+                    <button class="sa-btn sa-btn-secondary" onclick="rotateApiKey()">Rotate Key</button>
+                    <button class="sa-btn sa-btn-primary" onclick="closeApiCredModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WEBHOOK DETAILS & TEST MODAL -->
+    <div id="webhook-modal" class="sa-modal-backdrop hidden">
+        <div class="sa-modal-card" style="width: 500px;">
+            <div class="sa-modal-header">
+                <div style="display:flex; align-items:center; gap:0.6rem;">
+                    <div class="sa-sec-icon-box green" style="width:32px; height:32px; background:#dcfce7; color:#16a34a;">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </div>
+                    <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;" id="webhookModalTitle">Webhook Endpoint Details</h3>
+                </div>
+                <button class="sa-ed-close" onclick="closeWebhookModal()">&times;</button>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:0.85rem; padding: 1rem 0; font-size:0.78rem;">
+                <div style="display:grid; grid-template-columns: 110px 1fr; gap: 0.5rem; background:#f8fafc; border:1px solid #e2e8f0; padding:0.85rem; border-radius:8px;">
+                    <span style="color:#64748b;">Endpoint:</span>
+                    <strong style="color:#0f172a;" id="whModalEndpoint">/webhooks/company</strong>
+
+                    <span style="color:#64748b;">Events:</span>
+                    <span id="whModalEvents">3 events registered</span>
+
+                    <span style="color:#64748b;">Delivery Status:</span>
+                    <div><span class="sa-status-pill-integ connected" id="whModalStatus">Active</span></div>
+
+                    <span style="color:#64748b;">Success Rate:</span>
+                    <strong style="color:#16a34a;" id="whModalRate">99.8%</strong>
+                </div>
+
+                <div class="sa-form-group">
+                    <label class="sa-wiz-form-label">Sample JSON Event Payload</label>
+                    <textarea class="sa-wiz-form-textarea" style="height:100px; font-family:monospace; font-size:0.72rem; padding:0.5rem;" readonly>{
+  "event": "company.verified",
+  "timestamp": "2026-09-22T22:45:00Z",
+  "companyId": "CMP-90812",
+  "status": "APPROVED"
+}</textarea>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding-top:0.85rem;">
+                <button class="sa-btn sa-btn-secondary" onclick="testWebhookPayload()" style="color:#2563eb; border-color:#93c5fd; background:#eff6ff;">
+                    <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path></svg>
+                    Send Test Event
+                </button>
+                <button class="sa-btn sa-btn-primary" onclick="closeWebhookModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

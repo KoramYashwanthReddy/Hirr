@@ -143,7 +143,14 @@ public class NotificationServiceImpl implements NotificationService {
                 .relatedResourceId(command.getRelatedResourceId())
                 .build();
 
-        Notification saved = notificationRepository.save(notification);
+        Notification saved;
+        try {
+            saved = notificationRepository.saveAndFlush(notification);
+        } catch (Exception e) {
+            log.warn("Failed to save notification with type {}, retrying with GENERAL type: {}", command.getType(), e.getMessage());
+            notification.setType(NotificationType.GENERAL);
+            saved = notificationRepository.save(notification);
+        }
         log.info("Notification ID {} created for user ID {}", saved.getId(), user.getId());
         return NotificationMapper.toResponse(saved);
     }

@@ -14,7 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/admin/email-templates")
+@RequestMapping({"/api/admin/email-templates", "/api/app/admin/email-templates"})
 @RequiredArgsConstructor
 public class EmailTemplateAdminController {
 
@@ -57,7 +57,7 @@ public class EmailTemplateAdminController {
         vars.put("requestNewUrl", "http://localhost:8080/auth/invitation-expired");
         vars.put("resumeUrl", "http://localhost:8080/app/onboarding/activate?profileId=101");
         vars.put("activationUrl", "http://localhost:8080/app/onboarding/activate?profileId=101");
-        vars.put("dashboardUrl", "http://localhost:8080/app/company/index.html");
+        vars.put("dashboardUrl", "http://localhost:8080/app/company-owner/dashboard/dashboard.html");
         vars.put("hoursRemaining", 24);
         vars.put("currentStep", 2);
         vars.put("completionPercentage", 50);

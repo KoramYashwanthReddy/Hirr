@@ -32,6 +32,8 @@ public class InviteMemberRequest {
     private String accessType;
     private List<String> permissions;
     private String personalMessage;
+    private Integer expiresInDays;
+    private Boolean sendEmailNotification;
     private String phone;
     private String location;
 }

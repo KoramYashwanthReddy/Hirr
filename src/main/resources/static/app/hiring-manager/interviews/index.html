@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interviews Schedule — Hiring Manager Workspace — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <script>
+        (function() {
+            function checkAuth() {
+                try {
+                    var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+                    if (!token) { window.location.replace('/auth/login/'); return false; }
+                } catch(e) { window.location.replace('/auth/login/'); return false; }
+                return true;
+            }
+            if (!checkAuth()) return;
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/app/hiring-manager/style.css">
+</head>
+<body>
+
+    <div class="app-container-root">
+                <!-- Streamlined Clean Top Header Navbar -->
+        <header class="hm-header">
+            <div class="hm-brand">
+                <a href="/app/hiring-manager/dashboard/" class="hm-logo-title">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <span>HirrApp</span>
+                </a>
+                <span class="hm-logo-badge">RECRUITER SUITE</span>
+            </div>
+
+            <!-- Search Center -->
+            <div class="hm-header-center">
+                <div class="search-box">
+                    <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" class="search-input" placeholder="Search candidates, requisitions, interviews...">
+                    <span class="search-kbd">Ctrl + K</span>
+                </div>
+            </div>
+
+            <!-- Header Right: Notifications, Help & Support, Profile ONLY -->
+            <div class="hm-header-right">
+                <!-- Notification Bell -->
+                <button class="header-icon-btn" title="Notifications">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    <span class="icon-badge">3</span>
+                </button>
+
+                <!-- Help & Support -->
+                <a href="/app/hiring-manager/support/" class="header-icon-btn" title="Help & Support">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                </a>
+
+                <!-- User Profile -->
+                <div class="user-profile-btn" id="user-profile-menu">
+                    <div class="avatar-circle" id="user-avatar-init">KC</div>
+                    <div class="user-meta">
+                        <div class="user-name" id="user-display-name">Koram Charanya</div>
+                        <div class="user-role-label">Hiring Manager</div>
+                    </div>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+            </div>
+        </header>
+
+        <div class="app-body-wrapper">
+                        <!-- Sidebar Navigation - FIXED NON-SCROLLING SHELL -->
+            <aside class="app-sidebar">
+                <div>
+                    <div class="nav-section">
+                        <div class="nav-section-title">Talent Operations</div>
+                        <ul class="nav-list">
+                            <li>
+                                <a href="/app/hiring-manager/dashboard/" class="nav-item-link ">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                                        <span>Dashboard</span>
+                                    </div>
+                                    
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/jobs/" class="nav-item-link ">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                                        <span>My Jobs</span>
+                                    </div>
+                                    <span class="nav-badge">8</span>
+                                    
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/candidates/" class="nav-item-link ">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                        <span>Candidates</span>
+                                    </div>
+                                    <span class="nav-badge">64</span>
+                                    
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/interviews/" class="nav-item-link active">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                        <span>Interviews</span>
+                                    </div>
+                                    <span class="nav-badge blue">5 Today</span>
+                                    <span class="nav-active-dot"></span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/decisions/" class="nav-item-link ">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                                        <span>Hiring Decisions</span>
+                                    </div>
+                                    <span class="nav-badge red">4 Due</span>
+                                    
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/reports/" class="nav-item-link ">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                                        <span>Reports & Analytics</span>
+                                    </div>
+                                    
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="nav-section">
+                        <div class="nav-section-title">Enterprise Workspace</div>
+                        <ul class="nav-list">
+                            <li>
+                                <a href="/app/hiring-manager/notifications/" class="nav-item-link ">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                                        <span>Notifications</span>
+                                    </div>
+                                    <span class="nav-badge red">3</span>
+                                    
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/support/" class="nav-item-link ">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                                        <span>Help & Support</span>
+                                    </div>
+                                    
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/settings/" class="nav-item-link ">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                                        <span>Settings</span>
+                                    </div>
+                                    
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="sidebar-footer-widget">
+                        <div class="sla-header">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                            <span>SLA Adherence: 92%</span>
+                        </div>
+                        <div class="sla-sub">2 scorecards require decision before SLA expiry today.</div>
+                    </div>
+
+                    <div class="sidebar-profile-card">
+                        <div class="avatar-circle">KC</div>
+                        <div class="user-meta">
+                            <div class="user-name">Koram Charanya</div>
+                            <div class="user-role-label">Hiring Manager • Enterprise</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="app-content-scrollable">
+                <div class="main-content-inner">
+<div class="page-title-row">
+    <div>
+        <h1 class="greeting-title">Interview Schedule & Panel Assessments</h1>
+        <div class="page-subtitle">Review 5 interviews scheduled for today across your hiring panels</div>
+    </div>
+</div>
+<div class="dashboard-card">
+        <div class="card-header-flex">
+            <h2 class="card-main-title">Today's Agenda (5 Scheduled)</h2>
+            <button class="btn-secondary-action">📅 View Full Calendar</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px;">
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <div style="font-weight:700; color:#2563EB; font-size:0.9rem;">10:00 AM</div>
+                    <div>
+                        <div style="font-weight:600; font-size:0.9rem; color:#0F172A;">Vikram Rao — Senior Java Developer</div>
+                        <div style="font-size:0.775rem; color:#64748B;">Panel: Koram Charanya (Hiring Manager), Dev Lead</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-toolbar-primary">Join Meeting</button>
+                    <button class="btn-toolbar-secondary">Scorecard</button>
+                </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px;">
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <div style="font-weight:700; color:#2563EB; font-size:0.9rem;">11:30 AM</div>
+                    <div>
+                        <div style="font-weight:600; font-size:0.9rem; color:#0F172A;">Neha Gupta — UI/UX Designer</div>
+                        <div style="font-size:0.775rem; color:#64748B;">Panel: Design Lead, Product Manager</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-toolbar-primary">Join Meeting</button>
+                    <button class="btn-toolbar-secondary">Scorecard</button>
+                </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px;">
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <div style="font-weight:700; color:#2563EB; font-size:0.9rem;">02:00 PM</div>
+                    <div>
+                        <div style="font-weight:600; font-size:0.9rem; color:#0F172A;">Sahil Khan — DevOps Engineer</div>
+                        <div style="font-size:0.775rem; color:#64748B;">Panel: Infrastructure Lead</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-toolbar-primary">Join Meeting</button>
+                    <button class="btn-toolbar-secondary">Scorecard</button>
+                </div>
+            </div>
+        </div>
+    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -10,6 +10,10 @@ export async function ensureProfileViewLoaded() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'profile/index.html',
+            './profile/index.html',
+            'admin/profile/index.html',
+            '/app/admin/profile/index.html',
             'profile/profile.html',
             './profile/profile.html',
             'admin/profile/profile.html',

@@ -14,9 +14,12 @@ import org.springframework.web.bind.annotation.*;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
+import org.springframework.transaction.annotation.Transactional;
+
 @RestController
 @RequestMapping("/api/invitations")
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class PublicInvitationController {
 
     private final CompanyInvitationRepository invitationRepository;
@@ -26,6 +29,7 @@ public class PublicInvitationController {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MMMM dd, yyyy");
 
     @GetMapping("/{token}/validate")
+    @Transactional
     public ResponseEntity<ApiResponse<PublicInvitationValidationResponse>> validateInvitationToken(@PathVariable String token) {
         Optional<CompanyInvitation> invitationOpt = invitationRepository.findByToken(token);
         if (invitationOpt.isEmpty()) {
@@ -101,16 +105,29 @@ public class PublicInvitationController {
 
         String expFormatted = invitation.getExpiresAt() != null ? invitation.getExpiresAt().format(DATE_FORMATTER) : "N/A";
 
+        var company = invitation.getCompany();
+        String companyName = company != null ? company.getName() : "Organization";
+        String companyDomain = company != null && company.getDomain() != null ? company.getDomain() : "";
+        String companyLogoUrl = company != null ? company.getLogoUrl() : null;
+        String companyDescription = company != null ? company.getDescription() : null;
+        String companyIndustry = company != null ? company.getIndustry() : null;
+        Integer jobsCount = company != null && company.getJobsCount() != null ? company.getJobsCount() : 0;
+
         PublicInvitationValidationResponse response = PublicInvitationValidationResponse.builder()
                 .valid(true)
                 .invitationToken(token)
-                .companyId(invitation.getCompany().getId())
-                .companyName(invitation.getCompany().getName())
+                .companyId(company != null ? company.getId() : null)
+                .companyName(companyName)
+                .companyDomain(companyDomain)
+                .companyLogoUrl(companyLogoUrl)
+                .companyDescription(companyDescription)
+                .companyIndustry(companyIndustry)
+                .jobsCount(jobsCount)
                 .invitedEmail(invitation.getEmail())
                 .fullName(invitation.getFullName())
                 .department(invitation.getDepartment() != null ? invitation.getDepartment() : "General")
                 .role(invitation.getRole())
-                .roleDisplayName(invitation.getRole().getDisplayName())
+                .roleDisplayName(invitation.getRole() != null ? invitation.getRole().getDisplayName() : "")
                 .invitedByName(inviterName)
                 .expiresAt(invitation.getExpiresAt())
                 .expiresAtFormatted(expFormatted)

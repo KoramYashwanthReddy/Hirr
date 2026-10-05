@@ -273,11 +273,11 @@ export function renderBsTable(items) {
             <td><span class="bs-status-pill ${item.status}">${item.statusLabel}</span></td>
             <td>${item.cycle}</td>
             <td>${item.nextBilling}</td>
-            <td style="font-weight:700; color:#0F172A;">${item.amount}</td>
+            <td style="font-weight:600; color:#0F172A;">${item.amount}</td>
             <td onclick="event.stopPropagation();" style="position: relative;">
                 <div class="bs-action-dropdown-wrapper">
                     <button type="button" class="bs-btn-view" onclick="window.openBsViewSubscriptionModal('${item.id}')">View</button>
-                    <button type="button" class="bs-btn-dots" onclick="window.toggleBsActionMenu('${item.id}', event)" title="More options">•••</button>
+                    <button type="button" class="bs-btn-dots" onclick="window.toggleBsActionMenu('${item.id}', event)" title="More options" aria-label="More options"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg></button>
                     
                     <div class="bs-action-menu" id="bs-action-menu-${item.id}" style="display: none;" onclick="event.stopPropagation()">
                         <button type="button" class="bs-menu-item" onclick="window.openBsViewSubscriptionModal('${item.id}'); window.closeBsActionMenus();">
@@ -679,6 +679,10 @@ export async function loadBillingView() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'billing/index.html',
+            './billing/index.html',
+            'admin/billing/index.html',
+            '/app/admin/billing/index.html',
             'billing/billing.html',
             './billing/billing.html',
             'admin/billing/billing.html',
@@ -690,7 +694,10 @@ export async function loadBillingView() {
                 if (res && res.ok) {
                     const html = await res.text();
                     if (html && html.trim().length > 0) {
-                        viewContainer.innerHTML = html;
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const targetEl = doc.querySelector('#view-billing');
+                        viewContainer.innerHTML = targetEl ? targetEl.innerHTML : html;
                         break;
                     }
                 }
@@ -739,11 +746,21 @@ if (typeof window !== 'undefined') {
     window.cancelBsSubscription = cancelBsSubscription;
 
     window.switchBsTab = function(btn, tab) {
+        if (!tab) return;
         const tabs = document.querySelectorAll('.bs-tabs-bar .bs-tab-btn');
         tabs.forEach(t => t.classList.remove('active'));
         if (btn) btn.classList.add('active');
-        const toastFn = window.showToast || window.aeShowToast;
-        if (toastFn) toastFn(`Switched tab to: ${tab}`);
+
+        const panels = document.querySelectorAll('.bs-tab-panel');
+        panels.forEach(panel => {
+            if (panel.id === `bs-tab-${tab}`) {
+                panel.classList.add('active');
+                panel.style.display = 'block';
+            } else {
+                panel.classList.remove('active');
+                panel.style.display = 'none';
+            }
+        });
     };
 
     window.switchBsSubTab = function(btn, tab) {
@@ -776,13 +793,59 @@ if (typeof window !== 'undefined') {
     };
 
     window.openBsSettingsModal = function() {
-        const toastFn = window.showToast || window.aeShowToast;
-        if (toastFn) toastFn("Opening Billing Settings modal...", "info");
+        const modal = document.getElementById('bs-modal-billing-settings');
+        if (modal) {
+            modal.style.display = 'flex';
+            modal.classList.add('active');
+        }
     };
 
-    window.openBsCreateModal = function() {
+    window.switchBsSetSubTab = function(btn, tabName) {
+        const tabs = document.querySelectorAll('.bs-set-tab');
+        tabs.forEach(t => t.classList.remove('active'));
+        if (btn) btn.classList.add('active');
         const toastFn = window.showToast || window.aeShowToast;
-        if (toastFn) toastFn("Opening Create Subscription modal...", "info");
+        if (toastFn) toastFn(`Switched to Billing Settings > ${tabName.toUpperCase()} tab`, 'info');
+    };
+
+    window.updateBsSetPreview = function() {
+        const nameVal = document.getElementById('bs-set-org-name')?.value.trim() || 'Hyrr Technologies Pvt. Ltd.';
+        const emailVal = document.getElementById('bs-set-org-email')?.value.trim() || 'billing@hyrr.com';
+        const phoneVal = document.getElementById('bs-set-org-phone')?.value.trim() || '+91 98765 43210';
+        const webVal = document.getElementById('bs-set-org-website')?.value.trim() || 'https://hyrr.com';
+        const addrVal = document.getElementById('bs-set-org-address')?.value.replace(/\n/g, '<br>') || '4th Floor, Tech Park, HITEC City<br>Hyderabad, Telangana 500081<br>India';
+
+        const prevName = document.getElementById('bs-set-prev-name');
+        const prevEmail = document.getElementById('bs-set-prev-email');
+        const prevPhone = document.getElementById('bs-set-prev-phone');
+        const prevWeb = document.getElementById('bs-set-prev-web');
+        const prevAddr = document.getElementById('bs-set-prev-addr');
+
+        if (prevName) prevName.textContent = nameVal;
+        if (prevEmail) prevEmail.textContent = emailVal;
+        if (prevPhone) prevPhone.textContent = phoneVal;
+        if (prevWeb) prevWeb.textContent = webVal;
+        if (prevAddr) prevAddr.innerHTML = addrVal;
+    };
+
+    window.saveBsBillingSettings = function(e) {
+        if (e) e.preventDefault();
+        const modal = document.getElementById('bs-modal-billing-settings');
+        if (modal) {
+            modal.style.display = 'none';
+            modal.classList.remove('active');
+        }
+        const toastFn = window.showToast || window.aeShowToast;
+        if (toastFn) toastFn('Billing Settings saved successfully!', 'success');
+        else alert('Billing Settings saved successfully!');
+    };
+
+    window.resetBsBillingSettings = function() {
+        const form = document.getElementById('form-bs-billing-settings');
+        if (form) form.reset();
+        window.updateBsSetPreview();
+        const toastFn = window.showToast || window.aeShowToast;
+        if (toastFn) toastFn('Billing Settings reset to default values.', 'info');
     };
 
     window.editBsSubscription = function() {
@@ -800,3 +863,526 @@ if (typeof window !== 'undefined') {
         if (toastFn) toastFn(`Rows per page set to ${size}`);
     };
 }
+
+/* ==========================================================================
+   CREATE SUBSCRIPTION WIZARD LOGIC
+   ========================================================================== */
+let bsCsCurrentStep = 1;
+let bsCsSelectedCustomer = null;
+let bsCsSelectedPlan = null;
+let bsCsBillingCycle = 'Monthly';
+
+window.openBsCreateModal = function() {
+    const modal = document.getElementById('bs-modal-create-subscription');
+    const form = document.getElementById('form-bs-create-subscription');
+    if (form) form.reset();
+    
+    bsCsSelectedCustomer = null;
+    bsCsSelectedPlan = null;
+    bsCsBillingCycle = 'Monthly';
+
+    // Reset customer preview
+    const compPreviewTitle = document.getElementById('bs-cs-comp-preview-title');
+    const compPreviewSub = document.getElementById('bs-cs-comp-preview-sub');
+    if (compPreviewTitle) compPreviewTitle.textContent = 'No company selected';
+    if (compPreviewSub) compPreviewSub.textContent = 'Select a company to continue';
+
+    const compPreviewBox = document.getElementById('bs-cs-company-preview');
+    if (compPreviewBox) {
+        compPreviewBox.style.background = '#F8FAFC';
+        compPreviewBox.style.borderColor = '#E2E8F0';
+    }
+
+    // Reset plan preview
+    const planPreviewTitle = document.getElementById('bs-cs-plan-preview-title');
+    const planPreviewSub = document.getElementById('bs-cs-plan-preview-sub');
+    if (planPreviewTitle) planPreviewTitle.textContent = 'No plan selected';
+    if (planPreviewSub) planPreviewSub.textContent = 'Plan details will appear here';
+
+    const planPreviewBox = document.getElementById('bs-cs-plan-preview');
+    if (planPreviewBox) {
+        planPreviewBox.style.background = '#F8FAFC';
+        planPreviewBox.style.borderColor = '#E2E8F0';
+    }
+
+    window.bsCsSetStep(1);
+
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
+};
+
+window.bsCsSetStep = function(stepNum) {
+    if (stepNum < 1 || stepNum > 4) return;
+    bsCsCurrentStep = stepNum;
+
+    for (let i = 1; i <= 4; i++) {
+        const stepEl = document.getElementById(`bs-cs-step-${i}`);
+        const paneEl = document.getElementById(`bs-cs-pane-${i}`);
+
+        if (stepEl) {
+            stepEl.classList.remove('active', 'completed');
+            if (i === stepNum) {
+                stepEl.classList.add('active');
+            } else if (i < stepNum) {
+                stepEl.classList.add('completed');
+            }
+        }
+
+        if (paneEl) {
+            if (i === stepNum) {
+                paneEl.classList.add('active');
+                paneEl.style.display = 'block';
+            } else {
+                paneEl.classList.remove('active');
+                paneEl.style.display = 'none';
+            }
+        }
+    }
+
+    const prevBtn = document.getElementById('bs-cs-btn-prev');
+    const nextBtn = document.getElementById('bs-cs-btn-next');
+    const submitBtn = document.getElementById('bs-cs-btn-submit');
+
+    if (prevBtn) {
+        prevBtn.style.visibility = stepNum === 1 ? 'hidden' : 'visible';
+    }
+
+    if (stepNum === 4) {
+        if (nextBtn) nextBtn.style.display = 'none';
+        if (submitBtn) submitBtn.style.display = 'inline-flex';
+        
+        // Update review summary
+        const custName = bsCsSelectedCustomer ? bsCsSelectedCustomer.name : 'TechNova Solutions';
+        const planName = bsCsSelectedPlan ? `${bsCsSelectedPlan.name} ($${bsCsSelectedPlan.price} / ${bsCsBillingCycle === 'Yearly' ? 'yr' : 'mo'})` : 'Enterprise ($499.00 / month)';
+        const amount = bsCsSelectedPlan ? `$${bsCsSelectedPlan.price}` : '$499.00';
+
+        const revCust = document.getElementById('bs-cs-rev-customer');
+        if (revCust) revCust.textContent = custName;
+        const revPlan = document.getElementById('bs-cs-rev-plan');
+        if (revPlan) revPlan.textContent = planName;
+        const revCycle = document.getElementById('bs-cs-rev-cycle');
+        if (revCycle) revCycle.textContent = bsCsBillingCycle;
+        const revTotal = document.getElementById('bs-cs-rev-total');
+        if (revTotal) revTotal.textContent = amount;
+
+    } else {
+        if (nextBtn) nextBtn.style.display = 'inline-flex';
+        if (submitBtn) submitBtn.style.display = 'none';
+    }
+};
+
+window.bsCsGoNext = function() {
+    if (bsCsCurrentStep === 1) {
+        const compSelect = document.getElementById('bs-cs-company-select');
+        const planSelect = document.getElementById('bs-cs-plan-select');
+        if (compSelect && !compSelect.value) {
+            compSelect.reportValidity();
+            return;
+        }
+        if (planSelect && !planSelect.value) {
+            planSelect.reportValidity();
+            return;
+        }
+    }
+
+    if (bsCsCurrentStep < 4) {
+        window.bsCsSetStep(bsCsCurrentStep + 1);
+    }
+};
+
+window.bsCsGoPrev = function() {
+    if (bsCsCurrentStep > 1) {
+        window.bsCsSetStep(bsCsCurrentStep - 1);
+    }
+};
+
+window.handleBsCustomerTypeChange = function(type) {
+    const compLbl = document.getElementById('bs-cs-type-company-lbl');
+    const userLbl = document.getElementById('bs-cs-type-user-lbl');
+    const compSelect = document.getElementById('bs-cs-company-select');
+
+    if (type === 'Company') {
+        if (compLbl) compLbl.classList.add('active');
+        if (userLbl) userLbl.classList.remove('active');
+        if (compSelect) {
+            compSelect.innerHTML = `
+                <option value="" disabled selected>Search and select a company...</option>
+                <option value="CMP-001">TechNova Solutions (CMP-001)</option>
+                <option value="CMP-002">Acme Corporation (CMP-002)</option>
+                <option value="CMP-003">GlobalLogistics Inc (CMP-003)</option>
+                <option value="CMP-004">CloudScale Labs (CMP-004)</option>
+                <option value="CMP-005">CyberShield AI (CMP-005)</option>
+                <option value="CMP-006">NexaHealth Systems (CMP-006)</option>
+                <option value="CMP-007">QuantumFin Analytics (CMP-007)</option>
+                <option value="CMP-008">DataMind Systems (CMP-008)</option>
+                <option value="CMP-009">BioGenetics Labs (CMP-009)</option>
+                <option value="CMP-010">EduSmart Portal (CMP-010)</option>
+            `;
+        }
+    } else {
+        if (userLbl) userLbl.classList.add('active');
+        if (compLbl) compLbl.classList.remove('active');
+        if (compSelect) {
+            compSelect.innerHTML = `
+                <option value="" disabled selected>Search and select a user...</option>
+                <option value="USR-001">Koram Charanya (koram@hyrrapp.com)</option>
+                <option value="USR-002">Aarav Sharma (aarav.sharma@gmail.com)</option>
+                <option value="USR-003">Vikram Tiwari (vikram.tiwari@gmail.com)</option>
+                <option value="USR-004">Rohan Kulkarni (rohan.kulkarni@gmail.com)</option>
+                <option value="USR-005">Priya Nair (priya.nair@gmail.com)</option>
+            `;
+        }
+    }
+};
+
+window.handleBsCompanySelect = function(code) {
+    const previewBox = document.getElementById('bs-cs-company-preview');
+    const compPreviewTitle = document.getElementById('bs-cs-comp-preview-title');
+    const compPreviewSub = document.getElementById('bs-cs-comp-preview-sub');
+
+    const compMap = {
+        'CMP-001': { name: 'TechNova Solutions', code: 'CMP-001', email: 'billing@technova.com', status: 'ACTIVE' },
+        'CMP-002': { name: 'Acme Corporation', code: 'CMP-002', email: 'contact@acme.com', status: 'ACTIVE' },
+        'CMP-003': { name: 'GlobalLogistics Inc', code: 'CMP-003', email: 'finance@globallogistics.com', status: 'PAST DUE' },
+        'CMP-004': { name: 'CloudScale Labs', code: 'CMP-004', email: 'admin@cloudscale.com', status: 'ACTIVE' },
+        'CMP-005': { name: 'CyberShield AI', code: 'CMP-005', email: 'billing@cybershield.ai', status: 'ACTIVE' },
+        'CMP-006': { name: 'NexaHealth Systems', code: 'CMP-006', email: 'contact@nexahealth.com', status: 'TRIAL' },
+        'CMP-007': { name: 'QuantumFin Analytics', code: 'CMP-007', email: 'billing@quantumfin.io', status: 'ACTIVE' },
+        'CMP-008': { name: 'DataMind Systems', code: 'CMP-008', email: 'admin@datamind.com', status: 'CANCELLED' },
+        'CMP-009': { name: 'BioGenetics Labs', code: 'CMP-009', email: 'contact@biogenetics.org', status: 'ACTIVE' },
+        'CMP-010': { name: 'EduSmart Portal', code: 'CMP-010', email: 'billing@edusmart.edu', status: 'ACTIVE' },
+        'USR-001': { name: 'Koram Charanya', code: 'USR-001', email: 'koram@hyrrapp.com', status: 'ADMIN' },
+        'USR-002': { name: 'Aarav Sharma', code: 'USR-002', email: 'aarav.sharma@gmail.com', status: 'USER' }
+    };
+
+    const comp = compMap[code];
+    if (comp) {
+        bsCsSelectedCustomer = comp;
+        if (compPreviewTitle) compPreviewTitle.innerHTML = `${comp.name} <span style="font-size:0.75rem; color:#64748B; font-weight:500;">(${comp.code})</span>`;
+        if (compPreviewSub) compPreviewSub.innerHTML = `✉️ ${comp.email} • Status: <strong style="color:#059669;">${comp.status}</strong>`;
+        if (previewBox) {
+            previewBox.style.background = '#ECFDF5';
+            previewBox.style.borderColor = '#A7F3D0';
+        }
+    }
+};
+
+window.handleBsPlanSelect = function(planName) {
+    const planPreviewTitle = document.getElementById('bs-cs-plan-preview-title');
+    const planPreviewSub = document.getElementById('bs-cs-plan-preview-sub');
+    const previewBox = document.getElementById('bs-cs-plan-preview');
+
+    const planMap = {
+        'Startup': { name: 'Startup Plan', priceMonthly: '49.00', priceYearly: '470.00', features: 'Up to 10 Seats • Core Analytics • Standard Support' },
+        'Pro': { name: 'Pro Plan', priceMonthly: '199.00', priceYearly: '1,910.00', features: 'Up to 25 Seats • Advanced Analytics • Priority Email Support' },
+        'Business': { name: 'Business Plan', priceMonthly: '299.00', priceYearly: '2,870.00', features: 'Up to 50 Seats • Custom Branding • 24/7 Support' },
+        'Enterprise': { name: 'Enterprise Plan', priceMonthly: '499.00', priceYearly: '4,790.00', features: 'Unlimited Seats • Dedicated Manager • SLA 99.9%' }
+    };
+
+    const plan = planMap[planName];
+    if (plan) {
+        const isYearly = bsCsBillingCycle === 'Yearly';
+        const price = isYearly ? plan.priceYearly : plan.priceMonthly;
+        const cycleText = isYearly ? '/ yr' : '/ mo';
+
+        bsCsSelectedPlan = { name: plan.name, price: `${price} ${cycleText}` };
+
+        if (planPreviewTitle) planPreviewTitle.innerHTML = `${plan.name} <span style="color:#059669; font-weight:700; font-size:1rem; margin-left:6px;">$${price} ${cycleText}</span>`;
+        if (planPreviewSub) planPreviewSub.textContent = plan.features;
+
+        if (previewBox) {
+            previewBox.style.background = '#EFF6FF';
+            previewBox.style.borderColor = '#BFDBFE';
+        }
+    }
+};
+
+window.handleBsCycleChange = function(cycle) {
+    bsCsBillingCycle = cycle;
+    const planSelect = document.getElementById('bs-cs-plan-select');
+    if (planSelect && planSelect.value) {
+        window.handleBsPlanSelect(planSelect.value);
+    }
+};
+
+window.submitBsCreateSubscription = function(e) {
+    if (e) e.preventDefault();
+
+    const companyName = bsCsSelectedCustomer ? bsCsSelectedCustomer.name : 'TechNova Solutions';
+    const companyCode = bsCsSelectedCustomer ? bsCsSelectedCustomer.code : 'CMP-001';
+    const planName = bsCsSelectedPlan ? bsCsSelectedPlan.name.replace(' Plan', '') : 'Enterprise';
+    const amount = bsCsSelectedPlan ? `$${bsCsSelectedPlan.price.split(' ')[0]}` : '$499.00';
+
+    const newSub = {
+        id: companyCode,
+        companyName: companyName,
+        companyCode: companyCode,
+        plan: planName,
+        status: 'ACTIVE',
+        billingCycle: bsCsBillingCycle,
+        nextBilling: 'Oct 24, 2026',
+        amount: amount,
+        avatarBg: '#2563EB'
+    };
+
+    if (Array.isArray(billingSubscriptionsData)) {
+        billingSubscriptionsData.unshift(newSub);
+    }
+
+    if (typeof window.renderBsSubscriptionsTable === 'function') {
+        window.renderBsSubscriptionsTable(billingSubscriptionsData);
+    }
+
+    const modal = document.getElementById('bs-modal-create-subscription');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+    }
+
+    const toastFn = window.showToast || window.aeShowToast;
+    if (toastFn) {
+        toastFn(`Subscription for ${companyName} (${planName}) created successfully!`, 'success');
+    } else {
+        alert(`Subscription for ${companyName} (${planName}) created successfully!`);
+    }
+};
+
+/* ==========================================================================
+   ADD PAYMENT METHOD MODAL LOGIC
+   ========================================================================== */
+window.openBsAddPaymentModal = function() {
+    const modal = document.getElementById('bs-modal-add-payment-method');
+    const form = document.getElementById('form-bs-add-payment-method');
+    if (form) form.reset();
+
+    window.switchBsPmTab('card');
+
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
+};
+
+window.switchBsPmTab = function(tabName) {
+    const tabs = ['card', 'upi', 'netbanking', 'paypal', 'stripe', 'razorpay', 'manual'];
+    tabs.forEach(t => {
+        const tabEl = document.getElementById(`bs-pm-tab-${t}`);
+        const paneEl = document.getElementById(`bs-pm-pane-${t}`);
+        if (tabEl) {
+            if (t === tabName) tabEl.classList.add('active');
+            else tabEl.classList.remove('active');
+        }
+        if (paneEl) {
+            if (t === tabName) {
+                paneEl.classList.add('active');
+                paneEl.style.display = 'block';
+            } else {
+                paneEl.classList.remove('active');
+                paneEl.style.display = 'none';
+            }
+        }
+    });
+};
+
+window.formatBsCardNumber = function(input) {
+    if (!input) return;
+    let v = input.value.replace(/\D/g, '').slice(0, 16);
+    let parts = [];
+    for (let i = 0; i < v.length; i += 4) {
+        parts.push(v.slice(i, i + 4));
+    }
+    input.value = parts.join(' ');
+};
+
+window.submitBsAddPaymentMethod = function(e) {
+    if (e) e.preventDefault();
+
+    const nameVal = document.getElementById('bs-pm-card-name')?.value.trim() || 'Koram Charanya';
+    const numVal = document.getElementById('bs-pm-card-num')?.value.trim() || '1234 5678 9012 4242';
+    const last4 = numVal.slice(-4) || '4242';
+    const expiryVal = document.getElementById('bs-pm-card-expiry')?.value.trim() || '12 / 28';
+    const isPrimary = document.getElementById('bs-pm-is-primary')?.checked;
+
+    const modal = document.getElementById('bs-modal-add-payment-method');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+    }
+
+    const toastFn = window.showToast || window.aeShowToast;
+    if (toastFn) {
+        toastFn(`Payment method ending in •••• ${last4} (${nameVal}) added successfully!`, 'success');
+    } else {
+        alert(`Payment method ending in •••• ${last4} (${nameVal}) added successfully!`);
+    }
+};
+
+/* ==========================================================================
+   CREATE NEW PLAN WIZARD MODAL LOGIC (.bs-cp-*)
+   ========================================================================== */
+let bsCpCurrentStep = 1;
+
+window.openBsCreatePlanModal = function() {
+    const modal = document.getElementById('bs-modal-create-plan');
+    const form = document.getElementById('form-bs-create-plan');
+    if (form) form.reset();
+
+    // Reset default values if needed
+    window.selectBsCpPlanType('paid');
+    const charCountEl = document.getElementById('bs-cp-char-count');
+    const descEl = document.getElementById('bs-cp-desc');
+    if (descEl && charCountEl) {
+        charCountEl.textContent = `${descEl.value.length}/500`;
+    }
+
+    window.bsCpSetStep(1);
+
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
+};
+
+window.bsCpSetStep = function(stepNum) {
+    if (stepNum < 1 || stepNum > 5) return;
+    bsCpCurrentStep = stepNum;
+
+    for (let i = 1; i <= 5; i++) {
+        const stepEl = document.getElementById(`bs-cp-step-${i}`);
+        const paneEl = document.getElementById(`bs-cp-pane-${i}`);
+
+        if (stepEl) {
+            if (i === stepNum) {
+                stepEl.classList.add('active');
+                stepEl.classList.remove('completed');
+            } else if (i < stepNum) {
+                stepEl.classList.remove('active');
+                stepEl.classList.add('completed');
+            } else {
+                stepEl.classList.remove('active', 'completed');
+            }
+        }
+
+        if (paneEl) {
+            if (i === stepNum) {
+                paneEl.classList.add('active');
+                paneEl.style.display = 'block';
+            } else {
+                paneEl.classList.remove('active');
+                paneEl.style.display = 'none';
+            }
+        }
+    }
+
+    // Update buttons
+    const btnBack = document.getElementById('bs-cp-btn-back');
+    const btnNext = document.getElementById('bs-cp-btn-next');
+    const btnSubmit = document.getElementById('bs-cp-btn-submit');
+
+    if (btnBack) btnBack.style.display = (stepNum > 1) ? 'inline-block' : 'none';
+    if (btnNext) btnNext.style.display = (stepNum < 5) ? 'inline-block' : 'none';
+    if (btnSubmit) btnSubmit.style.display = (stepNum === 5) ? 'inline-block' : 'none';
+
+    // If on Step 5 (Review), populate review fields
+    if (stepNum === 5) {
+        window.populateBsCpReview();
+    }
+};
+
+window.bsCpGoNext = function() {
+    if (bsCpCurrentStep < 5) {
+        window.bsCpSetStep(bsCpCurrentStep + 1);
+    }
+};
+
+window.bsCpGoPrev = function() {
+    if (bsCpCurrentStep > 1) {
+        window.bsCpSetStep(bsCpCurrentStep - 1);
+    }
+};
+
+window.updateBsCpCharCount = function(textarea) {
+    if (!textarea) return;
+    const countEl = document.getElementById('bs-cp-char-count');
+    if (countEl) countEl.textContent = `${textarea.value.length}/500`;
+};
+
+window.selectBsCpPlanType = function(type) {
+    const types = ['paid', 'free', 'custom'];
+    types.forEach(t => {
+        const labelEl = document.getElementById(`bs-cp-type-label-${t}`);
+        const radioEl = labelEl ? labelEl.querySelector('input[type="radio"]') : null;
+        if (labelEl) {
+            if (t === type) {
+                labelEl.classList.add('active');
+                if (radioEl) radioEl.checked = true;
+            } else {
+                labelEl.classList.remove('active');
+                if (radioEl) radioEl.checked = false;
+            }
+        }
+    });
+};
+
+window.populateBsCpReview = function() {
+    const nameVal = document.getElementById('bs-cp-name')?.value.trim() || 'Pro';
+    const codeVal = document.getElementById('bs-cp-code')?.value.trim() || 'PRO';
+    const descVal = document.getElementById('bs-cp-desc')?.value.trim() || 'Everything you need to grow faster with Hirr.';
+    const currency = document.getElementById('bs-cp-currency')?.value || 'USD';
+    const priceVal = document.getElementById('bs-cp-price')?.value || '199.00';
+    const cycleVal = document.getElementById('bs-cp-cycle')?.value || 'Monthly';
+    
+    let typeVal = 'Paid Plan';
+    const activeRadio = document.querySelector('input[name="bs_cp_type"]:checked');
+    if (activeRadio) {
+        if (activeRadio.value === 'free') typeVal = 'Free Plan';
+        else if (activeRadio.value === 'custom') typeVal = 'Custom Plan';
+    }
+
+    const revName = document.getElementById('bs-cp-rev-name');
+    const revPrice = document.getElementById('bs-cp-rev-price');
+    const revType = document.getElementById('bs-cp-rev-type');
+    const revDesc = document.getElementById('bs-cp-rev-desc');
+
+    if (revName) revName.textContent = `${nameVal} (${codeVal.toUpperCase()})`;
+    if (revPrice) revPrice.textContent = `$${priceVal} / ${cycleVal.toLowerCase() === 'monthly' ? 'mo' : cycleVal.toLowerCase()}`;
+    if (revType) revType.textContent = typeVal;
+    if (revDesc) revDesc.textContent = descVal;
+};
+
+window.submitBsCreatePlan = function(e) {
+    if (e) e.preventDefault();
+
+    const nameVal = document.getElementById('bs-cp-name')?.value.trim() || 'Pro';
+    const priceVal = document.getElementById('bs-cp-price')?.value || '199.00';
+    const cycleVal = document.getElementById('bs-cp-cycle')?.value || 'Monthly';
+
+    // Append to plans grid
+    const plansGrid = document.getElementById('bs-plans-grid');
+    if (plansGrid) {
+        const planCard = document.createElement('div');
+        planCard.style.cssText = 'background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px; border-top:3px solid #2563EB;';
+        planCard.innerHTML = `
+            <h4 style="margin:0; font-size:1.1rem; color:#0F172A;">${nameVal}</h4>
+            <div style="font-size:1.5rem; font-weight:700; color:#2563EB; margin:10px 0;">$${priceVal} <span style="font-size:0.8rem; font-weight:400; color:#64748B;">/${cycleVal === 'Monthly' ? 'mo' : 'yr'}</span></div>
+            <p style="font-size:0.8rem; color:#64748B;">0 active subscribers</p>
+            <button type="button" class="bs-btn-outline" style="width:100%; justify-content:center;" onclick="window.openBsSettingsModal()">Edit Plan</button>
+        `;
+        plansGrid.prepend(planCard);
+    }
+
+    const modal = document.getElementById('bs-modal-create-plan');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+    }
+
+    const toastFn = window.showToast || window.aeShowToast;
+    if (toastFn) {
+        toastFn(`Subscription plan "${nameVal}" created successfully!`, 'success');
+    } else {
+        alert(`Subscription plan "${nameVal}" created successfully!`);
+    }
+};

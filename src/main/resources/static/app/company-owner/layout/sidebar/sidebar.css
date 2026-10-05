@@ -1,0 +1,525 @@
+/* ============================================================
+   COMPANY OWNER SIDEBAR STYLES (STITCH DESIGN SYSTEM)
+   Role: COMPANY OWNER
+   Location: company-owner/layout/sidebar/sidebar.css
+   ============================================================ */
+
+:root {
+    --co-sidebar-w: 260px;
+    --co-sidebar-bg: #FFFFFF;
+    --co-sidebar-border: #E2E8F0;
+    --co-sidebar-text: #475569;
+    --co-sidebar-text-muted: #94A3B8;
+    --co-sidebar-active-bg: #000000;
+    --co-sidebar-active-text: #FFFFFF;
+    --co-sidebar-hover-bg: #F8FAFC;
+    --co-sidebar-z: 100;
+}
+
+/* Sidebar Container - FIXED FULL VIEWPORT HEIGHT */
+.co-sidebar {
+    width: var(--co-sidebar-w);
+    background-color: var(--co-sidebar-bg);
+    color: var(--co-sidebar-text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-height: 100vh;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--co-sidebar-z);
+    padding: 0;
+    overflow: hidden; /* Outer container does NOT scroll! */
+    border-right: 1px solid var(--co-sidebar-border);
+    transition: width 0.25s ease, transform 0.25s ease;
+    box-sizing: border-box;
+}
+
+/* 1. FIXED TOP HEADER (Logo, Company Selector, Subtag) */
+.co-sidebar-header {
+    flex-shrink: 0;
+    padding: 16px 14px 12px 14px;
+    border-bottom: 1px solid #F1F5F9;
+    background-color: #FFFFFF;
+    z-index: 10;
+    box-sizing: border-box;
+}
+
+.co-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+}
+
+.co-brand-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.co-brand-icon {
+    display: grid;
+    grid-template-columns: repeat(2, 6px);
+    grid-gap: 3px;
+    padding: 5px;
+    background: #2563EB;
+    border-radius: 6px;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+}
+
+.co-brand-dot {
+    width: 6px;
+    height: 6px;
+    background: #FFFFFF;
+    border-radius: 1.5px;
+}
+
+.co-brand-name {
+    font-weight: 800;
+    font-size: 15px;
+    color: #2563EB;
+    letter-spacing: -0.02em;
+}
+
+/* Compact company selector pill button */
+.co-company-selector {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    padding: 3.5px 8px;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    flex-shrink: 0;
+    max-width: 105px;
+    outline: none;
+}
+
+.co-company-selector:hover {
+    background-color: #F1F5F9;
+    border-color: #CBD5E1;
+    color: #0F172A;
+}
+
+.co-company-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.co-sidebar-subtag-wrapper {
+    margin-top: 10px;
+    display: flex;
+}
+
+.co-sidebar-subtag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #2563EB;
+    background-color: #EFF6FF;
+    border: 1px solid #DBEAFE;
+    padding: 2.5px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+/* 2. SCROLLABLE MIDDLE NAVIGATION AREA */
+.co-sidebar-scrollable {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 12px 16px 12px;
+    box-sizing: border-box;
+}
+
+.co-sidebar-scrollable::-webkit-scrollbar {
+    width: 4px;
+}
+.co-sidebar-scrollable::-webkit-scrollbar-thumb {
+    background: #E2E8F0;
+    border-radius: 4px;
+}
+.co-sidebar-scrollable::-webkit-scrollbar-thumb:hover {
+    background: #CBD5E1;
+}
+
+/* Navigation Groups */
+.co-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.co-nav-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #94A3B8;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 8px 10px 4px 10px;
+}
+
+.co-nav-menu {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.co-nav-item {
+    border-radius: 8px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.co-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    text-decoration: none;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.co-nav-link-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.co-nav-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    color: #64748B;
+    flex-shrink: 0;
+    transition: color 0.15s ease;
+}
+
+.co-nav-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+}
+
+.co-nav-link:hover {
+    background-color: var(--co-sidebar-hover-bg);
+    color: #0F172A;
+}
+
+.co-nav-link:hover .co-nav-icon {
+    color: #0F172A;
+}
+
+/* ACTIVE ITEM (STITCH SIGNATURE BLACK PILL) */
+.co-nav-item.active .co-nav-link {
+    background-color: #000000 !important;
+    color: #FFFFFF !important;
+    font-weight: 600;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+.co-nav-item.active .co-nav-icon {
+    color: #FFFFFF !important;
+}
+
+/* Nav Item Count Badge */
+.co-nav-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 9999px;
+    background-color: #EEF2FF;
+    color: #4338CA;
+    flex-shrink: 0;
+    letter-spacing: 0;
+}
+
+.co-nav-item.active .co-nav-badge {
+    background-color: rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
+}
+
+/* 3. FIXED BOTTOM FOOTER USER PROFILE */
+.co-sidebar-footer {
+    flex-shrink: 0;
+    padding: 10px 12px 12px 12px;
+    border-top: 1px solid #F1F5F9;
+    background-color: #FFFFFF;
+    z-index: 10;
+    box-sizing: border-box;
+}
+
+.co-sidebar-user-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.co-sidebar-user-card:hover,
+.co-sidebar-user-card:focus-visible {
+    background: #F8FAFC;
+    border-color: #E2E8F0;
+    outline: none;
+}
+
+.co-avatar-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #1E293B;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    flex-shrink: 0;
+}
+
+.co-user-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.co-user-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0F172A;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+}
+
+.co-user-role-label {
+    font-size: 11px;
+    color: #64748B;
+    line-height: 1.3;
+}
+
+.co-user-chevron {
+    color: #94A3B8;
+    flex-shrink: 0;
+    transition: color 0.15s ease;
+}
+
+.co-sidebar-user-card:hover .co-user-chevron {
+    color: #475569;
+}
+
+/* Sidebar Collapse Toggle Button */
+.co-sidebar-toggle-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    color: #64748B;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.co-sidebar-toggle-btn:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+    border-color: #CBD5E1;
+}
+
+.co-sidebar-toggle-btn .toggle-icon-collapsed {
+    display: none;
+}
+
+/* Collapsed Sidebar State (Desktop) */
+@media (min-width: 1025px) {
+    .co-sidebar.collapsed {
+        width: 72px !important;
+    }
+
+    body.co-sidebar-collapsed .co-main-wrapper {
+        margin-left: 72px !important;
+    }
+
+    .co-sidebar.collapsed .co-brand-name,
+    .co-sidebar.collapsed .co-company-selector,
+    .co-sidebar.collapsed .co-sidebar-subtag-wrapper {
+        display: none !important;
+    }
+
+    .co-sidebar.collapsed .co-sidebar-header {
+        padding: 16px 12px 12px 12px;
+    }
+
+    .co-sidebar.collapsed .co-brand-row {
+        justify-content: center;
+        gap: 0;
+    }
+
+    .co-sidebar.collapsed .co-brand-logo {
+        display: none !important;
+    }
+
+    .co-sidebar.collapsed .co-sidebar-toggle-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+    }
+
+    .co-sidebar.collapsed .co-sidebar-toggle-btn .toggle-icon-expanded {
+        display: none;
+    }
+
+    .co-sidebar.collapsed .co-sidebar-toggle-btn .toggle-icon-collapsed {
+        display: block;
+    }
+
+    .co-sidebar.collapsed .co-nav-section-title {
+        opacity: 0;
+        height: 0;
+        padding: 0;
+        margin: 0;
+        overflow: hidden;
+    }
+
+    .co-sidebar.collapsed .co-sidebar-scrollable {
+        padding: 12px 8px;
+    }
+
+    .co-sidebar.collapsed .co-nav-link {
+        padding: 10px 0;
+        justify-content: center;
+        position: relative;
+    }
+
+    .co-sidebar.collapsed .co-nav-link-left {
+        justify-content: center;
+        gap: 0;
+    }
+
+    .co-sidebar.collapsed .co-nav-label,
+    .co-sidebar.collapsed .co-nav-badge {
+        display: none !important;
+    }
+
+    .co-sidebar.collapsed .co-nav-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .co-sidebar.collapsed .co-nav-icon svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    /* Collapsed Tooltip on Hover */
+    .co-sidebar.collapsed .co-nav-link::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: calc(100% + 12px);
+        top: 50%;
+        transform: translateY(-50%);
+        background: #0F172A;
+        color: #FFFFFF;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 8px;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s ease, transform 0.15s ease;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+        z-index: 999;
+    }
+
+    .co-sidebar.collapsed .co-nav-link:hover::after {
+        opacity: 1;
+    }
+
+    .co-sidebar.collapsed .co-sidebar-footer {
+        padding: 12px 8px;
+    }
+
+    .co-sidebar.collapsed .co-sidebar-user-card {
+        justify-content: center;
+        padding: 6px 0;
+    }
+
+    .co-sidebar.collapsed .co-user-meta,
+    .co-sidebar.collapsed .co-user-chevron {
+        display: none !important;
+    }
+
+    .co-sidebar.collapsed .co-avatar-circle {
+        width: 36px;
+        height: 36px;
+        font-size: 13px;
+    }
+}
+
+/* Mobile Sidebar Backdrop */
+.co-sidebar-backdrop {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(2px);
+    z-index: 99;
+}
+
+/* Responsiveness */
+@media (max-width: 1024px) {
+    .co-sidebar {
+        transform: translateX(-100%);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    .co-sidebar.open {
+        transform: translateX(0);
+    }
+
+    .co-sidebar-backdrop.active {
+        display: block;
+    }
+}

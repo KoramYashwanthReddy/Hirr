@@ -83,6 +83,21 @@ public class User {
     @Builder.Default
     private Boolean twoFactorEnabled = false;
 
+    @Column(name = "status", length = 30)
+    private String status;
+
+    @Column(name = "company_name", length = 100)
+    private String companyName;
+
+    @Column(name = "assigned_manager", length = 100)
+    private String assignedManager;
+
+    @Column(name = "account_expiry_date")
+    private java.time.LocalDate accountExpiryDate;
+
+    @Column(name = "notes", length = 1000)
+    private String notes;
+
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)

@@ -7,15 +7,9 @@ import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
-import com.hyrrapp.modules.company.dto.CompanyRegistrationRequest;
-import com.hyrrapp.modules.company.dto.CompanyRegistrationResponse;
-import com.hyrrapp.modules.company.dto.CompanyVerificationResponse;
+import com.hyrrapp.modules.company.dto.*;
 import com.hyrrapp.modules.company.entity.*;
-import com.hyrrapp.modules.company.repository.CompanyDocumentRepository;
-import com.hyrrapp.modules.company.repository.CompanyInvitationRepository;
-import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
-import com.hyrrapp.modules.company.repository.CompanyOnboardingRepository;
-import com.hyrrapp.modules.company.repository.CompanyVerificationRepository;
+import com.hyrrapp.modules.company.repository.*;
 import com.hyrrapp.modules.email.dto.SendEmailRequest;
 import com.hyrrapp.modules.email.entity.EmailType;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
@@ -51,6 +45,15 @@ public class CompanyRegistrationService {
     private final DuplicateCompanyDetectorService duplicateDetectorService;
     private final RiskEvaluationService riskEvaluationService;
     private final CompanyVerificationEngine verificationEngine;
+    private final CompanyVerificationCaseRepository caseRepository;
+    private final VerificationStageRepository stageRepository;
+    private final VerificationAuditEventRepository auditEventRepository;
+    private final VerificationChangeRequestRepository changeRequestRepository;
+    private final VerificationDocumentRepository documentRepository;
+    private final CompanyRegistrationOtpService registrationOtpService;
+    private final VerificationSignalRepository signalRepository;
+    private final CompanyWorkflowEngineService workflowEngine;
+    private final VerificationDocumentService documentService;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final EmailCommunicationService emailService;
@@ -63,7 +66,14 @@ public class CompanyRegistrationService {
 
     @Transactional
     public CompanyRegistrationResponse registerCompany(CompanyRegistrationRequest request, MultipartFile[] files, String[] docTypes) {
-        String normalizedWorkEmail = request.getWorkEmail().trim().toLowerCase();
+        // Enforce Pre-Registration Email OTP Verification Session Validation
+        CompanyRegistrationEmailVerificationSession otpSession = registrationOtpService.validateVerifiedSessionOrThrow(
+                request.getVerificationSessionToken(),
+                request.getWorkEmail()
+        );
+
+        // Derive work email strictly from verified session
+        String normalizedWorkEmail = otpSession.getEmail();
         String companyName = request.getLegalName().trim();
         String website = request.getWebsite().trim();
         String extractedDomain = duplicateDetectorService.extractDomainFromUrl(website);
@@ -178,6 +188,28 @@ public class CompanyRegistrationService {
                 .build();
         verification = verificationRepository.save(verification);
 
+        // 6.5. Create Verification Case for Progressive 6-Stage Workflow
+        CompanyVerificationCase vCase = CompanyVerificationCase.builder()
+                .caseNumber("CASE-" + String.format("%06d", System.currentTimeMillis() % 1000000))
+                .company(savedCompany)
+                .ownerUser(ownerUser)
+                .status(VerificationCaseStatus.SUBMITTED)
+                .currentStage(VerificationStageType.COMPANY_INFORMATION)
+                .priority(riskResult.getLevel() == RiskLevel.HIGH ? "HIGH" : "MEDIUM")
+                .submittedAt(LocalDateTime.now())
+                .build();
+        vCase = caseRepository.save(vCase);
+        workflowEngine.initializeDefaultStages(vCase);
+
+        // Record EMAIL_OWNERSHIP_VERIFIED signal for compliance case
+        VerificationSignal emailSignal = VerificationSignal.builder()
+                .verificationCase(vCase)
+                .signalType("EMAIL_OWNERSHIP_VERIFIED")
+                .status("PASS")
+                .details("Email ownership verified via OTP for " + normalizedWorkEmail + " at " + otpSession.getVerifiedAt())
+                .build();
+        signalRepository.save(emailSignal);
+
         // 7. Create Onboarding Checklist entity
         CompanyOnboarding onboarding = CompanyOnboarding.builder()
                 .company(savedCompany)
@@ -207,6 +239,8 @@ public class CompanyRegistrationService {
 
             onboarding.setVerificationCompleted(true);
             onboardingRepository.save(onboarding);
+
+            workflowEngine.activateCompany(vCase, null);
 
             auditLogService.logAction(null, "system@hyrrapp.com", savedCompany.getId(), savedCompany.getEmail(), "ORGANIZATION_AUTO_APPROVED", "Company auto-approved cleanly.");
             finalMessage = "Congratulations! Your company registration has been auto-verified and your workspace is now active.";
@@ -292,6 +326,12 @@ public class CompanyRegistrationService {
             }
         }
 
+        // Dynamically update onboarding progress percentage based on profile completeness, verification, and documents count
+        int docBonus = Math.min(savedDocsCount * 15, 30);
+        int finalProgress = Math.min(100, 35 + docBonus + (autoApprove ? 35 : 0));
+        onboarding.setProgressPercentage(finalProgress);
+        onboardingRepository.save(onboarding);
+
         // Generate JWT Token for seamless login
         com.hyrrapp.modules.auth.security.UserPrincipal principal = com.hyrrapp.modules.auth.security.UserPrincipal.create(ownerUser);
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
@@ -363,5 +403,112 @@ public class CompanyRegistrationService {
                 .createdAt(verification.getCreatedAt())
                 .updatedAt(verification.getUpdatedAt())
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public VerificationCaseWorkspaceResponse getOwnerWorkspace(String userEmail) {
+        User owner = userRepository.findByEmail(userEmail.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
+
+        CompanyVerificationCase vCase = caseRepository.findByOwnerUserId(owner.getId())
+                .orElseGet(() -> caseRepository.findAll().stream()
+                        .filter(c -> c.getOwnerUser().getId().equals(owner.getId()))
+                        .findFirst()
+                        .orElseThrow(() -> new ResourceNotFoundException("No verification case found for owner: " + userEmail)));
+
+        List<VerificationStageResponse> stages = stageRepository.findByVerificationCaseIdOrderBySequenceAsc(vCase.getId())
+                .stream().map(s -> VerificationStageResponse.builder()
+                        .id(s.getId())
+                        .stageType(s.getStageType())
+                        .sequence(s.getSequence())
+                        .status(s.getStatus())
+                        .submittedAt(s.getSubmittedAt())
+                        .reviewedAt(s.getReviewedAt())
+                        .reviewedByEmail(s.getReviewedBy() != null ? s.getReviewedBy().getEmail() : null)
+                        .reviewNotes(s.getReviewNotes())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
+
+        List<VerificationDocumentResponse> docs = documentRepository.findByVerificationCaseIdOrderByUploadedAtDesc(vCase.getId())
+                .stream().map(documentService::mapToDocumentResponse)
+                .collect(java.util.stream.Collectors.toList());
+
+        List<VerificationChangeRequestResponse> changeRequests = changeRequestRepository.findByVerificationCaseIdOrderByCreatedAtDesc(vCase.getId())
+                .stream()
+                .filter(cr -> "OPEN".equalsIgnoreCase(cr.getStatus()))
+                .map(cr -> VerificationChangeRequestResponse.builder()
+                        .id(cr.getId())
+                        .verificationCaseId(cr.getVerificationCase().getId())
+                        .caseId(cr.getVerificationCase().getId())
+                        .stageType(cr.getStageType())
+                        .targetStage(cr.getStageType())
+                        .category(cr.getCategory())
+                        .requestedFields(cr.getRequestedFields() != null ? List.of(cr.getRequestedFields().split(",")) : List.of())
+                        .reason(cr.getReason())
+                        .status(cr.getStatus())
+                        .requestedByEmail(cr.getRequestedBy() != null ? cr.getRequestedBy().getEmail() : null)
+                        .createdAt(cr.getCreatedAt())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
+
+        List<VerificationAuditEventResponse> timeline = auditEventRepository.findByVerificationCaseIdOrderByCreatedAtDesc(vCase.getId())
+                .stream().map(e -> VerificationAuditEventResponse.builder()
+                        .id(e.getId())
+                        .actorEmail(e.getActorEmail())
+                        .action(e.getAction())
+                        .stage(e.getStage())
+                        .details(e.getDetails())
+                        .createdAt(e.getCreatedAt())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
+
+        long approvedCount = stages.stream().filter(s -> s.getStatus() == VerificationStageStatus.APPROVED).count();
+        int progress = stages.isEmpty() ? 0 : (int) Math.round(((double) approvedCount / stages.size()) * 100);
+
+        return VerificationCaseWorkspaceResponse.builder()
+                .caseId(vCase.getId())
+                .caseNumber(vCase.getCaseNumber())
+                .companyId(vCase.getCompany().getId())
+                .companyName(vCase.getCompany().getName())
+                .status(vCase.getStatus())
+                .statusFormatted(vCase.getStatus().name().replace("_", " "))
+                .currentStage(vCase.getCurrentStage())
+                .progressPercentage(progress)
+                .priority(vCase.getPriority())
+                .riskScore(vCase.getCompany().getRiskScore())
+                .riskLevel(vCase.getCompany().getRiskLevel())
+                .submittedAt(vCase.getSubmittedAt())
+                .lastReviewedAt(vCase.getLastReviewedAt())
+                .stages(stages)
+                .documents(docs)
+                .activeChangeRequests(changeRequests)
+                .timeline(timeline)
+                .build();
+    }
+
+    @Transactional
+    public VerificationCaseWorkspaceResponse resubmitCase(String userEmail, String notes) {
+        User owner = userRepository.findByEmail(userEmail.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
+
+        CompanyVerificationCase vCase = caseRepository.findByOwnerUserId(owner.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("No verification case found for user: " + userEmail));
+
+        vCase.setStatus(VerificationCaseStatus.UNDER_REVIEW);
+        vCase.setNotes((vCase.getNotes() != null ? vCase.getNotes() + "\n" : "") + "[RESUBMITTED by owner]: " + (notes != null ? notes : "Updated details provided"));
+        caseRepository.save(vCase);
+
+        // Resolve open change requests
+        List<VerificationChangeRequest> openReqs = changeRequestRepository.findByVerificationCaseIdOrderByCreatedAtDesc(vCase.getId());
+        for (VerificationChangeRequest req : openReqs) {
+            if ("OPEN".equalsIgnoreCase(req.getStatus())) {
+                req.setStatus("RESOLVED");
+                req.setResolvedAt(LocalDateTime.now());
+                changeRequestRepository.save(req);
+            }
+        }
+
+        workflowEngine.logAuditEvent(vCase, owner.getEmail(), "CASE_RESUBMITTED", vCase.getCurrentStage().name(), "Owner resubmitted requested verification updates.");
+        return getOwnerWorkspace(userEmail);
     }
 }

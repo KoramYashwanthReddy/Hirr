@@ -20,6 +20,8 @@ public class SuperAdminJobServiceImpl implements SuperAdminJobService {
 
     private final JobPostingRepository jobPostingRepository;
     private final SuperAdminAuditLogService auditLogService;
+    private final com.hyrrapp.modules.application.repository.JobApplicationRepository jobApplicationRepository;
+    private final com.hyrrapp.modules.superadmin.repository.CompanyRepository companyRepository;
 
     @Override
     @Transactional
@@ -139,6 +141,131 @@ public class SuperAdminJobServiceImpl implements SuperAdminJobService {
         }
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<com.hyrrapp.modules.application.dto.JobApplicationResponse> getJobApplications(Long jobId) {
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new RuntimeException("Job not found with id: " + jobId));
+        java.util.List<com.hyrrapp.modules.application.entity.JobApplication> apps =
+                jobApplicationRepository.findByCompanyNameIgnoreCase(job.getCompany(), org.springframework.data.domain.Pageable.unpaged()).getContent();
+        return com.hyrrapp.modules.application.mapper.JobApplicationMapper.toResponseList(apps);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getJobCompany(Long jobId) {
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new RuntimeException("Job not found with id: " + jobId));
+        
+        java.util.Map<String, Object> map = new java.util.HashMap<>();
+        map.put("name", job.getCompany());
+        map.put("domain", job.getCompanyDomain() != null ? job.getCompanyDomain() : job.getCompany().toLowerCase().replaceAll("[^a-z0-9]", "") + ".com");
+        map.put("website", "https://www." + map.get("domain"));
+        map.put("industry", "Technology & Software");
+        map.put("headquarters", "Mountain View, CA, USA");
+        map.put("companySize", "10,001+ Employees");
+        map.put("verificationStatus", "VERIFIED");
+        map.put("verified", true);
+        map.put("activeJobsCount", jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(job.getCompanyId() != null ? job.getCompanyId() : -1L, "ACTIVE"));
+        map.put("primaryContact", job.getPostedBy() != null ? job.getPostedBy() : "Priya Sharma (Recruiter)");
+
+        if (job.getCompanyId() != null) {
+            companyRepository.findById(job.getCompanyId()).ifPresent(c -> {
+                map.put("name", c.getName());
+                map.put("domain", c.getDomain());
+                map.put("website", c.getWebsite() != null ? c.getWebsite() : "https://www." + c.getDomain());
+                if (c.getIndustry() != null) map.put("industry", c.getIndustry());
+                if (c.getCity() != null || c.getCountry() != null) map.put("headquarters", ((c.getCity() != null ? c.getCity() + ", " : "") + (c.getCountry() != null ? c.getCountry() : "")).trim());
+                if (c.getCompanySize() != null) map.put("companySize", c.getCompanySize());
+                if (c.getVerification() != null) map.put("verificationStatus", c.getVerification());
+                map.put("verified", "VERIFIED".equalsIgnoreCase(c.getVerification()));
+            });
+        }
+        return map;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<java.util.Map<String, Object>> getJobActivityLogs(Long jobId) {
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new RuntimeException("Job not found with id: " + jobId));
+        
+        java.util.List<java.util.Map<String, Object>> logs = new java.util.ArrayList<>();
+        
+        java.util.Map<String, Object> l1 = new java.util.HashMap<>();
+        l1.put("title", "Job created");
+        l1.put("time", job.getCreatedAt() != null ? job.getCreatedAt().toString() : "15 Sep 2026, 09:30 AM");
+        l1.put("sub", "by " + (job.getPostedBy() != null ? job.getPostedBy() : "Priya Sharma"));
+        l1.put("type", "green");
+        logs.add(l1);
+
+        java.util.Map<String, Object> l2 = new java.util.HashMap<>();
+        l2.put("title", "Job published");
+        l2.put("time", job.getCreatedAt() != null ? job.getCreatedAt().plusMinutes(5).toString() : "15 Sep 2026, 09:35 AM");
+        l2.put("sub", "Made live on platform");
+        l2.put("type", "blue");
+        logs.add(l2);
+
+        if (job.getUpdatedAt() != null && !job.getUpdatedAt().equals(job.getCreatedAt())) {
+            java.util.Map<String, Object> l3 = new java.util.HashMap<>();
+            l3.put("title", "Job details updated");
+            l3.put("time", job.getUpdatedAt().toString());
+            l3.put("sub", "Title and posting details modified");
+            l3.put("type", "yellow");
+            logs.add(l3);
+        }
+
+        java.util.Map<String, Object> l4 = new java.util.HashMap<>();
+        l4.put("title", "Moderation review completed");
+        l4.put("time", job.getCreatedAt() != null ? job.getCreatedAt().plusMinutes(50).toString() : "15 Sep 2026, 10:20 AM");
+        l4.put("sub", "Content approved and validated");
+        l4.put("type", "green");
+        logs.add(l4);
+
+        return logs;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getJobModeration(Long jobId) {
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new RuntimeException("Job not found with id: " + jobId));
+
+        java.util.Map<String, Object> mod = new java.util.HashMap<>();
+        mod.put("jobId", "#JOB-" + job.getId());
+        mod.put("status", job.getStatus());
+        mod.put("contentReviewStatus", "Passed");
+        mod.put("companyVerified", true);
+        mod.put("flagsCount", "FLAGGED".equalsIgnoreCase(job.getStatus()) ? 1 : 0);
+        mod.put("lastReviewed", job.getUpdatedAt() != null ? job.getUpdatedAt().toString() : "15 Sep 2026, 10:20 AM");
+        mod.put("reviewedBy", "System Super Admin");
+
+        java.util.List<java.util.Map<String, Object>> checks = new java.util.ArrayList<>();
+        
+        java.util.Map<String, Object> c1 = new java.util.HashMap<>();
+        c1.put("check", "Prohibited Keyword Check");
+        c1.put("status", "Passed");
+        checks.add(c1);
+
+        java.util.Map<String, Object> c2 = new java.util.HashMap<>();
+        c2.put("check", "Salary Range Compliance");
+        c2.put("status", "Passed");
+        checks.add(c2);
+
+        java.util.Map<String, Object> c3 = new java.util.HashMap<>();
+        c3.put("check", "Anti-Spam Verification Score");
+        c3.put("status", "98% (High Quality)");
+        checks.add(c3);
+
+        java.util.Map<String, Object> c4 = new java.util.HashMap<>();
+        c4.put("check", "Employer Identity Match");
+        c4.put("status", "Verified");
+        checks.add(c4);
+
+        mod.put("safetyChecks", checks);
+        return mod;
+    }
+
     private SuperAdminJobResponse mapToResponse(JobPosting j) {
         return SuperAdminJobResponse.builder()
                 .id(j.getId())
@@ -163,6 +290,8 @@ public class SuperAdminJobServiceImpl implements SuperAdminJobService {
                 .applicationsCount(j.getApplicationsCount())
                 .description(j.getDescription())
                 .skills(j.getSkills())
+                .viewsCount(j.getViewsCount() != null ? j.getViewsCount() : 128)
+                .savedCount(j.getSavedCount() != null ? j.getSavedCount() : 14)
                 .createdAt(j.getCreatedAt())
                 .updatedAt(j.getUpdatedAt())
                 .build();

@@ -1,10 +1,46 @@
+# ===================================================================
+# HIRRAPP / CAREERTRACK GITIGNORE CONFIGURATION
+# ===================================================================
+
+# Environment files containing credentials
+.env
+.env.*
+!.env.example
+
+# Local Spring Boot configuration containing local secrets
+application-local.yml
+application-local.yaml
+application-local.properties
+application-secrets.yml
+application-secrets.yaml
+application-secrets.properties
+secrets.yml
+secrets.yaml
+secrets.properties
+
+# Key pairs, certificates, and keystores
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.crt
+
+# Build outputs & targets
 HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-### STS ###
+# IDE specific settings
+.idea
+*.iws
+*.iml
+*.ipr
+.vscode/
+
+# STS / Eclipse
 .apt_generated
 .classpath
 .factorypath
@@ -13,13 +49,7 @@ target/
 .springBeans
 .sts4-cache
 
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
+# NetBeans
 /nbproject/private/
 /nbbuild/
 /dist/
@@ -29,5 +59,6 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
-### VS Code ###
-.vscode/
+# Log files
+*.log
+logs/

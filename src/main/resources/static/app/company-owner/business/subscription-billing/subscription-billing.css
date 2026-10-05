@@ -1,0 +1,370 @@
+/* ============================================================
+   COMPANY OWNER SUBSCRIPTION & BILLING STYLES
+   Role: COMPANY OWNER
+   Location: company-owner/business/subscription-billing/subscription-billing.css
+   ============================================================ */
+
+body.co-body {
+    background-color: #F8FAFC;
+    color: #0F172A;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+.co-app-layout {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+.co-main-wrapper {
+    flex: 1;
+    margin-left: 260px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100vh;
+    transition: margin-left 0.25s ease;
+}
+
+@media (max-width: 1024px) {
+    .co-main-wrapper {
+        margin-left: 0;
+    }
+}
+
+.co-content-body {
+    padding: 28px 32px 48px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Page Header */
+.co-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.co-page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.02em;
+}
+
+.co-page-subtitle {
+    font-size: 0.875rem;
+    color: #64748B;
+    margin: 0;
+}
+
+/* Business Tabs */
+.co-business-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #E2E8F0;
+    padding-bottom: 10px;
+}
+
+.co-bus-tab {
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #64748B;
+    padding: 8px 16px;
+    border-radius: 8px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.co-bus-tab:hover {
+    color: #0F172A;
+}
+
+.co-bus-tab.active {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+/* Current Plan Card */
+.co-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.co-current-plan-card {
+    padding: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    background: linear-gradient(to right, #FFFFFF, #F8FAFC);
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.co-plan-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.co-badge-plan {
+    background: #FEF3C7;
+    color: #92400E;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+}
+
+.co-badge-status.green {
+    background: #ECFDF5;
+    color: #059669;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 9999px;
+}
+
+.co-plan-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 6px 0;
+}
+
+.co-plan-desc {
+    font-size: 0.8125rem;
+    color: #64748B;
+    margin: 0 0 14px 0;
+    max-width: 600px;
+    line-height: 1.45;
+}
+
+.co-plan-meta {
+    display: flex;
+    gap: 20px;
+    font-size: 0.75rem;
+    color: #475569;
+}
+
+.co-plan-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.co-plan-price {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+
+.co-price-val {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1;
+}
+
+.co-price-term {
+    font-size: 0.8125rem;
+    color: #64748B;
+}
+
+.co-btn-primary {
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.co-btn-primary:hover {
+    background: #1D4ED8;
+}
+
+/* Usage Summary Grid */
+.co-usage-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 36px;
+}
+
+.co-usage-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.co-usage-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+}
+
+.co-usage-fraction {
+    color: #0F172A;
+    font-weight: 700;
+}
+
+.co-progress-track {
+    width: 100%;
+    height: 7px;
+    background: #F1F5F9;
+    border-radius: 9999px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.co-progress-fill {
+    height: 100%;
+    background: #2563EB;
+    border-radius: 9999px;
+}
+
+.co-progress-fill.green { background: #10B981; }
+.co-progress-fill.purple { background: #8B5CF6; }
+
+.co-usage-hint {
+    font-size: 0.6875rem;
+    color: #64748B;
+}
+
+/* Plan Tiers Comparison */
+.co-section-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 18px 0;
+}
+
+.co-plans-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.co-tier-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.co-tier-card.current {
+    border: 2px solid #2563EB;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.1);
+}
+
+.co-current-tag {
+    position: absolute;
+    top: -10px;
+    left: 24px;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 0.625rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+}
+
+.co-tier-name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 10px 0;
+}
+
+.co-tier-price {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin-bottom: 8px;
+}
+
+.co-tier-price span {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #64748B;
+}
+
+.co-tier-desc {
+    font-size: 0.8125rem;
+    color: #64748B;
+    margin: 0 0 18px 0;
+    line-height: 1.45;
+}
+
+.co-tier-features {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 24px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 0.8125rem;
+    color: #334155;
+    flex: 1;
+}
+
+.co-btn-outline {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #0F172A;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.co-btn-outline:hover {
+    background: #F8FAFC;
+}
+
+.co-btn-disabled {
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #94A3B8;
+    cursor: not-allowed;
+}
+
+@media (max-width: 1024px) {
+    .co-usage-summary-grid,
+    .co-plans-grid {
+        grid-template-columns: 1fr;
+    }
+}

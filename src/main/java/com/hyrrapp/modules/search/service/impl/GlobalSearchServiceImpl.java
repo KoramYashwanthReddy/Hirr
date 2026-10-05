@@ -55,7 +55,7 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
     public GlobalSearchResponse searchGlobal(String query, String categoryFilter, int limitPerCategory) {
         String q = (query != null) ? query.trim().toLowerCase() : "";
         String cat = (categoryFilter != null && !categoryFilter.isBlank()) ? categoryFilter.toUpperCase() : "ALL";
-        int limit = (limitPerCategory > 0) ? limitPerCategory : 5;
+        int limit = (limitPerCategory > 0) ? limitPerCategory : 50;
 
         List<GlobalSearchCategoryGroupDto> categoryGroups = new ArrayList<>();
         int totalCount = 0;
@@ -116,8 +116,36 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
             }
         }
 
-        // 5. Search System Navigation & Views
-        if ("ALL".equals(cat) || "SETTINGS".equals(cat) || "NAVIGATION".equals(cat)) {
+        // 5. Search System Audit Logs
+        if ("ALL".equals(cat) || "LOGS".equals(cat) || "AUDIT_LOGS".equals(cat)) {
+            List<GlobalSearchResultDto> logResults = searchAuditLogs(q, limit);
+            if (!logResults.isEmpty()) {
+                categoryGroups.add(GlobalSearchCategoryGroupDto.builder()
+                        .category("LOGS")
+                        .label("System Audit Logs")
+                        .count(logResults.size())
+                        .items(logResults)
+                        .build());
+                totalCount += logResults.size();
+            }
+        }
+
+        // 6. Search Subscriptions & Invoices
+        if ("ALL".equals(cat) || "BILLING".equals(cat) || "SUBSCRIPTIONS".equals(cat)) {
+            List<GlobalSearchResultDto> billResults = searchBilling(q, limit);
+            if (!billResults.isEmpty()) {
+                categoryGroups.add(GlobalSearchCategoryGroupDto.builder()
+                        .category("BILLING")
+                        .label("Subscriptions & Billing")
+                        .count(billResults.size())
+                        .items(billResults)
+                        .build());
+                totalCount += billResults.size();
+            }
+        }
+
+        // 7. Search System Navigation & Views
+        if ("ALL".equals(cat) || "SETTINGS".equals(cat) || "NAVIGATION".equals(cat) || "PAGES".equals(cat)) {
             List<GlobalSearchResultDto> navResults = searchNavigation(q, limit);
             if (!navResults.isEmpty()) {
                 categoryGroups.add(GlobalSearchCategoryGroupDto.builder()
@@ -130,10 +158,10 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
             }
         }
 
-        // Flatten top 8 results for fast quick-selection list
+        // Flatten top results for fast quick-selection list
         List<GlobalSearchResultDto> topResults = categoryGroups.stream()
                 .flatMap(g -> g.getItems().stream())
-                .limit(8)
+                .limit(100)
                 .collect(Collectors.toList());
 
         return GlobalSearchResponse.builder()
@@ -302,6 +330,73 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
                         .icon(nav.icon())
                         .targetView(nav.targetView())
                         .targetId(nav.targetView())
+                        .build());
+            }
+            if (list.size() >= limit) break;
+        }
+        return list;
+    }
+
+    private List<GlobalSearchResultDto> searchAuditLogs(String q, int limit) {
+        List<GlobalSearchResultDto> list = new ArrayList<>();
+        try {
+            var logs = auditLogRepository.findAll();
+            for (var logItem : logs) {
+                String action = logItem.getAction() != null ? logItem.getAction() : "EVENT";
+                String details = logItem.getDetails() != null ? logItem.getDetails() : "";
+                String user = logItem.getActorEmail() != null ? logItem.getActorEmail() : "System";
+
+                if (q.isEmpty() || action.toLowerCase().contains(q) || details.toLowerCase().contains(q) || user.toLowerCase().contains(q)) {
+                    list.add(GlobalSearchResultDto.builder()
+                            .id("log_" + logItem.getId())
+                            .title(action)
+                            .subtitle(details + " • By: " + user)
+                            .type("Audit Log")
+                            .category("LOGS")
+                            .badge("Log Event")
+                            .badgeColor("gray")
+                            .icon("list")
+                            .targetView("audit-logs")
+                            .targetId(String.valueOf(logItem.getId()))
+                            .build());
+                }
+                if (list.size() >= limit) break;
+            }
+        } catch (Exception e) {
+            log.warn("Global search audit log error: {}", e.getMessage());
+        }
+        return list;
+    }
+
+    private List<GlobalSearchResultDto> searchBilling(String q, int limit) {
+        List<GlobalSearchResultDto> list = new ArrayList<>();
+        List<Map<String, String>> mockSubs = List.of(
+            Map.of("id", "CMP-001", "company", "TechNova Solutions", "plan", "Enterprise", "amount", "$499.00/mo", "status", "ACTIVE"),
+            Map.of("id", "CMP-002", "company", "Acme Corporation", "plan", "Pro", "amount", "$199.00/mo", "status", "ACTIVE"),
+            Map.of("id", "CMP-003", "company", "GlobalLogistics Inc", "plan", "Business", "amount", "$199.00/mo", "status", "PAST_DUE"),
+            Map.of("id", "CMP-004", "company", "CloudScale Labs", "plan", "Startup", "amount", "$49.00/mo", "status", "ACTIVE"),
+            Map.of("id", "CMP-005", "company", "CyberShield AI", "plan", "Enterprise", "amount", "$499.00/mo", "status", "ACTIVE")
+        );
+
+        for (var sub : mockSubs) {
+            String comp = sub.get("company");
+            String subId = sub.get("id");
+            String plan = sub.get("plan");
+            String status = sub.get("status");
+            String amt = sub.get("amount");
+
+            if (q.isEmpty() || comp.toLowerCase().contains(q) || subId.toLowerCase().contains(q) || plan.toLowerCase().contains(q) || status.toLowerCase().contains(q)) {
+                list.add(GlobalSearchResultDto.builder()
+                        .id("sub_" + subId)
+                        .title(comp + " — " + plan + " Plan")
+                        .subtitle(subId + " • " + amt + " • Status: " + status)
+                        .type("Subscription")
+                        .category("BILLING")
+                        .badge(status)
+                        .badgeColor("ACTIVE".equals(status) ? "green" : "red")
+                        .icon("credit-card")
+                        .targetView("billing")
+                        .targetId(subId)
                         .build());
             }
             if (list.size() >= limit) break;

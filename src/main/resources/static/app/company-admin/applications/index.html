@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applications — HirrApp Company Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script src="/app/company-admin/layout/auth-guard.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/layout.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="/app/company-admin/applications/applications.css">
+</head>
+<body class="ca-body">
+
+    <div class="ca-app-wrapper">
+        <div id="ca-sidebar"></div>
+
+        <div class="ca-main-content">
+            <div id="ca-topbar"></div>
+
+            <main class="ca-content-body">
+                <div class="ca-apps-header">
+                    <div>
+                        <h1 class="ca-apps-title">Applications</h1>
+                        <p class="ca-apps-subtitle">Review, screen, and track incoming candidate applications across all roles.</p>
+                    </div>
+                </div>
+
+                <div class="ca-apps-container">
+                    <div class="ca-apps-toolbar">
+                        <input type="text" id="ca-apps-search" class="ca-apps-search-input" placeholder="Search applicant name, position...">
+                        <select id="ca-apps-status" class="ca-apps-select">
+                            <option value="All">All Stages</option>
+                            <option value="New">New</option>
+                            <option value="Screening">Screening</option>
+                            <option value="Interview">Interview</option>
+                            <option value="Offer">Offer</option>
+                            <option value="Hired">Hired</option>
+                        </select>
+                    </div>
+
+                    <table class="ca-apps-table">
+                        <thead>
+                            <tr>
+                                <th>CANDIDATE</th>
+                                <th>POSITION</th>
+                                <th>APPLIED ON</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ca-apps-tbody">
+                            <!-- Populated dynamically by applications.js -->
+                        </tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/app/company-admin/applications/applications.js"></script>
+</body>
+</html>

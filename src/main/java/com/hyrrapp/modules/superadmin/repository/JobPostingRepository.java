@@ -41,6 +41,8 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
 
     long countByCompanyId(Long companyId);
 
+    long countByCompanyIdAndStatus(Long companyId, String status);
+
     long countByCompanyIdAndStatusIgnoreCase(Long companyId, String status);
 
     long countByStatus(String status);

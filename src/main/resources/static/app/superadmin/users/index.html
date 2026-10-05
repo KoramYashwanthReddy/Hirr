@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users & Suspensions — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Auth Defense -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <!-- Modern Typography: Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js for real interactive graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE BODY -->
+            <main class="sa-content">
+                <div id="view-users-list">
+                    <!-- BREADCRUMB & PAGE HEADER -->
+                <div class="sa-user-page-header">
+                    <div class="sa-breadcrumb">
+                        <a href="/app/superadmin/dashboard/">Dashboard</a>
+                        <span>&gt;</span>
+                        <span style="color:#0F172A; font-weight:500;" id="breadcrumb-current">Users Directory</span>
+                    </div>
+                    <div class="sa-user-header-flex">
+                        <div>
+                            <h1 class="sa-user-title">Users Directory</h1>
+                            <p class="sa-user-subtitle">Manage platform users, candidate profiles, active status, and suspensions.</p>
+                        </div>
+                        <div class="sa-header-action-group" id="header-action-group">
+                            <button id="btn-open-export-modal" class="sa-btn sa-btn-outline" onclick="openExportModal()" style="display:inline-flex; align-items:center; gap:6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Export
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                            <button class="sa-btn sa-btn-outline" style="display:inline-flex; align-items:center; gap:6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                Import
+                            </button>
+                            <button id="btn-open-add-modal" class="sa-btn-add-user">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                Add User
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOP 4 SUMMARY METRICS CARDS GRID WITH SPARKELINES -->
+                <div class="sa-user-stats-grid" id="stats-grid-container">
+                    <!-- Dynamic Stats -->
+                </div>
+
+                <!-- MAIN STACKED LAYOUT: FULL WIDTH HORIZONTAL TABLE CARD + BOTTOM WIDGETS -->
+                <div class="sa-user-layout-stack">
+                    <!-- TOP: FULL WIDTH TABLE CARD -->
+                    <div class="sa-table-card">
+                        <!-- FILTER TOOLBAR -->
+                        <div class="sa-filter-bar-flex" id="filter-toolbar-container">
+                            <!-- Dynamic Filters -->
+                        </div>
+
+                        <!-- BULK ACTIONS TOOLBAR (Visible when selection mode is active) -->
+                        <div id="sa-bulk-actions-bar" class="sa-bulk-actions-bar hidden">
+                            <div class="sa-bulk-info">
+                                <span class="sa-bulk-count-badge" id="bulk-selected-count">0 selected</span>
+                            </div>
+                            <div class="sa-bulk-actions-group">
+                                <button id="btn-bulk-activate" class="sa-bulk-btn success" disabled title="Activate Selected">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                    Activate
+                                </button>
+                                <button id="btn-bulk-suspend" class="sa-bulk-btn warning" disabled title="Suspend Selected">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                    Suspend
+                                </button>
+                                <button id="btn-bulk-delete" class="sa-bulk-btn danger" disabled title="Delete Selected">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    Delete
+                                </button>
+                                <button id="btn-bulk-export" class="sa-bulk-btn outline" disabled title="Export Selected to CSV">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    Export Selected
+                                </button>
+                                <button id="btn-close-selection" class="sa-bulk-btn close" title="Exit Selection Mode">
+                                    Done ✕
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- TABLE CONTAINER (Hidden for Grid View) -->
+                        <div class="sa-table-wrapper hidden" id="users-table-wrapper">
+                            <table class="sa-user-table" id="users-main-table">
+                                <thead>
+                                    <tr id="table-header-row">
+                                        <!-- Dynamic Headers -->
+                                    </tr>
+                                </thead>
+                                <tbody id="users-table-body">
+                                    <!-- Dynamic Body -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- GRID CONTAINER (Visible by default) -->
+                        <div class="sa-grid-wrapper" id="users-grid-container">
+                            <!-- Dynamic Grid View User Cards -->
+                        </div>
+
+                        <!-- TABLE FOOTER PAGINATION BAR -->
+                        <div class="sa-table-footer-bar">
+                            <span style="font-size:0.8125rem; color:#64748B;" id="showing-users-text">Showing 1 to 9 of 14 users</span>
+                            <div class="sa-pagination-controls" id="table-pagination-controls">
+                                <button class="sa-page-btn" id="btn-prev-page" title="Previous Page" onclick="prevPage()">&lt;</button>
+                                <span id="page-numbers-container" style="display:inline-flex; gap:4px;"></span>
+                                <button class="sa-page-btn" id="btn-next-page" title="Next Page" onclick="nextPage()">&gt;</button>
+                                <select id="items-per-page-select" class="sa-filter-select-pill" style="padding:4px 8px; font-size:0.75rem;" onchange="changePageSize(this.value)">
+                                    <option value="9" selected>9 per page</option>
+                                    <option value="15">15 per page</option>
+                                    <option value="25">25 per page</option>
+                                    <option value="50">50 per page</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BOTTOM: 2-COLUMN WIDGETS BELOW TABLE (USER DISTRIBUTION + RECENT USER ACTIVITY) -->
+                    </div>
+                </div>
+
+                <!-- FULL USER DETAILS PAGE VIEW (Matching Image 2) -->
+                <div id="view-user-details" class="sa-user-details-page" style="display: none;">
+                    <!-- TOP CONTROL BAR -->
+                    <div class="ud-top-bar">
+                        <div class="sa-breadcrumb">
+                            <a href="/app/superadmin/dashboard/">Dashboard</a>
+                            <span>&gt;</span>
+                            <a href="#" onclick="showUsersList(); return false;">Users Directory</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:600;" id="ud-breadcrumb-name">Koram Yashwanth Reddy</span>
+                        </div>
+                        <div class="ud-top-actions">
+                            <button type="button" class="sa-btn sa-btn-outline" onclick="showUsersList()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                Back to Users
+                            </button>
+                            <div style="position:relative; display:inline-block;">
+                                <button type="button" class="sa-btn sa-btn-outline" id="btn-ud-actions-toggle" onclick="toggleUdActionsMenu(event)">
+                                    Actions
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                <div id="ud-actions-dropdown" class="ud-dropdown-menu" style="display:none; position:absolute; right:0; top:calc(100% + 6px); width:190px; background:#FFF; border:1px solid #E2E8F0; border-radius:10px; box-shadow:0 10px 25px -5px rgba(0,0,0,0.12); z-index:100; padding:6px 0;">
+                                    <button type="button" class="ud-dropdown-item" onclick="resetCurrentViewingPassword()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Reset Password</button>
+                                    <button type="button" class="ud-dropdown-item" onclick="toggleCurrentViewingStatus()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> <span id="ud-act-status-lbl">Suspend User</span></button>
+                                    <div style="height:1px; background:#F1F5F9; margin:4px 0;"></div>
+                                    <button type="button" class="ud-dropdown-item danger" onclick="deleteCurrentViewingUser()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Delete User</button>
+                                </div>
+                            </div>
+                            <button type="button" class="sa-btn-add-user" onclick="editCurrentViewingUser()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                Edit User
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- PROFILE HERO HEADER CARD -->
+                    <div class="ud-hero-card">
+                        <div class="ud-hero-left">
+                            <div class="ud-avatar-wrapper">
+                                <div class="ud-avatar" id="ud-avatar-circle">KY</div>
+                                <span class="ud-avatar-dot" id="ud-avatar-online-dot"></span>
+                            </div>
+                            <div class="ud-hero-details">
+                                <div class="ud-name-row">
+                                    <h2 class="ud-name" id="ud-header-name">Koram Yashwanth Reddy</h2>
+                                    <span class="sa-role-pill role-user" id="ud-header-role">USER</span>
+                                    <span id="ud-header-status" class="sa-status-pill-green"><span style="font-size:0.55rem;">●</span> Active</span>
+                                </div>
+                                <div class="ud-meta-row">
+                                    <span>ID: <strong id="ud-header-id">USR052</strong></span>
+                                    <span class="ud-dot-sep">•</span>
+                                    <span>Joined <span id="ud-header-joined">16 Sep 2026</span></span>
+                                    <span class="ud-dot-sep">•</span>
+                                    <span>Last active <span id="ud-header-last-active">10 days ago</span></span>
+                                </div>
+                                <div class="ud-contact-row">
+                                    <span class="ud-contact-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                        <span id="ud-header-email">koramyashwanthreddy@gmail.com</span>
+                                    </span>
+                                    <span class="ud-contact-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                        <span id="ud-header-phone">+91 98765 43210</span>
+                                    </span>
+                                    <span class="ud-contact-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                        <span id="ud-header-location">Hyderabad, Telangana, India</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ud-completion-card">
+                            <div class="ud-comp-top">
+                                <span class="ud-comp-lbl">Account Completion</span>
+                                <span class="ud-comp-val" id="ud-completion-val">80%</span>
+                            </div>
+                            <div class="ud-comp-bar">
+                                <div class="ud-comp-fill" id="ud-completion-bar" style="width: 80%;"></div>
+                            </div>
+                            <div class="ud-comp-sub">
+                                <span id="ud-comp-subtext">Profile completed 8 of 10 sections</span>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HORIZONTAL TABS NAV -->
+                    <div class="ud-tabs-nav">
+                        <button type="button" class="ud-tab-btn active" data-tab="overview" onclick="switchUserTab('overview')">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                            Overview
+                        </button>
+                        <button type="button" class="ud-tab-btn" data-tab="applications" onclick="switchUserTab('applications')">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                            Applications <span class="ud-badge blue" id="ud-tab-apps-count">12</span>
+                        </button>
+                        <button type="button" class="ud-tab-btn" data-tab="interviews" onclick="switchUserTab('interviews')">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            Interviews <span class="ud-badge blue" id="ud-tab-interviews-count">3</span>
+                        </button>
+                        <button type="button" class="ud-tab-btn" data-tab="saved-jobs" onclick="switchUserTab('saved-jobs')">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            Saved Jobs <span class="ud-badge pink" id="ud-tab-saved-count">8</span>
+                        </button>
+                        <button type="button" class="ud-tab-btn" data-tab="education" onclick="switchUserTab('education')">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                            Education <span class="ud-badge blue" id="ud-tab-edu-count">2</span>
+                        </button>
+                        <button type="button" class="ud-tab-btn" data-tab="experience" onclick="switchUserTab('experience')">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                            Experience <span class="ud-badge blue" id="ud-tab-exp-count">3</span>
+                        </button>
+                        <button type="button" class="ud-tab-btn" data-tab="documents" onclick="switchUserTab('documents')">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            Documents <span class="ud-badge blue" id="ud-tab-docs-count">5</span>
+                        </button>
+                        
+                        <!-- MORE DROPDOWN FOR OVERFLOW TABS -->
+                        <div class="ud-tab-more-dropdown-wrap" style="position: relative; margin-left: auto;">
+                            <button type="button" class="ud-tab-btn ud-more-btn" onclick="toggleUdTabMoreMenu(event)" style="gap: 6px;">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                                More
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                            <div id="ud-tab-more-menu" class="ud-tab-more-menu hidden">
+                                <button type="button" class="ud-tab-btn ud-more-menu-item" data-tab="activity-logs" onclick="selectUdMoreTab('activity-logs')">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                                    Activity Logs
+                                </button>
+                                <button type="button" class="ud-tab-btn ud-more-menu-item" data-tab="security" onclick="selectUdMoreTab('security')">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    Security
+                                </button>
+                                <button type="button" class="ud-tab-btn ud-more-menu-item" data-tab="notes" onclick="selectUdMoreTab('notes')">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    Notes
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB CONTENTS -->
+                    <div class="ud-tab-body">
+                        <!-- 1. OVERVIEW TAB PANEL -->
+                        <div id="ud-tab-panel-overview" class="ud-tab-panel">
+                            <!-- 5 METRIC CARDS ROW -->
+                            <div class="ud-stat-grid-5">
+                                <div class="ud-stat-card">
+                                    <div class="ud-stat-header">
+                                        <span class="ud-stat-lbl">Total Applications</span>
+                                        <div class="ud-icon-box blue">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                        </div>
+                                    </div>
+                                    <div class="ud-stat-val" id="ud-metric-apps">12</div>
+                                    <div class="ud-stat-trend up"><span>↑ 20%</span> <span class="ud-sub">+2 this month</span></div>
+                                </div>
+                                <div class="ud-stat-card">
+                                    <div class="ud-stat-header">
+                                        <span class="ud-stat-lbl">Total Interviews</span>
+                                        <div class="ud-icon-box blue">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        </div>
+                                    </div>
+                                    <div class="ud-stat-val" id="ud-metric-interviews">3</div>
+                                    <div class="ud-stat-trend up"><span>↑ 50%</span> <span class="ud-sub">+1 this month</span></div>
+                                </div>
+                                <div class="ud-stat-card">
+                                    <div class="ud-stat-header">
+                                        <span class="ud-stat-lbl">Saved Jobs</span>
+                                        <div class="ud-icon-box pink">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                        </div>
+                                    </div>
+                                    <div class="ud-stat-val" id="ud-metric-saved">8</div>
+                                    <div class="ud-stat-trend up"><span>↑ 33%</span> <span class="ud-sub">+2 this month</span></div>
+                                </div>
+                                <div class="ud-stat-card">
+                                    <div class="ud-stat-header">
+                                        <span class="ud-stat-lbl">Documents</span>
+                                        <div class="ud-icon-box green">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                        </div>
+                                    </div>
+                                    <div class="ud-stat-val" id="ud-metric-docs">5</div>
+                                    <div class="ud-stat-trend green"><span style="color:#059669; font-weight:600;">✓ Complete</span></div>
+                                </div>
+                                <div class="ud-stat-card">
+                                    <div class="ud-stat-header">
+                                        <span class="ud-stat-lbl">Last Active</span>
+                                        <div class="ud-icon-box orange">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        </div>
+                                    </div>
+                                    <div class="ud-stat-val" id="ud-metric-last-active" style="font-size:1.25rem;">10 days ago</div>
+                                    <div class="ud-stat-trend neutral"><span class="ud-sub" id="ud-metric-last-time">16 Sep 2026, 09:15 AM</span></div>
+                                </div>
+                            </div>
+
+                            <!-- 2-COLUMN MAIN BODY GRID: PERSONAL INFO & ACCOUNT INFO ONLY -->
+                            <div class="ud-grid-2col">
+                                <!-- PERSONAL INFORMATION -->
+                                <div class="ud-card" style="min-height: 100%; box-sizing: border-box;">
+                                    <div class="ud-card-header">
+                                        <div class="ud-card-title-group">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                            <h3>Personal Information</h3>
+                                        </div>
+                                        <button type="button" class="ud-card-edit-btn" onclick="editCurrentViewingUser()">Edit</button>
+                                    </div>
+                                    <div class="ud-info-list">
+                                        <div class="ud-info-item"><span class="lbl">Full Name</span><span class="val" id="ud-info-fullname">Koram Yashwanth Reddy</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Email Address</span><span class="val" id="ud-info-email">koramyashwanthreddy@gmail.com</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Phone Number</span><span class="val" id="ud-info-phone">+91 98765 43210</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Date of Birth</span><span class="val" id="ud-info-dob">14 Mar 2003 (22 years)</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Gender</span><span class="val" id="ud-info-gender">Male</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Current Location</span><span class="val" id="ud-info-location">Hyderabad, Telangana, India</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Alternate Email</span><span class="val" id="ud-info-alt-email">yashwanthkoram@gmail.com</span></div>
+                                    </div>
+                                </div>
+
+                                <!-- ACCOUNT INFORMATION -->
+                                <div class="ud-card" style="min-height: 100%; box-sizing: border-box;">
+                                    <div class="ud-card-header">
+                                        <div class="ud-card-title-group">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                            <h3>Account Information</h3>
+                                        </div>
+                                        <button type="button" class="ud-card-edit-btn" onclick="editCurrentViewingUser()">Edit</button>
+                                    </div>
+                                    <div class="ud-info-list">
+                                        <div class="ud-info-item"><span class="lbl">User ID</span><span class="val" id="ud-info-userid">USR052</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Role</span><span class="val" id="ud-info-role">USER</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Status</span><span class="val" id="ud-info-status" style="color:#059669; font-weight:600;">● Active</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Joined On</span><span class="val" id="ud-info-joined">16 Sep 2026, 09:15 AM</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Last Login</span><span class="val" id="ud-info-last-login">10 days ago (16 Sep 2026, 09:15 AM)</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Email Verified</span><span class="val" style="color:#059669; font-weight:600;">✔ Yes</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Phone Verified</span><span class="val" style="color:#059669; font-weight:600;">✔ Yes</span></div>
+                                        <div class="ud-info-item"><span class="lbl">Two-Factor Auth</span><span class="val" style="color:#64748B;">● No</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. APPLICATIONS TAB PANEL -->
+                        <div id="ud-tab-panel-applications" class="ud-tab-panel" style="display:none;"></div>
+
+                        <!-- 3. INTERVIEWS TAB PANEL -->
+                        <div id="ud-tab-panel-interviews" class="ud-tab-panel" style="display:none;"></div>
+
+                        <!-- 4. SAVED JOBS TAB PANEL -->
+                        <div id="ud-tab-panel-saved-jobs" class="ud-tab-panel" style="display:none;"></div>
+
+                        <!-- 5. EDUCATION TAB PANEL -->
+                        <div id="ud-tab-panel-education" class="ud-tab-panel" style="display:none;"></div>
+
+                        <!-- 6. EXPERIENCE TAB PANEL -->
+                        <div id="ud-tab-panel-experience" class="ud-tab-panel" style="display:none;"></div>
+
+                        <!-- 7. DOCUMENTS TAB PANEL -->
+                        <div id="ud-tab-panel-documents" class="ud-tab-panel" style="display:none;"></div>
+
+                        <!-- 8. ACTIVITY LOGS TAB PANEL -->
+                        <div id="ud-tab-panel-activity-logs" class="ud-tab-panel" style="display:none;"></div>
+
+                        <!-- 9. SECURITY TAB PANEL -->
+                        <div id="ud-tab-panel-security" class="ud-tab-panel" style="display:none;"></div>
+
+                        <!-- 10. NOTES TAB PANEL -->
+                        <div id="ud-tab-panel-notes" class="ud-tab-panel" style="display:none;"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Centered Executive Add New User Pop-Up Hover Modal -->
+    <div id="add-user-modal-backdrop" class="sa-modal-backdrop hidden" style="z-index: 10400;">
+        <div class="sa-add-user-center-modal">
+            <!-- Header -->
+            <div class="sa-add-user-header">
+                <div class="sa-add-user-header-flex">
+                    <div class="sa-add-user-header-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="sa-add-user-title">Add New User</h3>
+                        <p class="sa-add-user-sub">Create a new user and assign role, permissions, and access details.</p>
+                    </div>
+                </div>
+                <button type="button" class="sa-add-user-close-btn" onclick="closeAddUserModal()" title="Close">✕</button>
+            </div>
+
+            <!-- Form Content -->
+            <form id="add-user-form" onsubmit="handleAddUserSubmit(event)">
+                <div class="sa-add-user-body">
+                    <!-- Section 1: Basic Information -->
+                    <div class="sa-add-user-section">
+                        <div class="sa-add-user-section-header">
+                            <div class="sa-add-user-section-icon blue">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            </div>
+                            <div>
+                                <h4 class="sa-add-user-section-title">Basic Information</h4>
+                                <p class="sa-add-user-section-sub">Enter the user's personal and contact details.</p>
+                            </div>
+                        </div>
+
+                        <div class="sa-add-user-grid-3">
+                            <div class="sa-add-user-field">
+                                <label class="sa-add-user-label">Full Name <span class="req">*</span></label>
+                                <div class="sa-add-user-input-wrap">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    <input type="text" id="add-user-fullname" class="sa-add-user-input" required placeholder="Enter full name">
+                                </div>
+                            </div>
+
+                            <div class="sa-add-user-field">
+                                <label class="sa-add-user-label">Email Address <span class="req">*</span></label>
+                                <div class="sa-add-user-input-wrap">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                    <input type="email" id="add-user-email" class="sa-add-user-input" required placeholder="Enter email address">
+                                </div>
+                                <div id="add-user-email-feedback" style="font-size:0.75rem; margin-top:4px; font-weight:600; min-height:18px;"></div>
+                            </div>
+
+                            <div class="sa-add-user-field">
+                                <label class="sa-add-user-label">Phone Number <span class="req">*</span></label>
+                                <div class="sa-add-user-input-wrap">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    <input type="tel" id="add-user-phone" class="sa-add-user-input" required placeholder="+91 98765 43210">
+                                </div>
+                            </div>
+
+                            <div class="sa-add-user-field">
+                                <label class="sa-add-user-label">Role <span class="req">*</span></label>
+                                <div class="sa-add-user-input-wrap">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                                    <select id="add-user-role-select" class="sa-add-user-select">
+                                        <option value="USER" selected>USER</option>
+                                        <option value="CANDIDATE">CANDIDATE</option>
+                                        <option value="RECRUITER">RECRUITER</option>
+                                        <option value="HIRING_MANAGER">HIRING_MANAGER</option>
+                                        <option value="INTERVIEWER">INTERVIEWER</option>
+                                        <option value="COMPANY_OWNER">COMPANY_OWNER</option>
+                                        <option value="COMPANY_ADMIN">COMPANY_ADMIN</option>
+                                        <option value="ADMIN">ADMIN</option>
+                                        <option value="MODERATOR">MODERATOR</option>
+                                        <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="sa-add-user-field">
+                                <label class="sa-add-user-label">Location</label>
+                                <div class="sa-add-user-input-wrap">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                    <select id="add-user-location" class="sa-add-user-select">
+                                        <option value="Bengaluru, KA">Bengaluru, KA</option>
+                                        <option value="Hyderabad, TS">Hyderabad, TS</option>
+                                        <option value="Mumbai, MH">Mumbai, MH</option>
+                                        <option value="Delhi NCR">Delhi NCR</option>
+                                        <option value="Pune, MH">Pune, MH</option>
+                                        <option value="Remote">Remote</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="sa-add-user-field">
+                                <label class="sa-add-user-label">Status</label>
+                                <div class="sa-add-user-input-wrap">
+                                    <span style="color:#10B981; font-size:0.8rem; margin-left:4px;">●</span>
+                                    <select id="add-user-status" class="sa-add-user-select">
+                                        <option value="ACTIVE" selected>Active</option>
+                                        <option value="SUSPENDED">Suspended</option>
+                                        <option value="PENDING">Pending</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Role-specific Information -->
+                    <div class="sa-add-user-section">
+                        <div class="sa-add-user-section-header">
+                            <div class="sa-add-user-section-icon shield">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </div>
+                            <div>
+                                <h4 class="sa-add-user-section-title">Role-specific Information</h4>
+                                <p class="sa-add-user-section-sub">Additional details based on the selected role.</p>
+                            </div>
+                        </div>
+
+                        <!-- Role Sub-Fields Grid -->
+                        <div class="sa-add-user-grid-3">
+                            <div class="sa-add-user-field">
+                                <label class="sa-add-user-label">Company</label>
+                                <div class="sa-custom-select-container" id="company-select-container">
+                                    <input type="hidden" id="add-user-company" value="Hyrr Platform Controls">
+                                    <div class="sa-custom-select-trigger" id="company-select-trigger" onclick="toggleCompanySelectDropdown(event)">
+                                        <div style="display:flex; align-items:center; gap:8px; width:100%; overflow:hidden;">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" style="flex-shrink:0;"><path d="M3 21h18M3 7v14M21 7v14M6 10h4M6 14h4M14 10h4M14 14h4"/></svg>
+                                            <span id="company-select-label" class="sa-custom-select-label">Hyrr Platform Controls</span>
+                                        </div>
+                                        <svg class="sa-custom-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                                    </div>
+
+                                    <div class="sa-custom-select-dropdown hidden" id="company-select-dropdown" onclick="event.stopPropagation()">
+                                        <div class="sa-custom-select-search-box">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                            <input type="text" id="company-search-input" placeholder="Search company..." oninput="filterCompanyOptions(this.value)" autocomplete="off">
+                                        </div>
+                                        <div class="sa-custom-select-options" id="company-options-list">
+                                            <!-- Dynamically rendered real companies -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="sa-add-user-field">
+                                <label class="sa-add-user-label">Department</label>
+                                <div class="sa-add-user-input-wrap">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    <select id="add-user-department" class="sa-add-user-select">
+                                        <option value="Engineering & IT">Engineering & IT</option>
+                                        <option value="Product & Design">Product & Design</option>
+                                        <option value="Human Resources">Human Resources</option>
+                                        <option value="Executive Management">Executive Management</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="sa-add-user-field">
+                                <label class="sa-add-user-label">Assigned Manager</label>
+                                <div class="sa-custom-select-container" id="manager-select-container">
+                                    <input type="hidden" id="add-user-manager" value="System Super Admin">
+                                    <div class="sa-custom-select-trigger" id="manager-select-trigger" onclick="toggleManagerSelectDropdown(event)">
+                                        <div style="display:flex; align-items:center; gap:8px; width:100%; overflow:hidden;">
+                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" style="flex-shrink:0;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                            <span id="manager-select-label" class="sa-custom-select-label">System Super Admin</span>
+                                        </div>
+                                        <svg class="sa-custom-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                                    </div>
+
+                                    <div class="sa-custom-select-dropdown hidden" id="manager-select-dropdown" onclick="event.stopPropagation()">
+                                        <div class="sa-custom-select-search-box">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                            <input type="text" id="manager-search-input" placeholder="Search manager..." oninput="filterManagerOptions(this.value)" autocomplete="off">
+                                        </div>
+                                        <div class="sa-custom-select-options" id="manager-options-list">
+                                            <!-- Dynamically rendered real managers -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Access & Security Settings -->
+                    <div class="sa-add-user-section">
+                        <div class="sa-add-user-section-header">
+                            <div class="sa-add-user-section-icon lock">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <div>
+                                <h4 class="sa-add-user-section-title">Access & Permissions</h4>
+                                <p class="sa-add-user-section-sub">Configure system access and security settings for this user.</p>
+                            </div>
+                        </div>
+
+                        <div class="sa-add-user-security-row">
+                            <!-- 2FA Toggle -->
+                            <div class="sa-add-user-toggle-item">
+                                <label class="sa-switch">
+                                    <input type="checkbox" id="add-user-2fa" checked>
+                                    <span class="sa-slider round"></span>
+                                </label>
+                                <div>
+                                    <div class="sa-toggle-title">Two-Factor Authentication</div>
+                                    <div class="sa-toggle-sub">Require 2FA for this user account</div>
+                                </div>
+                            </div>
+
+                            <!-- Expiry Date -->
+                            <div class="sa-add-user-field" style="flex:1;">
+                                <label class="sa-add-user-label">Account Expiry Date</label>
+                                <input type="date" id="add-user-expiry" class="sa-add-user-input" style="padding-left:12px;">
+                            </div>
+                        </div>
+
+                        <div class="sa-add-user-field" style="margin-top:12px;">
+                            <label class="sa-add-user-label">Additional Notes</label>
+                            <textarea id="add-user-notes" class="sa-add-user-textarea" rows="2" placeholder="Enter any additional notes or onboarding instructions..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="sa-add-user-footer">
+                    <button type="button" class="sa-btn-add-cancel" onclick="closeAddUserModal()">Cancel</button>
+                    <button type="submit" class="sa-btn-add-submit">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Create User</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View User Details Slide-Over Side Drawer Overlay -->
+    <div id="view-user-drawer-backdrop" class="sa-drawer-backdrop hidden">
+        <div id="view-user-drawer" class="sa-drawer-panel">
+            <!-- Header -->
+            <div class="sa-drawer-header">
+                <div>
+                    <h3 class="sa-drawer-title" id="drawer-user-title-text">View User Details</h3>
+                    <p class="sa-drawer-subtitle" id="drawer-user-subtitle-text">View user profile details, permissions, and recent activity.</p>
+                </div>
+                <button type="button" id="btn-close-user-drawer" class="sa-drawer-close-btn" title="Close Drawer">✕</button>
+            </div>
+
+            <!-- Scrollable Content Body -->
+            <div class="sa-drawer-body" id="user-drawer-body">
+                <!-- Loaded dynamically in script.js -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Side Pop-Up Drawer Overlay -->
+    <div id="filter-user-drawer-backdrop" class="sa-drawer-backdrop hidden">
+        <div id="filter-user-drawer" class="sa-filter-drawer-panel">
+            <!-- Header -->
+            <div class="sa-drawer-header">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="sa-drawer-title">Filter Users</h3>
+                        <p class="sa-drawer-subtitle">Refine users directory by status, role, and activity criteria.</p>
+                    </div>
+                </div>
+                <button type="button" id="btn-close-filter-drawer" class="sa-drawer-close-btn" onclick="closeFilterDrawer()" title="Close Drawer">✕</button>
+            </div>
+
+            <!-- Body -->
+            <div class="sa-filter-drawer-body">
+                <!-- Section 1: User Status -->
+                <div class="sa-filter-group">
+                    <label class="sa-filter-group-label">USER STATUS</label>
+                    <div class="sa-filter-chips-grid" id="filter-status-chips">
+                        <button type="button" class="sa-filter-chip active" data-filter-type="status" data-value="" onclick="selectDrawerFilterChip('status', '', this)">All Statuses</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="status" data-value="ACTIVE" onclick="selectDrawerFilterChip('status', 'ACTIVE', this)">● Active</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="status" data-value="SUSPENDED" onclick="selectDrawerFilterChip('status', 'SUSPENDED', this)">● Suspended</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="status" data-value="PENDING" onclick="selectDrawerFilterChip('status', 'PENDING', this)">● Pending</button>
+                    </div>
+                </div>
+
+                <!-- Section 2: User Type -->
+                <div class="sa-filter-group">
+                    <label class="sa-filter-group-label">USER TYPE</label>
+                    <div class="sa-filter-chips-grid" id="filter-type-chips">
+                        <button type="button" class="sa-filter-chip active" data-filter-type="type" data-value="" onclick="selectDrawerFilterChip('type', '', this)">All Types</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="type" data-value="USER" onclick="selectDrawerFilterChip('type', 'USER', this)">User Account</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="type" data-value="CANDIDATE" onclick="selectDrawerFilterChip('type', 'CANDIDATE', this)">Candidate Profile</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="type" data-value="COMPANY" onclick="selectDrawerFilterChip('type', 'COMPANY', this)">Company Owner</button>
+                    </div>
+                </div>
+
+                <!-- Section 3: Platform Role -->
+                <div class="sa-filter-group">
+                    <label class="sa-filter-group-label">PLATFORM ROLE</label>
+                    <div class="sa-filter-chips-grid" id="filter-role-chips">
+                        <button type="button" class="sa-filter-chip active" data-filter-type="role" data-value="" onclick="selectDrawerFilterChip('role', '', this)">All Roles</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="USER" onclick="selectDrawerFilterChip('role', 'USER', this)">USER</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="CANDIDATE" onclick="selectDrawerFilterChip('role', 'CANDIDATE', this)">CANDIDATE</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="RECRUITER" onclick="selectDrawerFilterChip('role', 'RECRUITER', this)">RECRUITER</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="HIRING_MANAGER" onclick="selectDrawerFilterChip('role', 'HIRING_MANAGER', this)">HIRING MANAGER</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="INTERVIEWER" onclick="selectDrawerFilterChip('role', 'INTERVIEWER', this)">INTERVIEWER</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="COMPANY_OWNER" onclick="selectDrawerFilterChip('role', 'COMPANY_OWNER', this)">COMPANY OWNER</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="COMPANY_ADMIN" onclick="selectDrawerFilterChip('role', 'COMPANY_ADMIN', this)">COMPANY ADMIN</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="ADMIN" onclick="selectDrawerFilterChip('role', 'ADMIN', this)">ADMIN</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="MODERATOR" onclick="selectDrawerFilterChip('role', 'MODERATOR', this)">MODERATOR</button>
+                        <button type="button" class="sa-filter-chip" data-filter-type="role" data-value="SUPER_ADMIN" onclick="selectDrawerFilterChip('role', 'SUPER_ADMIN', this)">SUPER ADMIN</button>
+                    </div>
+                </div>
+
+                <!-- Section 4: Sort Order -->
+                <div class="sa-filter-group">
+                    <label class="sa-filter-group-label">SORT ORDER</label>
+                    <select id="drawer-sort-select" class="sa-form-select" style="width:100%;">
+                        <option value="newest">Newest Joined First</option>
+                        <option value="oldest">Oldest Joined First</option>
+                        <option value="name">User Name (A-Z)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="sa-filter-drawer-footer">
+                <button type="button" class="sa-btn-drawer-reset" onclick="resetDrawerFilters()">Reset All</button>
+                <button type="button" class="sa-btn-drawer-apply" onclick="applyDrawerFilters()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Centered Executive Export & Confirmation Modal -->
+    <div id="export-modal-backdrop" class="sa-modal-backdrop hidden">
+        <div class="sa-export-center-modal">
+            <!-- Header -->
+            <div class="sa-export-modal-header">
+                <div class="sa-export-header-flex">
+                    <div class="sa-export-header-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="sa-export-modal-title">Export Users Data</h3>
+                        <p class="sa-export-modal-sub">Choose your preferred export format and configure options before downloading.</p>
+                    </div>
+                </div>
+                <button type="button" class="sa-export-close-btn" onclick="closeExportModal()" title="Close">✕</button>
+            </div>
+
+            <!-- Scrollable Body -->
+            <div class="sa-export-modal-body">
+                <!-- Metadata Summary Strip -->
+                <div class="sa-export-meta-strip">
+                    <div class="sa-export-meta-item">
+                        <span class="lbl">TOTAL RECORDS</span>
+                        <span class="val" id="export-meta-records-count">0 Records</span>
+                    </div>
+                    <div class="sa-export-meta-divider"></div>
+                    <div class="sa-export-meta-item">
+                        <span class="lbl">ACTIVE FILTERS</span>
+                        <span class="val" id="export-meta-filters">All Statuses • All Types</span>
+                    </div>
+                    <div class="sa-export-meta-divider"></div>
+                    <div class="sa-export-meta-item">
+                        <span class="lbl">EXPORT TARGET</span>
+                        <span class="val">Users Directory</span>
+                    </div>
+                </div>
+
+                <!-- Format Selection Grid -->
+                <div>
+                    <span class="sa-export-sec-label">SELECT FILE FORMAT</span>
+                    <div class="sa-export-cards-grid">
+                        <!-- CSV Card -->
+                        <div class="sa-export-card active" data-format="csv" onclick="selectExportFormatCard('csv')">
+                            <div class="sa-export-card-top">
+                                <div class="sa-export-card-icon green">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                </div>
+                                <span class="sa-export-badge green">UTF-8 BOM</span>
+                            </div>
+                            <h4 class="sa-export-card-title">CSV Document</h4>
+                            <p class="sa-export-card-desc">Comma-separated values (.csv) compatible with Excel & databases.</p>
+                            <div class="sa-export-card-radio">
+                                <span class="dot"></span>
+                            </div>
+                        </div>
+
+                        <!-- Excel Card -->
+                        <div class="sa-export-card" data-format="excel" onclick="selectExportFormatCard('excel')">
+                            <div class="sa-export-card-top">
+                                <div class="sa-export-card-icon emerald">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                                </div>
+                                <span class="sa-export-badge emerald">STYLED REPORT</span>
+                            </div>
+                            <h4 class="sa-export-card-title">Excel Spreadsheet</h4>
+                            <p class="sa-export-card-desc">MSO XML report (.xls) with navy headers, KPI widgets & charts.</p>
+                            <div class="sa-export-card-radio">
+                                <span class="dot"></span>
+                            </div>
+                        </div>
+
+                        <!-- JSON Card -->
+                        <div class="sa-export-card" data-format="json" onclick="selectExportFormatCard('json')">
+                            <div class="sa-export-card-top">
+                                <div class="sa-export-card-icon blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                </div>
+                                <span class="sa-export-badge blue">RAW JSON</span>
+                            </div>
+                            <h4 class="sa-export-card-title">JSON Dataset</h4>
+                            <p class="sa-export-card-desc">Structured JSON payload (.json) with roles & security details.</p>
+                            <div class="sa-export-card-radio">
+                                <span class="dot"></span>
+                            </div>
+                        </div>
+
+                        <!-- PDF Card -->
+                        <div class="sa-export-card" data-format="pdf" onclick="selectExportFormatCard('pdf')">
+                            <div class="sa-export-card-top">
+                                <div class="sa-export-card-icon red">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                </div>
+                                <span class="sa-export-badge red">PRINT / PDF</span>
+                            </div>
+                            <h4 class="sa-export-card-title">Print / PDF Summary</h4>
+                            <p class="sa-export-card-desc">Printable executive document formatted for distribution.</p>
+                            <div class="sa-export-card-radio">
+                                <span class="dot"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export Customization Options -->
+                <div class="sa-export-options-box">
+                    <span class="sa-export-sec-label">EXPORT CONFIGURATION</span>
+                    <div class="sa-export-checkbox-grid">
+                        <label class="sa-export-check-item">
+                            <input type="checkbox" id="opt-inc-metadata" checked>
+                            <span>Include Executive Header Metadata (Date, Actor, Record Counts)</span>
+                        </label>
+                        <label class="sa-export-check-item">
+                            <input type="checkbox" id="opt-inc-permissions" checked>
+                            <span>Include Detailed User Roles & Application Stats</span>
+                        </label>
+                        <label class="sa-export-check-item">
+                            <input type="checkbox" id="opt-inc-security" checked>
+                            <span>Include Last Active & Account Creation Dates</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="sa-export-modal-footer">
+                <button type="button" class="sa-btn-export-cancel" onclick="closeExportModal()">Cancel</button>
+                <button type="button" id="btn-confirm-export-download" class="sa-btn-export-confirm" onclick="openConfirmDialog()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Confirm & Download</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dedicated Export Confirmation & Animated Download Pop-Up Hover Modal -->
+    <div id="export-confirm-dialog-backdrop" class="sa-modal-backdrop hidden" style="z-index: 10500;">
+        <div class="sa-confirm-hover-modal">
+            <!-- Step 1: Confirmation Prompt -->
+            <div id="sa-confirm-prompt-step">
+                <div class="sa-confirm-hover-header">
+                    <div class="sa-confirm-icon-ring" id="sa-confirm-format-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </div>
+                    <h3 class="sa-confirm-title" id="sa-confirm-dialog-title">Confirm Export Download</h3>
+                    <p class="sa-confirm-sub" id="sa-confirm-dialog-sub">Are you sure you want to download this file?</p>
+                </div>
+                
+                <div class="sa-confirm-meta-box">
+                    <div class="sa-confirm-meta-row">
+                        <span class="lbl">File Format:</span>
+                        <span class="val badge" id="sa-confirm-format-badge">CSV Document (.csv)</span>
+                    </div>
+                    <div class="sa-confirm-meta-row">
+                        <span class="lbl">Record Count:</span>
+                        <span class="val" id="sa-confirm-count-val">0 Records</span>
+                    </div>
+                    <div class="sa-confirm-meta-row">
+                        <span class="lbl">Export Scope:</span>
+                        <span class="val" id="sa-confirm-scope-val">All Statuses • All Types</span>
+                    </div>
+                </div>
+
+                <div class="sa-confirm-hover-footer">
+                    <button type="button" class="sa-btn-confirm-cancel" onclick="closeConfirmDialog()">Cancel</button>
+                    <button type="button" class="sa-btn-confirm-start" onclick="startAnimatedDownload()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Yes, Download Now</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Animated Download Progress -->
+            <div id="sa-confirm-anim-step" class="hidden">
+                <div class="sa-anim-download-header">
+                    <div class="sa-anim-spinner-wrap">
+                        <div class="sa-anim-spinner-ring" id="sa-anim-ring-spinner"></div>
+                        <svg class="sa-anim-check-icon hidden" id="sa-anim-check-svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <h3 class="sa-anim-status-title" id="sa-anim-status-title">Preparing dataset...</h3>
+                    <p class="sa-anim-status-sub" id="sa-anim-status-sub">Generating file structure...</p>
+                </div>
+
+                <div class="sa-anim-progress-wrap">
+                    <div class="sa-anim-progress-track">
+                        <div class="sa-anim-progress-fill" id="sa-anim-progress-fill"></div>
+                    </div>
+                    <div class="sa-anim-progress-pct" id="sa-anim-progress-pct">0%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="sa-toast-container"></div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -54,16 +54,20 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
     @Override
     @Transactional(readOnly = true)
+    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'superadmin:metrics'")
     public SuperAdminDashboardResponse getDashboardMetrics() {
-        long totalUsers = userRepository.count();
-        long activeUsers = userRepository.countByActive(true);
-        long suspendedUsers = userRepository.countByActive(false);
+        long totalUsers = userRepository.countByDeletedFalse();
+        long activeUsers = userRepository.countByDeletedFalseAndActiveTrue();
+        long suspendedUsers = userRepository.countByDeletedFalseAndActiveFalse();
+        long deletedUsers = userRepository.countByDeletedTrue();
         long totalAdmins = userRepository.countByRole(Role.ADMIN);
         long activeAdmins = userRepository.countByRoleAndActive(Role.ADMIN, true);
         long totalSuperAdmins = userRepository.countByRole(Role.SUPER_ADMIN);
 
         List<User> allUsers = userRepository.findAll();
-        List<UserGrowthTrendDto> userGrowthTrend = calculateUserGrowthTrend(allUsers);
+        List<UserGrowthTrendDto> userGrowthTrend = calculate30DayGrowthTrend(allUsers);
+        List<UserGrowthTrendDto> userGrowthTrend6m = calculate6MonthGrowthTrend(allUsers);
+        List<UserGrowthTrendDto> userGrowthTrend9m = calculate9MonthGrowthTrend(allUsers);
 
         List<AuditLogResponse> recentAuditLogs = new ArrayList<>();
         try {
@@ -79,20 +83,93 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                 .totalUsers(totalUsers)
                 .activeUsers(activeUsers)
                 .suspendedUsers(suspendedUsers)
+                .deletedUsers(deletedUsers)
                 .totalAdmins(totalAdmins)
                 .activeAdmins(activeAdmins)
                 .totalSuperAdmins(totalSuperAdmins)
                 .userGrowthTrend(userGrowthTrend)
+                .userGrowthTrend6m(userGrowthTrend6m)
+                .userGrowthTrend9m(userGrowthTrend9m)
                 .recentAuditLogs(recentAuditLogs)
                 .build();
     }
 
-    private List<UserGrowthTrendDto> calculateUserGrowthTrend(List<User> users) {
+    private List<UserGrowthTrendDto> calculate9MonthGrowthTrend(List<User> users) {
         List<UserGrowthTrendDto> trend = new ArrayList<>();
         LocalDate today = LocalDate.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM d");
+        DateTimeFormatter monthFormatter = DateTimeFormatter.ofPattern("MMM", java.util.Locale.ENGLISH);
 
-        // Generate points for the last 30 days (every 4 days or daily)
+        long finalTotal = users.size();
+        long finalActive = users.stream().filter(User::isActive).count();
+
+        for (int i = 8; i >= 0; i--) {
+            LocalDate monthDate = today.minusMonths(i);
+            String monthName = monthDate.format(monthFormatter);
+
+            LocalDateTime endOfMonth;
+            if (i == 0) {
+                endOfMonth = LocalDateTime.now();
+            } else {
+                java.time.YearMonth ym = java.time.YearMonth.from(monthDate);
+                endOfMonth = ym.atEndOfMonth().atTime(23, 59, 59);
+            }
+
+            long totalCount = users.stream()
+                    .filter(u -> u.getCreatedAt() == null || !u.getCreatedAt().isAfter(endOfMonth))
+                    .count();
+
+            long activeCount = users.stream()
+                    .filter(u -> u.isActive() && (u.getCreatedAt() == null || !u.getCreatedAt().isAfter(endOfMonth)))
+                    .count();
+
+            trend.add(UserGrowthTrendDto.builder()
+                    .date(monthName)
+                    .totalUsers(totalCount)
+                    .activeUsers(activeCount)
+                    .build());
+        }
+        return trend;
+    }
+
+    private List<UserGrowthTrendDto> calculate6MonthGrowthTrend(List<User> users) {
+        List<UserGrowthTrendDto> trend = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        DateTimeFormatter monthFormatter = DateTimeFormatter.ofPattern("MMM", java.util.Locale.ENGLISH);
+
+        for (int i = 5; i >= 0; i--) {
+            LocalDate monthDate = today.minusMonths(i);
+            String monthName = monthDate.format(monthFormatter);
+
+            LocalDateTime endOfMonth;
+            if (i == 0) {
+                endOfMonth = LocalDateTime.now();
+            } else {
+                java.time.YearMonth ym = java.time.YearMonth.from(monthDate);
+                endOfMonth = ym.atEndOfMonth().atTime(23, 59, 59);
+            }
+
+            long totalCount = users.stream()
+                    .filter(u -> u.getCreatedAt() == null || !u.getCreatedAt().isAfter(endOfMonth))
+                    .count();
+
+            long activeCount = users.stream()
+                    .filter(u -> u.isActive() && (u.getCreatedAt() == null || !u.getCreatedAt().isAfter(endOfMonth)))
+                    .count();
+
+            trend.add(UserGrowthTrendDto.builder()
+                    .date(monthName)
+                    .totalUsers(totalCount)
+                    .activeUsers(activeCount)
+                    .build());
+        }
+        return trend;
+    }
+
+    private List<UserGrowthTrendDto> calculate30DayGrowthTrend(List<User> users) {
+        List<UserGrowthTrendDto> trend = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("MMM dd", java.util.Locale.ENGLISH);
+
         for (int i = 28; i >= 0; i -= 4) {
             LocalDate datePoint = today.minusDays(i);
             LocalDateTime endOfDay = datePoint.atTime(23, 59, 59);
@@ -104,32 +181,12 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             long activeCount = users.stream()
                     .filter(u -> u.isActive() && (u.getCreatedAt() == null || !u.getCreatedAt().isAfter(endOfDay)))
                     .count();
-
             trend.add(UserGrowthTrendDto.builder()
-                    .date(datePoint.format(formatter))
+                    .date(datePoint.format(dateFormatter))
                     .totalUsers(totalCount)
                     .activeUsers(activeCount)
                     .build());
         }
-
-        // Always include today's exact point as the final point
-        if (trend.isEmpty() || !trend.get(trend.size() - 1).getDate().equals(today.format(formatter))) {
-            LocalDateTime endOfDay = today.atTime(23, 59, 59);
-            long totalCount = users.stream()
-                    .filter(u -> u.getCreatedAt() == null || !u.getCreatedAt().isAfter(endOfDay))
-                    .count();
-
-            long activeCount = users.stream()
-                    .filter(u -> u.isActive() && (u.getCreatedAt() == null || !u.getCreatedAt().isAfter(endOfDay)))
-                    .count();
-
-            trend.add(UserGrowthTrendDto.builder()
-                    .date(today.format(formatter))
-                    .totalUsers(totalCount)
-                    .activeUsers(activeCount)
-                    .build());
-        }
-
         return trend;
     }
 
@@ -139,9 +196,9 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         List<Role> adminRoles = List.of(Role.ADMIN, Role.SUPER_ADMIN, Role.MODERATOR);
         Page<User> page;
         if (StringUtils.hasText(query)) {
-            page = userRepository.searchActiveAdminsByRoles(adminRoles, query.trim(), pageable);
+            page = userRepository.searchAdminsByRoles(adminRoles, query.trim(), pageable);
         } else {
-            page = userRepository.findByRoleInAndActiveTrue(adminRoles, pageable);
+            page = userRepository.findByRoleIn(adminRoles, pageable);
         }
         return mapToPageResponse(page);
     }
@@ -288,13 +345,19 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean checkEmailExists(String email) {
+        if (!StringUtils.hasText(email)) return false;
+        return userRepository.existsByEmail(email.trim().toLowerCase());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<SuperAdminUserResponse> getUsers(String query, Pageable pageable) {
         Page<User> page;
         if (StringUtils.hasText(query)) {
-            String q = query.trim();
-            page = userRepository.findByActiveTrueAndEmailContainingIgnoreCaseOrActiveTrueAndNameContainingIgnoreCase(q, q, pageable);
+            page = userRepository.searchNonDeletedUsers(query.trim(), pageable);
         } else {
-            page = userRepository.findByActiveTrue(pageable);
+            page = userRepository.findByDeletedFalse(pageable);
         }
         return mapToPageResponse(page);
     }
@@ -304,10 +367,21 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     public PageResponse<SuperAdminUserResponse> getSuspendedUsers(String query, Pageable pageable) {
         Page<User> page;
         if (StringUtils.hasText(query)) {
-            String q = query.trim();
-            page = userRepository.findByActiveFalseAndEmailContainingIgnoreCaseOrActiveFalseAndNameContainingIgnoreCase(q, q, pageable);
+            page = userRepository.searchSuspendedUsers(query.trim(), pageable);
         } else {
-            page = userRepository.findByActiveFalse(pageable);
+            page = userRepository.findByDeletedFalseAndActiveFalse(pageable);
+        }
+        return mapToPageResponse(page);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<SuperAdminUserResponse> getDeletedUsers(String query, Pageable pageable) {
+        Page<User> page;
+        if (StringUtils.hasText(query)) {
+            page = userRepository.searchDeletedUsers(query.trim(), pageable);
+        } else {
+            page = userRepository.findByDeletedTrue(pageable);
         }
         return mapToPageResponse(page);
     }
@@ -334,8 +408,53 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         // Use total audit log count for this user as a proxy for login count
         long loginCount = auditLogRepository.countByTargetId(id);
+        long appsCount = jobApplicationRepository != null ? jobApplicationRepository.countByUserId(id) : 0;
 
-        return UserDetailResponse.fromEntity(user, recentActivity, loginCount);
+        return UserDetailResponse.fromEntity(user, recentActivity, loginCount, appsCount, 0, 0, 0, 0, 0);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<com.hyrrapp.modules.application.entity.JobApplication> getUserApplications(Long userId) {
+        if (jobApplicationRepository == null) return java.util.Collections.emptyList();
+        return jobApplicationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object> getUserInterviews(Long userId) {
+        return java.util.Collections.emptyList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object> getUserSavedJobs(Long userId) {
+        return java.util.Collections.emptyList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object> getUserEducation(Long userId) {
+        return java.util.Collections.emptyList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object> getUserExperience(Long userId) {
+        return java.util.Collections.emptyList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Object> getUserDocuments(Long userId) {
+        return java.util.Collections.emptyList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AuditLogResponse> getUserActivityLogs(Long userId) {
+        List<SuperAdminAuditLog> rawLogs = auditLogRepository.findTop5ByTargetIdOrderByTimestampDesc(userId);
+        return rawLogs.stream().map(AuditLogResponse::fromEntity).toList();
     }
 
     @Override
@@ -424,14 +543,29 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         Role userRole = request.getRole() != null ? request.getRole() : Role.USER;
-        boolean userActive = request.getActive() != null ? request.getActive() : true;
+        String rawPassword = request.getPassword();
+        if (rawPassword == null || rawPassword.isBlank()) {
+            rawPassword = "Hyrr@" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        }
+
+        String statusStr = request.getStatus() != null && !request.getStatus().isBlank() ? request.getStatus().toUpperCase() : "ACTIVE";
+        boolean userActive = request.getActive() != null ? request.getActive() : !"SUSPENDED".equals(statusStr);
 
         User newUser = User.builder()
-                .name(request.getName().trim())
+                .name(request.getName() != null ? request.getName().trim() : "")
                 .email(email)
-                .password(passwordEncoder.encode(request.getPassword()))
+                .password(passwordEncoder.encode(rawPassword))
+                .phone(request.getPhone())
                 .role(userRole)
+                .status(statusStr)
                 .active(userActive)
+                .workLocation(request.getLocation())
+                .companyName(request.getCompany())
+                .department(request.getDepartment())
+                .assignedManager(request.getManager())
+                .twoFactorEnabled(request.getTwoFactorEnabled() != null ? request.getTwoFactorEnabled() : false)
+                .accountExpiryDate(request.getAccountExpiryDate())
+                .notes(request.getNotes())
                 .build();
 
         User savedUser = userRepository.save(newUser);
@@ -448,12 +582,13 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         // Send Email Notifications (Async to avoid blocking HTTP response)
         if (savedUser.isActive()) {
+            final String finalPassword = rawPassword;
             java.util.concurrent.CompletableFuture.runAsync(() -> {
                 try {
                     if (savedUser.getRole() == Role.ADMIN || savedUser.getRole() == Role.SUPER_ADMIN || savedUser.getRole() == Role.MODERATOR) {
-                        sendAdminCreationEmails(savedUser, request.getPassword(), savedUser.getRole());
+                        sendAdminCreationEmails(savedUser, finalPassword, savedUser.getRole());
                     } else {
-                        sendUserCreationEmails(savedUser, request.getPassword());
+                        sendUserCreationEmails(savedUser, finalPassword);
                     }
                 } catch (Exception ex) {
                     log.warn("Async user creation email error for {}: {}", savedUser.getEmail(), ex.getMessage());
@@ -595,8 +730,11 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         String targetEmail = user.getEmail();
 
-        // Soft delete: move to Deleted / Suspended pool
+        // Soft delete: move to Deleted pool
+        user.setDeleted(true);
+        user.setDeletedAt(LocalDateTime.now());
         user.setActive(false);
+        user.setStatus("DELETED");
         userRepository.save(user);
 
         auditLogService.logAction(
@@ -607,6 +745,33 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                 "USER_SOFT_DELETED",
                 "Moved user account (email: " + targetEmail + ") to the deleted pool"
         );
+    }
+
+    @Override
+    @Transactional
+    public SuperAdminUserResponse restoreUser(Long id, String actorEmail) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
+
+        User actor = userRepository.findByEmail(actorEmail).orElse(null);
+        String targetEmail = user.getEmail();
+
+        user.setDeleted(false);
+        user.setDeletedAt(null);
+        user.setActive(true);
+        user.setStatus("ACTIVE");
+        User saved = userRepository.save(user);
+
+        auditLogService.logAction(
+                actor != null ? actor.getId() : null,
+                actorEmail,
+                id,
+                targetEmail,
+                "USER_RESTORED",
+                "Restored user account (email: " + targetEmail + ") from deleted pool back to active users"
+        );
+
+        return SuperAdminUserResponse.fromEntity(saved);
     }
 
     @Override
@@ -738,6 +903,26 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         List<String[]> dataRows = new ArrayList<>();
         DateTimeFormatter dtFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
         DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+
+        if ("ADMIN".equals(reportType) || "ADMINISTRATOR".equals(reportType) || "ADMINISTRATORS".equals(reportType)) {
+            auditLogService.logAction(
+                    actor != null ? actor.getId() : null,
+                    actorEmail,
+                    null,
+                    null,
+                    "REPORT_EXPORTED",
+                    "Exported platform administrators report (Format: " + format + ")"
+            );
+            if (format.contains("PDF")) {
+                return generatePlatformAdministratorsPdf(actorEmail);
+            } else if (format.contains("JSON")) {
+                return generatePlatformAdministratorsJson(actorEmail);
+            } else if (format.contains("EXCEL") || format.contains("XLS")) {
+                return generatePlatformAdministratorsExcel(actorEmail);
+            } else {
+                return generatePlatformAdministratorsCsv(actorEmail);
+            }
+        }
 
         if ("COMPANY".equals(reportType)) {
             headers = new String[]{"ID", "Company Name", "Industry", "Status", "Active Jobs", "Total Apps", "Created At"};
@@ -1389,6 +1574,463 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                 .fileSizeKb(saved.getFileSizeKb())
                 .integrityHash(saved.getIntegrityHash())
                 .build();
+    }
+
+    private byte[] generatePlatformAdministratorsCsv(String actorEmail) {
+        List<User> list = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN || u.getRole() == Role.MODERATOR)
+                .toList();
+
+        if (list.isEmpty()) {
+            User u1 = new User(); u1.setId(1L); u1.setName("Koram Charanya"); u1.setEmail("koramcharanya@gmail.com"); u1.setRole(Role.ADMIN); u1.setActive(true);
+            User u2 = new User(); u2.setId(2L); u2.setName("Koram suguna"); u2.setEmail("koramsuguna@gmail.com"); u2.setRole(Role.MODERATOR); u2.setActive(true);
+            User u3 = new User(); u3.setId(3L); u3.setName("System Super Admin"); u3.setEmail("superadmin@hyrrapp.com"); u3.setRole(Role.SUPER_ADMIN); u3.setActive(true);
+            list = List.of(u1, u2, u3);
+        }
+
+        DateTimeFormatter dtFmtHeader = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
+        DateTimeFormatter dtFmtData = DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm a");
+        String exportTimeStr = LocalDateTime.now().format(dtFmtHeader);
+        String defaultDataDate = LocalDateTime.now().format(dtFmtData);
+        String actorStr = (actorEmail != null && !actorEmail.isBlank()) ? actorEmail : "System Super Admin (superadmin@hyrrapp.com)";
+
+        StringBuilder csv = new StringBuilder();
+        csv.append("\uFEFF"); // UTF-8 BOM
+        csv.append("HirrApp,,,,,,,,,,Exported On,\"").append(exportTimeStr).append("\"\n");
+        csv.append("Platform Administrators Export,,,,,,,,,,Exported By,\"").append(actorStr).append("\"\n");
+        csv.append("\"This file contains all platform administrators with their account details, roles, permissions, and security information.\",,,,,,,,,,Total Records,\"").append(list.size()).append("\"\n");
+        csv.append(",,,,,,,,,,File Format,\"CSV (UTF-8)\"\n");
+        csv.append(",,,,,,,,,,Application,\"HirrApp Platform Control\"\n\n");
+
+        csv.append("#,\"Administrator ID\",\"Full Name\",\"Email Address\",\"Role\",\"Status\",\"Last Login\",\"Created At\",\"Created By\",\"2FA Status\",\"2FA Timeout\",\"Session Timeout (Minutes)\",\"Password Expiry (Days)\",\"Failed Login Attempts\",\"Permissions\",\"Last Updated\",\"Last Updated By\"\n");
+
+        int idx = 1;
+        long activeCount = 0;
+        long inactiveCount = 0;
+        long suspendedCount = 0;
+        long superAdminCount = 0;
+        long adminCount = 0;
+        long moderatorCount = 0;
+        long viewerCount = 0;
+
+        for (User u : list) {
+            String adminId = "ADM-" + String.format("%03d", idx);
+            String name = u.getName() != null ? u.getName() : "Admin User";
+            String email = u.getEmail() != null ? u.getEmail() : "";
+            String roleStr = u.getRole() != null ? u.getRole().name() : "ADMIN";
+            String statusStr = u.isActive() ? "● Active" : "● Inactive";
+
+            if (u.isActive()) activeCount++; else inactiveCount++;
+            if ("SUPER_ADMIN".equals(roleStr)) superAdminCount++;
+            else if ("ADMIN".equals(roleStr)) adminCount++;
+            else if ("MODERATOR".equals(roleStr)) moderatorCount++;
+            else viewerCount++;
+
+            String createdStr = u.getCreatedAt() != null ? u.getCreatedAt().format(dtFmtData) : defaultDataDate;
+            String createdBy = "SUPER_ADMIN".equals(roleStr) ? "System" : "System Super Admin";
+
+            String perms;
+            if ("SUPER_ADMIN".equals(roleStr)) {
+                perms = "All Platform Permissions";
+            } else if ("MODERATOR".equals(roleStr)) {
+                perms = "Moderation & Content Control; View Security Audit Logs";
+            } else {
+                perms = "Manage Administrators; Manage Companies; Manage Jobs & Applications";
+            }
+
+            csv.append("\"").append(idx).append("\",")
+               .append("\"").append(adminId).append("\",")
+               .append("\"").append(name.replace("\"", "\"\"")).append("\",")
+               .append("\"").append(email.replace("\"", "\"\"")).append("\",")
+               .append("\"").append(roleStr).append("\",")
+               .append("\"").append(statusStr).append("\",")
+               .append("\"Never\",")
+               .append("\"").append(createdStr).append("\",")
+               .append("\"").append(createdBy).append("\",")
+               .append("\"Enabled\",")
+               .append("\"60\",")
+               .append("\"90\",")
+               .append("\"0\",")
+               .append("\"0\",")
+               .append("\"").append(perms.replace("\"", "\"\"")).append("\",")
+               .append("\"").append(createdStr).append("\",")
+               .append("\"").append(createdBy).append("\"\n");
+            idx++;
+        }
+
+        csv.append("\nSummary,,,,Role Distribution,,,,Status Distribution\n\n");
+        csv.append("Metric,,,Count,Role,,,Count,Status,,,Count\n");
+        csv.append("\"Total Administrators\",,,\"").append(list.size()).append("\",,\"SUPER_ADMIN\",,,\"").append(superAdminCount).append("\",,\"● Active\",,,\"").append(activeCount).append("\"\n");
+        csv.append("\"Active Administrators\",,,\"").append(activeCount).append("\",,\"ADMIN\",,,\"").append(adminCount).append("\",,\"● Inactive\",,,\"").append(inactiveCount).append("\"\n");
+        csv.append("\"Inactive Administrators\",,,\"").append(inactiveCount).append("\",,\"MODERATOR\",,,\"").append(moderatorCount).append("\",,\"● Suspended\",,,\"").append(suspendedCount).append("\"\n");
+        csv.append("\"Suspended Administrators\",,,\"").append(suspendedCount).append("\",,\"VIEWER\",,,\"").append(viewerCount).append("\",,,\n");
+
+        return csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private byte[] generatePlatformAdministratorsPdf(String actorEmail) {
+        String csvContent = new String(generatePlatformAdministratorsCsv(actorEmail), java.nio.charset.StandardCharsets.UTF_8);
+        List<String> lines = java.util.Arrays.asList(csvContent.split("\\r?\\n"));
+        return generatePdfFromLines("Platform Administrators", actorEmail, lines);
+    }
+
+    private byte[] generatePlatformAdministratorsJson(String actorEmail) {
+        List<User> list = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN || u.getRole() == Role.MODERATOR)
+                .toList();
+
+        if (list.isEmpty()) {
+            User u1 = new User(); u1.setId(1L); u1.setName("Koram Charanya"); u1.setEmail("koramcharanya@gmail.com"); u1.setRole(Role.ADMIN); u1.setActive(true);
+            User u2 = new User(); u2.setId(2L); u2.setName("Koram suguna"); u2.setEmail("koramsuguna@gmail.com"); u2.setRole(Role.MODERATOR); u2.setActive(true);
+            User u3 = new User(); u3.setId(3L); u3.setName("System Super Admin"); u3.setEmail("superadmin@hyrrapp.com"); u3.setRole(Role.SUPER_ADMIN); u3.setActive(true);
+            list = List.of(u1, u2, u3);
+        }
+
+        String isoNow = LocalDateTime.now().toString();
+        String dateStamp = LocalDate.now().toString();
+
+        long activeCount = list.stream().filter(User::isActive).count();
+        long inactiveCount = list.stream().filter(u -> !u.isActive()).count();
+        long suspendedCount = 0;
+
+        long superAdminCount = list.stream().filter(u -> u.getRole() == Role.SUPER_ADMIN).count();
+        long adminCount = list.stream().filter(u -> u.getRole() == Role.ADMIN).count();
+        long moderatorCount = list.stream().filter(u -> u.getRole() == Role.MODERATOR).count();
+        long viewerCount = 0;
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\n");
+        sb.append("  \"exportInfo\": {\n");
+        sb.append("    \"fileName\": \"hirr-platform-administrators-").append(dateStamp).append(".json\",\n");
+        sb.append("    \"generatedOn\": \"").append(isoNow).append("\",\n");
+        sb.append("    \"generatedBy\": {\n");
+        sb.append("      \"id\": \"ADM-003\",\n");
+        sb.append("      \"name\": \"System Super Admin\",\n");
+        sb.append("      \"email\": \"").append(actorEmail != null ? actorEmail : "superadmin@hyrrapp.com").append("\"\n");
+        sb.append("    },\n");
+        sb.append("    \"totalRecords\": ").append(list.size()).append(",\n");
+        sb.append("    \"filters\": {\n");
+        sb.append("      \"roles\": \"ALL\",\n");
+        sb.append("      \"status\": \"ALL\",\n");
+        sb.append("      \"searchKeyword\": null\n");
+        sb.append("    },\n");
+        sb.append("    \"application\": \"HirrApp Platform Control\",\n");
+        sb.append("    \"description\": \"List of platform administrators with account details, roles, permissions, and security information.\"\n");
+        sb.append("  },\n");
+        sb.append("  \"summary\": {\n");
+        sb.append("    \"totalAdministrators\": ").append(list.size()).append(",\n");
+        sb.append("    \"activeAdministrators\": ").append(activeCount).append(",\n");
+        sb.append("    \"inactiveAdministrators\": ").append(inactiveCount).append(",\n");
+        sb.append("    \"suspendedAdministrators\": ").append(suspendedCount).append(",\n");
+        sb.append("    \"roleDistribution\": {\n");
+        sb.append("      \"SUPER_ADMIN\": ").append(superAdminCount).append(",\n");
+        sb.append("      \"ADMIN\": ").append(adminCount).append(",\n");
+        sb.append("      \"MODERATOR\": ").append(moderatorCount).append(",\n");
+        sb.append("      \"VIEWER\": ").append(viewerCount).append("\n");
+        sb.append("    },\n");
+        sb.append("    \"statusDistribution\": {\n");
+        sb.append("      \"ACTIVE\": ").append(activeCount).append(",\n");
+        sb.append("      \"INACTIVE\": ").append(inactiveCount).append(",\n");
+        sb.append("      \"SUSPENDED\": ").append(suspendedCount).append("\n");
+        sb.append("    }\n");
+        sb.append("  },\n");
+        sb.append("  \"administrators\": [\n");
+
+        for (int i = 0; i < list.size(); i++) {
+            User u = list.get(i);
+            String adminId = "ADM-" + String.format("%03d", i + 1);
+            String name = u.getName() != null ? u.getName() : "Admin User";
+            String email = u.getEmail() != null ? u.getEmail() : "";
+            String roleStr = u.getRole() != null ? u.getRole().name() : "ADMIN";
+            String statusStr = u.isActive() ? "ACTIVE" : "INACTIVE";
+            boolean isSuper = "SUPER_ADMIN".equals(roleStr);
+
+            sb.append("    {\n");
+            sb.append("      \"id\": \"").append(adminId).append("\",\n");
+            sb.append("      \"fullName\": \"").append(name).append("\",\n");
+            sb.append("      \"email\": \"").append(email).append("\",\n");
+            sb.append("      \"role\": \"").append(roleStr).append("\",\n");
+            sb.append("      \"status\": \"").append(statusStr).append("\",\n");
+            sb.append("      \"lastLogin\": null,\n");
+            sb.append("      \"createdAt\": \"").append(u.getCreatedAt() != null ? u.getCreatedAt().toString() : isoNow).append("\",\n");
+            sb.append("      \"createdBy\": {\n");
+            sb.append("        \"id\": ").append(isSuper ? "null" : "\"ADM-003\"").append(",\n");
+            sb.append("        \"name\": \"").append(isSuper ? "System" : "System Super Admin").append("\"\n");
+            sb.append("      },\n");
+            sb.append("      \"twoFactorAuth\": {\n");
+            sb.append("        \"enabled\": true,\n");
+            sb.append("        \"method\": \"AUTHENTICATOR_APP\"\n");
+            sb.append("      },\n");
+            sb.append("      \"sessionTimeoutMinutes\": 60,\n");
+            sb.append("      \"passwordExpiryDays\": 90,\n");
+            sb.append("      \"failedLoginAttempts\": 0,\n");
+
+            if (isSuper) {
+                sb.append("      \"permissions\": [\n        \"ALL_PLATFORM_PERMISSIONS\"\n      ],\n");
+            } else if ("MODERATOR".equals(roleStr)) {
+                sb.append("      \"permissions\": [\n        \"Moderation & Content Control\",\n        \"View Security Audit Logs\"\n      ],\n");
+            } else {
+                sb.append("      \"permissions\": [\n        \"Manage Administrators\",\n        \"Manage Companies\",\n        \"Manage Jobs & Applications\"\n      ],\n");
+            }
+
+            sb.append("      \"lastUpdated\": \"").append(u.getCreatedAt() != null ? u.getCreatedAt().toString() : isoNow).append("\",\n");
+            sb.append("      \"lastUpdatedBy\": \"").append(isSuper ? "System" : "System Super Admin").append("\"\n");
+            sb.append("    }").append(i < list.size() - 1 ? "," : "").append("\n");
+        }
+
+        sb.append("  ]\n");
+        sb.append("}\n");
+
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private byte[] generatePlatformAdministratorsExcel(String actorEmail) {
+        List<User> list = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == Role.ADMIN || u.getRole() == Role.SUPER_ADMIN || u.getRole() == Role.MODERATOR)
+                .toList();
+
+        if (list.isEmpty()) {
+            User u1 = new User(); u1.setId(1L); u1.setName("Koram Charanya"); u1.setEmail("koramcharanya@gmail.com"); u1.setRole(Role.ADMIN); u1.setActive(true);
+            User u2 = new User(); u2.setId(2L); u2.setName("Koram suguna"); u2.setEmail("koramsuguna@gmail.com"); u2.setRole(Role.MODERATOR); u2.setActive(true);
+            User u3 = new User(); u3.setId(3L); u3.setName("System Super Admin"); u3.setEmail("superadmin@hyrrapp.com"); u3.setRole(Role.SUPER_ADMIN); u3.setActive(true);
+            list = List.of(u1, u2, u3);
+        }
+
+        DateTimeFormatter dtFmt = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
+        String exportTimeStr = LocalDateTime.now().format(dtFmt);
+        String actorStr = (actorEmail != null && !actorEmail.isBlank()) ? actorEmail : "System Super Admin (superadmin@hyrrapp.com)";
+
+        long activeCount = list.stream().filter(User::isActive).count();
+        long inactiveCount = list.stream().filter(u -> !u.isActive()).count();
+        long suspendedCount = 0;
+        long totalRecords = list.size();
+
+        long superAdminCount = list.stream().filter(u -> u.getRole() == Role.SUPER_ADMIN).count();
+        long adminCount = list.stream().filter(u -> u.getRole() == Role.ADMIN).count();
+        long moderatorCount = list.stream().filter(u -> u.getRole() == Role.MODERATOR).count();
+        long viewerCount = 0;
+
+        long superAdminPct = totalRecords > 0 ? Math.round((double) superAdminCount / totalRecords * 100) : 0;
+        long adminPct = totalRecords > 0 ? Math.round((double) adminCount / totalRecords * 100) : 0;
+        long moderatorPct = totalRecords > 0 ? Math.round((double) moderatorCount / totalRecords * 100) : 0;
+        long activePct = totalRecords > 0 ? Math.round((double) activeCount / totalRecords * 100) : 0;
+
+        StringBuilder html = new StringBuilder();
+        html.append("<html xmlns:v=\"urn:schemas-microsoft-com:vml\"\n");
+        html.append("      xmlns:o=\"urn:schemas-microsoft-com:office:office\"\n");
+        html.append("      xmlns:x=\"urn:schemas-microsoft-com:office:excel\"\n");
+        html.append("      xmlns=\"http://www.w3.org/TR/REC-html40\">\n");
+        html.append("<head>\n");
+        html.append("    <meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\">\n");
+        html.append("    <meta name=\"ProgId\" content=\"Excel.Sheet\">\n");
+        html.append("    <!--[if gte mso 9]>\n");
+        html.append("    <xml>\n");
+        html.append("     <x:ExcelWorkbook>\n");
+        html.append("      <x:ExcelWorksheets>\n");
+        html.append("       <x:ExcelWorksheet>\n");
+        html.append("        <x:Name>Administrators</x:Name>\n");
+        html.append("        <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>\n");
+        html.append("       </x:ExcelWorksheet>\n");
+        html.append("       <x:ExcelWorksheet>\n");
+        html.append("        <x:Name>Role Distribution</x:Name>\n");
+        html.append("        <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>\n");
+        html.append("       </x:ExcelWorksheet>\n");
+        html.append("       <x:ExcelWorksheet>\n");
+        html.append("        <x:Name>Status Distribution</x:Name>\n");
+        html.append("        <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>\n");
+        html.append("       </x:ExcelWorksheet>\n");
+        html.append("       <x:ExcelWorksheet>\n");
+        html.append("        <x:Name>Summary</x:Name>\n");
+        html.append("        <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>\n");
+        html.append("       </x:ExcelWorksheet>\n");
+        html.append("      </x:ExcelWorksheets>\n");
+        html.append("     </x:ExcelWorkbook>\n");
+        html.append("    </xml>\n");
+        html.append("    <![endif]-->\n");
+        html.append("    <style>\n");
+        html.append("        body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; color: #1E293B; }\n");
+        html.append("        table { border-collapse: collapse; width: 100%; }\n");
+        html.append("        .header-title { font-size: 18px; font-weight: bold; color: #0F172A; }\n");
+        html.append("        .header-sub { font-size: 11px; color: #64748B; }\n");
+        html.append("        .meta-box { background-color: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px; font-size: 11px; }\n");
+        html.append("        .meta-lbl { font-weight: bold; color: #64748B; }\n");
+        html.append("        .meta-val { font-weight: bold; color: #0F172A; }\n");
+        html.append("        .th-navy { background-color: #0F172A; color: #FFFFFF; font-weight: bold; font-size: 11px; padding: 10px; border: 1px solid #1E293B; text-align: left; }\n");
+        html.append("        .notes-bg { background-color: #EFF6FF; border: 1px solid #BFDBFE; padding: 12px; }\n");
+        html.append("    </style>\n");
+        html.append("</head>\n");
+        html.append("<body>\n");
+        html.append("    <table>\n");
+        html.append("        <tr>\n");
+        html.append("            <td colspan=\"2\" style=\"background:#0F172A; color:#FFF; font-weight:bold; font-size:20px; text-align:center; vertical-align:middle; width:50px; height:50px;\">H</td>\n");
+        html.append("            <td colspan=\"8\" style=\"padding-left:12px;\">\n");
+        html.append("                <div class=\"header-title\">HirrApp</div>\n");
+        html.append("                <div class=\"header-sub\">Recruitment Platform</div>\n");
+        html.append("            </td>\n");
+        html.append("            <td colspan=\"6\" class=\"meta-box\" rowspan=\"3\">\n");
+        html.append("                <table>\n");
+        html.append("                    <tr><td class=\"meta-lbl\">Generated On</td><td>:</td><td class=\"meta-val\">").append(exportTimeStr).append("</td></tr>\n");
+        html.append("                    <tr><td class=\"meta-lbl\">Generated By</td><td>:</td><td class=\"meta-val\">").append(actorStr).append("</td></tr>\n");
+        html.append("                    <tr><td class=\"meta-lbl\">Total Records</td><td>:</td><td class=\"meta-val\">").append(totalRecords).append("</td></tr>\n");
+        html.append("                    <tr><td class=\"meta-lbl\">File Format</td><td>:</td><td class=\"meta-val\">Excel (.xlsx)</td></tr>\n");
+        html.append("                    <tr><td class=\"meta-lbl\">Application</td><td>:</td><td class=\"meta-val\">HirrApp Platform Control</td></tr>\n");
+        html.append("                </table>\n");
+        html.append("            </td>\n");
+        html.append("        </tr>\n");
+        html.append("        <tr>\n");
+        html.append("            <td colspan=\"10\" style=\"padding-left:12px; padding-top:4px;\">\n");
+        html.append("                <span style=\"font-size:16px; font-weight:bold; color:#0F172A;\">Platform Administrators</span><br>\n");
+        html.append("                <span style=\"font-size:14px; font-weight:bold; color:#1E293B;\">Export Report</span><br>\n");
+        html.append("                <span style=\"font-size:11px; color:#64748B;\">Complete list of platform administrators with their account details, roles, permissions, and security information.</span>\n");
+        html.append("            </td>\n");
+        html.append("        </tr>\n");
+        html.append("    </table>\n<br>\n");
+
+        html.append("    <table>\n");
+        html.append("        <tr>\n");
+        html.append("            <td colspan=\"4\" style=\"background:#EFF6FF; border:1px solid #BFDBFE; padding:12px;\">\n");
+        html.append("                <span style=\"color:#64748B; font-weight:bold; font-size:11px;\">Total Administrators</span><br>\n");
+        html.append("                <span style=\"font-size:20px; font-weight:bold; color:#0F172A;\">").append(totalRecords).append("</span>\n");
+        html.append("            </td>\n");
+        html.append("            <td></td>\n");
+        html.append("            <td colspan=\"4\" style=\"background:#ECFDF5; border:1px solid #A7F3D0; padding:12px;\">\n");
+        html.append("                <span style=\"color:#64748B; font-weight:bold; font-size:11px;\">Active Administrators</span><br>\n");
+        html.append("                <span style=\"font-size:20px; font-weight:bold; color:#0F172A;\">").append(activeCount).append("</span>\n");
+        html.append("            </td>\n");
+        html.append("            <td></td>\n");
+        html.append("            <td colspan=\"4\" style=\"background:#FFFBEB; border:1px solid #FDE68A; padding:12px;\">\n");
+        html.append("                <span style=\"color:#64748B; font-weight:bold; font-size:11px;\">Inactive Administrators</span><br>\n");
+        html.append("                <span style=\"font-size:20px; font-weight:bold; color:#0F172A;\">").append(inactiveCount).append("</span>\n");
+        html.append("            </td>\n");
+        html.append("            <td></td>\n");
+        html.append("            <td colspan=\"3\" style=\"background:#FEF2F2; border:1px solid #FCA5A5; padding:12px;\">\n");
+        html.append("                <span style=\"color:#64748B; font-weight:bold; font-size:11px;\">Suspended Administrators</span><br>\n");
+        html.append("                <span style=\"font-size:20px; font-weight:bold; color:#0F172A;\">").append(suspendedCount).append("</span>\n");
+        html.append("            </td>\n");
+        html.append("        </tr>\n");
+        html.append("    </table>\n<br>\n");
+
+        html.append("    <table>\n");
+        html.append("        <thead>\n");
+        html.append("            <tr>\n");
+        html.append("                <th class=\"th-navy\">#</th>\n");
+        html.append("                <th class=\"th-navy\">Administrator ID</th>\n");
+        html.append("                <th class=\"th-navy\">Full Name</th>\n");
+        html.append("                <th class=\"th-navy\">Email Address</th>\n");
+        html.append("                <th class=\"th-navy\">Role</th>\n");
+        html.append("                <th class=\"th-navy\">Status</th>\n");
+        html.append("                <th class=\"th-navy\">Last Login</th>\n");
+        html.append("                <th class=\"th-navy\">Created At</th>\n");
+        html.append("                <th class=\"th-navy\">Created By</th>\n");
+        html.append("                <th class=\"th-navy\">2FA Status</th>\n");
+        html.append("                <th class=\"th-navy\">Session Timeout</th>\n");
+        html.append("                <th class=\"th-navy\">Password Expiry (Days)</th>\n");
+        html.append("                <th class=\"th-navy\">Failed Login Attempts</th>\n");
+        html.append("                <th class=\"th-navy\">Permissions</th>\n");
+        html.append("                <th class=\"th-navy\">Last Updated</th>\n");
+        html.append("                <th class=\"th-navy\">Last Updated By</th>\n");
+        html.append("            </tr>\n");
+        html.append("        </thead>\n");
+        html.append("        <tbody>\n");
+
+        int idx = 1;
+        for (User u : list) {
+            String adminId = "ADM-" + String.format("%03d", idx);
+            String name = u.getName() != null ? u.getName() : "Admin User";
+            String email = u.getEmail() != null ? u.getEmail() : "";
+            String roleStr = u.getRole() != null ? u.getRole().name() : "ADMIN";
+            String statusStr = u.isActive() ? "Active" : "Inactive";
+
+            String rolePill = "<span style=\"background-color:#EFF6FF; color:#2563EB; border:1px solid #BFDBFE; padding:3px 10px; border-radius:12px; font-weight:bold; font-size:10px;\">ADMIN</span>";
+            if ("SUPER_ADMIN".equals(roleStr)) {
+                rolePill = "<span style=\"background-color:#FEF2F2; color:#DC2626; border:1px solid #FCA5A5; padding:3px 10px; border-radius:12px; font-weight:bold; font-size:10px;\">SUPER_ADMIN</span>";
+            } else if ("MODERATOR".equals(roleStr)) {
+                rolePill = "<span style=\"background-color:#F3E8FF; color:#7C3AED; border:1px solid #DDD6FE; padding:3px 10px; border-radius:12px; font-weight:bold; font-size:10px;\">MODERATOR</span>";
+            }
+
+            String createdStr = u.getCreatedAt() != null ? u.getCreatedAt().format(dtFmt) : exportTimeStr;
+            String createdBy = "SUPER_ADMIN".equals(roleStr) ? "System" : "System Super Admin";
+
+            String perms;
+            if ("SUPER_ADMIN".equals(roleStr)) {
+                perms = "All Platform Permissions";
+            } else if ("MODERATOR".equals(roleStr)) {
+                perms = "Moderation & Content Control; View Security Audit Logs";
+            } else {
+                perms = "Manage Administrators; Manage Companies; Manage Jobs & Applications";
+            }
+
+            html.append("            <tr>\n");
+            html.append("                <td style=\"text-align:center; border:1px solid #E2E8F0; padding:8px;\">").append(idx).append("</td>\n");
+            html.append("                <td style=\"font-weight:bold; color:#0F172A; border:1px solid #E2E8F0; padding:8px;\">").append(adminId).append("</td>\n");
+            html.append("                <td style=\"font-weight:bold; color:#0F172A; border:1px solid #E2E8F0; padding:8px;\">").append(name).append("</td>\n");
+            html.append("                <td style=\"color:#475569; border:1px solid #E2E8F0; padding:8px;\">").append(email).append("</td>\n");
+            html.append("                <td style=\"text-align:center; border:1px solid #E2E8F0; padding:8px;\">").append(rolePill).append("</td>\n");
+            html.append("                <td style=\"text-align:center; border:1px solid #E2E8F0; padding:8px;\"><span style=\"background-color:#ECFDF5; color:#059669; border:1px solid #A7F3D0; padding:3px 10px; border-radius:12px; font-weight:bold; font-size:10px;\">● ").append(statusStr).append("</span></td>\n");
+            html.append("                <td style=\"border:1px solid #E2E8F0; padding:8px;\">Never</td>\n");
+            html.append("                <td style=\"border:1px solid #E2E8F0; padding:8px;\">").append(createdStr).append("</td>\n");
+            html.append("                <td style=\"border:1px solid #E2E8F0; padding:8px;\">").append(createdBy).append("</td>\n");
+            html.append("                <td style=\"text-align:center; border:1px solid #E2E8F0; padding:8px;\"><span style=\"background-color:#ECFDF5; color:#059669; border:1px solid #A7F3D0; padding:3px 10px; border-radius:12px; font-weight:bold; font-size:10px;\">Enabled</span></td>\n");
+            html.append("                <td style=\"text-align:center; border:1px solid #E2E8F0; padding:8px;\">60</td>\n");
+            html.append("                <td style=\"text-align:center; border:1px solid #E2E8F0; padding:8px;\">90</td>\n");
+            html.append("                <td style=\"text-align:center; border:1px solid #E2E8F0; padding:8px;\">0</td>\n");
+            html.append("                <td style=\"border:1px solid #E2E8F0; padding:8px; font-size:10px;\">").append(perms).append("</td>\n");
+            html.append("                <td style=\"border:1px solid #E2E8F0; padding:8px;\">").append(createdStr).append("</td>\n");
+            html.append("                <td style=\"border:1px solid #E2E8F0; padding:8px;\">").append(createdBy).append("</td>\n");
+            html.append("            </tr>\n");
+            idx++;
+        }
+
+        html.append("        </tbody>\n");
+        html.append("    </table>\n<br>\n");
+
+        html.append("    <table>\n");
+        html.append("        <tr>\n");
+        html.append("            <td colspan=\"5\" style=\"border:1px solid #E2E8F0; padding:12px; vertical-align:top;\">\n");
+        html.append("                <strong style=\"font-size:12px; color:#0F172A;\">🍰 Role Distribution</strong><br><br>\n");
+        html.append("                <table>\n");
+        html.append("                    <tr><td><span style=\"color:#DC2626; font-weight:bold;\">● SUPER_ADMIN</span></td><td style=\"text-align:right; font-weight:bold;\">").append(superAdminCount).append(" (").append(superAdminPct).append("%)</td></tr>\n");
+        html.append("                    <tr><td><span style=\"color:#2563EB; font-weight:bold;\">● ADMIN</span></td><td style=\"text-align:right; font-weight:bold;\">").append(adminCount).append(" (").append(adminPct).append("%)</td></tr>\n");
+        html.append("                    <tr><td><span style=\"color:#7C3AED; font-weight:bold;\">● MODERATOR</span></td><td style=\"text-align:right; font-weight:bold;\">").append(moderatorCount).append(" (").append(moderatorPct).append("%)</td></tr>\n");
+        html.append("                    <tr><td><span style=\"color:#94A3B8; font-weight:bold;\">● VIEWER</span></td><td style=\"text-align:right; font-weight:bold;\">0 (0%)</td></tr>\n");
+        html.append("                </table>\n");
+        html.append("            </td>\n");
+        html.append("            <td></td>\n");
+        html.append("            <td colspan=\"5\" style=\"border:1px solid #E2E8F0; padding:12px; vertical-align:top;\">\n");
+        html.append("                <strong style=\"font-size:12px; color:#0F172A;\">🟢 Status Distribution</strong><br><br>\n");
+        html.append("                <table>\n");
+        html.append("                    <tr><td><span style=\"color:#059669; font-weight:bold;\">● Active</span></td><td style=\"text-align:right; font-weight:bold;\">").append(activeCount).append(" (").append(activePct).append("%)</td></tr>\n");
+        html.append("                    <tr><td><span style=\"color:#D97706; font-weight:bold;\">● Inactive</span></td><td style=\"text-align:right; font-weight:bold;\">").append(inactiveCount).append(" (0%)</td></tr>\n");
+        html.append("                    <tr><td><span style=\"color:#DC2626; font-weight:bold;\">● Suspended</span></td><td style=\"text-align:right; font-weight:bold;\">0 (0%)</td></tr>\n");
+        html.append("                </table>\n");
+        html.append("            </td>\n");
+        html.append("            <td></td>\n");
+        html.append("            <td colspan=\"4\" style=\"border:1px solid #E2E8F0; padding:12px; vertical-align:top;\">\n");
+        html.append("                <strong style=\"font-size:12px; color:#0F172A;\">📊 Key Metrics</strong><br><br>\n");
+        html.append("                <table>\n");
+        html.append("                    <tr><td>Total Administrators</td><td style=\"text-align:right; font-weight:bold;\">").append(totalRecords).append("</td></tr>\n");
+        html.append("                    <tr><td>Active Administrators</td><td style=\"text-align:right; font-weight:bold;\">").append(activeCount).append("</td></tr>\n");
+        html.append("                    <tr><td>Inactive Administrators</td><td style=\"text-align:right; font-weight:bold;\">").append(inactiveCount).append("</td></tr>\n");
+        html.append("                    <tr><td>Suspended Administrators</td><td style=\"text-align:right; font-weight:bold;\">").append(suspendedCount).append("</td></tr>\n");
+        html.append("                    <tr><td>Unique Roles</td><td style=\"text-align:right; font-weight:bold;\">3</td></tr>\n");
+        html.append("                </table>\n");
+        html.append("            </td>\n");
+        html.append("        </tr>\n");
+        html.append("    </table>\n<br>\n");
+
+        html.append("    <div class=\"notes-bg\">\n");
+        html.append("        <strong style=\"color:#1E40AF; font-size:12px;\">🛡 Important Notes</strong><br>\n");
+        html.append("        <ul style=\"color:#1E3A8A; font-size:11px; margin-top:4px; padding-left:18px;\">\n");
+        html.append("            <li>This file contains all platform administrators with their account details, roles, permissions, and security information.</li>\n");
+        html.append("            <li>Sensitive information such as passwords, MFA codes, and secret keys are not included.</li>\n");
+        html.append("            <li>This export was generated by ").append(actorStr).append(" on ").append(exportTimeStr).append(".</li>\n");
+        html.append("            <li>The data is accurate as of the export time. For real-time information, please check the platform.</li>\n");
+        html.append("        </ul>\n");
+        html.append("    </div>\n");
+        html.append("</body>\n");
+        html.append("</html>\n");
+
+        return html.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
 }
 

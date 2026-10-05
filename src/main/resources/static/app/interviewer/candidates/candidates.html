@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assigned Candidates — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/interviewer/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/interviewer/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="candidates.css">
+</head>
+<body>
+    <div class="iv-app-layout">
+        <div id="iv-sidebar"></div>
+
+        <div class="iv-main-wrapper">
+            <div id="iv-topbar"></div>
+
+            <main class="iv-content">
+                <div class="iv-page-header">
+                    <div>
+                        <h1 class="iv-page-title">Assigned Candidates</h1>
+                        <p class="iv-page-subtitle">Candidates assigned to your interview rounds</p>
+                    </div>
+                </div>
+
+                <!-- Search & Filters -->
+                <div class="iv-controls-card">
+                    <div class="iv-filter-bar">
+                        <div class="iv-search-input-wrap">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="cand-search-input" placeholder="Search assigned candidates..." autocomplete="off">
+                        </div>
+
+                        <select id="cand-job-select" class="iv-select">
+                            <option value="">All Positions</option>
+                            <option value="Java Backend Developer">Java Backend Developer</option>
+                            <option value="Backend Developer">Backend Developer</option>
+                            <option value="Senior Java Architect">Senior Java Architect</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Table Card -->
+                <div class="iv-card" style="margin-top: 20px;">
+                    <div class="iv-table-container">
+                        <table class="iv-table">
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Applied Position</th>
+                                    <th>Experience</th>
+                                    <th>Interview Round</th>
+                                    <th>Interview Date</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="candidates-tbody">
+                                <tr><td colspan="7" style="text-align:center; padding:32px;">Loading assigned candidates...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/app/interviewer/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/interviewer/layout/topbar/topbar.js"></script>
+    <script type="module" src="candidates.js"></script>
+</body>
+</html>

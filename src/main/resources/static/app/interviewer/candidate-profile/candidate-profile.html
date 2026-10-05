@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Profile — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/interviewer/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/interviewer/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="candidate-profile.css">
+</head>
+<body>
+    <div class="iv-app-layout">
+        <div id="iv-sidebar"></div>
+
+        <div class="iv-main-wrapper">
+            <div id="iv-topbar"></div>
+
+            <main class="iv-content">
+                <div class="iv-breadcrumb">
+                    <a href="/app/interviewer/candidates/candidates.html">← Back to Candidates</a>
+                </div>
+
+                <!-- Header Banner -->
+                <div class="iv-card iv-cand-header-card">
+                    <div class="iv-cand-info">
+                        <div class="iv-cand-avatar" id="cand-avatar">RK</div>
+                        <div>
+                            <div class="iv-cand-title-row">
+                                <h1 class="iv-cand-name" id="cand-name">Rahul Kumar</h1>
+                                <span class="status-pill scheduled" id="cand-status">Interview Scheduled</span>
+                            </div>
+                            <p class="iv-cand-role" id="cand-position">Java Backend Developer</p>
+                            <div class="iv-cand-meta" id="cand-contact">rahul.kumar@example.com • +91 98765 43210</div>
+                        </div>
+                    </div>
+
+                    <div class="iv-cand-actions">
+                        <button type="button" class="iv-btn primary" id="btn-join-cand-interview">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                            Join Interview
+                        </button>
+                        <a href="#" id="btn-eval-cand" class="iv-btn secondary">Evaluate Candidate</a>
+                    </div>
+                </div>
+
+                <!-- Profile Navigation Tabs -->
+                <div class="iv-card iv-profile-tabs-card" style="margin-top: 20px;">
+                    <div class="iv-profile-tabs">
+                        <button type="button" class="iv-prof-tab active" data-tab="overview">Overview</button>
+                        <button type="button" class="iv-prof-tab" data-tab="resume">Resume</button>
+                        <button type="button" class="iv-prof-tab" data-tab="application">Application Details</button>
+                        <button type="button" class="iv-prof-tab" data-tab="history">Interview History</button>
+                    </div>
+                </div>
+
+                <!-- TAB CONTENTS -->
+
+                <!-- 1. Overview Tab -->
+                <div class="iv-tab-content active" id="tab-content-overview">
+                    <div class="iv-card">
+                        <h3 class="iv-card-heading">Candidate Overview</h3>
+                        <div class="iv-overview-grid">
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Total Experience</span>
+                                <span class="iv-ov-val" id="ov-exp">2.4 Years</span>
+                            </div>
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Current Location</span>
+                                <span class="iv-ov-val" id="ov-loc">Hyderabad</span>
+                            </div>
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Current Role</span>
+                                <span class="iv-ov-val" id="ov-role">Software Developer</span>
+                            </div>
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Applied Position</span>
+                                <span class="iv-ov-val" id="ov-position">Java Backend Developer</span>
+                            </div>
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Interview Round</span>
+                                <span class="iv-ov-val" id="ov-round">Technical</span>
+                            </div>
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Interview Date</span>
+                                <span class="iv-ov-val" id="ov-date">Oct 5, 2026</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Resume Tab -->
+                <div class="iv-tab-content" id="tab-content-resume" style="display:none;">
+                    <div class="iv-card">
+                        <div class="iv-card-header">
+                            <h3 class="iv-card-heading">Candidate Resume</h3>
+                            <div class="iv-header-actions">
+                                <button type="button" class="iv-btn secondary sm" id="btn-open-resume">Open Resume PDF</button>
+                                <button type="button" class="iv-btn secondary sm" id="btn-dl-resume">Download Resume</button>
+                            </div>
+                        </div>
+
+                        <div class="iv-resume-viewer">
+                            <section class="iv-res-sec">
+                                <h4>Professional Summary</h4>
+                                <p id="res-summary">Summary content...</p>
+                            </section>
+
+                            <section class="iv-res-sec">
+                                <h4>Experience</h4>
+                                <div id="res-exp-list"></div>
+                            </section>
+
+                            <section class="iv-res-sec">
+                                <h4>Education</h4>
+                                <div id="res-edu-list"></div>
+                            </section>
+
+                            <section class="iv-res-sec">
+                                <h4>Skills & Technical Expertise</h4>
+                                <div class="iv-skill-tags" id="res-skills-list"></div>
+                            </section>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Application Details Tab -->
+                <div class="iv-tab-content" id="tab-content-application" style="display:none;">
+                    <div class="iv-card">
+                        <h3 class="iv-card-heading">Application Information</h3>
+                        <div class="iv-overview-grid">
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Applied Job</span>
+                                <span class="iv-ov-val" id="app-job">Java Backend Developer</span>
+                            </div>
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Applied Date</span>
+                                <span class="iv-ov-val" id="app-date">Sep 24, 2026</span>
+                            </div>
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Current Stage</span>
+                                <span class="iv-ov-val" id="app-stage">Technical Interview</span>
+                            </div>
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Lead Recruiter</span>
+                                <span class="iv-ov-val" id="app-recruiter">Anita Roy</span>
+                            </div>
+                            <div class="iv-ov-item">
+                                <span class="iv-ov-label">Hiring Manager</span>
+                                <span class="iv-ov-val" id="app-hm">Vikram Malhotra</span>
+                            </div>
+                        </div>
+
+                        <h4 style="margin: 24px 0 12px 0; font-size: 0.95rem; color: #0F172A;">Recruitment Stage Timeline</h4>
+                        <div class="iv-timeline" id="app-timeline-container">
+                            <!-- Timeline rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Interview History Tab -->
+                <div class="iv-tab-content" id="tab-content-history" style="display:none;">
+                    <div class="iv-card">
+                        <h3 class="iv-card-heading">Interview History</h3>
+                        <div class="iv-table-container">
+                            <table class="iv-table">
+                                <thead>
+                                    <tr>
+                                        <th>Round</th>
+                                        <th>Interviewer</th>
+                                        <th>Date</th>
+                                        <th>Score</th>
+                                        <th>Recommendation</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-tbody">
+                                    <tr><td colspan="6" style="text-align:center; padding:24px;">Loading interview history...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/app/interviewer/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/interviewer/layout/topbar/topbar.js"></script>
+    <script type="module" src="candidate-profile.js"></script>
+</body>
+</html>

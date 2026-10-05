@@ -846,6 +846,10 @@ export async function loadReportsView() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'reports/index.html',
+            './reports/index.html',
+            'admin/reports/index.html',
+            '/app/admin/reports/index.html',
             'reports/reports.html',
             './reports/reports.html',
             'admin/reports/reports.html',
@@ -857,7 +861,10 @@ export async function loadReportsView() {
                 if (res && res.ok) {
                     const html = await res.text();
                     if (html && html.trim().length > 0) {
-                        viewContainer.innerHTML = html;
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const targetEl = doc.querySelector('#view-reports');
+                        viewContainer.innerHTML = targetEl ? targetEl.innerHTML : html;
                         break;
                     }
                 }

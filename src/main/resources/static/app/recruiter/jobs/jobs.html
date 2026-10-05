@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Jobs — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="jobs.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Jobs</h1>
+                        <p class="rc-page-subtitle">Manage recruitment job postings assigned to you.</p>
+                    </div>
+                    <button class="rc-btn-sm rc-btn-primary" id="btn-open-create-job" style="padding: 10px 18px; font-size: 0.875rem;">+ Create Job</button>
+                </div>
+
+                <!-- Tabs -->
+                <div class="rc-tabs">
+                    <button class="rc-tab active" data-status="ALL">All Jobs</button>
+                    <button class="rc-tab" data-status="Active">Active</button>
+                    <button class="rc-tab" data-status="Draft">Draft</button>
+                    <button class="rc-tab" data-status="Paused">Paused</button>
+                    <button class="rc-tab" data-status="Closed">Closed</button>
+                    <button class="rc-tab" data-status="Expired">Expired</button>
+                </div>
+
+                <!-- Filters -->
+                <div class="rc-filter-bar">
+                    <input type="text" class="rc-text-input" id="jobs-search-input" placeholder="Search jobs by title, ID..." style="width:280px;">
+                    
+                    <div style="display:flex; gap:10px;">
+                        <select class="rc-select-input" id="jobs-dept-filter">
+                            <option value="">All Departments</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Product">Product</option>
+                            <option value="Design">Design</option>
+                            <option value="Infrastructure">Infrastructure</option>
+                            <option value="Quality">Quality</option>
+                        </select>
+                        <select class="rc-select-input" id="jobs-location-filter">
+                            <option value="">All Locations</option>
+                            <option value="Hyderabad">Hyderabad</option>
+                            <option value="Bangalore">Bangalore</option>
+                            <option value="Remote">Remote</option>
+                            <option value="Mumbai">Mumbai</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Jobs Table -->
+                <div class="rc-card">
+                    <table class="rc-table">
+                        <thead>
+                            <tr>
+                                <th>Job Title</th>
+                                <th>Department</th>
+                                <th>Location</th>
+                                <th>Applications</th>
+                                <th>Shortlisted</th>
+                                <th>Interviews</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jobs-table-body">
+                            <!-- Dynamically loaded -->
+                        </tbody>
+                    </table>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Create Job Modal -->
+    <div class="rc-modal-backdrop" id="modal-create-job" style="display:none;">
+        <div class="rc-modal-box">
+            <h2 style="font-size:1.2rem; font-weight:700; margin-bottom:16px;">Create Job Posting</h2>
+            <form id="form-create-job">
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Job Title *</label>
+                    <input type="text" class="rc-text-input" id="job-title" style="width:100%;" required placeholder="e.g. Senior Java Backend Developer">
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                    <div class="rc-form-group">
+                        <label class="rc-form-label">Department *</label>
+                        <input type="text" class="rc-text-input" id="job-dept" style="width:100%;" required placeholder="Engineering">
+                    </div>
+                    <div class="rc-form-group">
+                        <label class="rc-form-label">Location *</label>
+                        <input type="text" class="rc-text-input" id="job-loc" style="width:100%;" required placeholder="Hyderabad">
+                    </div>
+                </div>
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Employment Type</label>
+                    <select class="rc-select-input" id="job-type" style="width:100%;">
+                        <option value="Full-time">Full-time</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Part-time">Part-time</option>
+                    </select>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+                    <button type="button" class="rc-btn-sm rc-btn-secondary" id="btn-close-create-job">Cancel</button>
+                    <button type="submit" class="rc-btn-sm rc-btn-primary">Save & Post Job</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="jobs.js"></script>
+</body>
+</html>

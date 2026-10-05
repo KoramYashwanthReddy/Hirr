@@ -49,4 +49,27 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Page<User> findByActiveFalse(Pageable pageable);
 
     Page<User> findByActiveFalseAndEmailContainingIgnoreCaseOrActiveFalseAndNameContainingIgnoreCase(String email, String name, Pageable pageable);
+
+    long countByDeletedFalse();
+
+    long countByDeletedTrue();
+
+    long countByDeletedFalseAndActiveTrue();
+
+    long countByDeletedFalseAndActiveFalse();
+
+    Page<User> findByDeletedFalse(Pageable pageable);
+
+    Page<User> findByDeletedTrue(Pageable pageable);
+
+    Page<User> findByDeletedFalseAndActiveFalse(Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.deleted = false AND (LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.name) LIKE LOWER(CONCAT('%', :query, '%')))")
+    Page<User> searchNonDeletedUsers(@org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.deleted = false AND u.active = false AND (LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.name) LIKE LOWER(CONCAT('%', :query, '%')))")
+    Page<User> searchSuspendedUsers(@org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.deleted = true AND (LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.name) LIKE LOWER(CONCAT('%', :query, '%')))")
+    Page<User> searchDeletedUsers(@org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
 }

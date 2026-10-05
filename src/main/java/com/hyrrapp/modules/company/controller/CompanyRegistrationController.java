@@ -25,6 +25,28 @@ public class CompanyRegistrationController {
 
     private final CompanyRegistrationService registrationService;
     private final DuplicateCompanyDetectorService duplicateDetectorService;
+    private final com.hyrrapp.modules.company.service.CompanyRegistrationOtpService registrationOtpService;
+
+    @PostMapping({"/send-otp", "/email/send-otp"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpSendResponse>> sendOtp(
+            @Valid @RequestBody com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpSendRequest request) {
+        com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpSendResponse response = registrationOtpService.sendOtp(request.getEmail());
+        return ResponseEntity.ok(ApiResponse.success(response.getMessage(), response));
+    }
+
+    @PostMapping({"/verify-otp", "/email/verify-otp"})
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpVerifyResponse>> verifyOtp(
+            @Valid @RequestBody com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpVerifyRequest request) {
+        com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpVerifyResponse response = registrationOtpService.verifyOtp(request.getEmail(), request.getOtpCode());
+        return ResponseEntity.ok(ApiResponse.success(response.getMessage(), response));
+    }
+
+    @PostMapping({"/change-email", "/email/change-email"})
+    public ResponseEntity<ApiResponse<Void>> changeEmail(
+            @RequestParam(required = false) String sessionToken) {
+        registrationOtpService.invalidateSession(sessionToken);
+        return ResponseEntity.ok(ApiResponse.success("Pre-registration verification session cancelled. Please verify another email address.", null));
+    }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<CompanyRegistrationResponse>> registerCompany(

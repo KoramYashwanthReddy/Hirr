@@ -26,7 +26,7 @@ public class TokenEncryptionServiceImpl implements TokenEncryptionService {
     private final SecretKey secretKey;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    public TokenEncryptionServiceImpl(@Value("${hyrrapp.jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}") String secret) {
+    public TokenEncryptionServiceImpl(@Value("${hyrrapp.jwt.secret}") String secret) {
         try {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
             byte[] keyBytes = sha.digest(secret.getBytes(StandardCharsets.UTF_8));

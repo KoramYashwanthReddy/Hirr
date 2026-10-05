@@ -10,6 +10,10 @@ export async function ensureIntegrationsViewLoaded() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'integrations/index.html',
+            './integrations/index.html',
+            'admin/integrations/index.html',
+            '/app/admin/integrations/index.html',
             'integrations/integrations.html',
             './integrations/integrations.html',
             'admin/integrations/integrations.html',
@@ -39,9 +43,8 @@ window.ensureIntegrationsViewLoaded = ensureIntegrationsViewLoaded;
 
 export function loadIntegrationsView() {
     ensureIntegrationsViewLoaded().then(() => {
-        if (typeof window.selectItCard === 'function' && typeof activeItId !== 'undefined') {
-            window.selectItCard(activeItId);
-        }
+        const modal = document.getElementById('it-modal-view-integration');
+        if (modal) modal.style.display = 'none';
     });
 }
 
@@ -287,11 +290,20 @@ const sampleItIntegrations = [
 let activeItId = "slack";
 
 window.loadIntegrationsView = function() {
-    window.selectItCard(activeItId);
+    const modal = document.getElementById('it-modal-view-integration');
+    if (modal) modal.style.display = 'none';
 };
 
 window.selectItCard = function(id) {
-    window.openItViewIntegrationModal(id);
+    if (id) activeItId = id;
+    const cards = document.querySelectorAll('#it-cards-container .it-card');
+    cards.forEach(c => {
+        if (c.getAttribute('data-id') === id) {
+            c.classList.add('active');
+        } else {
+            c.classList.remove('active');
+        }
+    });
 };
 
 window.openItViewIntegrationModal = function(id) {

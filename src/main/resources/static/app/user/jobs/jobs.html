@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Jobs — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="jobs.css">
+</head>
+<body>
+
+    <div class="usr-app-layout">
+        <div id="user-sidebar"></div>
+
+        <div class="usr-main-wrapper">
+            <div id="user-topbar"></div>
+
+            <main class="usr-content">
+                <div class="usr-page-header">
+                    <div>
+                        <h1 class="usr-page-title">Explore Open Positions</h1>
+                        <p class="usr-page-subtitle">Find your next role among verified companies on HirrApp.</p>
+                    </div>
+                </div>
+
+                <!-- Search & Filters -->
+                <div class="usr-card" style="padding:16px 24px; margin-bottom:24px;">
+                    <div style="display:flex; gap:16px; flex-wrap:wrap;">
+                        <div class="usr-search-box" style="flex:1; min-width:260px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="job-query-input" placeholder="Search by job title, skill, or keyword...">
+                        </div>
+                        <button class="usr-btn usr-btn-primary" id="btn-search-jobs">Search Jobs</button>
+                    </div>
+                </div>
+
+                <!-- Jobs Cards Grid -->
+                <div class="usr-jobs-grid" id="jobs-container">
+                    <p style="grid-column: 1/-1; text-align:center; color:#64748B; padding:40px;">Loading open positions...</p>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="jobs.js"></script>
+</body>
+</html>

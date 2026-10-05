@@ -14,6 +14,8 @@ public class CompanyTeamMemberDto {
     private String name;
     private String email;
     private String roleTitle;
+    private String department;
+    private String accessPermission;
     private String rolePill;
     private String roleColor;
     private String roleBg;

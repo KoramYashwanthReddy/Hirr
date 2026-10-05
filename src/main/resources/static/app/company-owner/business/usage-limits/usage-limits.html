@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usage &amp; Limits — HirrApp Company Owner</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="usage-limits.css">
+</head>
+<body class="co-body">
+
+    <div class="co-app-layout">
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <div class="co-main-wrapper">
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <main class="co-content-body">
+                <!-- Page Header -->
+                <div class="co-page-header">
+                    <div>
+                        <h1 class="co-page-title">Usage Metrics &amp; Limits</h1>
+                        <p class="co-page-subtitle">Track real-time capacity consumption, quota thresholds, and billing cycle usage.</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs across Business modules -->
+                <div class="co-business-tabs" role="tablist">
+                    <a href="/app/company-owner/business/subscription-billing/" class="co-bus-tab">Subscription Plan</a>
+                    <a href="/app/company-owner/business/usage-limits/" class="co-bus-tab active">Usage &amp; Limits</a>
+                    <a href="/app/company-owner/business/invoices/" class="co-bus-tab">Invoices &amp; Receipts</a>
+                </div>
+
+                <!-- Usage Cards Grid -->
+                <div class="co-limits-grid">
+                    <!-- Metric 1: Job Openings -->
+                    <div class="co-card co-limit-card">
+                        <div class="co-limit-header">
+                            <div>
+                                <h3 class="co-limit-title">Active Job Requisitions</h3>
+                                <p class="co-limit-sub">Currently published active openings</p>
+                            </div>
+                            <span class="co-limit-stat"><strong id="val-jobs-used">3</strong> / 25</span>
+                        </div>
+                        <div class="co-progress-track"><div class="co-progress-fill" style="width: 12%;"></div></div>
+                        <div class="co-limit-footer">
+                            <span>12% consumed</span>
+                            <span class="co-status-text green">22 Available</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 2: Team Member Seats -->
+                    <div class="co-card co-limit-card">
+                        <div class="co-limit-header">
+                            <div>
+                                <h3 class="co-limit-title">Team Member Seats</h3>
+                                <p class="co-limit-sub">Assigned collaborators &amp; recruiters</p>
+                            </div>
+                            <span class="co-limit-stat"><strong id="val-seats-used">5</strong> / 15</span>
+                        </div>
+                        <div class="co-progress-track"><div class="co-progress-fill green" style="width: 33%;"></div></div>
+                        <div class="co-limit-footer">
+                            <span>33% consumed</span>
+                            <span class="co-status-text green">10 Available</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 3: AI Screening & Match Credits -->
+                    <div class="co-card co-limit-card">
+                        <div class="co-limit-header">
+                            <div>
+                                <h3 class="co-limit-title">AI Screening Credits</h3>
+                                <p class="co-limit-sub">Automated resume &amp; fit evaluations</p>
+                            </div>
+                            <span class="co-limit-stat"><strong id="val-ai-used">380</strong> / 1,000</span>
+                        </div>
+                        <div class="co-progress-track"><div class="co-progress-fill purple" style="width: 38%;"></div></div>
+                        <div class="co-limit-footer">
+                            <span>38% consumed</span>
+                            <span>Resets next monthly cycle</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 4: Candidate Data Exports -->
+                    <div class="co-card co-limit-card">
+                        <div class="co-limit-header">
+                            <div>
+                                <h3 class="co-limit-title">Candidate Profile Exports</h3>
+                                <p class="co-limit-sub">Monthly CSV/PDF data exports</p>
+                            </div>
+                            <span class="co-limit-stat"><strong>42</strong> / 200</span>
+                        </div>
+                        <div class="co-progress-track"><div class="co-progress-fill amber" style="width: 21%;"></div></div>
+                        <div class="co-limit-footer">
+                            <span>21% consumed</span>
+                            <span class="co-status-text green">158 Remaining</span>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Layout Mounts -->
+    <div id="co-notifications-mount"></div>
+    <div id="co-profile-menu-mount"></div>
+
+    <!-- Scripts -->
+    <script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
+    <script type="module" src="/app/company-owner/layout/notifications/notifications.js"></script>
+    <script type="module" src="/app/company-owner/layout/profile-menu/profile-menu.js"></script>
+    <script type="module" src="usage-limits.js"></script>
+</body>
+</html>

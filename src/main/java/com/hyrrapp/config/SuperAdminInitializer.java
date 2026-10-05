@@ -20,13 +20,13 @@ public class SuperAdminInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
-    @Value("${hyrrapp.super-admin.email:superadmin@hyrrapp.com}")
+    @Value("${hyrrapp.admin.email:${ADMIN_EMAIL:}}")
     private String superAdminEmail;
 
-    @Value("${hyrrapp.super-admin.password:SuperAdmin@12345}")
+    @Value("${hyrrapp.admin.password:${ADMIN_PASSWORD:}}")
     private String superAdminPassword;
 
-    @Value("${hyrrapp.super-admin.name:System Super Admin}")
+    @Value("${hyrrapp.admin.name:${ADMIN_NAME:System Admin}}")
     private String superAdminName;
 
     @Override
@@ -40,6 +40,11 @@ public class SuperAdminInitializer implements CommandLineRunner {
             jdbcTemplate.execute("ALTER TABLE automation_executions DROP CONSTRAINT IF EXISTS automation_executions_status_check");
             jdbcTemplate.execute("ALTER TABLE automation_rules DROP CONSTRAINT IF EXISTS automation_rules_action_type_check");
             jdbcTemplate.execute("ALTER TABLE automation_rules DROP CONSTRAINT IF EXISTS automation_rules_event_type_check");
+            jdbcTemplate.execute("DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'verification_documents' AND column_name = 'file_data' AND data_type != 'bytea') THEN ALTER TABLE verification_documents DROP COLUMN file_data; ALTER TABLE verification_documents ADD COLUMN file_data BYTEA; END IF; END $$;");
+            jdbcTemplate.execute("ALTER TABLE company_verification_cases ADD COLUMN IF NOT EXISTS assigned_reviewer_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL");
+            jdbcTemplate.execute("ALTER TABLE verification_documents ADD COLUMN IF NOT EXISTS version_number INTEGER NOT NULL DEFAULT 1");
+            jdbcTemplate.execute("ALTER TABLE verification_documents ADD COLUMN IF NOT EXISTS parent_document_id BIGINT");
+            jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS company_registration_email_verifications (id BIGSERIAL PRIMARY KEY, email VARCHAR(150) NOT NULL, email_hash VARCHAR(64) NOT NULL, otp_hash VARCHAR(64) NOT NULL, status VARCHAR(30) NOT NULL DEFAULT 'PENDING', verification_method VARCHAR(30) NOT NULL DEFAULT 'EMAIL_OTP', verification_session_token VARCHAR(100), attempt_count INTEGER NOT NULL DEFAULT 0, resend_count INTEGER NOT NULL DEFAULT 0, last_resend_at TIMESTAMP WITHOUT TIME ZONE, verified_at TIMESTAMP WITHOUT TIME ZONE, expires_at TIMESTAMP WITHOUT TIME ZONE NOT NULL, created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP, version BIGINT NOT NULL DEFAULT 0)");
             jdbcTemplate.execute("UPDATE users SET two_factor_enabled = false WHERE two_factor_enabled IS TRUE");
             log.info("Reset default two_factor_enabled to false for existing users.");
         } catch (Exception e) {

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit &amp; Activity — HirrApp Company Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script src="/app/company-admin/layout/auth-guard.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/layout.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="/app/company-admin/audit/audit.css">
+</head>
+<body class="ca-body">
+
+    <div class="ca-app-wrapper">
+        <div id="ca-sidebar"></div>
+
+        <div class="ca-main-content">
+            <div id="ca-topbar"></div>
+
+            <main class="ca-content-body">
+                <div class="ca-audit-header">
+                    <div>
+                        <h1 class="ca-audit-title">Audit &amp; Activity Log</h1>
+                        <p class="ca-audit-subtitle">Security and system audit logs tracking team actions and administrative changes.</p>
+                    </div>
+                </div>
+
+                <div class="ca-audit-card">
+                    <div id="ca-audit-logs-container" class="ca-audit-list">
+                        <!-- Populated dynamically by audit.js -->
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/app/company-admin/audit/audit.js"></script>
+</body>
+</html>

@@ -40,6 +40,8 @@ public interface CompanyTeamService {
 
     void sendMemberMessage(Long companyId, Long memberId, com.hyrrapp.modules.company.dto.SendMemberMessageRequest request, User currentUser);
 
+    void sendSecurityReset(Long companyId, Long memberId, User currentUser);
+
     Map<String, Object> getCompanyDashboardStats(Long companyId, User currentUser);
 
     com.hyrrapp.modules.company.dto.CompanyOwnerProfileResponse getOwnerProfile(User currentUser);

@@ -31,6 +31,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     private final com.hyrrapp.modules.application.repository.ApplicationStatusHistoryRepository statusHistoryRepository;
     private final UserRepository userRepository;
     private final com.hyrrapp.modules.automation.event.DomainEventPublisher domainEventPublisher;
+    private final com.hyrrapp.modules.superadmin.repository.JobPostingRepository jobPostingRepository;
 
     @Override
     @Transactional
@@ -142,10 +143,35 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<JobApplicationResponse> getAllApplicationsForAdmin(Pageable pageable) {
+        return getAllApplicationsForAdmin(null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<JobApplicationResponse> getAllApplicationsForAdmin(Long jobId, Pageable pageable) {
         Pageable resolvedPageable = resolvePageable(pageable);
-        Page<JobApplication> applicationsPage = jobApplicationRepository.findAll(resolvedPageable);
+        Page<JobApplication> applicationsPage;
+        if (jobId != null) {
+            com.hyrrapp.modules.superadmin.entity.JobPosting job = jobPostingRepository.findById(jobId).orElse(null);
+            if (job != null && job.getTitle() != null && !job.getTitle().isBlank()) {
+                if (job.getCompany() != null && !job.getCompany().isBlank()) {
+                    applicationsPage = jobApplicationRepository.findByJobTitleIgnoreCaseAndCompanyNameIgnoreCase(
+                            job.getTitle().trim(), job.getCompany().trim(), resolvedPageable);
+                    if (applicationsPage.isEmpty()) {
+                        applicationsPage = jobApplicationRepository.findByJobTitleIgnoreCase(job.getTitle().trim(), resolvedPageable);
+                    }
+                } else {
+                    applicationsPage = jobApplicationRepository.findByJobTitleIgnoreCase(job.getTitle().trim(), resolvedPageable);
+                }
+            } else {
+                applicationsPage = jobApplicationRepository.findAll(resolvedPageable);
+            }
+        } else {
+            applicationsPage = jobApplicationRepository.findAll(resolvedPageable);
+        }
         return PageResponse.of(applicationsPage, JobApplicationResponse::fromEntity);
     }
+
 
     private User findUserByEmail(String email) {
         String normalizedEmail = email != null ? email.trim().toLowerCase() : "";
@@ -461,5 +487,25 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         app.setNotes((existingNotes + "\n[" + username + "]: " + noteText).trim());
         jobApplicationRepository.save(app);
         return getFullDetails(id);
+    }
+
+    @Override
+    @Transactional
+    public com.hyrrapp.modules.application.dto.ApplicationFullDetailsResponse updateStatusAdmin(Long id, ApplicationStatus status, String username) {
+        log.info("Updating application ID: {} to status: {} by user: {}", id, status, username);
+        JobApplication app = jobApplicationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
+        app.setStatus(status);
+        jobApplicationRepository.save(app);
+        return getFullDetails(id);
+    }
+
+    @Override
+    @Transactional
+    public void deleteApplicationAdmin(Long id, String username) {
+        log.info("Deleting application ID: {} by user: {}", id, username);
+        JobApplication app = jobApplicationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
+        jobApplicationRepository.delete(app);
     }
 }

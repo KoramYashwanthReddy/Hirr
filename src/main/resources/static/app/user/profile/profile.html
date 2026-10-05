@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+
+    <div class="usr-app-layout">
+        <div id="user-sidebar"></div>
+
+        <div class="usr-main-wrapper">
+            <div id="user-topbar"></div>
+
+            <main class="usr-content">
+                <div class="usr-page-header">
+                    <div>
+                        <h1 class="usr-page-title">Candidate Profile</h1>
+                        <p class="usr-page-subtitle">Manage your personal information, resume, skills, and background details.</p>
+                    </div>
+                </div>
+
+                <!-- Profile Header -->
+                <div class="usr-profile-header-card">
+                    <div class="usr-profile-big-avatar" id="pf-avatar">CU</div>
+                    <div>
+                        <h2 style="font-size:1.3rem; font-weight:800; margin:0 0 4px 0;" id="pf-name">Candidate User</h2>
+                        <p style="font-size:0.9rem; color:#64748B; margin:0;" id="pf-email">user@example.com</p>
+                        <span class="usr-badge usr-badge-primary" style="margin-top:8px;">CANDIDATE</span>
+                    </div>
+                </div>
+
+                <!-- Profile Edit Form Card -->
+                <div class="usr-card">
+                    <div class="usr-section-title" style="margin-bottom:20px;">Personal Details</div>
+                    <form id="profile-form">
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+                            <div class="usr-form-group">
+                                <label class="usr-form-label">Full Name</label>
+                                <input type="text" class="usr-form-input" id="input-full-name" placeholder="John Doe">
+                            </div>
+                            <div class="usr-form-group">
+                                <label class="usr-form-label">Email Address</label>
+                                <input type="email" class="usr-form-input" id="input-email" disabled>
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+                            <div class="usr-form-group">
+                                <label class="usr-form-label">Phone Number</label>
+                                <input type="text" class="usr-form-input" id="input-phone" placeholder="+1 (555) 000-0000">
+                            </div>
+                            <div class="usr-form-group">
+                                <label class="usr-form-label">Current Role / Title</label>
+                                <input type="text" class="usr-form-input" id="input-title" placeholder="Software Engineer">
+                            </div>
+                        </div>
+
+                        <div class="usr-form-group">
+                            <label class="usr-form-label">Professional Summary</label>
+                            <textarea class="usr-form-input" id="input-summary" rows="4" placeholder="Brief summary of your skills and career experience..."></textarea>
+                        </div>
+
+                        <button type="submit" class="usr-btn usr-btn-primary">Save Profile Changes</button>
+                    </form>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="profile.js"></script>
+</body>
+</html>

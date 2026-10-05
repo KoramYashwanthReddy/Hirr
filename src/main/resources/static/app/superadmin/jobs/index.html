@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platform Jobs Monitoring — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Auth Defense -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <!-- Modern Typography: Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js for interactive trend graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE BODY -->
+            <main class="sa-content">
+                <!-- LIST VIEW CONTAINER -->
+                <div id="jobs-list-view">
+                    <!-- BREADCRUMB & PAGE HEADER -->
+                    <div class="sa-job-page-header">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <span style="color:#64748B;">Platform Operations</span>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:600;">Platform Jobs Oversight</span>
+                        </div>
+                        <div class="sa-job-header-flex">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+                                    <h1 class="sa-job-title" style="margin:0;">Platform Jobs Monitoring</h1>
+                                    <span style="background:#FEF2F2; color:#EF4444; border:1px solid #FEE2E2; font-size:0.71875rem; font-weight:600; padding:2px 8px; border-radius:99px; display:inline-flex; align-items:center; gap:4px;">
+                                        <span style="font-size:0.55rem;">●</span> Super Admin Mode
+                                    </span>
+                                </div>
+                                <p class="sa-job-subtitle">Monitor and govern job postings across enterprise tenants, verify compliance, and enforce platform moderation.</p>
+                            </div>
+                            <div class="sa-header-action-group">
+                                <button class="sa-btn sa-btn-outline" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap; background:#FFF; border:1px solid #CBD5E1; color:#334155; padding:8px 16px; border-radius:8px; font-weight:500; font-size:0.8125rem; cursor:pointer;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    Export Audit Log
+                                </button>
+                                <button id="btn-open-create-job" class="sa-btn-add-job" onclick="openCreateJobPostingView()" style="display:inline-flex; align-items:center; gap:6px; background:#0F172A; color:#FFF; font-weight:600; font-size:0.8125rem; padding:8px 18px; border-radius:8px; border:none; cursor:pointer;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    + Post System Requisition
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TOP 4 SUMMARY METRICS CARDS GRID -->
+                    <div class="sa-job-stats-grid" id="job-stats-grid-container">
+                        <!-- Dynamic Stats -->
+                    </div>
+
+                    <!-- FILTER TOOLBAR -->
+                    <div class="sa-filter-bar-flex" style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 18px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:260px;">
+                            <div class="sa-filter-search-wrap" style="flex:1; position:relative; display:flex; align-items:center;">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" style="position:absolute; left:12px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" id="job-search-input" class="sa-filter-search-input" style="width:100%; padding:9px 12px 9px 36px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.84375rem;" placeholder="Search jobs by title, company, or keyword..." oninput="handleJobSearch(this.value)">
+                            </div>
+                            <select id="filter-org-select" class="sa-filter-select-pill" style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.8125rem; color:#334155; background:#FFF;" onchange="applyJobFilters()">
+                                <option value="">All Organizations</option>
+                                <option value="Google">Google</option>
+                                <option value="HirrApp Workspace">HirrApp Workspace</option>
+                                <option value="TechCorp Solutions">TechCorp Solutions</option>
+                            </select>
+                            <select id="filter-status-select" class="sa-filter-select-pill" style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.8125rem; color:#334155; background:#FFF;" onchange="applyJobFilters()">
+                                <option value="">All Statuses</option>
+                                <option value="Active">Active</option>
+                                <option value="Suspended">Suspended</option>
+                                <option value="Flagged">Flagged</option>
+                            </select>
+                            <select id="filter-risk-select" class="sa-filter-select-pill" style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.8125rem; color:#334155; background:#FFF;" onchange="applyJobFilters()">
+                                <option value="">Risk Level</option>
+                                <option value="Low">Low Risk</option>
+                                <option value="Medium">Medium Risk</option>
+                                <option value="High">High Risk</option>
+                            </select>
+                            <select id="filter-sort-select" class="sa-filter-select-pill" style="padding:9px 12px; border:1px solid #CBD5E1; border-radius:8px; font-size:0.8125rem; color:#334155; background:#FFF;" onchange="applyJobFilters()">
+                                <option value="newest">Sort by: Newest</option>
+                                <option value="oldest">Sort by: Oldest</option>
+                                <option value="apps">Sort by: Applications</option>
+                            </select>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div style="display:inline-flex; align-items:center; border:1px solid #CBD5E1; border-radius:8px; background:#FFFFFF; padding:2px; gap:2px;">
+                                <button id="jobs-btn-grid-view" class="sa-btn-view-toggle active" onclick="setJobsViewMode('grid')" title="Grid View" style="border:none; background:#F1F5F9; padding:6px 10px; border-radius:6px; cursor:pointer; color:#0F172A; display:inline-flex; align-items:center; justify-content:center;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                </button>
+                                <button id="jobs-btn-list-view" class="sa-btn-view-toggle" onclick="setJobsViewMode('table')" title="List View" style="border:none; background:transparent; padding:6px 10px; border-radius:6px; cursor:pointer; color:#64748B; display:inline-flex; align-items:center; justify-content:center;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                </button>
+                            </div>
+                            <button class="sa-btn-more-filters" id="btn-more-filters" onclick="openJobFilterDrawer()" style="display:inline-flex; align-items:center; gap:6px; background:#FFF; border:1px solid #CBD5E1; border-radius:8px; padding:8px 14px; font-size:0.8125rem; font-weight:500; color:#334155; cursor:pointer;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                Filters
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3-COLUMN JOBS MONITORING CARDS GRID -->
+                    <div class="sa-pj-cards-grid" id="jobs-grid-container">
+                        <!-- Dynamic Job Cards rendered by JS -->
+                    </div>
+
+                    <!-- DATA TABLE (LIST VIEW) -->
+                    <div id="jobs-table-container" class="sa-table-card" style="display:none; margin-bottom:20px;">
+                        <div style="overflow-x:auto;">
+                            <table class="sa-job-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 30px;">#</th>
+                                        <th>JOB ID</th>
+                                        <th>TITLE</th>
+                                        <th>COMPANY</th>
+                                        <th>JOB TYPE</th>
+                                        <th>STATUS</th>
+                                        <th style="text-align:center;">APPLICATIONS</th>
+                                        <th>POSTED DATE</th>
+                                        <th style="text-align:right;">ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="jobs-table-body">
+                                    <!-- Dynamic Body -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TABLE FOOTER PAGINATION BAR -->
+                    <div class="sa-table-footer-bar" style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; margin-top:20px;">
+                        <span style="font-size:0.8125rem; color:#64748B;" id="showing-jobs-text">Showing 1 to 3 of 3 jobs</span>
+                        <div class="sa-pagination-controls" id="jobs-pagination-controls" style="display:flex; align-items:center; gap:8px;">
+                            <!-- Dynamic Pagination Controls rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JOB DETAIL PAGE VIEW CONTAINER (MATCHING IMAGE 2) -->
+                <div id="job-detail-view" class="hidden">
+                    <!-- TOP NAVIGATION BAR & HEADER ACTIONS -->
+                    <div class="jd-page-header" style="margin-bottom: 20px;">
+                        <div class="jd-breadcrumb-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+                            <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B;">
+                                <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                                <span style="color:#CBD5E1;">&gt;</span>
+                                <a href="javascript:void(0)" onclick="showJobsListView()" style="color:#64748B; text-decoration:none;">Jobs</a>
+                                <span style="color:#CBD5E1;">&gt;</span>
+                                <span style="color:#0F172A; font-weight:600;" id="jd-top-breadcrumb-title">Job Details</span>
+                            </div>
+                            <div class="sa-header-action-group" style="display:flex; align-items:center; gap:8px;">
+                                <button class="sa-btn sa-btn-outline" onclick="showJobsListView()" style="display:inline-flex; align-items:center; gap:6px; font-size:0.8125rem;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Back to Jobs
+                                </button>
+                                <div class="sa-action-dropdown-wrap" style="position:relative;">
+                                    <button class="sa-btn sa-btn-outline" onclick="toggleJdActionsMenu(event)" style="display:inline-flex; align-items:center; gap:6px; font-size:0.8125rem;">
+                                        Actions
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                    </button>
+                                    <div id="jd-actions-dropdown-menu" class="sa-action-dropdown-menu hidden">
+                                        <button class="sa-dropdown-item" onclick="toggleCurrentJobStatus()">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                            <span id="jd-action-suspend-label">Suspend Job</span>
+                                        </button>
+                                        <button class="sa-dropdown-item" onclick="openEditJobModalFromDetail()">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            Edit Information
+                                        </button>
+                                        <div class="sa-dropdown-divider"></div>
+                                        <button class="sa-dropdown-item danger" onclick="deleteCurrentJob()">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                            Delete Posting
+                                        </button>
+                                    </div>
+                                </div>
+                                <button class="sa-btn sa-btn-outline" onclick="openEditJobModalFromDetail()" style="display:inline-flex; align-items:center; gap:6px; font-size:0.8125rem;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    Edit Job
+                                </button>
+                                <button class="jd-btn-flag-outline" onclick="flagCurrentJob()" style="font-size:0.8125rem;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                                    Flag Job
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HERO PROFILE CARD -->
+                    <div class="jd-hero-card">
+                        <div class="jd-hero-left">
+                            <div class="jd-company-logo" id="jd-hero-logo">
+                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/></svg>
+                            </div>
+                            <div class="jd-hero-info">
+                                <div class="jd-hero-title-row">
+                                    <h1 class="jd-hero-title" id="jd-hero-title">Senior Java Developer</h1>
+                                    <span id="jd-hero-status-pill" class="sa-status-pill-active">● Active</span>
+                                </div>
+                                <div class="jd-hero-meta-sub" id="jd-hero-meta-sub">
+                                    <span class="jd-hero-chip-code">#JOB-21</span>
+                                    <span class="jd-hero-chip-type">Full Time</span>
+                                    <span class="jd-hero-company-name">google</span>
+                                </div>
+                                <div class="jd-hero-meta-icons" id="jd-hero-meta-icons">
+                                    <span class="jd-meta-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> <span id="jd-hero-loc-text">Hyderabad, India</span></span>
+                                    <span class="jd-meta-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> <span id="jd-hero-dept-text">Engineering</span></span>
+                                    <span class="jd-meta-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> <span id="jd-hero-openings-text">2 Openings</span></span>
+                                    <span class="jd-meta-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Posted on <span id="jd-hero-posted-date">15 Sep 2026</span></span>
+                                    <span class="jd-meta-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> <span id="jd-hero-vis-text">Publicly Visible</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="jd-hero-right">
+                            <button class="jd-btn-view-platform" onclick="alert('Viewing job on public platform...')">
+                                View on Platform
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SUB-TABS NAV -->
+                    <div class="jd-tabs-nav">
+                        <button class="jd-tab-btn active" onclick="switchJobSubTab('overview', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            Overview
+                        </button>
+                        <button class="jd-tab-btn" onclick="switchJobSubTab('applications', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                            Applications <span class="jd-tab-badge" id="jd-tab-apps-badge">0</span>
+                        </button>
+                        <button class="jd-tab-btn" onclick="switchJobSubTab('company', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                            Company
+                        </button>
+                        <button class="jd-tab-btn" onclick="switchJobSubTab('activity', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                            Activity &amp; Audit
+                        </button>
+                        <button class="jd-tab-btn" onclick="switchJobSubTab('moderation', this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            Moderation
+                        </button>
+                    </div>
+
+                    <!-- OVERVIEW TAB CONTAINER -->
+                    <div id="jd-tab-content-overview" class="jd-tab-pane active">
+                        <!-- 5 STAT CARDS ROW -->
+                        <div class="jd-stats-grid">
+                            <div class="jd-stat-card">
+                                <div class="jd-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                </div>
+                                <div>
+                                    <span class="jd-stat-label">Total Applications</span>
+                                    <div class="jd-stat-val" id="jd-stat-apps-count">0</div>
+                                    <span class="jd-stat-sub">No applications yet</span>
+                                </div>
+                            </div>
+
+                            <div class="jd-stat-card">
+                                <div class="jd-stat-icon green">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </div>
+                                <div>
+                                    <span class="jd-stat-label">Total Views</span>
+                                    <div class="jd-stat-val" id="jd-stat-views-count">0</div>
+                                    <span class="jd-stat-sub" id="jd-stat-views-sub">Total page views</span>
+                                </div>
+                            </div>
+
+                            <div class="jd-stat-card">
+                                <div class="jd-stat-icon orange">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                                </div>
+                                <div>
+                                    <span class="jd-stat-label">Saved by Users</span>
+                                    <div class="jd-stat-val" id="jd-stat-saved-count">0</div>
+                                    <span class="jd-stat-sub" id="jd-stat-saved-sub">Job bookmarks</span>
+                                </div>
+                            </div>
+
+                            <div class="jd-stat-card">
+                                <div class="jd-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </div>
+                                <div>
+                                    <span class="jd-stat-label">Days Active</span>
+                                    <div class="jd-stat-val" id="jd-stat-days-active">12</div>
+                                    <span class="jd-stat-sub">Since <span id="jd-stat-since-date">15 Sep 2026</span></span>
+                                </div>
+                            </div>
+
+                            <div class="jd-stat-card">
+                                <div class="jd-stat-icon green">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                </div>
+                                <div>
+                                    <span class="jd-stat-label">Job Status</span>
+                                    <div class="jd-stat-val" style="font-size:1.35rem;" id="jd-stat-status-text">Active</div>
+                                    <span class="jd-stat-sub" id="jd-stat-status-sub">Job is live on platform</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- FULL HORIZONTAL CARD: JOB DESCRIPTION -->
+                        <div class="jd-card" style="margin-bottom: 24px;">
+                            <div class="jd-card-header">
+                                <h3 class="jd-card-title">Job Description</h3>
+                                <button class="jd-btn-sm" onclick="openEditJobModalFromDetail()">Edit</button>
+                            </div>
+                            <p class="jd-desc-paragraph" id="jd-description-text">
+                                We are looking for a talented Senior Java Developer to join our engineering team. You will be responsible for designing, developing, and maintaining scalable backend services, working with modern technologies, and contributing to high-performance systems that impact millions of users.
+                            </p>
+
+                            <h4 class="jd-section-heading">Responsibilities</h4>
+                            <ul class="jd-bullet-list" id="jd-responsibilities-list">
+                                <li>Design and develop scalable backend services using Java and Spring Boot</li>
+                                <li>Build and maintain RESTful APIs and microservices</li>
+                                <li>Work with relational databases (PostgreSQL/MySQL) and write optimized queries</li>
+                                <li>Collaborate with frontend, DevOps, and product teams</li>
+                                <li>Participate in code reviews and ensure best practices</li>
+                                <li>Troubleshoot and resolve production issues</li>
+                                <li>Contribute to system design and architecture discussions</li>
+                            </ul>
+
+                            <h4 class="jd-section-heading">Required Skills</h4>
+                            <div class="jd-skills-flex" id="jd-skills-container">
+                                <span class="jd-skill-pill">Java</span>
+                                <span class="jd-skill-pill">Spring Boot</span>
+                                <span class="jd-skill-pill">REST APIs</span>
+                                <span class="jd-skill-pill">PostgreSQL</span>
+                                <span class="jd-skill-pill">Git</span>
+                                <span class="jd-skill-pill">Docker</span>
+                                <span class="jd-skill-pill">Microservices</span>
+                            </div>
+
+                            <h4 class="jd-section-heading">Preferred Qualifications</h4>
+                            <ul class="jd-bullet-list" id="jd-qualifications-list">
+                                <li>Experience with cloud platforms (AWS/GCP/Azure)</li>
+                                <li>Knowledge of message queues (Kafka/RabbitMQ)</li>
+                                <li>Experience with containerization and orchestration (Docker, Kubernetes)</li>
+                                <li>Good problem-solving and communication skills</li>
+                            </ul>
+                        </div>
+
+                        <!-- 2-COLUMN EQUAL GRID: EMPLOYMENT DETAILS & RECRUITMENT DETAILS -->
+                        <div class="jd-grid-2col">
+                            <!-- CARD 1: EMPLOYMENT DETAILS -->
+                            <div class="jd-card">
+                                <div class="jd-card-header">
+                                    <h3 class="jd-card-title">Employment Details</h3>
+                                </div>
+                                <div class="jd-employment-grid">
+                                    <div class="jd-emp-item">
+                                        <div class="jd-emp-icon">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                        </div>
+                                        <div>
+                                            <span class="jd-emp-label">Job Type</span>
+                                            <span class="jd-emp-val" id="jd-emp-type">Full Time</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="jd-emp-item">
+                                        <div class="jd-emp-icon">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                        </div>
+                                        <div>
+                                            <span class="jd-emp-label">Experience</span>
+                                            <span class="jd-emp-val" id="jd-emp-exp">2 - 5 years</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="jd-emp-item">
+                                        <div class="jd-emp-icon">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                                        </div>
+                                        <div>
+                                            <span class="jd-emp-label">Work Mode</span>
+                                            <span class="jd-emp-val" id="jd-emp-workmode">Hybrid</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="jd-emp-item">
+                                        <div class="jd-emp-icon">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                        </div>
+                                        <div>
+                                            <span class="jd-emp-label">Department</span>
+                                            <span class="jd-emp-val" id="jd-emp-dept">Engineering</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="jd-emp-item">
+                                        <div class="jd-emp-icon">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                        </div>
+                                        <div>
+                                            <span class="jd-emp-label">Openings</span>
+                                            <span class="jd-emp-val" id="jd-emp-openings">2</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="jd-emp-item">
+                                        <div class="jd-emp-icon">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M15 9.5H10.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H9"/></svg>
+                                        </div>
+                                        <div>
+                                            <span class="jd-emp-label">Salary Range</span>
+                                            <span class="jd-emp-val" id="jd-emp-salary">₹ 6 - 10 LPA</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- CARD 2: RECRUITMENT DETAILS -->
+                            <div class="jd-card">
+                                <div class="jd-card-header">
+                                    <h3 class="jd-card-title">Recruitment Details</h3>
+                                    <button class="jd-btn-sm" onclick="openEditJobModalFromDetail()">Edit</button>
+                                </div>
+                                <div class="jd-meta-rows">
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Posted By</span>
+                                        <div class="jd-recruiter-user">
+                                            <div class="jd-recruiter-avatar" id="jd-recruiter-avatar">PR</div>
+                                            <div>
+                                                <span style="font-weight:600; color:#0F172A; display:block;" id="jd-recruiter-name">Priya Sharma</span>
+                                                <span style="font-size:0.75rem; color:#64748B;" id="jd-recruiter-sub">Recruiter • google</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Created At</span>
+                                        <span class="jd-meta-val" id="jd-rec-created-at">15 Sep 2026, 09:30 AM</span>
+                                    </div>
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Last Updated</span>
+                                        <span class="jd-meta-val" id="jd-rec-updated-at">16 Sep 2026, 11:15 AM</span>
+                                    </div>
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Application Deadline</span>
+                                        <span class="jd-meta-val" id="jd-rec-deadline">15 Oct 2026, 11:59 PM</span>
+                                    </div>
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Visibility</span>
+                                        <span class="sa-status-pill-active" style="font-size:0.75rem;" id="jd-rec-visibility">● Public (Visible to all users)</span>
+                                    </div>
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg> Source</span>
+                                        <span class="jd-meta-val" id="jd-rec-source">Company Portal</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- APPLICATIONS TAB CONTAINER -->
+                    <div id="jd-tab-content-applications" class="jd-tab-pane hidden" style="display:none;">
+                        <div class="jd-card">
+                            <div class="jd-card-header" style="flex-wrap:wrap; gap:12px;">
+                                <div>
+                                    <h3 class="jd-card-title">Job Applications</h3>
+                                    <p style="font-size:0.8125rem; color:#64748B; margin:2px 0 0 0;">Candidates who applied for this position</p>
+                                </div>
+                                <div style="display:flex; gap:8px; align-items:center;">
+                                    <span class="sa-filter-chip active">All (0)</span>
+                                    <span class="sa-filter-chip">Shortlisted</span>
+                                    <span class="sa-filter-chip">Reviewed</span>
+                                </div>
+                            </div>
+                            <div style="overflow-x:auto;">
+                                <table class="sa-job-table">
+                                    <thead>
+                                        <tr>
+                                            <th>APPLICANT NAME</th>
+                                            <th>EMAIL &amp; CONTACT</th>
+                                            <th>APPLIED DATE</th>
+                                            <th>EXPERIENCE</th>
+                                            <th>MATCH SCORE</th>
+                                            <th>STATUS</th>
+                                            <th style="text-align:right;">ACTION</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="jd-tab-applications-table-body">
+                                        <tr>
+                                            <td colspan="7" style="text-align:center; padding: 40px; color:#64748B;">
+                                                <div style="max-width:320px; margin:0 auto; text-align:center;">
+                                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5" style="margin-bottom:12px;"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                                    <h4 style="font-weight:600; color:#0F172A; margin:0 0 4px 0;">No Applications Yet</h4>
+                                                    <p style="font-size:0.8125rem; color:#64748B; margin:0;">Candidates applying to this job posting will appear here automatically.</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COMPANY TAB CONTAINER -->
+                    <div id="jd-tab-content-company" class="jd-tab-pane hidden" style="display:none;">
+                        <div class="jd-grid-2col" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 20px;">
+                            <div class="jd-card" style="min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+                                <div>
+                                    <div class="jd-card-header">
+                                        <h3 class="jd-card-title">Company Profile Overview</h3>
+                                        <a href="https://www.google.com" target="_blank" class="sa-btn sa-btn-outline" style="font-size:0.75rem; padding:4px 10px; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">Visit Website ↗</a>
+                                    </div>
+                                    <div class="jd-comp-head-flex" style="margin-bottom:14px;">
+                                        <div class="jd-comp-logo-box" id="jd-card-comp-logo">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/></svg>
+                                        </div>
+                                        <div>
+                                            <div style="display:flex; align-items:center; gap:8px;">
+                                                <h4 class="jd-comp-name" id="jd-card-comp-name">google</h4>
+                                                <span class="jd-verified-pill">✔ Verified</span>
+                                            </div>
+                                            <span class="jd-comp-sub" id="jd-card-comp-industry">Technology &amp; Software</span>
+                                        </div>
+                                    </div>
+                                    <p class="jd-comp-tagline" style="font-size:0.875rem; line-height:1.5; margin-bottom:16px;" id="jd-card-comp-desc">
+                                        A global technology company building innovative products and platforms across Search, Cloud Computing, AI, Consumer Hardware, and Enterprise Software.
+                                    </p>
+                                </div>
+                                <div class="jd-meta-rows" style="margin-top:auto;">
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Website</span>
+                                        <a href="https://www.google.com" target="_blank" class="jd-meta-link" id="jd-card-comp-website">https://www.google.com ↗</a>
+                                    </div>
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Headquarters</span>
+                                        <span class="jd-meta-val" id="jd-card-comp-hq">Mountain View, CA, USA</span>
+                                    </div>
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Company Size</span>
+                                        <span class="jd-meta-val" id="jd-card-comp-size">10,001+ Employees</span>
+                                    </div>
+                                    <div class="jd-meta-row">
+                                        <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> Industry</span>
+                                        <span class="jd-meta-val" id="jd-card-comp-ind">Technology &amp; Software</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="jd-card" style="min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+                                <div>
+                                    <div class="jd-card-header">
+                                        <h3 class="jd-card-title">Verification &amp; Employer Status</h3>
+                                    </div>
+                                    <div class="jd-meta-rows">
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label">Verification Status</span>
+                                            <span class="sa-status-pill-active" style="font-size:0.75rem;" id="jd-card-comp-verified">✔ Verified Enterprise</span>
+                                        </div>
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label">Active Job Postings</span>
+                                            <span class="jd-meta-val" style="font-weight:700; color:#2563EB;" id="jd-card-comp-active-jobs">18 Active Jobs</span>
+                                        </div>
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label">Primary Contact</span>
+                                            <span class="jd-meta-val" id="jd-card-comp-contact">Priya Sharma (Recruiter)</span>
+                                        </div>
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label">Employer Portal</span>
+                                            <span class="jd-meta-val">Active (Full Access)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ACTIVITY & AUDIT TAB CONTAINER -->
+                    <div id="jd-tab-content-activity" class="jd-tab-pane hidden" style="display:none;">
+                        <!-- CARD: RECENT ACTIVITY TIMELINE -->
+                        <div class="jd-card" style="margin-bottom:24px;">
+                            <div class="jd-card-header">
+                                <h3 class="jd-card-title">Activity Log &amp; Event Stream</h3>
+                            </div>
+                            <div class="jd-activity-timeline" id="jd-activity-timeline">
+                                <div class="jd-timeline-item">
+                                    <div class="jd-timeline-dot green">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </div>
+                                    <div class="jd-timeline-content">
+                                        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                                            <span class="jd-timeline-title">Job created</span>
+                                            <span class="jd-timeline-time">15 Sep 2026, 09:30 AM</span>
+                                        </div>
+                                        <span class="jd-timeline-sub">by Priya Sharma</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD: JOB METADATA & AUDIT TABLE -->
+                        <div class="jd-card">
+                            <div class="jd-card-header">
+                                <h3 class="jd-card-title">Job Metadata &amp; Audit Specifications</h3>
+                            </div>
+                            <div style="overflow-x:auto;">
+                                <table class="sa-job-table jd-audit-table">
+                                    <thead>
+                                        <tr>
+                                            <th>JOB ID</th>
+                                            <th>CREATED BY</th>
+                                            <th>CREATED AT</th>
+                                            <th>UPDATED BY</th>
+                                            <th>UPDATED AT</th>
+                                            <th>IP ADDRESS</th>
+                                            <th>SOURCE</th>
+                                            <th>VISIBILITY</th>
+                                            <th>AUDIT STATUS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="jd-audit-table-body">
+                                        <tr>
+                                            <td style="font-weight:700; color:#0F172A;" id="jd-audit-job-id">#JOB-21</td>
+                                            <td>
+                                                <span id="jd-audit-created-by-name">Priya Sharma</span><br>
+                                                <span style="font-size:0.75rem; color:#64748B;" id="jd-audit-created-by-email">recruiter@google.com</span>
+                                            </td>
+                                            <td style="color:#475569;" id="jd-audit-created-at">15 Sep 2026, 09:30 AM</td>
+                                            <td>
+                                                System Super Admin<br>
+                                                <span style="font-size:0.75rem; color:#64748B;">superadmin@hyrrapp.com</span>
+                                            </td>
+                                            <td style="color:#475569;" id="jd-audit-updated-at">16 Sep 2026, 11:15 AM</td>
+                                            <td style="color:#475569; font-family:monospace;">203.0.113.45</td>
+                                            <td style="color:#475569;">Company Portal</td>
+                                            <td><span class="sa-status-pill-active" style="font-size:0.75rem;">● Public</span></td>
+                                            <td><span class="sa-status-pill-active" style="font-size:0.75rem;">● Valid</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MODERATION TAB CONTAINER -->
+                    <div id="jd-tab-content-moderation" class="jd-tab-pane hidden" style="display:none;">
+                        <div class="jd-grid-2col" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 20px;">
+                            <div class="jd-card" style="min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+                                <div>
+                                    <div class="jd-card-header">
+                                        <h3 class="jd-card-title" style="display:flex; align-items:center; gap:6px;">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                            Moderation &amp; Compliance Status
+                                        </h3>
+                                    </div>
+                                    <div class="jd-meta-rows">
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Job Status</span>
+                                            <span id="jd-mod-status-pill" class="sa-status-pill-active">● Active</span>
+                                        </div>
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg> Content Review</span>
+                                            <span class="sa-status-pill-active" id="jd-mod-review-status">● Passed</span>
+                                        </div>
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Company Verified</span>
+                                            <span class="jd-meta-val" style="color:#059669; font-weight:600;" id="jd-mod-company-verified">✔ Yes</span>
+                                        </div>
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> No. of Flags</span>
+                                            <span class="jd-meta-val" id="jd-mod-flags-count">0</span>
+                                        </div>
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Last Reviewed</span>
+                                            <span class="jd-meta-val" id="jd-mod-last-reviewed">15 Sep 2026, 10:20 AM</span>
+                                        </div>
+                                        <div class="jd-meta-row">
+                                            <span class="jd-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Reviewed By</span>
+                                            <span class="jd-meta-val" id="jd-mod-reviewed-by">System Super Admin</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="jd-mod-actions" style="margin-top:16px; padding-top:12px; border-top:1px solid #F1F5F9;">
+                                    <button class="jd-btn-mod-flag" onclick="flagCurrentJob()">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                                        Flag Job
+                                    </button>
+                                    <button class="jd-btn-mod-suspend" id="btn-mod-suspend-action" onclick="toggleCurrentJobStatus()">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                                        Suspend Job
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="jd-card" style="min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between;">
+                                <div>
+                                    <div class="jd-card-header">
+                                        <h3 class="jd-card-title">Policy &amp; Automated Safety Checks</h3>
+                                    </div>
+                                    <div style="display:flex; flex-direction:column; gap:12px;" id="jd-mod-checks-container">
+                                        <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#F8FAFC; border-radius:8px;">
+                                            <span style="font-size:0.875rem; color:#0F172A; font-weight:500;">Prohibited Keyword Check</span>
+                                            <span style="color:#059669; font-weight:600; font-size:0.8125rem;">✔ Passed</span>
+                                        </div>
+                                        <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#F8FAFC; border-radius:8px;">
+                                            <span style="font-size:0.875rem; color:#0F172A; font-weight:500;">Salary Range Compliance</span>
+                                            <span style="color:#059669; font-weight:600; font-size:0.8125rem;">✔ Passed</span>
+                                        </div>
+                                        <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#F8FAFC; border-radius:8px;">
+                                            <span style="font-size:0.875rem; color:#0F172A; font-weight:500;">Anti-Spam Verification Score</span>
+                                            <span style="color:#059669; font-weight:600; font-size:0.8125rem;">98% (High Quality)</span>
+                                        </div>
+                                        <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#F8FAFC; border-radius:8px;">
+                                            <span style="font-size:0.875rem; color:#0F172A; font-weight:500;">Employer Identity Match</span>
+                                            <span style="color:#059669; font-weight:600; font-size:0.8125rem;">✔ Verified</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CREATE JOB POSTING FORM VIEW CONTAINER (MATCHING IMAGE 2) -->
+                <div id="create-job-view" class="hidden">
+                    <!-- BREADCRUMB & HEADER ACTIONS -->
+                    <div class="cj-page-header" style="margin-bottom: 24px;">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <a href="javascript:void(0)" onclick="showJobsListView()" style="color:#64748B; text-decoration:none;">Jobs</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:500;">Create Job Posting</span>
+                        </div>
+                        <div class="sa-job-header-flex" style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px;">
+                            <div>
+                                <h1 class="sa-job-title" style="font-size:1.5rem; font-weight:700; color:#0F172A; margin:0 0 4px 0;">Create Job Posting</h1>
+                                <p class="sa-job-subtitle" style="font-size:0.875rem; color:#64748B; margin:0;">Add a new job posting to the platform. Provide complete information to attract the right candidates.</p>
+                            </div>
+                            <div>
+                                <button type="button" class="sa-btn sa-btn-outline" onclick="showJobsListView()" style="display:inline-flex; align-items:center; gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Back to Jobs
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5-STEP HORIZONTAL STEPPER WIZARD BAR -->
+                    <div class="cj-stepper-bar" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:16px 24px; margin-bottom:24px; display:flex; align-items:center; justify-content:space-between; gap:16px; overflow-x:auto;">
+                        <div class="cj-step-item active" onclick="switchCjWizardStep(1)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px; border-bottom:2px solid #2563EB;">
+                            <div class="cj-step-num" style="width:32px; height:32px; border-radius:50%; background:#2563EB; color:#FFFFFF; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">1</div>
+                            <div>
+                                <div class="cj-step-title" style="font-size:0.84375rem; font-weight:700; color:#2563EB;">Job Details</div>
+                                <div class="cj-step-sub" style="font-size:0.75rem; color:#64748B;">Basic information</div>
+                            </div>
+                        </div>
+                        <div class="cj-step-item" onclick="switchCjWizardStep(2)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="cj-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">2</div>
+                            <div>
+                                <div class="cj-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Company &amp; Location</div>
+                                <div class="cj-step-sub" style="font-size:0.75rem; color:#94A3B8;">Organization details</div>
+                            </div>
+                        </div>
+                        <div class="cj-step-item" onclick="switchCjWizardStep(3)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="cj-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">3</div>
+                            <div>
+                                <div class="cj-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Requirements</div>
+                                <div class="cj-step-sub" style="font-size:0.75rem; color:#94A3B8;">Skills, experience, etc.</div>
+                            </div>
+                        </div>
+                        <div class="cj-step-item" onclick="switchCjWizardStep(4)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="cj-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">4</div>
+                            <div>
+                                <div class="cj-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Compensation &amp; Settings</div>
+                                <div class="cj-step-sub" style="font-size:0.75rem; color:#94A3B8;">Salary, type, visibility</div>
+                            </div>
+                        </div>
+                        <div class="cj-step-item" onclick="switchCjWizardStep(5)" style="display:flex; align-items:center; gap:10px; flex-shrink:0; cursor:pointer; position:relative; padding-bottom:8px; margin-bottom:-8px;">
+                            <div class="cj-step-num" style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; color:#64748B; font-weight:700; font-size:0.875rem; display:flex; align-items:center; justify-content:center;">5</div>
+                            <div>
+                                <div class="cj-step-title" style="font-size:0.84375rem; font-weight:600; color:#475569;">Review &amp; Publish</div>
+                                <div class="cj-step-sub" style="font-size:0.75rem; color:#94A3B8;">Confirm and submit</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MAIN FORM (5 STEP WIZARD PANES) -->
+                    <form id="create-job-form" onsubmit="handleCreateJobSubmit(event)">
+                        
+                        <!-- STEP PANE 1: JOB DETAILS -->
+                        <div id="cj-step-pane-1" class="cj-step-pane active">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%;">
+                                <!-- CARD 1: JOB INFORMATION (FULL HORIZONTAL WIDTH) -->
+                                <div class="cj-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:24px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:38px; height:38px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1.0625rem; font-weight:700; color:#0F172A; margin:0;">Job Information</h3>
+                                            <span style="font-size:0.8125rem; color:#64748B;">Provide the basic details about the job posting.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:2fr 1fr; gap:20px; margin-bottom:18px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Job Title <span style="color:#DC2626;">*</span></label>
+                                            <input type="text" id="cj-input-title" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. Senior Java Developer" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Job ID</label>
+                                            <input type="text" id="cj-input-jobid" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" placeholder="e.g. JOB-2026-001">
+                                            <span style="font-size:0.72rem; color:#94A3B8; margin-top:4px; display:block;">Leave blank to auto-generate</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; margin-bottom:18px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Job Type <span style="color:#DC2626;">*</span></label>
+                                            <select id="cj-select-type" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="">Select job type</option>
+                                                <option value="Full Time" selected>Full Time</option>
+                                                <option value="Part Time">Part Time</option>
+                                                <option value="Contract">Contract</option>
+                                                <option value="Internship">Internship</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Employment Type <span style="color:#DC2626;">*</span></label>
+                                            <select id="cj-select-emptype" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="">Select employment type</option>
+                                                <option value="Permanent" selected>Permanent</option>
+                                                <option value="Contractual">Contractual</option>
+                                                <option value="Direct Hire">Direct Hire</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Department <span style="color:#DC2626;">*</span></label>
+                                            <select id="cj-select-dept" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="">Select department</option>
+                                                <option value="Engineering" selected>Engineering</option>
+                                                <option value="Product & Design">Product &amp; Design</option>
+                                                <option value="Marketing">Marketing</option>
+                                                <option value="Sales">Sales</option>
+                                                <option value="Operations">Operations</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:20px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Experience Required <span style="color:#DC2626;">*</span></label>
+                                            <select id="cj-select-exp" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" required>
+                                                <option value="">Select experience range</option>
+                                                <option value="0 - 1 yrs">0 – 1 years</option>
+                                                <option value="1 - 3 yrs">1 – 3 years</option>
+                                                <option value="3 - 5 yrs" selected>3 – 5 years</option>
+                                                <option value="5 - 8 yrs">5 – 8 years</option>
+                                                <option value="8+ yrs">8+ years</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">No. of Openings <span style="color:#DC2626;">*</span></label>
+                                            <input type="number" id="cj-input-openings" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 14px; font-size:0.875rem;" value="2" min="1" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Work Mode <span style="color:#DC2626;">*</span></label>
+                                            <div class="cj-radio-tile-group">
+                                                <label class="cj-radio-tile">
+                                                    <input type="radio" name="cj-workmode" value="On-site" checked>
+                                                    <span class="cj-radio-tile-box">
+                                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v8Z"/><path d="M18 9h2a2 2 0 0 1 2 2v11Z"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+                                                        <span>On-site</span>
+                                                    </span>
+                                                </label>
+                                                <label class="cj-radio-tile">
+                                                    <input type="radio" name="cj-workmode" value="Remote">
+                                                    <span class="cj-radio-tile-box">
+                                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                                                        <span>Remote</span>
+                                                    </span>
+                                                </label>
+                                                <label class="cj-radio-tile">
+                                                    <input type="radio" name="cj-workmode" value="Hybrid">
+                                                    <span class="cj-radio-tile-box">
+                                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                                        <span>Hybrid</span>
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 2: JOB DESCRIPTION & LINKS (FULL HORIZONTAL WIDTH) -->
+                                <div class="cj-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:24px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:38px; height:38px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1.0625rem; font-weight:700; color:#0F172A; margin:0;">Job Description &amp; Links</h3>
+                                            <span style="font-size:0.8125rem; color:#64748B;">Provide a detailed description of the role, responsibilities, and application links.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="margin-bottom:20px;">
+                                        <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Job Summary <span style="color:#DC2626;">*</span></label>
+                                        <textarea id="cj-input-summary" rows="3" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:12px 14px; font-size:0.875rem; font-family:inherit; resize:vertical;" placeholder="Write a short summary about this job..."></textarea>
+                                    </div>
+
+                                    <!-- DETAILED DESCRIPTION & WYSIWYG TOOLBAR -->
+                                    <div style="margin-bottom:20px;">
+                                        <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Detailed Description <span style="color:#DC2626;">*</span></label>
+                                        
+                                        <!-- TOOLBAR -->
+                                        <div class="cj-wysiwyg-toolbar">
+                                            <select id="cj-editor-format-sel" class="cj-tb-select" title="Text Style" onchange="applyCjFormat('formatBlock', this.value)">
+                                                <option value="p">Paragraph</option>
+                                                <option value="h1">Heading 1</option>
+                                                <option value="h2">Heading 2</option>
+                                                <option value="h3">Heading 3</option>
+                                            </select>
+                                            <div class="cj-tb-divider"></div>
+                                            <button type="button" class="cj-tb-btn" title="Bold" onclick="applyCjFormat('bold')"><b>B</b></button>
+                                            <button type="button" class="cj-tb-btn" title="Italic" onclick="applyCjFormat('italic')"><i>I</i></button>
+                                            <button type="button" class="cj-tb-btn" title="Underline" onclick="applyCjFormat('underline')"><u>U</u></button>
+                                            <button type="button" class="cj-tb-btn" title="Strikethrough" onclick="applyCjFormat('strikethrough')"><s>S</s></button>
+                                            <div class="cj-tb-divider"></div>
+                                            <button type="button" class="cj-tb-btn" title="Bullet List" onclick="applyCjFormat('insertUnorderedList')">• Bullet List</button>
+                                            <button type="button" class="cj-tb-btn" title="Numbered List" onclick="applyCjFormat('insertOrderedList')">1. Numbered List</button>
+                                            <div class="cj-tb-divider"></div>
+                                            <button type="button" class="cj-tb-btn primary-link" title="Insert Clickable Hyperlink" onclick="toggleCjLinkPopover()">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                                🔗 Insert Link
+                                            </button>
+                                        </div>
+
+                                        <!-- LINK POPOVER DIALOG -->
+                                        <div id="cj-link-popover" class="cj-link-popover hidden" style="display:none;">
+                                            <div class="cj-link-popover-title">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                                Insert Clickable Web Link
+                                            </div>
+                                            
+                                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+                                                <div>
+                                                    <label style="display:block; font-size:0.75rem; font-weight:600; color:#475569; margin-bottom:4px;">Link Display Text</label>
+                                                    <input type="text" id="cj-link-text-input" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:8px 12px; font-size:0.84375rem;" placeholder="e.g. Apply on Official Portal" value="Apply on Official Portal">
+                                                </div>
+                                                <div>
+                                                    <label style="display:block; font-size:0.75rem; font-weight:600; color:#475569; margin-bottom:4px;">Target URL / Link Address</label>
+                                                    <input type="url" id="cj-link-url-input" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:8px 12px; font-size:0.84375rem;" placeholder="https://careers.google.com/jobs/123" value="https://careers.google.com/jobs/senior-java-dev">
+                                                </div>
+                                            </div>
+
+                                            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                                                <div style="display:flex; align-items:center; gap:8px;">
+                                                    <span style="font-size:0.75rem; color:#64748B; font-weight:600;">Presets:</span>
+                                                    <span class="cj-preset-badge" onclick="applyCjLinkPreset('Careers Portal', 'https://careers.google.com')">Careers Portal</span>
+                                                    <span class="cj-preset-badge" onclick="applyCjLinkPreset('Application Form', 'https://hyrrapp.com/apply')">Application Form</span>
+                                                    <span class="cj-preset-badge" onclick="applyCjLinkPreset('Company Handbook', 'https://company.com/handbook')">Company Handbook</span>
+                                                </div>
+                                                
+                                                <div style="display:flex; gap:10px; align-items:center;">
+                                                    <button type="button" class="sa-btn sa-btn-outline" style="padding:7px 14px; font-size:0.8125rem;" onclick="closeCjLinkPopover()">Cancel</button>
+                                                    <button type="button" class="sa-btn-add-job" style="padding:7px 16px; font-size:0.8125rem; background:#2563EB; color:#FFF; font-weight:600; border:none; border-radius:6px; cursor:pointer;" onclick="insertCjHyperlink()">Insert Link</button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <textarea id="cj-input-description" rows="5" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:12px 14px; font-size:0.875rem; font-family:inherit; border-top:none; border-top-left-radius:0; border-top-right-radius:0; resize:vertical;" placeholder="Describe the role, responsibilities, and what candidate will do...">We are looking for an experienced Senior Java Developer to design, build, and maintain high-performance microservices. 
+
+Responsibilities:
+• Architect scalable backend REST services using Spring Boot & PostgreSQL.
+• Collaborate with frontend React teams and DevOps pipeline engineers.
+• Write clean unit/integration tests with high code coverage.</textarea>
+                                    </div>
+
+                                    <!-- EXTERNAL APPLICATION & WEB LINKS CARD SECTION -->
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:18px; margin-top:20px;">
+                                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+                                            <label style="font-size:0.875rem; font-weight:700; color:#0F172A; display:flex; align-items:center; gap:8px;">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                                Application Links &amp; External References
+                                            </label>
+                                            <span style="font-size:0.75rem; color:#059669; font-weight:600; background:#ECFDF5; padding:3px 10px; border-radius:12px;">✔ Clickable Links Active</span>
+                                        </div>
+
+                                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+                                            <div>
+                                                <label style="display:block; font-size:0.78125rem; font-weight:600; color:#475569; margin-bottom:6px;">External Application URL</label>
+                                                <input type="url" id="cj-input-applylink" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 12px; font-size:0.84375rem;" value="https://careers.google.com/jobs/senior-java-dev" placeholder="https://company.com/apply" oninput="updateCjLinkPillsPreview()">
+                                            </div>
+                                            <div>
+                                                <label style="display:block; font-size:0.78125rem; font-weight:600; color:#475569; margin-bottom:6px;">Company Website / Careers Page</label>
+                                                <input type="url" id="cj-input-reflink" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:10px 12px; font-size:0.84375rem;" value="https://careers.google.com" placeholder="https://company.com/careers" oninput="updateCjLinkPillsPreview()">
+                                            </div>
+                                        </div>
+
+                                        <!-- CLICKABLE LINK PILLS PREVIEW -->
+                                        <div style="font-size:0.78125rem; font-weight:600; color:#64748B; margin-bottom:6px;">Clickable Link Badges Preview:</div>
+                                        <div id="cj-link-pills-preview" class="cj-link-pills-container">
+                                            <a id="cj-pill-apply-link" href="https://careers.google.com/jobs/senior-java-dev" target="_blank" class="cj-clickable-link-pill">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                                Apply Direct Link ↗
+                                            </a>
+                                            <a id="cj-pill-ref-link" href="https://careers.google.com" target="_blank" class="cj-clickable-link-pill secondary">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                                Careers Portal ↗
+                                            </a>
+                                            <button type="button" class="cj-clickable-link-pill secondary" onclick="copyCjApplyLinkToClipboard()">
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                                Copy Link
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 2: COMPANY & LOCATION -->
+                        <div id="cj-step-pane-2" class="cj-step-pane hidden" style="display:none;">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%;">
+                                <!-- CARD 3: COMPANY INFORMATION -->
+                                <div class="cj-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><line x1="9" y1="18" x2="15" y2="18"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Company Information</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Link this job to an existing company or add a new one.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:stretch;">
+                                        <div style="display:flex; flex-direction:column; justify-content:center;">
+                                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                                <label style="font-size:0.8125rem; font-weight:600; color:#334155;">Select Company <span style="color:#DC2626;">*</span></label>
+                                                <button type="button" style="background:none; border:none; color:#2563EB; font-size:0.78125rem; font-weight:600; cursor:pointer;" onclick="alert('Add New Company triggered.')">+ Add New</button>
+                                            </div>
+                                            <select id="cj-select-company" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:12px 14px; font-size:0.875rem;" onchange="updateCjCompanyPreview()" required>
+                                                <option value="">Select company</option>
+                                                <option value="google" selected>google</option>
+                                                <option value="HyrrApp Workspace">HyrrApp Workspace</option>
+                                                <option value="TechCorp Solutions">TechCorp Solutions</option>
+                                                <option value="NextGen Systems">NextGen Systems</option>
+                                            </select>
+                                        </div>
+
+                                        <div style="border:1px solid #E2E8F0; border-radius:10px; padding:14px 18px; background:#F8FAFC; display:flex; align-items:center; gap:14px; box-sizing:border-box;">
+                                            <div id="cj-preview-comp-logo" style="width:48px; height:48px; border-radius:10px; background:#FFFFFF; border:1px solid #E2E8F0; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/></svg>
+                                            </div>
+                                            <div style="flex:1; min-width:0;">
+                                                <div style="display:flex; align-items:center; gap:8px;">
+                                                    <strong id="cj-preview-comp-name" style="font-size:0.9375rem; color:#0F172A; font-weight:700;">google</strong>
+                                                    <span style="background:#ECFDF5; color:#059669; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:9999px; border:1px solid #A7F3D0;">✔ Verified</span>
+                                                </div>
+                                                <span id="cj-preview-comp-sub" style="font-size:0.78125rem; color:#64748B; display:block; margin-top:3px;">Technology &amp; Software • Mountain View, CA, USA</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 4: JOB LOCATION -->
+                                <div class="cj-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Job Location</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Where is this position based?</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1.5fr 1.5fr; gap:16px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:6px;">Location Type <span style="color:#DC2626;">*</span></label>
+                                            <select id="cj-select-loctype" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:9px 12px; font-size:0.84375rem;" required>
+                                                <option value="">Select location type</option>
+                                                <option value="Primary City" selected>Primary City</option>
+                                                <option value="Remote Nationwide">Remote Nationwide</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:6px;">Primary Location <span style="color:#DC2626;">*</span></label>
+                                            <input type="text" id="cj-input-location" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:9px 12px; font-size:0.84375rem;" placeholder="e.g. Hyderabad, India" value="Hyderabad, India" required>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:6px;">Alternative Locations (Optional)</label>
+                                            <input type="text" id="cj-input-altlocations" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:9px 12px; font-size:0.84375rem;" placeholder="e.g. Bengaluru, Remote">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 3: REQUIREMENTS -->
+                        <div id="cj-step-pane-3" class="cj-step-pane hidden" style="display:none;">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%;">
+                                <!-- CARD 5: KEY SKILLS -->
+                                <div class="cj-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Key Skills</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Add skills required for this position.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:6px;">Required Skills <span style="color:#DC2626;">*</span></label>
+                                            <input type="text" id="cj-input-reqskills" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:9px 12px; font-size:0.84375rem;" placeholder="e.g. Java, Spring Boot, REST APIs" value="Java, Spring Boot, SQL, React" required>
+                                        </div>
+
+                                        <div>
+                                            <label style="display:block; font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:6px;">Preferred Skills (Optional)</label>
+                                            <input type="text" id="cj-input-prefskills" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:9px 12px; font-size:0.84375rem;" placeholder="e.g. Microservices, AWS, Docker" value="Microservices, AWS, Docker">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 6: BENEFITS (OPTIONAL) -->
+                                <div class="cj-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Benefits &amp; Perks</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Select benefits included in this job package.</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="cj-perks-grid">
+                                        <label class="cj-perk-tile">
+                                            <input type="checkbox" id="cj-perk-health" checked>
+                                            <div class="cj-perk-box">
+                                                <div class="cj-perk-icon blue">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                                                </div>
+                                                <span class="cj-perk-title">Health Insurance</span>
+                                            </div>
+                                        </label>
+                                        <label class="cj-perk-tile">
+                                            <input type="checkbox" id="cj-perk-hours">
+                                            <div class="cj-perk-box">
+                                                <div class="cj-perk-icon orange">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                                </div>
+                                                <span class="cj-perk-title">Flexible Hours</span>
+                                            </div>
+                                        </label>
+                                        <label class="cj-perk-tile">
+                                            <input type="checkbox" id="cj-perk-wfh" checked>
+                                            <div class="cj-perk-box">
+                                                <div class="cj-perk-icon green">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                                </div>
+                                                <span class="cj-perk-title">Work from Home</span>
+                                            </div>
+                                        </label>
+                                        <label class="cj-perk-tile">
+                                            <input type="checkbox" id="cj-perk-pto" checked>
+                                            <div class="cj-perk-box">
+                                                <div class="cj-perk-icon red">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                                </div>
+                                                <span class="cj-perk-title">Paid Time Off</span>
+                                            </div>
+                                        </label>
+                                        <label class="cj-perk-tile">
+                                            <input type="checkbox" id="cj-perk-ld">
+                                            <div class="cj-perk-box">
+                                                <div class="cj-perk-icon purple">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                                                </div>
+                                                <span class="cj-perk-title">Learning &amp; Dev</span>
+                                            </div>
+                                        </label>
+                                        <label class="cj-perk-tile">
+                                            <input type="checkbox" id="cj-perk-bonus" checked>
+                                            <div class="cj-perk-box">
+                                                <div class="cj-perk-icon green">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                                                </div>
+                                                <span class="cj-perk-title">Performance Bonus</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 4: COMPENSATION & SETTINGS -->
+                        <div id="cj-step-pane-4" class="cj-step-pane hidden" style="display:none;">
+                            <div style="display:flex; flex-direction:column; gap:24px; width:100%;">
+                                <!-- CARD 7: COMPENSATION & PAY SCALE -->
+                                <div class="cj-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Compensation &amp; Salary</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Define salary range and pay frequency.</span>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:16px;">
+                                        <div>
+                                            <label style="display:block; font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:6px;">Min Salary <span style="color:#DC2626;">*</span></label>
+                                            <input type="text" id="cj-input-minsalary" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:9px 12px; font-size:0.84375rem;" value="120,000">
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:6px;">Max Salary <span style="color:#DC2626;">*</span></label>
+                                            <input type="text" id="cj-input-maxsalary" class="sa-filter-search-input" style="width:100%; box-sizing:border-box; padding:9px 12px; font-size:0.84375rem;" value="160,000">
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:6px;">Currency</label>
+                                            <select id="cj-select-currency" class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:9px 12px; font-size:0.84375rem;">
+                                                <option value="USD" selected>USD ($)</option>
+                                                <option value="INR">INR (₹)</option>
+                                                <option value="EUR">EUR (€)</option>
+                                                <option value="GBP">GBP (£)</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="display:block; font-size:0.78125rem; font-weight:600; color:#334155; margin-bottom:6px;">Pay Frequency</label>
+                                            <select class="sa-filter-select-pill" style="width:100%; box-sizing:border-box; padding:9px 12px; font-size:0.84375rem;">
+                                                <option value="Per Year" selected>Per Year</option>
+                                                <option value="Per Month">Per Month</option>
+                                                <option value="Per Hour">Per Hour</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CARD 8: POSTING SETTINGS -->
+                                <div class="cj-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px; width:100%; box-sizing:border-box;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid #F1F5F9;">
+                                        <div style="width:36px; height:36px; border-radius:10px; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Posting Visibility</h3>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Set job status and visibility preferences.</span>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:10px;">Job Visibility Preferences</label>
+                                        <div class="cj-visibility-grid">
+                                            <label class="cj-vis-tile">
+                                                <input type="radio" name="cj-visibility" value="Public" checked>
+                                                <div class="cj-vis-box">
+                                                    <div class="cj-vis-header">
+                                                        <div class="cj-vis-icon blue">
+                                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                                        </div>
+                                                        <span class="cj-vis-badge">Recommended</span>
+                                                    </div>
+                                                    <div>
+                                                        <div class="cj-vis-title">Public</div>
+                                                        <div class="cj-vis-desc">Visible on career portal &amp; search indexes.</div>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                            <label class="cj-vis-tile">
+                                                <input type="radio" name="cj-visibility" value="Internal">
+                                                <div class="cj-vis-box">
+                                                    <div class="cj-vis-header">
+                                                        <div class="cj-vis-icon orange">
+                                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div class="cj-vis-title">Internal Only</div>
+                                                        <div class="cj-vis-desc">Visible to active employees only.</div>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                            <label class="cj-vis-tile">
+                                                <input type="radio" name="cj-visibility" value="Unlisted">
+                                                <div class="cj-vis-box">
+                                                    <div class="cj-vis-header">
+                                                        <div class="cj-vis-icon purple">
+                                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <div class="cj-vis-title">Unlisted</div>
+                                                        <div class="cj-vis-desc">Only accessible via direct link.</div>
+                                                    </div>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STEP PANE 5: REVIEW & PUBLISH -->
+                        <div id="cj-step-pane-5" class="cj-step-pane hidden" style="display:none;">
+                            <div class="cj-card" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:24px; width:100%; box-sizing:border-box;">
+                                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid #F1F5F9;">
+                                    <div style="display:flex; align-items:center; gap:12px;">
+                                        <div style="width:40px; height:40px; border-radius:10px; background:#ECFDF5; color:#059669; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-size:1.125rem; font-weight:700; color:#0F172A; margin:0;">Review Job Details</h3>
+                                            <span style="font-size:0.8125rem; color:#64748B;">Verify all parameters before publishing to the platform.</span>
+                                        </div>
+                                    </div>
+                                    <span style="background:#EFF6FF; color:#2563EB; font-weight:700; font-size:0.75rem; padding:4px 12px; border-radius:12px;">Ready to Publish</span>
+                                </div>
+
+                                <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin-bottom:20px;">
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:8px;">Job Title</div>
+                                        <div id="cj-review-val-title" style="font-size:1rem; font-weight:700; color:#0F172A;">Senior Java Developer</div>
+                                        <div id="cj-review-val-jobid" style="font-size:0.8125rem; color:#2563EB; font-weight:600; margin-top:2px;">JOB-2026-001</div>
+                                    </div>
+
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:8px;">Organization</div>
+                                        <div id="cj-review-val-company" style="font-size:1rem; font-weight:700; color:#0F172A;">google</div>
+                                        <div id="cj-review-val-dept" style="font-size:0.8125rem; color:#64748B; margin-top:2px;">Engineering</div>
+                                    </div>
+
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:8px;">Employment Details</div>
+                                        <div id="cj-review-val-type" style="font-size:0.875rem; font-weight:600; color:#0F172A;">Full Time • Permanent</div>
+                                        <div id="cj-review-val-exp" style="font-size:0.8125rem; color:#64748B; margin-top:2px;">3 – 5 years experience</div>
+                                    </div>
+
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:8px;">Location &amp; Openings</div>
+                                        <div id="cj-review-val-location" style="font-size:0.875rem; font-weight:600; color:#0F172A;">Hyderabad, India</div>
+                                        <div id="cj-review-val-openings" style="font-size:0.8125rem; color:#059669; font-weight:600; margin-top:2px;">2 Position(s)</div>
+                                    </div>
+                                </div>
+
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:6px;">Compensation Scale</div>
+                                        <div id="cj-review-val-salary" style="font-size:0.9375rem; font-weight:700; color:#059669;">USD 120,000 - 160,000 / year</div>
+                                    </div>
+
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px;">
+                                        <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:6px;">Required Skills</div>
+                                        <div id="cj-review-val-skills" style="font-size:0.84375rem; color:#334155;">Java, Spring Boot, SQL, React</div>
+                                    </div>
+                                </div>
+
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px; margin-bottom:20px;">
+                                    <div style="font-size:0.75rem; font-weight:700; color:#64748B; text-transform:uppercase; margin-bottom:8px;">Application Links &amp; References</div>
+                                    <div id="cj-review-val-links" class="cj-link-pills-container">
+                                        <a href="https://careers.google.com/jobs/senior-java-dev" target="_blank" class="cj-clickable-link-pill">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                            Apply Direct Link ↗
+                                        </a>
+                                        <a href="https://careers.google.com" target="_blank" class="cj-clickable-link-pill secondary">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                            Careers Page ↗
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <label style="display:flex; align-items:center; gap:10px; font-size:0.84375rem; color:#334155; font-weight:600; cursor:pointer;">
+                                    <input type="checkbox" required checked> I confirm that all job posting details are accurate and compliant with platform guidelines.
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- FOOTER ACTION BUTTONS -->
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:28px; padding-top:20px; border-top:1px solid #E2E8F0;">
+                            <button type="button" class="sa-btn sa-btn-outline" onclick="showJobsListView()">Cancel</button>
+                            <div style="display:flex; gap:12px; align-items:center;">
+                                <button type="button" id="cj-btn-prev" class="sa-btn sa-btn-outline hidden" onclick="prevCjStep()" style="display:none; align-items:center; gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Previous
+                                </button>
+                                <button type="button" id="cj-btn-next" class="sa-btn-add-job" onclick="nextCjStep()" style="padding:10px 24px; font-size:0.875rem; background:#2563EB; color:#FFF; font-weight:600; border:none; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                    Next Step
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                                </button>
+                                <button type="submit" id="cj-btn-submit" class="sa-btn-add-job hidden" style="padding:10px 24px; font-size:0.875rem; background:#059669; color:#FFF; font-weight:600; border:none; border-radius:8px; cursor:pointer; display:none; align-items:center; gap:6px;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                    Publish Job Posting
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Side Pop-Up Hover Filter Drawer Modal -->
+    <div id="job-filter-drawer-backdrop" class="sa-drawer-backdrop hidden" onclick="if(event.target===this) closeJobFilterDrawer()">
+        <div class="sa-filter-drawer-panel">
+            <div class="sa-drawer-header">
+                <h3 class="sa-drawer-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    Filter Jobs Directory
+                </h3>
+                <button class="sa-drawer-close-btn" onclick="closeJobFilterDrawer()">✕</button>
+            </div>
+            <div class="sa-drawer-body">
+                <!-- Company Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Company</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="company" data-value="" onclick="selectJobFilterChip(this)">All Companies</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Acme Tech" onclick="selectJobFilterChip(this)">Acme Tech</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Global Logistics" onclick="selectJobFilterChip(this)">Global Logistics</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Starlight Financial" onclick="selectJobFilterChip(this)">Starlight Financial</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="NextGen Solutions" onclick="selectJobFilterChip(this)">NextGen Solutions</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Bright Minds" onclick="selectJobFilterChip(this)">Bright Minds</span>
+                    </div>
+                </div>
+
+                <!-- Status Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Status</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="status" data-value="" onclick="selectJobFilterChip(this)">All Statuses</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Active" onclick="selectJobFilterChip(this)">Active</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Suspended" onclick="selectJobFilterChip(this)">Suspended</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="Flagged" onclick="selectJobFilterChip(this)">Flagged</span>
+                    </div>
+                </div>
+
+                <!-- Job Type Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Job Type</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="type" data-value="" onclick="selectJobFilterChip(this)">All Job Types</span>
+                        <span class="sa-filter-chip" data-filter="type" data-value="Full Time" onclick="selectJobFilterChip(this)">Full Time</span>
+                        <span class="sa-filter-chip" data-filter="type" data-value="Part Time" onclick="selectJobFilterChip(this)">Part Time</span>
+                        <span class="sa-filter-chip" data-filter="type" data-value="Remote" onclick="selectJobFilterChip(this)">Remote</span>
+                        <span class="sa-filter-chip" data-filter="type" data-value="Contract" onclick="selectJobFilterChip(this)">Contract</span>
+                    </div>
+                </div>
+            </div>
+            <div class="sa-drawer-footer">
+                <button class="sa-btn-drawer-reset" onclick="resetJobFilterDrawerChips()">Reset All</button>
+                <button class="sa-btn-drawer-apply" onclick="applyJobFilterDrawer()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flag / Create Job Modal -->
+    <div id="job-modal" class="sa-modal-backdrop hidden">
+        <div class="sa-modal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 700; color:#0F172A; margin:0;" id="job-modal-title-text">Flag Job Posting</h3>
+                <button type="button" id="btn-close-job-modal" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:#64748B;">✕</button>
+            </div>
+            <form id="job-form">
+                <input type="hidden" id="job-input-edit-id" value="">
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Job Title</label>
+                    <input type="text" id="job-input-title" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Software Engineer">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Company Name</label>
+                    <input type="text" id="job-input-company" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Acme Tech">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Action Status</label>
+                    <select id="job-input-status" class="sa-filter-select-pill" style="width:100%;">
+                        <option value="Flagged">Flagged</option>
+                        <option value="Suspended">Suspended</option>
+                        <option value="Active">Active</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Reason / Violation</label>
+                    <textarea id="job-input-reason" class="sa-filter-search-input" style="padding:8px 12px; height:70px; resize:none;" placeholder="e.g. Inappropriate job requirements or misleading details"></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:1.5rem;">
+                    <button type="button" id="btn-cancel-job-modal" class="sa-action-btn-view" style="padding:8px 14px;">Cancel</button>
+                    <button type="submit" class="sa-btn-flag-job" id="btn-submit-job-modal" style="padding:8px 16px;">Save Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Job Details Modal -->
+    <div id="job-details-modal" class="sa-modal-backdrop hidden">
+        <div class="sa-modal" style="max-width:540px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; border-bottom:1px solid #E2E8F0; padding-bottom:12px;">
+                <div>
+                    <h3 style="font-size: 1.15rem; font-weight: 700; color:#0F172A; margin:0;" id="details-job-title">Job Details</h3>
+                    <span style="font-size: 0.78125rem; color:#64748B;" id="details-job-id">#ID</span>
+                </div>
+                <button type="button" onclick="closeJobDetailsModal()" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:#64748B;">✕</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:16px;">
+                <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; background:#F8FAFC; padding:16px; border-radius:10px; border:1px solid #E2E8F0;">
+                    <div>
+                        <span style="display:block; font-size:0.7rem; color:#64748B; font-weight:600; text-transform:uppercase;">Company</span>
+                        <span style="font-size:0.875rem; font-weight:600; color:#0F172A;" id="details-company-name">-</span>
+                    </div>
+                    <div>
+                        <span style="display:block; font-size:0.7rem; color:#64748B; font-weight:600; text-transform:uppercase;">Status</span>
+                        <span id="details-status-pill">-</span>
+                    </div>
+                    <div>
+                        <span style="display:block; font-size:0.7rem; color:#64748B; font-weight:600; text-transform:uppercase;">Job Type</span>
+                        <span style="font-size:0.875rem; font-weight:500; color:#334155;" id="details-job-type">-</span>
+                    </div>
+                    <div>
+                        <span style="display:block; font-size:0.7rem; color:#64748B; font-weight:600; text-transform:uppercase;">Applications Received</span>
+                        <span style="font-size:0.875rem; font-weight:700; color:#2563EB;" id="details-apps-count">0</span>
+                    </div>
+                    <div>
+                        <span style="display:block; font-size:0.7rem; color:#64748B; font-weight:600; text-transform:uppercase;">Posted Date</span>
+                        <span style="font-size:0.875rem; font-weight:500; color:#334155;" id="details-posted-date">-</span>
+                    </div>
+                </div>
+                <div>
+                    <span style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:6px;">Job Overview & Description</span>
+                    <p style="font-size:0.8125rem; color:#64748B; line-height:1.5; margin:0; background:#FFFFFF; border:1px solid #E2E8F0; padding:12px; border-radius:8px;" id="details-description">
+                        This job posting is actively tracked across the platform. Super admins can monitor applicant numbers, inspect platform parameters, or suspend/flag violating postings.
+                    </p>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:1.5rem;">
+                <button type="button" onclick="closeJobDetailsModal()" class="sa-action-btn-view" style="padding:8px 16px;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

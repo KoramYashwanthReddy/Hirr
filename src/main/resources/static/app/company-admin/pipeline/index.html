@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiring Pipeline — HirrApp Company Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script src="/app/company-admin/layout/auth-guard.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/layout.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="/app/company-admin/pipeline/pipeline.css">
+</head>
+<body class="ca-body">
+
+    <div class="ca-app-wrapper">
+        <div id="ca-sidebar"></div>
+
+        <div class="ca-main-content">
+            <div id="ca-topbar"></div>
+
+            <main class="ca-content-body">
+                <div class="ca-pipe-header">
+                    <div>
+                        <h1 class="ca-pipe-title">Hiring Pipeline</h1>
+                        <p class="ca-pipe-subtitle">Kanban view of candidate progression through recruitment stages.</p>
+                    </div>
+                </div>
+
+                <div id="ca-pipe-grid-container" class="ca-pipe-grid">
+                    <!-- Populated dynamically by pipeline.js -->
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/app/company-admin/pipeline/pipeline.js"></script>
+</body>
+</html>

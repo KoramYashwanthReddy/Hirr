@@ -25,6 +25,7 @@ public class InvitationResponse {
     private CompanyRole role;
     private String accessType;
     private List<String> permissions;
+    private String personalMessage;
     private String token;
     private InvitationStatus status;
     private String statusFormatted;

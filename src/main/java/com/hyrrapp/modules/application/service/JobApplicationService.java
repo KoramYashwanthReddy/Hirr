@@ -2,6 +2,7 @@ package com.hyrrapp.modules.application.service;
 
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.modules.application.dto.*;
+import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
@@ -20,6 +21,8 @@ public interface JobApplicationService {
 
     PageResponse<JobApplicationResponse> getAllApplicationsForAdmin(Pageable pageable);
 
+    PageResponse<JobApplicationResponse> getAllApplicationsForAdmin(Long jobId, Pageable pageable);
+
     // ─── ADMIN APPLICATIONS AUDIT & DETAILS API BACKEND ───
     ApplicationAuditSummaryResponse getAuditSummary();
 
@@ -36,5 +39,9 @@ public interface JobApplicationService {
     ApplicationFullDetailsResponse rejectApplication(Long id, String username);
 
     ApplicationFullDetailsResponse addNote(Long id, String noteText, String username);
+
+    ApplicationFullDetailsResponse updateStatusAdmin(Long id, ApplicationStatus status, String username);
+
+    void deleteApplicationAdmin(Long id, String username);
 }
 

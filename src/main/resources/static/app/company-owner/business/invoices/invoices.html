@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoices &amp; Receipts — HirrApp Company Owner</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="invoices.css">
+</head>
+<body class="co-body">
+
+    <div class="co-app-layout">
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <div class="co-main-wrapper">
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <main class="co-content-body">
+                <!-- Page Header -->
+                <div class="co-page-header">
+                    <div>
+                        <h1 class="co-page-title">Billing Invoices &amp; Receipts</h1>
+                        <p class="co-page-subtitle">Download past organization receipts, review tax deductions, and track transaction records.</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs across Business modules -->
+                <div class="co-business-tabs" role="tablist">
+                    <a href="/app/company-owner/business/subscription-billing/" class="co-bus-tab">Subscription Plan</a>
+                    <a href="/app/company-owner/business/usage-limits/" class="co-bus-tab">Usage &amp; Limits</a>
+                    <a href="/app/company-owner/business/invoices/" class="co-bus-tab active">Invoices &amp; Receipts</a>
+                </div>
+
+                <!-- Invoices Table Card -->
+                <div class="co-card">
+                    <div class="co-table-responsive">
+                        <table class="co-table">
+                            <thead>
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Billing Date</th>
+                                    <th>Description</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Receipt</th>
+                                </tr>
+                            </thead>
+                            <tbody id="co-invoices-tbody">
+                                <tr>
+                                    <td><strong class="co-inv-number">INV-2026-0091</strong></td>
+                                    <td>Sep 01, 2026</td>
+                                    <td>Enterprise Pro Annual Subscription (15 Seats)</td>
+                                    <td><strong>$2,388.00</strong></td>
+                                    <td><span class="co-badge-status green">Paid</span></td>
+                                    <td style="text-align: right;">
+                                        <button class="co-btn-xs" title="Download PDF Receipt">Download PDF</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong class="co-inv-number">INV-2025-0042</strong></td>
+                                    <td>Sep 01, 2025</td>
+                                    <td>Growth Annual Subscription (5 Seats)</td>
+                                    <td><strong>$1,188.00</strong></td>
+                                    <td><span class="co-badge-status green">Paid</span></td>
+                                    <td style="text-align: right;">
+                                        <button class="co-btn-xs" title="Download PDF Receipt">Download PDF</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Layout Mounts -->
+    <div id="co-notifications-mount"></div>
+    <div id="co-profile-menu-mount"></div>
+
+    <!-- Scripts -->
+    <script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
+    <script type="module" src="/app/company-owner/layout/notifications/notifications.js"></script>
+    <script type="module" src="/app/company-owner/layout/profile-menu/profile-menu.js"></script>
+    <script type="module" src="invoices.js"></script>
+</body>
+</html>

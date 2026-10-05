@@ -53,16 +53,21 @@ public class CompanyInvitationService {
 
     @Transactional
     public InvitationResponse createInvitation(Long companyId, String email, CompanyRole role, User inviter) {
-        return createInvitation(companyId, email, role, null, null, "FULL", null, null, inviter);
+        return createInvitation(companyId, email, role, null, null, "FULL", null, null, null, true, inviter);
     }
 
     @Transactional
     public InvitationResponse createInvitation(Long companyId, String email, CompanyRole role, String fullName, String department, String accessType, List<String> permissions, User inviter) {
-        return createInvitation(companyId, email, role, fullName, department, accessType, permissions, null, inviter);
+        return createInvitation(companyId, email, role, fullName, department, accessType, permissions, null, null, true, inviter);
     }
 
     @Transactional
     public InvitationResponse createInvitation(Long companyId, String email, CompanyRole role, String fullName, String department, String accessType, List<String> permissions, String personalMessage, User inviter) {
+        return createInvitation(companyId, email, role, fullName, department, accessType, permissions, personalMessage, null, true, inviter);
+    }
+
+    @Transactional
+    public InvitationResponse createInvitation(Long companyId, String email, CompanyRole role, String fullName, String department, String accessType, List<String> permissions, String personalMessage, Integer expiresInDays, Boolean sendEmailNotification, User inviter) {
         String normalizedEmail = email.trim().toLowerCase();
 
         // 1. RBAC check: Inviter must be COMPANY_OWNER, COMPANY_ADMIN, or Platform ADMIN / SUPER_ADMIN
@@ -117,8 +122,10 @@ public class CompanyInvitationService {
         String permsStr = normPermissions != null && !normPermissions.isEmpty() ? String.join(",", normPermissions) : null;
 
         String formattedName = (fullName != null && !fullName.isBlank()) ? fullName.trim() : normalizedEmail.substring(0, normalizedEmail.indexOf('@'));
+        int validDays = (expiresInDays != null && expiresInDays > 0) ? expiresInDays : 7;
+        LocalDateTime calculatedExpiresAt = LocalDateTime.now().plusDays(validDays);
 
-        // 4. Create Invitation Token
+        // 4. Create Invitation Token & Entity
         String token = UUID.randomUUID().toString();
         CompanyInvitation invitation = CompanyInvitation.builder()
                 .company(company)
@@ -132,22 +139,33 @@ public class CompanyInvitationService {
                 .token(token)
                 .status(InvitationStatus.PENDING)
                 .invitedBy(inviter)
-                .expiresAt(LocalDateTime.now().plusDays(7))
+                .expiresAt(calculatedExpiresAt)
                 .build();
 
         CompanyInvitation saved = invitationRepository.save(invitation);
 
         auditLogService.logAction(inviter.getId(), inviter.getEmail(), companyId, company.getEmail(), "INVITATION_CREATED", "Invited " + normalizedEmail + " as " + role + " to company " + company.getName());
-        activityLogService.logActivity(companyId, inviter, "INVITATION_SENT", "Invitation sent to " + normalizedEmail + " as " + role, "Access: " + normAccessType, normalizedEmail, role.name());
+        activityLogService.logActivity(companyId, inviter, "INVITATION_SENT", "Invitation sent to " + normalizedEmail + " as " + role, "Access: " + normAccessType + " (Expires in " + validDays + " days)", normalizedEmail, role.name());
 
-        // Dispatch 4 Types of SMTP Emails asynchronously in background so REST API responds instantly (< 100ms)
-        java.util.concurrent.CompletableFuture.runAsync(() -> {
-            try {
-                dispatchInvitationEmails(company, saved, inviter, normalizedEmail, formattedName, department, normAccessType, normPermissions, token);
-            } catch (Exception ex) {
-                log.error("Async email dispatch failed for invitation {}: {}", saved.getId(), ex.getMessage());
-            }
-        });
+        String finalCompanyName = company.getName();
+        String finalInviterName = (inviter.getName() != null && !inviter.getName().isBlank()) ? inviter.getName().trim() : inviter.getEmail();
+        String finalRoleDisplayName = role != null ? role.getDisplayName() : "TEAM_MEMBER";
+        String finalExpDateStr = calculatedExpiresAt.format(DATE_FORMATTER);
+        String finalDept = department != null && !department.isBlank() ? department.trim() : "General";
+        String finalPersonalMsg = personalMessage != null ? personalMessage.trim() : "";
+        Long invitationId = saved.getId();
+
+        // Dispatch SMTP Email if notification enabled
+        boolean shouldSendEmail = sendEmailNotification == null || Boolean.TRUE.equals(sendEmailNotification);
+        if (shouldSendEmail) {
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    dispatchInvitationEmails(invitationId, finalCompanyName, finalInviterName, normalizedEmail, formattedName, finalDept, finalRoleDisplayName, finalExpDateStr, finalPersonalMsg, token);
+                } catch (Exception ex) {
+                    log.error("Async email dispatch failed for invitation {}: {}", invitationId, ex.getMessage());
+                }
+            });
+        }
 
         return mapToResponse(saved);
     }
@@ -340,7 +358,7 @@ public class CompanyInvitationService {
                 acceptedVars.put("companyName", company.getName());
                 acceptedVars.put("role", invitation.getRole().getDisplayName());
                 acceptedVars.put("department", invitation.getDepartment() != null ? invitation.getDepartment() : "General");
-                acceptedVars.put("dashboardUrl", "http://localhost:8080/app/company/index.html#team");
+                acceptedVars.put("dashboardUrl", "http://localhost:8080/app/company-owner/organization/team-invitations/team-invitations.html");
                 acceptedVars.put("currentYear", LocalDateTime.now().getYear());
 
                 emailService.sendEmail(SendEmailRequest.builder()
@@ -393,7 +411,7 @@ public class CompanyInvitationService {
             }
         }
 
-        return invitationRepository.findByCompanyId(companyId).stream()
+        return invitationRepository.findByCompanyIdAndStatus(companyId, InvitationStatus.PENDING).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -433,29 +451,35 @@ public class CompanyInvitationService {
         auditLogService.logAction(actor.getId(), actor.getEmail(), companyId, invitation.getCompany().getEmail(), "INVITATION_REVOKED", "Revoked invitation for " + invitation.getEmail());
         activityLogService.logActivity(companyId, actor, "INVITATION_REVOKED", "Revoked invitation for " + invitation.getEmail(), null, invitation.getEmail(), invitation.getRole().name());
 
+        String finalCompanyName = invitation.getCompany() != null ? invitation.getCompany().getName() : "Organization";
+        String finalRecipientName = invitation.getFullName() != null ? invitation.getFullName() : invitation.getEmail();
+        String finalRecipientEmail = invitation.getEmail();
+        String finalRoleDisplayName = invitation.getRole() != null ? invitation.getRole().getDisplayName() : "TEAM_MEMBER";
+        Long finalInvId = invitation.getId();
+
         // Dispatch INVITATION_REVOKED email to invited recipient
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
                 Map<String, Object> vars = new HashMap<>();
-                vars.put("recipientName", invitation.getFullName() != null ? invitation.getFullName() : invitation.getEmail());
-                vars.put("companyName", invitation.getCompany().getName());
-                vars.put("role", invitation.getRole().getDisplayName());
+                vars.put("recipientName", finalRecipientName);
+                vars.put("companyName", finalCompanyName);
+                vars.put("role", finalRoleDisplayName);
                 vars.put("currentYear", LocalDateTime.now().getYear());
 
                 emailService.sendEmail(SendEmailRequest.builder()
-                        .recipientEmail(invitation.getEmail())
-                        .recipientName(invitation.getFullName())
+                        .recipientEmail(finalRecipientEmail)
+                        .recipientName(finalRecipientName)
                         .emailType(EmailType.INVITATION_REVOKED)
                         .templateVariables(vars)
-                        .idempotencyKey("INVITATION_REVOKED:" + invitation.getId())
+                        .idempotencyKey("INVITATION_REVOKED:" + finalInvId)
                         .build());
 
-                userRepository.findByEmail(invitation.getEmail()).ifPresent(invitedUser -> {
+                userRepository.findByEmail(finalRecipientEmail).ifPresent(invitedUser -> {
                     notificationService.createNotification(com.hyrrapp.modules.notification.dto.CreateNotificationCommand.builder()
                             .userId(invitedUser.getId())
                             .type(com.hyrrapp.modules.notification.entity.NotificationType.INVITATION_REVOKED)
                             .title("Invitation Revoked")
-                            .message("Your invitation to join " + invitation.getCompany().getName() + " has been revoked.")
+                            .message("Your invitation to join " + finalCompanyName + " has been revoked.")
                             .build());
                 });
             } catch (Exception ex) {
@@ -500,31 +524,35 @@ public class CompanyInvitationService {
 
         activityLogService.logActivity(companyId, actor, "INVITATION_SENT", "Resent invitation email to " + saved.getEmail() + " as " + saved.getRole(), "Expiration extended by 7 days", saved.getEmail(), saved.getRole().name());
 
-        List<String> permsList = saved.getPermissions() != null && !saved.getPermissions().isBlank()
-                ? Arrays.stream(saved.getPermissions().split(",")).map(String::trim).collect(Collectors.toList())
-                : List.of();
+        String finalCompanyName = saved.getCompany() != null ? saved.getCompany().getName() : "Organization";
+        String finalInviterName = (actor.getName() != null && !actor.getName().isBlank()) ? actor.getName().trim() : actor.getEmail();
+        String finalRoleDisplayName = saved.getRole() != null ? saved.getRole().getDisplayName() : "TEAM_MEMBER";
+        String finalExpDateStr = saved.getExpiresAt() != null ? saved.getExpiresAt().format(DATE_FORMATTER) : "7 Days";
+        String finalDept = saved.getDepartment() != null ? saved.getDepartment() : "General";
+        String finalPersonalMsg = saved.getPersonalMessage() != null ? saved.getPersonalMessage() : "";
+        String finalEmail = saved.getEmail();
+        String finalFullName = saved.getFullName();
+        String finalToken = saved.getToken();
+        Long finalResendInvId = saved.getId();
 
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
-                dispatchInvitationEmails(saved.getCompany(), saved, actor, saved.getEmail(), saved.getFullName(), saved.getDepartment(), saved.getAccessType(), permsList, saved.getToken());
+                dispatchInvitationEmails(finalResendInvId, finalCompanyName, finalInviterName, finalEmail, finalFullName, finalDept, finalRoleDisplayName, finalExpDateStr, finalPersonalMsg, finalToken);
             } catch (Exception ex) {
-                log.error("Async email dispatch failed for resent invitation {}: {}", saved.getId(), ex.getMessage());
+                log.error("Async email dispatch failed for resent invitation {}: {}", finalResendInvId, ex.getMessage());
             }
         });
 
         return mapToResponse(saved);
     }
 
-    private void dispatchInvitationEmails(Company company, CompanyInvitation invitation, User inviter, String email, String fullName, String department, String accessType, List<String> permissions, String token) {
+    private void dispatchInvitationEmails(Long invitationId, String companyName, String inviterDisplayName, String email, String fullName, String department, String formattedRole, String expDateFmt, String personalMessage, String token) {
         String recipientName = (fullName != null && !fullName.isBlank()) ? fullName.trim() : email.substring(0, email.indexOf('@'));
-        String inviterDisplayName = (inviter != null && inviter.getName() != null && !inviter.getName().isBlank()) ? inviter.getName().trim() : (inviter != null ? inviter.getEmail() : "Administrator");
         String acceptUrl = "http://localhost:8080/auth/invitation/index.html?token=" + token;
-        String formattedRole = invitation.getRole() != null ? invitation.getRole().getDisplayName() : "TEAM_MEMBER";
-        String expDateFmt = invitation.getExpiresAt() != null ? invitation.getExpiresAt().format(DATE_FORMATTER) : "7 Days";
 
         try {
             Map<String, Object> vars = new HashMap<>();
-            vars.put("companyName", company.getName());
+            vars.put("companyName", companyName);
             vars.put("role", formattedRole);
             vars.put("inviterName", inviterDisplayName);
             vars.put("recipientName", recipientName);
@@ -532,20 +560,32 @@ public class CompanyInvitationService {
             vars.put("department", department != null ? department : "General");
             vars.put("expirationDate", expDateFmt);
             vars.put("acceptUrl", acceptUrl);
+            vars.put("personalMessage", personalMessage != null ? personalMessage : "");
             vars.put("currentYear", LocalDateTime.now().getYear());
 
             SendEmailRequest req = SendEmailRequest.builder()
                     .recipientEmail(email)
                     .recipientName(recipientName)
-                    .subject("You're invited to join " + company.getName() + " on HirrApp")
+                    .subject("You're invited to join " + companyName + " on HirrApp")
                     .emailType(EmailType.COMPANY_INVITATION)
                     .templateVariables(vars)
-                    .idempotencyKey("INVITATION_CREATED:" + invitation.getId() + ":" + token)
+                    .idempotencyKey("INVITATION_CREATED:" + invitationId + ":" + token)
                     .build();
-            emailService.sendEmail(req);
-
-            invitation.setLastEmailSentAt(LocalDateTime.now());
-            invitationRepository.save(invitation);
+            com.hyrrapp.modules.email.dto.EmailResponse emailResp = emailService.sendEmail(req);
+            if (emailResp != null && emailResp.getStatus() == com.hyrrapp.modules.email.entity.EmailStatus.SENT) {
+                try {
+                    invitationRepository.findById(invitationId).ifPresent(inv -> {
+                        inv.setLastEmailSentAt(LocalDateTime.now());
+                        invitationRepository.save(inv);
+                    });
+                } catch (Exception ex) {
+                    log.warn("Failed to update lastEmailSentAt for invitation {}: {}", invitationId, ex.getMessage());
+                }
+                log.info("COMPANY_INVITATION email successfully sent via SMTP to {}", email);
+            } else {
+                String errorReason = emailResp != null ? emailResp.getFailureReason() : "Unknown SMTP failure";
+                log.warn("SMTP delivery failed for invitation {} to {}: {}. [DEV FALLBACK] Invitation URL: {}", invitationId, email, errorReason, acceptUrl);
+            }
 
             // In-App Notification if user already registered
             userRepository.findByEmail(email).ifPresent(existingUser -> {
@@ -553,11 +593,11 @@ public class CompanyInvitationService {
                         .userId(existingUser.getId())
                         .type(com.hyrrapp.modules.notification.entity.NotificationType.COMPANY_INVITATION)
                         .title("New Company Invitation")
-                        .message(inviterDisplayName + " invited you to join " + company.getName() + " as " + formattedRole + ".")
+                        .message(inviterDisplayName + " invited you to join " + companyName + " as " + formattedRole + ".")
                         .build());
             });
         } catch (Exception e) {
-            log.warn("Failed to dispatch COMPANY_INVITATION email to {}: {}", email, e.getMessage(), e);
+            log.error("Failed to dispatch COMPANY_INVITATION email to {}: {}", email, e.getMessage(), e);
         }
     }
 
@@ -658,6 +698,7 @@ public class CompanyInvitationService {
                 .role(invitation.getRole())
                 .accessType(invitation.getAccessType() != null ? invitation.getAccessType() : "FULL")
                 .permissions(perms)
+                .personalMessage(invitation.getPersonalMessage())
                 .token(invitation.getToken())
                 .status(invitation.getStatus())
                 .statusFormatted(statusFmt)

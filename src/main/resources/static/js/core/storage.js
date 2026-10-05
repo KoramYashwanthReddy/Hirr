@@ -21,10 +21,14 @@ export const storage = {
             if (token) {
                 localStorage.setItem(CONFIG.TOKEN_KEY, token);
                 localStorage.setItem('auth_token', token);
+                localStorage.setItem('token', token);
+                localStorage.setItem('hyrr_access_token', token);
+                localStorage.setItem('hyrr_token', token);
             } else {
                 localStorage.removeItem(CONFIG.TOKEN_KEY);
                 localStorage.removeItem('auth_token');
                 localStorage.removeItem('token');
+                localStorage.removeItem('hyrr_access_token');
                 localStorage.removeItem('hyrr_token');
                 localStorage.removeItem('hyrr_auth_token');
                 localStorage.removeItem('careertrack_token');

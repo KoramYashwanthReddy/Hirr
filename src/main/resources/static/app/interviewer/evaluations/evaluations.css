@@ -1,0 +1,94 @@
+.iv-content {
+    padding: 32px 32px 48px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.iv-controls-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 14px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.iv-tabs {
+    display: flex;
+    gap: 8px;
+}
+
+.iv-tab-btn {
+    background: transparent;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #64748B;
+    cursor: pointer;
+}
+
+.iv-tab-btn.active {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+.iv-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    overflow: hidden;
+}
+
+.iv-card-header {
+    padding: 20px 24px 12px 24px;
+}
+
+.iv-card-heading {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 0 0 4px 0;
+}
+
+.iv-card-subheading {
+    font-size: 0.825rem;
+    color: #64748B;
+    margin: 0;
+}
+
+.iv-table-container {
+    overflow-x: auto;
+}
+
+.iv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+.iv-table th {
+    padding: 12px 20px;
+    font-weight: 600;
+    color: #64748B;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.iv-table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid #F1F5F9;
+    color: #334155;
+    vertical-align: middle;
+}
+
+.iv-table tr:hover td {
+    background: #F8FAFC;
+}

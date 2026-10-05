@@ -1,0 +1,22 @@
+.rc-timeline-list {
+    position: relative;
+    padding-left: 20px;
+    border-left: 2px solid #E2E8F0;
+    margin-top: 16px;
+}
+
+.rc-timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+.rc-timeline-dot {
+    position: absolute;
+    left: -27px;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    background: #2563EB;
+    border-radius: 50%;
+    border: 2px solid #FFFFFF;
+}

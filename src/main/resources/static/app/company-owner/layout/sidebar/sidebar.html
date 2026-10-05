@@ -1,0 +1,198 @@
+<!-- ============================================================
+     COMPANY OWNER SIDEBAR COMPONENT (STITCH DESIGN SYSTEM)
+     Role: COMPANY OWNER
+     Location: company-owner/layout/sidebar/sidebar.html
+     ============================================================ -->
+<aside class="co-sidebar" id="co-sidebar-component" aria-label="Company Owner Main Navigation">
+    <!-- 1. FIXED TOP HEADER -->
+    <div class="co-sidebar-header">
+        <div class="co-brand-row">
+            <a href="/app/company-owner/dashboard/" class="co-brand-logo">
+                <div class="co-brand-icon">
+                    <span class="co-brand-dot"></span>
+                    <span class="co-brand-dot"></span>
+                    <span class="co-brand-dot"></span>
+                    <span class="co-brand-dot"></span>
+                </div>
+                <span class="co-brand-name">HIRRAPP</span>
+            </a>
+            <button type="button" class="co-sidebar-toggle-btn" id="co-sidebar-toggle-btn" aria-label="Toggle Navigation Sidebar" title="Collapse / Expand Sidebar">
+                <svg class="toggle-icon-expanded" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 19l-7-7 7-7"/><path d="M18 19l-7-7 7-7"/></svg>
+                <svg class="toggle-icon-collapsed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 5l7 7-7 7"/><path d="M6 5l7 7-7 7"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. SCROLLABLE MIDDLE NAVIGATION -->
+    <div class="co-sidebar-scrollable">
+        <nav class="co-sidebar-nav" aria-label="Company Owner Navigation">
+            <!-- MAIN -->
+            <div class="co-nav-section">
+                <div class="co-nav-section-title">MAIN</div>
+                <ul class="co-nav-menu">
+                    <li class="co-nav-item" data-path="/dashboard">
+                        <a href="/app/company-owner/dashboard/" class="co-nav-link" data-tooltip="Dashboard">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                                </span>
+                                <span class="co-nav-label">Dashboard</span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- RECRUITMENT -->
+            <div class="co-nav-section">
+                <div class="co-nav-section-title">RECRUITMENT</div>
+                <ul class="co-nav-menu">
+                    <li class="co-nav-item" data-path="/recruitment/jobs">
+                        <a href="/app/company-owner/recruitment/jobs/" class="co-nav-link" data-tooltip="Jobs">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                </span>
+                                <span class="co-nav-label">Jobs</span>
+                            </span>
+                            <span class="co-nav-badge" id="co-sidebar-jobs-badge">1</span>
+                        </a>
+                    </li>
+                    <li class="co-nav-item" data-path="/recruitment/applications">
+                        <a href="/app/company-owner/recruitment/applications/" class="co-nav-link" data-tooltip="Applications">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                </span>
+                                <span class="co-nav-label">Applications</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="co-nav-item" data-path="/recruitment/interviews">
+                        <a href="/app/company-owner/recruitment/interviews/" class="co-nav-link" data-tooltip="Interviews">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </span>
+                                <span class="co-nav-label">Interviews</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="co-nav-item" data-path="/recruitment/candidates">
+                        <a href="/app/company-owner/recruitment/candidates/" class="co-nav-link" data-tooltip="Candidates">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                </span>
+                                <span class="co-nav-label">Candidates</span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- INSIGHTS -->
+            <div class="co-nav-section">
+                <div class="co-nav-section-title">INSIGHTS</div>
+                <ul class="co-nav-menu">
+                    <li class="co-nav-item" data-path="/analytics">
+                        <a href="/app/company-owner/analytics/" class="co-nav-link" data-tooltip="Analytics">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                </span>
+                                <span class="co-nav-label">Analytics</span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- ORGANIZATION -->
+            <div class="co-nav-section">
+                <div class="co-nav-section-title">ORGANIZATION</div>
+                <ul class="co-nav-menu">
+                    <li class="co-nav-item" data-path="/organization/team-invitations">
+                        <a href="/app/company-owner/organization/team-invitations/" class="co-nav-link" data-tooltip="Team &amp; Invitations">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                </span>
+                                <span class="co-nav-label">Team &amp; Invitations</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="co-nav-item" data-path="/organization/departments">
+                        <a href="/app/company-owner/organization/departments/" class="co-nav-link" data-tooltip="Departments">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                </span>
+                                <span class="co-nav-label">Departments</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="co-nav-item" data-path="/organization/company-profile">
+                        <a href="/app/company-owner/organization/company-profile/" class="co-nav-link" data-tooltip="Company Profile">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
+                                </span>
+                                <span class="co-nav-label">Company Profile</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="co-nav-item" data-path="/profile">
+                        <a href="/app/company-owner/profile/" class="co-nav-link" data-tooltip="Owner Profile">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                </span>
+                                <span class="co-nav-label">Owner Profile</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li class="co-nav-item" data-path="/audit-logs">
+                        <a href="/app/company-owner/audit-logs/" class="co-nav-link" data-tooltip="Audit Logs">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                </span>
+                                <span class="co-nav-label">Audit Logs</span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- BUSINESS -->
+            <div class="co-nav-section">
+                <div class="co-nav-section-title">BUSINESS</div>
+                <ul class="co-nav-menu">
+                    <li class="co-nav-item" data-path="/business/subscription-billing">
+                        <a href="/app/company-owner/business/subscription-billing/" class="co-nav-link" data-tooltip="Subscription &amp; Billing">
+                            <span class="co-nav-link-left">
+                                <span class="co-nav-icon">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                                </span>
+                                <span class="co-nav-label">Subscription &amp; Billing</span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+    </div>
+
+    <!-- 3. FIXED BOTTOM OWNER PROFILE SECTION -->
+    <div class="co-sidebar-footer">
+        <div class="co-sidebar-user-card" id="co-sidebar-profile-trigger" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" title="Account settings &amp; actions">
+            <div class="co-avatar-circle" id="co-sidebar-user-avatar">BR</div>
+            <div class="co-user-meta">
+                <span class="co-user-name" id="co-sidebar-user-name">Bhopal R.</span>
+                <span class="co-user-role-label">Company Owner</span>
+            </div>
+            <svg class="co-user-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+        </div>
+    </div>
+</aside>

@@ -342,6 +342,267 @@ const EMBEDDED_FM_HTML = `<div class="fm-view-wrapper">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         <span>Delete Feature</span>
     </button>
+</div>
+
+<!-- CREATE NEW FEATURE 5-STEP WIZARD MODAL OVERLAY -->
+<div class="um-modal-overlay" id="fm-modal-create-feature" style="display:none;" onclick="window.closeUmModal('fm-modal-create-feature')">
+    <div class="fm-wizard-modal-card" onclick="event.stopPropagation()">
+        <!-- MODAL HEADER -->
+        <div class="fm-wizard-modal-header">
+            <div>
+                <h3 class="fm-wizard-modal-title">Add New Feature</h3>
+                <p class="fm-wizard-modal-subtitle">Create a new platform feature and configure its settings.</p>
+            </div>
+            <button type="button" class="ae-close-btn" onclick="window.closeUmModal('fm-modal-create-feature')">&times;</button>
+        </div>
+
+        <!-- MODAL BODY 2-COLUMN GRID -->
+        <div class="fm-wizard-modal-body">
+            <!-- LEFT STEPPER SIDEBAR -->
+            <div class="fm-wizard-stepper-sidebar">
+                <div class="fm-wizard-step active" id="fm-cf-step-1" onclick="window.fmCfSetStep(1)">
+                    <div class="fm-wizard-step-num">1</div>
+                    <div class="fm-wizard-step-text">
+                        <span class="title">Basic Information</span>
+                        <span class="sub">Name, description, category</span>
+                    </div>
+                </div>
+                <div class="fm-wizard-step-line"></div>
+
+                <div class="fm-wizard-step" id="fm-cf-step-2" onclick="window.fmCfSetStep(2)">
+                    <div class="fm-wizard-step-num">2</div>
+                    <div class="fm-wizard-step-text">
+                        <span class="title">Configuration</span>
+                        <span class="sub">Module, environment, status</span>
+                    </div>
+                </div>
+                <div class="fm-wizard-step-line"></div>
+
+                <div class="fm-wizard-step" id="fm-cf-step-3" onclick="window.fmCfSetStep(3)">
+                    <div class="fm-wizard-step-num">3</div>
+                    <div class="fm-wizard-step-text">
+                        <span class="title">Access Control</span>
+                        <span class="sub">Roles and permissions</span>
+                    </div>
+                </div>
+                <div class="fm-wizard-step-line"></div>
+
+                <div class="fm-wizard-step" id="fm-cf-step-4" onclick="window.fmCfSetStep(4)">
+                    <div class="fm-wizard-step-num">4</div>
+                    <div class="fm-wizard-step-text">
+                        <span class="title">Additional Settings</span>
+                        <span class="sub">Dependencies, metadata</span>
+                    </div>
+                </div>
+                <div class="fm-wizard-step-line"></div>
+
+                <div class="fm-wizard-step" id="fm-cf-step-5" onclick="window.fmCfSetStep(5)">
+                    <div class="fm-wizard-step-num">5</div>
+                    <div class="fm-wizard-step-text">
+                        <span class="title">Review</span>
+                        <span class="sub">Confirm and create</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT STEP PANELS -->
+            <div class="fm-wizard-content-panel">
+                <form id="form-fm-create-feature" onsubmit="window.submitFmCreateFeature(event)">
+                    <!-- STEP 1: BASIC INFORMATION -->
+                    <div class="fm-wizard-pane active" id="fm-cf-pane-1">
+                        <div class="fm-pane-header">
+                            <h4 class="fm-pane-title">Basic Information</h4>
+                            <p class="fm-pane-sub">Provide the basic details for this feature.</p>
+                        </div>
+
+                        <div class="fm-form-group">
+                            <label class="fm-form-label">Feature Name <span class="req">*</span></label>
+                            <input type="text" class="fm-form-input" id="fm-cf-name" placeholder="e.g. Cover Letter Builder" value="Cover Letter Builder" required>
+                        </div>
+
+                        <div class="fm-form-group">
+                            <label class="fm-form-label">Feature Code <span class="req">*</span></label>
+                            <input type="text" class="fm-form-input uppercase" id="fm-cf-code" placeholder="COVER_LETTER_BUILDER" value="COVER_LETTER_BUILDER" required>
+                            <span class="fm-form-hint">Unique code (uppercase, no spaces, e.g., RESUME_BUILDER)</span>
+                        </div>
+
+                        <div class="fm-form-group">
+                            <label class="fm-form-label">Description <span class="req">*</span></label>
+                            <textarea class="fm-form-textarea" id="fm-cf-desc" rows="3" placeholder="Describe what this feature does..." onkeyup="window.updateFmCfCharCount(this)" required>Allow users to create, edit, and manage personalized cover letters using templates and AI assistance.</textarea>
+                            <div class="fm-form-char-count"><span id="fm-cf-char-count">82/500</span></div>
+                        </div>
+
+                        <div class="fm-form-row-2">
+                            <div class="fm-form-group">
+                                <label class="fm-form-label">Category <span class="req">*</span></label>
+                                <select class="fm-form-select" id="fm-cf-category">
+                                    <option value="Core Platform" selected>Core Platform</option>
+                                    <option value="AI & Automation">AI & Automation</option>
+                                    <option value="Integrations">Integrations</option>
+                                    <option value="Communication">Communication</option>
+                                    <option value="Security">Security</option>
+                                    <option value="Reports & Analytics">Reports & Analytics</option>
+                                </select>
+                                <span class="fm-form-hint">Select the feature category</span>
+                            </div>
+                            <div class="fm-form-group">
+                                <label class="fm-form-label">Module <span class="req">*</span></label>
+                                <select class="fm-form-select" id="fm-cf-module">
+                                    <option value="Career Tools" selected>Career Tools</option>
+                                    <option value="User Management">User Management</option>
+                                    <option value="Billing">Billing & Subscriptions</option>
+                                    <option value="Applications">Applications Audit</option>
+                                    <option value="Interviews">Interviews Audit</option>
+                                    <option value="Automation Engine">Automation Engine</option>
+                                </select>
+                                <span class="fm-form-hint">Select the related module</span>
+                            </div>
+                        </div>
+
+                        <div class="fm-form-group" style="margin-top: 16px;">
+                            <label class="fm-form-label">Feature Type</label>
+                            <div class="fm-type-cards-grid">
+                                <label class="fm-type-card active" id="fm-cf-type-card-core" onclick="window.selectFmCfType('core')">
+                                    <input type="radio" name="fm_cf_type" value="core" checked style="display:none;">
+                                    <div class="fm-type-radio-dot"></div>
+                                    <div class="fm-type-card-content">
+                                        <span class="title">Core Feature</span>
+                                        <span class="sub">Built-in platform feature</span>
+                                    </div>
+                                </label>
+                                <label class="fm-type-card" id="fm-cf-type-card-integration" onclick="window.selectFmCfType('integration')">
+                                    <input type="radio" name="fm_cf_type" value="integration" style="display:none;">
+                                    <div class="fm-type-radio-dot"></div>
+                                    <div class="fm-type-card-content">
+                                        <span class="title">Integration</span>
+                                        <span class="sub">External service integration</span>
+                                    </div>
+                                </label>
+                                <label class="fm-type-card" id="fm-cf-type-card-experimental" onclick="window.selectFmCfType('experimental')">
+                                    <input type="radio" name="fm_cf_type" value="experimental" style="display:none;">
+                                    <div class="fm-type-radio-dot"></div>
+                                    <div class="fm-type-card-content">
+                                        <span class="title">Experimental</span>
+                                        <span class="sub">Beta or experimental feature</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: CONFIGURATION -->
+                    <div class="fm-wizard-pane" id="fm-cf-pane-2" style="display:none;">
+                        <div class="fm-pane-header">
+                            <h4 class="fm-pane-title">Configuration Settings</h4>
+                            <p class="fm-pane-sub">Set environment, flag keys, and rollout status.</p>
+                        </div>
+
+                        <div class="fm-form-row-2">
+                            <div class="fm-form-group">
+                                <label class="fm-form-label">Target Environment <span class="req">*</span></label>
+                                <select class="fm-form-select" id="fm-cf-env">
+                                    <option value="Production" selected>Production</option>
+                                    <option value="Staging">Staging</option>
+                                    <option value="Development">Development</option>
+                                </select>
+                            </div>
+                            <div class="fm-form-group">
+                                <label class="fm-form-label">Initial Status <span class="req">*</span></label>
+                                <select class="fm-form-select" id="fm-cf-status">
+                                    <option value="Enabled" selected>Enabled</option>
+                                    <option value="Disabled">Disabled</option>
+                                    <option value="Beta">Beta</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="fm-form-group">
+                            <label class="fm-form-label">Feature Flag Key</label>
+                            <input type="text" class="fm-form-input" id="fm-cf-flag-key" value="flag_cover_letter_builder" placeholder="e.g. flag_cover_letter_builder">
+                            <span class="fm-form-hint">Feature flag key used by API & frontend SDKs</span>
+                        </div>
+
+                        <div class="fm-form-group">
+                            <label class="fm-form-label">Rollout Strategy</label>
+                            <select class="fm-form-select" id="fm-cf-rollout">
+                                <option value="100% Global" selected>100% Global Rollout</option>
+                                <option value="50% Phased">50% Phased Rollout</option>
+                                <option value="10% Canary">10% Canary Opt-In</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: ACCESS CONTROL -->
+                    <div class="fm-wizard-pane" id="fm-cf-pane-3" style="display:none;">
+                        <div class="fm-pane-header">
+                            <h4 class="fm-pane-title">Access Control & Roles</h4>
+                            <p class="fm-pane-sub">Select roles and permissions allowed to access this feature.</p>
+                        </div>
+
+                        <div class="fm-form-group">
+                            <label class="fm-form-label">Allowed User Roles</label>
+                            <div class="fm-roles-checkbox-grid">
+                                <label class="fm-checkbox-item"><input type="checkbox" checked> <span>Super Admin</span></label>
+                                <label class="fm-checkbox-item"><input type="checkbox" checked> <span>Admin</span></label>
+                                <label class="fm-checkbox-item"><input type="checkbox" checked> <span>HR Manager</span></label>
+                                <label class="fm-checkbox-item"><input type="checkbox"> <span>Interviewer</span></label>
+                                <label class="fm-checkbox-item"><input type="checkbox"> <span>Analyst</span></label>
+                                <label class="fm-checkbox-item"><input type="checkbox"> <span>Billing Manager</span></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: ADDITIONAL SETTINGS -->
+                    <div class="fm-wizard-pane" id="fm-cf-pane-4" style="display:none;">
+                        <div class="fm-pane-header">
+                            <h4 class="fm-pane-title">Additional Settings & Metadata</h4>
+                            <p class="fm-pane-sub">Specify feature dependencies and documentation link.</p>
+                        </div>
+
+                        <div class="fm-form-group">
+                            <label class="fm-form-label">Required Dependencies</label>
+                            <input type="text" class="fm-form-input" id="fm-cf-deps" value="Resume Parser, AI OpenAI Assistant" placeholder="e.g. Resume Parser, AI Assistant">
+                            <span class="fm-form-hint">Comma-separated list of required system services</span>
+                        </div>
+
+                        <div class="fm-form-group">
+                            <label class="fm-form-label">Documentation URL</label>
+                            <input type="url" class="fm-form-input" id="fm-cf-doc-url" value="https://docs.hyrr.com/features/cover-letter" placeholder="https://docs.hyrr.com/...">
+                        </div>
+                    </div>
+
+                    <!-- STEP 5: REVIEW -->
+                    <div class="fm-wizard-pane" id="fm-cf-pane-5" style="display:none;">
+                        <div class="fm-pane-header">
+                            <h4 class="fm-pane-title">Review & Confirm</h4>
+                            <p class="fm-pane-sub">Verify feature details before creating.</p>
+                        </div>
+
+                        <div class="fm-review-card">
+                            <div class="fm-rev-item"><span class="lbl">Feature Name</span><span class="val bold" id="fm-cf-rev-name">Cover Letter Builder</span></div>
+                            <div class="fm-rev-item"><span class="lbl">Feature Code</span><span class="val badge" id="fm-cf-rev-code">COVER_LETTER_BUILDER</span></div>
+                            <div class="fm-rev-item"><span class="lbl">Category</span><span class="val" id="fm-cf-rev-category">Core Platform</span></div>
+                            <div class="fm-rev-item"><span class="lbl">Module</span><span class="val" id="fm-cf-rev-module">Career Tools</span></div>
+                            <div class="fm-rev-item"><span class="lbl">Feature Type</span><span class="val" id="fm-cf-rev-type">Core Feature</span></div>
+                            <div class="fm-rev-item"><span class="lbl">Status</span><span class="val green bold" id="fm-cf-rev-status">Enabled</span></div>
+                            <div class="fm-rev-item"><span class="lbl">Environment</span><span class="val" id="fm-cf-rev-env">Production</span></div>
+                            <div class="fm-rev-item full"><span class="lbl">Description</span><span class="val" id="fm-cf-rev-desc">Allow users to create, edit, and manage personalized cover letters using templates and AI assistance.</span></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL FOOTER ACTION BAR -->
+        <div class="fm-wizard-modal-footer">
+            <button type="button" class="fm-btn-outline" onclick="window.closeUmModal('fm-modal-create-feature')">Cancel</button>
+            <div class="fm-wizard-footer-right">
+                <button type="button" class="fm-btn-outline" id="fm-cf-btn-prev" style="display:none;" onclick="window.fmCfGoPrev()">Back</button>
+                <button type="button" class="fm-btn-primary" id="fm-cf-btn-next" onclick="window.fmCfGoNext()">Next →</button>
+                <button type="button" class="fm-btn-primary" id="fm-cf-btn-submit" style="display:none;" onclick="window.submitFmCreateFeature()">+ Create Feature</button>
+            </div>
+        </div>
+    </div>
 </div>`;
 
 export const sampleFmFeatures = [
@@ -498,8 +759,9 @@ export async function loadFeaturesView() {
 
     if (viewContainer.children.length === 0 || !document.getElementById('fm-features-table')) {
         try {
-            let res = await fetch('features/features.html').then(r => r && r.ok ? r : fetch('admin/features/features.html')).catch(() => null);
-            if (!res || !res.ok) res = await fetch('/app/admin/features/features.html').catch(() => null);
+            let res = await fetch('features/index.html').then(r => r && r.ok ? r : fetch('admin/features/index.html')).catch(() => null);
+            if (!res || !res.ok) res = await fetch('/app/admin/features/index.html').catch(() => null);
+            if (!res || !res.ok) res = await fetch('features/features.html').then(r => r && r.ok ? r : fetch('admin/features/features.html')).catch(() => null);
             if (res && res.ok) {
                 const text = await res.text();
                 const parser = new DOMParser();
@@ -932,9 +1194,186 @@ export function openFmRequestsModal() {
 }
 
 export function openFmCreateFeatureModal() {
-    const toastFn = window.showToast || window.aeShowToast;
-    if (toastFn) toastFn("Opening Add Feature modal...", "info");
+    const modal = document.getElementById('fm-modal-create-feature');
+    const form = document.getElementById('form-fm-create-feature');
+    if (form) form.reset();
+
+    // Reset defaults
+    if (typeof window.selectFmCfType === 'function') window.selectFmCfType('core');
+    const descEl = document.getElementById('fm-cf-desc');
+    const charCountEl = document.getElementById('fm-cf-char-count');
+    if (descEl && charCountEl) {
+        charCountEl.textContent = `${descEl.value.length}/500`;
+    }
+
+    if (typeof window.fmCfSetStep === 'function') window.fmCfSetStep(1);
+
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
 }
+
+let fmCfCurrentStep = 1;
+
+window.fmCfSetStep = function(stepNum) {
+    if (stepNum < 1 || stepNum > 5) return;
+    fmCfCurrentStep = stepNum;
+
+    for (let i = 1; i <= 5; i++) {
+        const stepEl = document.getElementById(`fm-cf-step-${i}`);
+        const paneEl = document.getElementById(`fm-cf-pane-${i}`);
+
+        if (stepEl) {
+            if (i === stepNum) {
+                stepEl.classList.add('active');
+                stepEl.classList.remove('completed');
+            } else if (i < stepNum) {
+                stepEl.classList.remove('active');
+                stepEl.classList.add('completed');
+            } else {
+                stepEl.classList.remove('active', 'completed');
+            }
+        }
+
+        if (paneEl) {
+            if (i === stepNum) {
+                paneEl.classList.add('active');
+                paneEl.style.display = 'block';
+            } else {
+                paneEl.classList.remove('active');
+                paneEl.style.display = 'none';
+            }
+        }
+    }
+
+    const btnPrev = document.getElementById('fm-cf-btn-prev');
+    const btnNext = document.getElementById('fm-cf-btn-next');
+    const btnSubmit = document.getElementById('fm-cf-btn-submit');
+
+    if (btnPrev) btnPrev.style.display = (stepNum > 1) ? 'inline-block' : 'none';
+    if (btnNext) btnNext.style.display = (stepNum < 5) ? 'inline-block' : 'none';
+    if (btnSubmit) btnSubmit.style.display = (stepNum === 5) ? 'inline-block' : 'none';
+
+    if (stepNum === 5) {
+        window.populateFmCfReview();
+    }
+};
+
+window.fmCfGoNext = function() {
+    if (fmCfCurrentStep < 5) {
+        window.fmCfSetStep(fmCfCurrentStep + 1);
+    }
+};
+
+window.fmCfGoPrev = function() {
+    if (fmCfCurrentStep > 1) {
+        window.fmCfSetStep(fmCfCurrentStep - 1);
+    }
+};
+
+window.updateFmCfCharCount = function(textarea) {
+    if (!textarea) return;
+    const countEl = document.getElementById('fm-cf-char-count');
+    if (countEl) countEl.textContent = `${textarea.value.length}/500`;
+};
+
+window.selectFmCfType = function(type) {
+    const types = ['core', 'integration', 'experimental'];
+    types.forEach(t => {
+        const labelEl = document.getElementById(`fm-cf-type-card-${t}`);
+        const radioEl = labelEl ? labelEl.querySelector('input[type="radio"]') : null;
+        if (labelEl) {
+            if (t === type) {
+                labelEl.classList.add('active');
+                if (radioEl) radioEl.checked = true;
+            } else {
+                labelEl.classList.remove('active');
+                if (radioEl) radioEl.checked = false;
+            }
+        }
+    });
+};
+
+window.populateFmCfReview = function() {
+    const nameVal = document.getElementById('fm-cf-name')?.value.trim() || 'Cover Letter Builder';
+    const codeVal = document.getElementById('fm-cf-code')?.value.trim() || 'COVER_LETTER_BUILDER';
+    const descVal = document.getElementById('fm-cf-desc')?.value.trim() || 'Allow users to create, edit, and manage personalized cover letters using templates and AI assistance.';
+    const catVal = document.getElementById('fm-cf-category')?.value || 'Core Platform';
+    const modVal = document.getElementById('fm-cf-module')?.value || 'Career Tools';
+    const envVal = document.getElementById('fm-cf-env')?.value || 'Production';
+    const statusVal = document.getElementById('fm-cf-status')?.value || 'Enabled';
+
+    let typeVal = 'Core Feature';
+    const activeRadio = document.querySelector('input[name="fm_cf_type"]:checked');
+    if (activeRadio) {
+        if (activeRadio.value === 'integration') typeVal = 'Integration';
+        else if (activeRadio.value === 'experimental') typeVal = 'Experimental';
+    }
+
+    const revName = document.getElementById('fm-cf-rev-name');
+    const revCode = document.getElementById('fm-cf-rev-code');
+    const revCat = document.getElementById('fm-cf-rev-category');
+    const revMod = document.getElementById('fm-cf-rev-module');
+    const revType = document.getElementById('fm-cf-rev-type');
+    const revStatus = document.getElementById('fm-cf-rev-status');
+    const revEnv = document.getElementById('fm-cf-rev-env');
+    const revDesc = document.getElementById('fm-cf-rev-desc');
+
+    if (revName) revName.textContent = nameVal;
+    if (revCode) revCode.textContent = codeVal.toUpperCase();
+    if (revCat) revCat.textContent = catVal;
+    if (revMod) revMod.textContent = modVal;
+    if (revType) revType.textContent = typeVal;
+    if (revStatus) revStatus.textContent = statusVal;
+    if (revEnv) revEnv.textContent = envVal;
+    if (revDesc) revDesc.textContent = descVal;
+};
+
+window.submitFmCreateFeature = function(e) {
+    if (e) e.preventDefault();
+
+    const nameVal = document.getElementById('fm-cf-name')?.value.trim() || 'Cover Letter Builder';
+    const codeVal = document.getElementById('fm-cf-code')?.value.trim() || 'COVER_LETTER_BUILDER';
+    const descVal = document.getElementById('fm-cf-desc')?.value.trim() || 'Allow users to create, edit, and manage personalized cover letters...';
+    const catVal = document.getElementById('fm-cf-category')?.value || 'Core Platform';
+    const statusVal = document.getElementById('fm-cf-status')?.value || 'Enabled';
+    const envVal = document.getElementById('fm-cf-env')?.value || 'Production';
+
+    const newFeature = {
+        id: `feat-${Date.now()}`,
+        name: nameVal,
+        category: catVal,
+        description: descVal,
+        status: statusVal,
+        toggleState: statusVal === 'Enabled',
+        env: envVal,
+        iconClass: 'purple',
+        iconSymbol: nameVal.substring(0, 2).toUpperCase(),
+        createdOn: 'Just now',
+        lastUpdated: 'Just now',
+        createdBy: 'Admin User'
+    };
+
+    if (window.sampleFmFeatures) {
+        window.sampleFmFeatures.unshift(newFeature);
+        if (typeof window.filterFmTable === 'function') window.filterFmTable();
+        if (typeof window.updateFmKpis === 'function') window.updateFmKpis();
+    }
+
+    const modal = document.getElementById('fm-modal-create-feature');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+    }
+
+    const toastFn = window.showToast || window.aeShowToast;
+    if (toastFn) {
+        toastFn(`Feature "${nameVal}" created successfully!`, 'success');
+    } else {
+        alert(`Feature "${nameVal}" created successfully!`);
+    }
+};
 
 export function editFmFeature() {
     const toastFn = window.showToast || window.aeShowToast;

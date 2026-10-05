@@ -16,9 +16,12 @@ public class SuperAdminDashboardResponse {
     private long totalUsers;
     private long activeUsers;
     private long suspendedUsers;
+    private long deletedUsers;
     private long totalAdmins;
     private long activeAdmins;
     private long totalSuperAdmins;
     private List<UserGrowthTrendDto> userGrowthTrend;
+    private List<UserGrowthTrendDto> userGrowthTrend6m;
+    private List<UserGrowthTrendDto> userGrowthTrend9m;
     private List<AuditLogResponse> recentAuditLogs;
 }

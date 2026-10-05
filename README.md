@@ -24,6 +24,7 @@ hyrrapp is a production-grade Job Application Management System backend built wi
 - [x] **Module 16 — User Preferences & Personalization**
 - [x] **Module 17 — Advanced Analytics & Reporting**
 - [x] **Module 18 — Production Hardening, Observability & Deployment**
+- [x] **Module 19 — Redis Infrastructure, Security, Caching & Acceleration**
 
 ---
 
@@ -37,6 +38,50 @@ hyrrapp is a production-grade Job Application Management System backend built wi
 - **Observability**: Spring Boot Actuator (Health, Info, Liveness & Readiness Probes, Micrometer Metrics)
 - **Validation**: Jakarta Bean Validation
 - **Architecture Style**: Modular Monolith with Clean Layered Architecture (Controller -> Service -> Repository -> Entity + DTOs)
+
+---
+
+## Environment Configuration & Secrets Management
+
+HirrApp strictly enforces externalized environment-based secret management across local development, CI/CD, and production environments.
+
+### Local Quickstart
+
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/KoramYashwanthReddy/Hirr.git
+   cd careertrack-backend
+   ```
+
+2. **Configure Local Environment**:
+   Copy `.env.example` to `.env` in the project root:
+   - **PowerShell**:
+     ```powershell
+     Copy-Item .env.example .env
+     ```
+   - **Bash**:
+     ```bash
+     cp .env.example .env
+     ```
+
+3. **Update `.env` Credentials**:
+   Edit `.env` and fill in your local PostgreSQL password, Redis configuration, SMTP credentials, and a strong JWT secret (min 64 hex characters):
+   ```env
+   DB_PASSWORD=your_local_postgres_password
+   JWT_SECRET=your_long_random_hex_secret_key_min_64_chars
+   ```
+   > [!IMPORTANT]
+   > The `.env` file is protected by `.gitignore` and **must never be committed** to version control.
+
+4. **Run Database & Infrastructure (Docker Compose)**:
+   ```bash
+   docker-compose up -d
+   ```
+
+5. **Start Application**:
+   ```bash
+   .\mvnw.cmd spring-boot:run
+   ```
 
 ---
 
@@ -191,6 +236,18 @@ hyrrapp is a production-grade Job Application Management System backend built wi
   - `GET /api/reports/export` — Streamed CSV export of user application analytical metrics.
 - **Database Aggregation & Performance**: All metrics calculated database-side via custom JPQL/native queries in `AnalyticsQueryRepository` (zero `findAll()` memory loading).
 - **IDOR Protection & Read-Only**: User identity derived strictly from validated JWT; endpoints are strictly read-only (`@Transactional(readOnly = true)`).
+
+### 19. Redis Infrastructure, Security, Caching & Acceleration (Module 19)
+- **Architecture**: Enterprise Spring Data Redis integration powered by Lettuce client with custom Jackson JSON serializers (`GenericJackson2JsonRedisSerializer` + Java 8 JSR-310 dates), `RedisTemplate`, `StringRedisTemplate`, and custom `RedisCacheManager`.
+- **PostgreSQL Source-of-Truth**: Redis accelerates temporary data and read performance; PostgreSQL strictly remains the permanent authoritative database.
+- **Graceful Failure Degradation**: Custom `CustomCacheErrorHandler` and fallback data structures ensure that if Redis is offline or degraded, the application seamlessly falls back to PostgreSQL and in-memory caches without throwing exceptions or crashing HTTP requests.
+- **Key Namespaces & Tenant Isolation**: Standardized key service (`RedisKeyService`) enforcing strict namespace patterns (`hirr:otp:email:*`, `hirr:rate:*`, `hirr:session:*`, `hirr:lock:*`, `hirr:company:{companyId}:*`, `hirr:dashboard:*`).
+- **OTP & Token Management**:
+  - Redis-backed OTP storage with 5-minute TTL, attempt count tracking (max 5 invalid attempts), 60s resend cooldown, and masked logging.
+  - JWT token blacklisting and session revocation backing (`TokenBlacklistService`).
+- **Distributed Rate Limiting**: `RateLimitingFilter` enforcing sliding-window rate limits (100 RPM general, 15 RPM auth) returning `429 Too Many Requests`.
+- **Distributed Locks (`RedisLockService`)**: Safe concurrent resource locking with auto-expiration for critical operations.
+- **Cache Invalidation Matrix (`CacheInvalidationService`)**: Targeted event-driven invalidation across dashboards, jobs, candidates, applications, interviews, and notifications.
 
 ---
 

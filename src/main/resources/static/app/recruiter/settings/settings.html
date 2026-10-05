@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruiter Settings — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <div class="rc-page-header">
+                    <div>
+                        <h1 class="rc-page-title">Recruiter Settings</h1>
+                        <p class="rc-page-subtitle">Configure notification preferences, working availability, and security.</p>
+                    </div>
+                </div>
+
+                <div class="rc-settings-card">
+                    <form id="form-recruiter-settings">
+                        <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px; color:#0F172A;">Notification Preferences</h3>
+                        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px; font-size:0.875rem; color:#334155;">
+                            <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                                <input type="checkbox" id="set-notif-apps" checked>
+                                Notify me when new applications arrive for my jobs
+                            </label>
+                            <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                                <input type="checkbox" id="set-notif-interviews" checked>
+                                Send interview reminders 30 minutes prior to call
+                            </label>
+                            <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                                <input type="checkbox" id="set-notif-feedback" checked>
+                                Notify when interviewer submits evaluation feedback
+                            </label>
+                        </div>
+
+                        <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px; color:#0F172A; border-top:1px solid #F1F5F9; padding-top:18px;">Working Availability</h3>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:24px;">
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Working Hours</label>
+                                <input type="text" class="rc-text-input" id="set-hours" style="width:100%;" value="09:00 AM - 06:00 PM">
+                            </div>
+                            <div class="rc-form-group">
+                                <label class="rc-form-label">Timezone</label>
+                                <select class="rc-select-input" id="set-tz" style="width:100%;">
+                                    <option value="Asia/Kolkata">Asia/Kolkata (IST +5:30)</option>
+                                    <option value="America/New_York">America/New_York (EST)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button type="submit" class="rc-btn-sm rc-btn-primary" style="padding:10px 24px;">Save Settings</button>
+                        </div>
+                    </form>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="settings.js"></script>
+</body>
+</html>

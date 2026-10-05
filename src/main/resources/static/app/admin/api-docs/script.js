@@ -22,6 +22,10 @@ async function ensureTemplateLoaded() {
     }
 
     const paths = [
+        'api-docs/index.html',
+        './api-docs/index.html',
+        'admin/api-docs/index.html',
+        '/app/admin/api-docs/index.html',
         'api-docs/api-docs.html',
         './api-docs/api-docs.html',
         'admin/api-docs/api-docs.html',
@@ -34,7 +38,10 @@ async function ensureTemplateLoaded() {
             if (response && response.ok) {
                 const html = await response.text();
                 if (html && html.trim().length > 0) {
-                    container.innerHTML = html;
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const targetEl = doc.querySelector('#view-api-docs');
+                    container.innerHTML = targetEl ? targetEl.innerHTML : html;
                     templateLoaded = true;
                     return true;
                 }

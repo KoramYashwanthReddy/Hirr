@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/admin/communications")
+@RequestMapping({"/api/admin/communications", "/api/app/admin/communications"})
 @RequiredArgsConstructor
 public class AdminCommunicationsController {
 

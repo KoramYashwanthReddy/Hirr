@@ -20,4 +20,6 @@ public interface CompanyJobService {
     CompanyJobDto updateJobStatus(Long companyId, Long jobId, String status);
 
     void deleteJob(Long companyId, Long jobId);
+
+    java.util.Map<String, Object> generateJobShareLink(Long companyId, Long jobId, String channel);
 }

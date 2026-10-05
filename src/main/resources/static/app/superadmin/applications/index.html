@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applications Directory — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Auth Defense -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <!-- Modern Typography: Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js for interactive donut chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <!-- TOPBAR -->
+            <header class="sa-topbar"></header>
+
+            <!-- PAGE BODY -->
+            <main class="sa-content">
+                <!-- LIST VIEW CONTAINER -->
+                <div id="applications-list-view">
+                    <!-- BREADCRUMB & PAGE HEADER -->
+                    <div class="sa-app-page-header">
+                        <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:8px; font-size:0.8125rem; color:#64748B; margin-bottom:12px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                            <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                            <span>&gt;</span>
+                            <span style="color:#0F172A; font-weight:500;">Applications</span>
+                        </div>
+                        <div class="sa-app-header-flex">
+                            <div>
+                                <h1 class="sa-app-title">Applications Directory</h1>
+                                <p class="sa-app-subtitle">Platform-wide candidate application tracking across all companies and postings.</p>
+                            </div>
+                            <div class="sa-header-action-group">
+                                <div style="display:inline-flex; align-items:center; gap:6px; background:#FFFFFF; border:1px solid #E2E8F0; padding:6px 12px; border-radius:8px; font-size:0.78125rem; color:#475569; font-weight:500; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                    <span id="header-current-datetime">Tue, Sep 22, 2026, 10:56 PM (IST)</span>
+                                </div>
+                                <button class="sa-btn sa-btn-outline" onclick="triggerAppExportConfirm()" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    Export
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                <button class="sa-btn sa-btn-outline" onclick="openAppFilterDrawer()" style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    Filters
+                                </button>
+                                <button id="btn-open-add-modal" class="sa-btn-add-app">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Add Application
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TOP 4 SUMMARY METRICS CARDS GRID WITH SPARKELINES -->
+                    <div class="sa-app-stats-grid" id="app-stats-grid-container">
+                        <!-- Dynamic Stats -->
+                    </div>
+
+                    <!-- FULL HORIZONTAL STACK LAYOUT -->
+                    <div class="sa-app-layout-stack">
+                        <!-- FULL DATA TABLE CARD (100% WIDTH) -->
+                        <div class="sa-table-card">
+                            <!-- FILTER TOOLBAR -->
+                            <div class="sa-filter-bar-flex">
+                                <div class="sa-filter-search-wrap">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input type="text" id="app-search-input" class="sa-filter-search-input" placeholder="Search applications by candidate, job title, company...">
+                                </div>
+                                <button class="sa-btn-more-filters" id="btn-more-filters" onclick="openAppFilterDrawer()">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                                    Filters
+                                </button>
+                                <button class="sa-btn-reset-filters" id="btn-reset-filters" onclick="resetAppFilters()">Reset Filters</button>
+                            </div>
+
+                            <!-- DATA TABLE -->
+                            <div style="overflow-x:auto;">
+                                <table class="sa-app-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 30px;"><input type="checkbox" id="check-all-apps" style="cursor:pointer;" onchange="toggleSelectAllApps(this)"></th>
+                                            <th style="width: 30px;">#</th>
+                                            <th>CANDIDATE</th>
+                                            <th>JOB TITLE</th>
+                                            <th>COMPANY</th>
+                                            <th>STATUS</th>
+                                            <th>APPLIED DATE</th>
+                                            <th style="text-align:right;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="applications-table-body">
+                                        <!-- Dynamic Body -->
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- FLOATING BULK ACTIONS BAR (SHOWN WHEN CHECKBOXES ARE SELECTED) -->
+                            <div id="app-bulk-actions-bar" class="sa-bulk-bar hidden">
+                                <div class="sa-bulk-selected-badge">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                    <span id="bulk-selected-count">0 candidates selected</span>
+                                </div>
+                                <div class="sa-bulk-actions-group">
+                                    <button class="sa-btn-bulk-action" onclick="bulkUpdateAppStatus('IN_REVIEW')">Set IN_REVIEW</button>
+                                    <button class="sa-btn-bulk-action" onclick="bulkUpdateAppStatus('INTERVIEW')">Set INTERVIEW</button>
+                                    <button class="sa-btn-bulk-action" onclick="bulkUpdateAppStatus('OFFER')">Set OFFER</button>
+                                    <button class="sa-btn-bulk-action" onclick="bulkUpdateAppStatus('REJECTED')">Set REJECTED</button>
+                                    <button class="sa-btn-bulk-action danger" onclick="bulkDeleteAppRecords()">Delete Selected</button>
+                                    <button class="sa-btn-bulk-clear" onclick="clearAppSelections()">Clear Selection</button>
+                                </div>
+                            </div>
+
+                            <!-- TABLE FOOTER PAGINATION BAR -->
+                            <div class="sa-table-footer-bar">
+                                <span style="font-size:0.8125rem; color:#64748B;" id="showing-apps-text">Showing 1 to 10 of 3,482 applications</span>
+                                <div class="sa-pagination-controls" id="apps-pagination-controls">
+                                    <!-- Dynamic Pagination Controls -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BOTTOM WIDGETS GRID (2 COLUMNS) -->
+                        <div class="sa-app-bottom-widgets-grid">
+                            <!-- WIDGET 1: APPLICATIONS BY STATUS (DONUT CHART) -->
+                            <div class="sa-widget-card">
+                                <div class="sa-widget-header-flex">
+                                    <h3 class="sa-widget-title">Applications by Status</h3>
+                                    <a href="#" class="sa-widget-link">View All</a>
+                                </div>
+                                <div class="sa-app-chart-flex">
+                                    <div class="sa-app-gauge-wrap">
+                                        <canvas id="appStatusChart" width="115" height="115"></canvas>
+                                        <div class="sa-app-gauge-center">
+                                            <div class="sa-app-center-val" id="donut-center-total-apps">3,482</div>
+                                            <div class="sa-app-center-lbl">Applications</div>
+                                        </div>
+                                    </div>
+                                    <div class="sa-app-legend-list" id="app-legend-list-container">
+                                        <!-- Dynamic Legend -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- WIDGET 2: RECENT APPLICATIONS TIMELINE -->
+                            <div class="sa-widget-card">
+                                <div class="sa-widget-header-flex">
+                                    <h3 class="sa-widget-title">Recent Applications</h3>
+                                    <a href="#" class="sa-widget-link">View All</a>
+                                </div>
+                                <div class="sa-app-activity-timeline" id="recent-apps-timeline-container">
+                                    <!-- Dynamic Recent Apps -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- APPLICATION DETAIL PAGE VIEW CONTAINER (MATCHING IMAGE 2) -->
+                <div id="application-detail-view" class="hidden">
+                    <!-- BREADCRUMB & HEADER ACTIONS -->
+                    <div class="ad-page-header">
+                        <div class="ad-breadcrumb-header">
+                            <div>
+                                <div class="sa-breadcrumb" style="display:flex; align-items:center; gap:6px; font-size:0.8125rem; color:#64748B; margin-bottom:6px;">
+                                    <a href="/app/superadmin/dashboard/" style="color:#64748B; text-decoration:none;">Dashboard</a>
+                                    <span style="color:#CBD5E1;">/</span>
+                                    <a href="javascript:void(0)" onclick="showApplicationsListView()" style="color:#64748B; text-decoration:none;">Applications</a>
+                                    <span style="color:#CBD5E1;">/</span>
+                                    <span style="color:#0F172A; font-weight:500;">Application Details</span>
+                                </div>
+                                <h1 class="sa-app-title">Application Details</h1>
+                                <p class="sa-app-subtitle" style="margin-top:2px;">View complete application information, candidate profile, job details, and track progress.</p>
+                            </div>
+                            <div class="sa-header-action-group" style="flex-shrink:0;">
+                                <button class="sa-btn sa-btn-outline" onclick="showApplicationsListView()" style="display:inline-flex; align-items:center; gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    Back to Applications
+                                </button>
+                                <div class="sa-action-dropdown-wrap">
+                                    <button class="sa-btn sa-btn-outline" onclick="toggleAdActionsMenu(event)" style="display:inline-flex; align-items:center; gap:6px;">
+                                        Actions
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                    </button>
+                                    <div id="ad-actions-dropdown-menu" class="sa-action-dropdown-menu hidden">
+                                        <button class="sa-dropdown-item" onclick="openEditAppModalFromDetail()">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                            Edit Application
+                                        </button>
+                                        <button class="sa-dropdown-item" onclick="updateCurrentAppStatus('INTERVIEW')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                            Move to Interview
+                                        </button>
+                                        <button class="sa-dropdown-item" onclick="updateCurrentAppStatus('OFFER')">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                            Move to Offer
+                                        </button>
+                                        <div class="sa-dropdown-divider"></div>
+                                        <button class="sa-dropdown-item danger" onclick="deleteCurrentApp()">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                            Delete Record
+                                        </button>
+                                    </div>
+                                </div>
+                                <button class="sa-btn sa-btn-outline" onclick="openEditAppModalFromDetail()" style="display:inline-flex; align-items:center; gap:6px;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    Edit Application
+                                </button>
+                                <button class="ad-btn-contact" onclick="alert('Contacting candidate...')">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                    Contact Candidate
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HERO CANDIDATE PROFILE CARD -->
+                    <div class="ad-hero-card">
+                        <div class="ad-hero-left">
+                            <div class="ad-hero-avatar-wrap">
+                                <div class="ad-hero-avatar" id="ad-hero-avatar">AW</div>
+                                <div class="ad-hero-verified-badge" title="Verified Candidate"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                            </div>
+                            <div class="ad-hero-info">
+                                <div class="ad-hero-title-row">
+                                    <h2 class="ad-hero-name" id="ad-hero-name">Alice Walker</h2>
+                                    <span id="ad-hero-status-pill" class="sa-status-pill-in-review">IN_REVIEW</span>
+                                </div>
+                                <div class="ad-hero-meta-sub" id="ad-hero-contact-line">
+                                    alice.walker@email.com &nbsp;•&nbsp; +91 98765 43210 &nbsp;•&nbsp; Hyderabad, Telangana, India
+                                </div>
+                                <div class="ad-hero-meta-icons">
+                                    <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Application ID: <strong id="ad-hero-app-id">APP-2026-00025</strong></span>
+                                    <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Applied on <span id="ad-hero-applied-date">10 Mar 2026 (10 days ago)</span></span>
+                                    <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> <span id="ad-hero-job-title">Senior Java Backend Engineer</span></span>
+                                    <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> <span id="ad-hero-company">Acme Tech</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUB-TABS NAV -->
+                    <div class="ad-tabs-nav">
+                        <button class="ad-tab-btn active" onclick="switchAppSubTab('overview', this)" data-tab="overview">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            Overview
+                        </button>
+                        <button class="ad-tab-btn" onclick="switchAppSubTab('candidate', this)" data-tab="candidate">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            Candidate Profile
+                        </button>
+                        <button class="ad-tab-btn" onclick="switchAppSubTab('job', this)" data-tab="job">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                            Job &amp; Company
+                        </button>
+                        <button class="ad-tab-btn" onclick="switchAppSubTab('timeline', this)" data-tab="timeline">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            Timeline
+                        </button>
+                        <button class="ad-tab-btn" onclick="switchAppSubTab('analytics', this)" data-tab="analytics">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            Analytics
+                        </button>
+                        <button class="ad-tab-btn" onclick="switchAppSubTab('documents', this)" data-tab="documents">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            Documents
+                        </button>
+                        <button class="ad-tab-btn" onclick="switchAppSubTab('interview', this)" data-tab="interview">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            Interview
+                        </button>
+                        <!-- More dropdown for overflow tabs -->
+                        <div class="ad-tab-more-wrap">
+                            <button class="ad-tab-btn ad-tab-more-btn" id="ad-tab-more-btn" onclick="toggleAdMoreTabMenu(event)">
+                                More
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                            <div id="ad-tab-more-menu" class="ad-tab-more-menu hidden">
+                                <button class="ad-tab-more-item" onclick="selectAdMoreTab('notes', this)">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    Notes
+                                </button>
+                                <button class="ad-tab-more-item" onclick="selectAdMoreTab('audit', this)">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                    Audit Log
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                                        <!-- OVERVIEW TAB CONTENT -->
+                    <div id="ad-tab-content-overview" class="ad-tab-pane active">
+                        <!-- 5 TOP SPARKLINE/STAT CARDS ROW -->
+                        <div class="ad-stats-grid">
+                            <div class="ad-stat-card">
+                                <div class="ad-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                </div>
+                                <div>
+                                    <span class="ad-stat-label">Application Status</span>
+                                    <div style="margin: 4px 0;"><span id="ad-stat-status-pill" class="sa-status-pill-in-review">IN_REVIEW</span></div>
+                                    <span class="ad-stat-sub">Current stage</span>
+                                </div>
+                            </div>
+
+                            <div class="ad-stat-card">
+                                <div class="ad-stat-icon green">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                </div>
+                                <div>
+                                    <span class="ad-stat-label">Days in Process</span>
+                                    <div class="ad-stat-val" id="ad-stat-days-val">10</div>
+                                    <span class="ad-stat-sub" id="ad-stat-days-sub">Days active in pipeline</span>
+                                </div>
+                            </div>
+
+                            <div class="ad-stat-card">
+                                <div class="ad-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                                </div>
+                                <div>
+                                    <span class="ad-stat-label">Interviews</span>
+                                    <div class="ad-stat-val" id="ad-stat-interviews-val">1</div>
+                                    <span class="ad-stat-sub" id="ad-stat-interviews-sub">1 completed round</span>
+                                </div>
+                            </div>
+
+                            <div class="ad-stat-card">
+                                <div class="ad-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                </div>
+                                <div>
+                                    <span class="ad-stat-label">Documents</span>
+                                    <div class="ad-stat-val" id="ad-stat-docs-val">2</div>
+                                    <span class="ad-stat-sub" id="ad-stat-docs-sub">Submitted candidate files</span>
+                                </div>
+                            </div>
+
+                            <div class="ad-stat-card">
+                                <div class="ad-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </div>
+                                <div>
+                                    <span class="ad-stat-label">Last Updated</span>
+                                    <div class="ad-stat-val" id="ad-stat-last-updated-val" style="font-size:1.15rem;">Recent</div>
+                                    <span class="ad-stat-sub" id="ad-stat-last-updated-sub">Updated by System</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- OVERVIEW GRID: APPLICATION DETAILS & APPLICATION ACTIONS ONLY -->
+                        <div class="ad-grid-2col">
+                            <!-- Application Details Summary -->
+                            <div class="ad-card" style="min-height: 100%; box-sizing: border-box;">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title">Application Details</h3>
+                                    <button class="ad-btn-sm" onclick="openEditAppModalFromDetail()">Edit</button>
+                                </div>
+                                <div class="ad-meta-rows">
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Applied Date</span>
+                                        <span class="ad-meta-val" id="ad-app-applied-date-val">10 Mar 2026, 09:30 AM</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Source</span>
+                                        <span class="ad-meta-val" id="ad-app-source-val">Company Portal</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Current Stage</span>
+                                        <span id="ad-app-current-stage-val" class="sa-status-pill-in-review">In Review</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Recruiter</span>
+                                        <span class="ad-meta-val" id="ad-app-recruiter-val">Priya Sharma <span style="font-size:0.75rem; color:#64748B;">(priya@hyrrapp.com)</span></span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Hiring Manager</span>
+                                        <span class="ad-meta-val" id="ad-app-hiring-manager-val">Rohan Mehta <span style="font-size:0.75rem; color:#64748B;">(rohan@hyrrapp.com)</span></span>
+                                    </div>
+                                </div>
+                                <div style="margin-top:16px;">
+                                    <span class="ad-meta-label" style="display:block; margin-bottom:8px;">Cover Letter</span>
+                                    <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:14px; border-radius:10px; font-size:0.8125rem; color:#475569; line-height:1.6;" id="ad-app-cover-letter-text">
+                                        I am excited to apply for this role. With relevant experience in building scalable backend systems, I am confident I can contribute effectively to your team.
+                                    </div>
+                                    <div style="margin-top:10px;"><a href="javascript:void(0)" onclick="switchAppSubTab('documents', document.querySelector('[data-tab=documents]'))" class="ad-meta-link">View Candidate Documents ↗</a></div>
+                                </div>
+                            </div>
+
+                            <!-- Application Actions -->
+                            <div class="ad-card" style="min-height: 100%; box-sizing: border-box;">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title">Application Actions</h3>
+                                </div>
+                                <div style="margin-bottom:20px;">
+                                    <label style="display:block; font-size:0.78125rem; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.03em; margin-bottom:8px;">Move to Stage</label>
+                                    <div style="display:flex; gap:10px;">
+                                        <select id="ad-select-stage" class="sa-filter-select-pill" style="flex:1; height:42px; font-size:0.875rem;">
+                                            <option value="IN_REVIEW">In Review</option>
+                                            <option value="INTERVIEW" selected>Interview</option>
+                                            <option value="OFFER">Offer</option>
+                                            <option value="REJECTED">Rejected</option>
+                                        </select>
+                                        <button class="ad-btn-primary" style="height:42px; padding:0 20px; font-size:0.85rem;" onclick="updateCurrentAppStatusFromSelect()">Update Stage</button>
+                                    </div>
+                                </div>
+
+                                <div class="ad-actions-2x2-grid" style="gap:12px;">
+                                    <button class="ad-btn-action-green" style="padding:14px; font-size:0.875rem;" onclick="switchAppSubTab('interview', document.querySelector('[data-tab=interview]'))">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        Schedule Interview
+                                    </button>
+                                    <button class="ad-btn-action-blue" style="padding:14px; font-size:0.875rem;" onclick="alert('Sending message to candidate...')">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                                        Send Message
+                                    </button>
+                                    <button class="ad-btn-action-red" style="padding:14px; font-size:0.875rem;" onclick="alert('Flagging application...')">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                                        Flag Application
+                                    </button>
+                                    <button class="ad-btn-action-red" style="padding:14px; font-size:0.875rem;" onclick="updateCurrentAppStatus('REJECTED')">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                        Reject Application
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ANALYTICS TAB CONTENT -->
+                    <div id="ad-tab-content-analytics" class="ad-tab-pane hidden">
+                        <!-- 4 TOP ANALYTICS METRICS -->
+                        <div class="ad-stats-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom:20px;">
+                            <div class="ad-stat-card">
+                                <div class="ad-stat-icon green">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8l-4 4-2-2"/></svg>
+                                </div>
+                                <div>
+                                    <span class="ad-stat-label">Candidate Match Score</span>
+                                    <div class="ad-stat-val" style="color:#059669;">94%</div>
+                                    <span class="ad-stat-sub">Top 5% of Applicant Pool</span>
+                                </div>
+                            </div>
+
+                            <div class="ad-stat-card">
+                                <div class="ad-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                </div>
+                                <div>
+                                    <span class="ad-stat-label">Time in Stage</span>
+                                    <div class="ad-stat-val">4 Days</div>
+                                    <span class="ad-stat-sub">In Review • Stage Avg: 3.5 days</span>
+                                </div>
+                            </div>
+
+                            <div class="ad-stat-card">
+                                <div class="ad-stat-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                                </div>
+                                <div>
+                                    <span class="ad-stat-label">Response Velocity</span>
+                                    <div class="ad-stat-val">1.2 Days</div>
+                                    <span class="ad-stat-trend up">↑ Fast <span style="color:#64748B; font-weight:400;">vs platform avg</span></span>
+                                </div>
+                            </div>
+
+                            <div class="ad-stat-card">
+                                <div class="ad-stat-icon green">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                </div>
+                                <div>
+                                    <span class="ad-stat-label">Interview Readiness</span>
+                                    <div class="ad-stat-val" style="font-size:1.2rem; color:#059669;">Ready</div>
+                                    <span class="ad-stat-sub">Pre-checks &amp; Screening passed</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STAGE FUNNEL BREAKDOWN & CONVERSION PROBABILITY -->
+                        <div class="ad-card" style="margin-bottom: 20px;">
+                            <div class="ad-card-header">
+                                <div>
+                                    <h3 class="ad-card-title">Application Pipeline Progression &amp; Conversion</h3>
+                                    <p style="font-size:0.8125rem; color:#64748B; margin:2px 0 0 0;">Stage progression velocity and probability tracking</p>
+                                </div>
+                                <span class="sa-status-pill-active">85% Conversion Probability</span>
+                            </div>
+
+                            <div class="ad-funnel-bar-container">
+                                <div class="ad-funnel-step completed">
+                                    <div class="ad-funnel-step-head">
+                                        <span class="ad-funnel-step-num">1</span>
+                                        <span class="ad-funnel-step-title">Applied</span>
+                                    </div>
+                                    <div class="ad-funnel-step-sub">10 Mar 2026</div>
+                                    <div class="ad-funnel-progress-bar"><div class="ad-funnel-fill" style="width: 100%;"></div></div>
+                                </div>
+                                <div class="ad-funnel-step completed">
+                                    <div class="ad-funnel-step-head">
+                                        <span class="ad-funnel-step-num">2</span>
+                                        <span class="ad-funnel-step-title">Screening</span>
+                                    </div>
+                                    <div class="ad-funnel-step-sub">1 Day (100% Match)</div>
+                                    <div class="ad-funnel-progress-bar"><div class="ad-funnel-fill" style="width: 100%;"></div></div>
+                                </div>
+                                <div class="ad-funnel-step active">
+                                    <div class="ad-funnel-step-head">
+                                        <span class="ad-funnel-step-num">3</span>
+                                        <span class="ad-funnel-step-title">In Review</span>
+                                    </div>
+                                    <div class="ad-funnel-step-sub">Current (4 Days)</div>
+                                    <div class="ad-funnel-progress-bar"><div class="ad-funnel-fill" style="width: 75%;"></div></div>
+                                </div>
+                                <div class="ad-funnel-step">
+                                    <div class="ad-funnel-step-head">
+                                        <span class="ad-funnel-step-num">4</span>
+                                        <span class="ad-funnel-step-title">Interview</span>
+                                    </div>
+                                    <div class="ad-funnel-step-sub">Scheduled (12 Mar)</div>
+                                    <div class="ad-funnel-progress-bar"><div class="ad-funnel-fill" style="width: 0%;"></div></div>
+                                </div>
+                                <div class="ad-funnel-step">
+                                    <div class="ad-funnel-step-head">
+                                        <span class="ad-funnel-step-num">5</span>
+                                        <span class="ad-funnel-step-title">Offer &amp; Hire</span>
+                                    </div>
+                                    <div class="ad-funnel-step-sub">Pending</div>
+                                    <div class="ad-funnel-progress-bar"><div class="ad-funnel-fill" style="width: 0%;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2-COLUMN GRID: SKILLS MATCH MATRIX & EVALUATION BENCHMARK -->
+                        <div class="ad-grid-2col" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px;">
+                            <!-- SKILLS MATCH MATRIX -->
+                            <div class="ad-card">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title">Technical Skill Match Matrix</h3>
+                                    <span class="ad-badge-blue">Job Required: 7 Skills</span>
+                                </div>
+                                <div class="ad-skill-bars-list">
+                                    <div class="ad-skill-bar-item">
+                                        <div class="ad-skill-bar-label">
+                                            <span>Java &amp; Spring Boot</span>
+                                            <strong>98% Match</strong>
+                                        </div>
+                                        <div class="ad-progress-track"><div class="ad-progress-fill green" style="width: 98%;"></div></div>
+                                    </div>
+                                    <div class="ad-skill-bar-item">
+                                        <div class="ad-skill-bar-label">
+                                            <span>RESTful APIs &amp; Microservices</span>
+                                            <strong>95% Match</strong>
+                                        </div>
+                                        <div class="ad-progress-track"><div class="ad-progress-fill green" style="width: 95%;"></div></div>
+                                    </div>
+                                    <div class="ad-skill-bar-item">
+                                        <div class="ad-skill-bar-label">
+                                            <span>PostgreSQL &amp; Query Optimization</span>
+                                            <strong>90% Match</strong>
+                                        </div>
+                                        <div class="ad-progress-track"><div class="ad-progress-fill green" style="width: 90%;"></div></div>
+                                    </div>
+                                    <div class="ad-skill-bar-item">
+                                        <div class="ad-skill-bar-label">
+                                            <span>Docker &amp; Containerization</span>
+                                            <strong>85% Match</strong>
+                                        </div>
+                                        <div class="ad-progress-track"><div class="ad-progress-fill blue" style="width: 85%;"></div></div>
+                                    </div>
+                                    <div class="ad-skill-bar-item">
+                                        <div class="ad-skill-bar-label">
+                                            <span>Kafka &amp; Event-Driven Architecture</span>
+                                            <strong>80% Match</strong>
+                                        </div>
+                                        <div class="ad-progress-track"><div class="ad-progress-fill blue" style="width: 80%;"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- CANDIDATE EVALUATION BENCHMARK -->
+                            <div class="ad-card">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title">Candidate Evaluation Breakdown</h3>
+                                    <span class="sa-status-pill-offer">Strong Recommendation</span>
+                                </div>
+                                <div class="ad-eval-rows">
+                                    <div class="ad-eval-row">
+                                        <div>
+                                            <span class="ad-eval-title">Technical Assessment Score</span>
+                                            <span class="ad-eval-desc">Pre-screening test &amp; code evaluation</span>
+                                        </div>
+                                        <div class="ad-eval-score-badge green">92 / 100</div>
+                                    </div>
+                                    <div class="ad-eval-row">
+                                        <div>
+                                            <span class="ad-eval-title">Experience &amp; Seniority Level</span>
+                                            <span class="ad-eval-desc">3.5 years relevant Java experience</span>
+                                        </div>
+                                        <div class="ad-eval-score-badge green">95 / 100</div>
+                                    </div>
+                                    <div class="ad-eval-row">
+                                        <div>
+                                            <span class="ad-eval-title">Communication &amp; Soft Skills</span>
+                                            <span class="ad-eval-desc">Evaluated by recruiter during phone screen</span>
+                                        </div>
+                                        <div class="ad-eval-score-badge blue">88 / 100</div>
+                                    </div>
+                                    <div class="ad-eval-row">
+                                        <div>
+                                            <span class="ad-eval-title">Culture &amp; Organization Alignment</span>
+                                            <span class="ad-eval-desc">Alignment with Acme Tech engineering values</span>
+                                        </div>
+                                        <div class="ad-eval-score-badge blue">90 / 100</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CANDIDATE PROFILE TAB CONTENT -->
+                    <div id="ad-tab-content-candidate" class="ad-tab-pane hidden">
+                        <div class="ad-grid-3col">
+                            <!-- CANDIDATE INFORMATION -->
+                            <div class="ad-card">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title">Candidate Information</h3>
+                                    <button class="ad-btn-sm" onclick="openEditAppModalFromDetail()">Edit</button>
+                                </div>
+                                <div class="ad-meta-rows">
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Full Name</span>
+                                        <span class="ad-meta-val" id="ad-info-fullname">Alice Walker</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Email</span>
+                                        <a href="mailto:alice.walker@email.com" class="ad-meta-link" id="ad-info-email">alice.walker@email.com</a>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Phone</span>
+                                        <span class="ad-meta-val">+91 98765 43210</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Date of Birth</span>
+                                        <span class="ad-meta-val">12 Aug 2000 (25 years)</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg> Gender</span>
+                                        <span class="ad-meta-val">Female</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Location</span>
+                                        <span class="ad-meta-val">Hyderabad, Telangana, India</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg> LinkedIn</span>
+                                        <a href="https://linkedin.com" target="_blank" class="ad-meta-link">https://linkedin.com/in/alicewalker ↗</a>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg> GitHub</span>
+                                        <a href="https://github.com" target="_blank" class="ad-meta-link">https://github.com/alicewalker ↗</a>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Portfolio</span>
+                                        <a href="https://alicewalker.dev" target="_blank" class="ad-meta-link">https://alicewalker.dev ↗</a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PROFESSIONAL PROFILE -->
+                            <div class="ad-card" style="grid-column: span 2;">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title">Professional Profile &amp; Summary</h3>
+                                    <button class="ad-btn-sm" onclick="openEditAppModalFromDetail()">Edit</button>
+                                </div>
+                                <div style="margin-bottom:14px;">
+                                    <span class="ad-meta-label" style="display:block; margin-bottom:4px;">Headline</span>
+                                    <span style="font-size:0.9375rem; font-weight:600; color:#0F172A;">Senior Backend Developer passionate about building scalable microservices &amp; cloud systems</span>
+                                </div>
+
+                                <div style="margin-bottom:16px;">
+                                    <span class="ad-meta-label" style="display:block; margin-bottom:8px;">Core Technical Skills</span>
+                                    <div class="ad-skills-flex">
+                                        <span class="ad-skill-pill">Java 17</span>
+                                        <span class="ad-skill-pill">Spring Boot 3</span>
+                                        <span class="ad-skill-pill">Microservices</span>
+                                        <span class="ad-skill-pill">PostgreSQL</span>
+                                        <span class="ad-skill-pill">Redis</span>
+                                        <span class="ad-skill-pill">Docker &amp; K8s</span>
+                                        <span class="ad-skill-pill">Kafka</span>
+                                        <span class="ad-skill-pill">AWS Lambda</span>
+                                    </div>
+                                </div>
+
+                                <div class="ad-meta-rows">
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Total Experience</span>
+                                        <span class="ad-meta-val">3.5 years (Senior Level)</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Highest Education</span>
+                                        <div style="text-align:right;">
+                                            <span class="ad-meta-val" style="display:block;">B.Tech in Computer Science &amp; Engineering</span>
+                                            <span style="font-size:0.75rem; color:#64748B;">Osmania University (2019 - 2023) — CGPA 8.9/10</span>
+                                        </div>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Preferred Locations</span>
+                                        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                                            <span class="ad-mini-pill">Hyderabad</span>
+                                            <span class="ad-mini-pill">Bengaluru</span>
+                                            <span class="ad-mini-pill">Remote</span>
+                                        </div>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Current / Expected CTC</span>
+                                        <span class="ad-meta-val">Current: ₹ 7 LPA &nbsp;•&nbsp; Expected: ₹ 8 - 12 LPA</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Notice Period</span>
+                                        <span class="ad-meta-val">30 Days (Serving notice period)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- WORK HISTORY & ACADEMIC BACKGROUND -->
+                        <div class="ad-card" style="margin-top: 24px;">
+                            <div class="ad-card-header">
+                                <h3 class="ad-card-title">Work Experience &amp; Employment History</h3>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:16px;">
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:16px; border-radius:8px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                        <h4 style="font-size:0.9rem; font-weight:700; color:#0F172A; margin:0;">Senior Software Engineer — TechCorp Global</h4>
+                                        <span style="font-size:0.78125rem; font-weight:600; color:#2563EB;">Jun 2023 – Present (2.3 years)</span>
+                                    </div>
+                                    <p style="font-size:0.8125rem; color:#475569; margin:0; line-height:1.5;">Designed and maintained resilient REST APIs and asynchronous event processing pipelines using Spring Boot, Kafka, and PostgreSQL. Reduced query latency by 40% through indexing optimization and Redis caching.</p>
+                                </div>
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:16px; border-radius:8px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                        <h4 style="font-size:0.9rem; font-weight:700; color:#0F172A; margin:0;">Java Developer Intern — SoftTech Solutions</h4>
+                                        <span style="font-size:0.78125rem; font-weight:600; color:#64748B;">Jan 2023 – May 2023 (5 months)</span>
+                                    </div>
+                                    <p style="font-size:0.8125rem; color:#475569; margin:0; line-height:1.5;">Built automated JUnit test suites and integrated OAuth2 security protocols for candidate portal integration.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- JOB & COMPANY TAB CONTENT -->
+                    <div id="ad-tab-content-job" class="ad-tab-pane hidden">
+                        <div class="ad-grid-3col">
+                            <!-- JOB INFORMATION -->
+                            <div class="ad-card">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title">Job Information</h3>
+                                    <button class="ad-btn-sm-outline" onclick="alert('Opening Job Details...')">View Job</button>
+                                </div>
+                                <div class="ad-meta-rows">
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Job Title</span>
+                                        <span class="ad-meta-val" id="ad-job-title-val">Senior Java Backend Engineer</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Job ID</span>
+                                        <span class="ad-meta-val">#JOB-21</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Company</span>
+                                        <div style="display:flex; align-items:center; gap:6px;">
+                                            <div class="sa-comp-avatar-square" style="background:#0F172A; width:20px; height:20px; font-size:0.65rem;" id="ad-comp-avatar-val">A</div>
+                                            <span class="ad-meta-val" id="ad-comp-name-val">Acme Tech</span>
+                                            <span class="jd-verified-pill" style="font-size:0.65rem; padding:1px 6px;">✔ Verified</span>
+                                        </div>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Employment Type</span>
+                                        <span class="ad-meta-val">Full Time</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Location</span>
+                                        <span class="ad-meta-val">Hyderabad, Telangana, India</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Department</span>
+                                        <span class="ad-meta-val">Engineering</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Posted Date</span>
+                                        <span class="ad-meta-val">01 Mar 2026</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">No. of Openings</span>
+                                        <span class="ad-meta-val">3</span>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Work Mode</span>
+                                        <span class="ad-meta-val">Hybrid</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- COMPANY OVERVIEW CARD -->
+                            <div class="ad-card" style="grid-column: span 2;">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title">Company Profile &amp; Organization Details</h3>
+                                </div>
+                                <div style="margin-bottom:16px;">
+                                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                                        <div style="width:44px; height:44px; background:#0F172A; color:#FFF; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1.2rem;">A</div>
+                                        <div>
+                                            <h4 style="font-size:1rem; font-weight:700; color:#0F172A; margin:0;">Acme Tech Enterprise Solutions</h4>
+                                            <span style="font-size:0.78125rem; color:#64748B;">Software &amp; Cloud Infrastructure Services • 250 - 500 Employees</span>
+                                        </div>
+                                    </div>
+                                    <p style="font-size:0.8125rem; color:#475569; line-height:1.6; margin:0;">Acme Tech is a leading cloud engineering enterprise specializing in scalable microservices, high-throughput financial processing architectures, and next-generation developer tooling.</p>
+                                </div>
+                                <div class="ad-meta-rows">
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Official Website</span>
+                                        <a href="https://acmetech.example.com" target="_blank" class="ad-meta-link">https://acmetech.example.com ↗</a>
+                                    </div>
+                                    <div class="ad-meta-row">
+                                        <span class="ad-meta-label">Verification Status</span>
+                                        <span class="sa-status-pill-offer" style="font-size:0.72rem;">● Verified Employer</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- JOB DESCRIPTION & REQUIREMENTS -->
+                        <div class="ad-card" style="margin-top:24px;">
+                            <div class="ad-card-header">
+                                <h3 class="ad-card-title">Job Description &amp; Technical Requirements</h3>
+                            </div>
+                            <div style="font-size:0.8125rem; color:#334155; line-height:1.6;">
+                                <h5 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:12px 0 6px 0;">Role Overview</h5>
+                                <p style="margin:0 0 12px 0;">We are looking for a Senior Java Backend Engineer to lead the design, development, and architecture of our high-volume transaction processing engine. You will collaborate with cross-functional teams to build microservices that handle millions of daily API invocations.</p>
+
+                                <h5 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:12px 0 6px 0;">Key Responsibilities</h5>
+                                <ul style="margin:0 0 12px 0; padding-left:20px;">
+                                    <li>Architect and deploy production-ready Java Spring Boot microservices with 99.99% uptime.</li>
+                                    <li>Optimize database schemas, complex SQL queries, and distributed Redis caches.</li>
+                                    <li>Mentor junior developers and participate in technical design reviews.</li>
+                                </ul>
+
+                                <h5 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:12px 0 6px 0;">Required Qualifications</h5>
+                                <ul style="margin:0; padding-left:20px;">
+                                    <li>3+ years of professional backend engineering experience with Java 11/17 and Spring Boot.</li>
+                                    <li>Solid understanding of REST API design, Microservice architecture, and Docker/Kubernetes containerization.</li>
+                                    <li>Experience with Kafka, PostgreSQL, and AWS cloud environments.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- APPLICATION TIMELINE TAB CONTENT -->
+                    <div id="ad-tab-content-timeline" class="ad-tab-pane hidden">
+                        <div class="ad-card">
+                            <div class="ad-card-header">
+                                <h3 class="ad-card-title">Full Application Progress &amp; Timeline History</h3>
+                            </div>
+                            <!-- Stepper Progress Bar -->
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin: 20px 0 30px 0; position:relative; padding:0 10px;">
+                                <div style="position:absolute; top:15px; left:30px; right:30px; height:3px; background:#E2E8F0; z-index:1;"></div>
+                                <div style="position:absolute; top:15px; left:30px; width:45%; height:3px; background:#2563EB; z-index:1;"></div>
+
+                                <div style="position:relative; z-index:2; text-align:center;">
+                                    <div style="width:32px; height:32px; border-radius:50%; background:#2563EB; color:#FFF; display:flex; align-items:center; justify-content:center; margin:0 auto 6px auto;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+                                    <span style="font-size:0.75rem; font-weight:600; color:#0F172A; display:block;">Applied</span>
+                                    <span style="font-size:0.7rem; color:#64748B;">10 Mar 2026</span>
+                                </div>
+                                <div style="position:relative; z-index:2; text-align:center;">
+                                    <div style="width:32px; height:32px; border-radius:50%; background:#2563EB; color:#FFF; display:flex; align-items:center; justify-content:center; margin:0 auto 6px auto;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+                                    <span style="font-size:0.75rem; font-weight:600; color:#0F172A; display:block;">In Review</span>
+                                    <span style="font-size:0.7rem; color:#64748B;">10 Mar 2026</span>
+                                </div>
+                                <div style="position:relative; z-index:2; text-align:center;">
+                                    <div style="width:32px; height:32px; border-radius:50%; background:#2563EB; color:#FFF; display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700; margin:0 auto 6px auto;">3</div>
+                                    <span style="font-size:0.75rem; font-weight:600; color:#2563EB; display:block;">Interview</span>
+                                    <span style="font-size:0.7rem; color:#64748B;">In Progress</span>
+                                </div>
+                                <div style="position:relative; z-index:2; text-align:center;">
+                                    <div style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; border:2px solid #CBD5E1; color:#64748B; display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700; margin:0 auto 6px auto;">4</div>
+                                    <span style="font-size:0.75rem; font-weight:500; color:#64748B; display:block;">Offer</span>
+                                    <span style="font-size:0.7rem; color:#94A3B8;">Pending</span>
+                                </div>
+                                <div style="position:relative; z-index:2; text-align:center;">
+                                    <div style="width:32px; height:32px; border-radius:50%; background:#F1F5F9; border:2px solid #CBD5E1; color:#64748B; display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700; margin:0 auto 6px auto;">5</div>
+                                    <span style="font-size:0.75rem; font-weight:500; color:#64748B; display:block;">Hired</span>
+                                    <span style="font-size:0.7rem; color:#94A3B8;">Pending</span>
+                                </div>
+                            </div>
+
+                            <!-- Full Detailed Activity Feed -->
+                            <div class="ad-activity-timeline" style="margin-top:20px;">
+                                <div class="ad-timeline-item">
+                                    <div class="ad-timeline-dot green"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+                                    <div class="ad-timeline-content">
+                                        <span class="ad-timeline-title">Application submitted by candidate</span>
+                                        <span class="ad-timeline-time">10 Mar 2026, 09:30 AM — IP: 203.0.113.45 via Company Portal</span>
+                                    </div>
+                                </div>
+                                <div class="ad-timeline-item">
+                                    <div class="ad-timeline-dot blue"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                                    <div class="ad-timeline-content">
+                                        <span class="ad-timeline-title">Application moved to In Review stage</span>
+                                        <span class="ad-timeline-time">10 Mar 2026, 10:15 AM — Updated by Recruiter Priya Sharma</span>
+                                    </div>
+                                </div>
+                                <div class="ad-timeline-item">
+                                    <div class="ad-timeline-dot blue"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+                                    <div class="ad-timeline-content">
+                                        <span class="ad-timeline-title">Resume &amp; Profile viewed by Hiring Manager</span>
+                                        <span class="ad-timeline-time">11 Mar 2026, 11:20 AM — Action by Rohan Mehta (rohan@hyrrapp.com)</span>
+                                    </div>
+                                </div>
+                                <div class="ad-timeline-item">
+                                    <div class="ad-timeline-dot blue"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                                    <div class="ad-timeline-content">
+                                        <span class="ad-timeline-title">Interview Scheduled: Technical Round 1</span>
+                                        <span class="ad-timeline-time">11 Mar 2026, 04:10 PM — Scheduled for 12 Mar 2026, 11:00 AM with Rohan Mehta</span>
+                                    </div>
+                                </div>
+                                <div class="ad-timeline-item">
+                                    <div class="ad-timeline-dot green"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+                                    <div class="ad-timeline-content">
+                                        <span class="ad-timeline-title">Technical Round 1 Completed &amp; Scorecard Uploaded</span>
+                                        <span class="ad-timeline-time">12 Mar 2026, 12:30 PM — Rating: 4.8 / 5.0 (Strong Hire)</span>
+                                    </div>
+                                </div>
+                                <div class="ad-timeline-item">
+                                    <div class="ad-timeline-dot blue"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                                    <div class="ad-timeline-content">
+                                        <span class="ad-timeline-title">Interview Scheduled: HR Round</span>
+                                        <span class="ad-timeline-time">13 Mar 2026, 02:15 PM — Scheduled for 15 Mar 2026, 02:00 PM with Pooja Nair</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DOCUMENTS TAB CONTENT -->
+                    <div id="ad-tab-content-documents" class="ad-tab-pane hidden">
+                        <div class="ad-grid-3col">
+                            <!-- DOCUMENTS LIST -->
+                            <div class="ad-card">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title">Candidate Documents</h3>
+                                    <button class="ad-btn-sm-primary" onclick="alert('Uploading document...')">+ Upload Doc</button>
+                                </div>
+                                <div class="ad-docs-list">
+                                    <div class="ad-doc-item">
+                                        <div class="ad-doc-icon red"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                                        <div class="ad-doc-info">
+                                            <span class="ad-doc-name">Resume.pdf</span>
+                                            <span class="ad-doc-sub">Uploaded on 10 Mar 2026 • 2.4 MB</span>
+                                        </div>
+                                        <div class="ad-doc-actions">
+                                            <button class="ad-btn-doc-view" onclick="alert('Viewing Resume.pdf...')">View</button>
+                                            <button class="sa-action-btn-more">...</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="ad-doc-item">
+                                        <div class="ad-doc-icon purple"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                                        <div class="ad-doc-info">
+                                            <span class="ad-doc-name">Cover_Letter.pdf</span>
+                                            <span class="ad-doc-sub">Uploaded on 10 Mar 2026 • 450 KB</span>
+                                        </div>
+                                        <div class="ad-doc-actions">
+                                            <button class="ad-btn-doc-view" onclick="alert('Viewing Cover_Letter.pdf...')">View</button>
+                                            <button class="sa-action-btn-more">...</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="ad-doc-item">
+                                        <div class="ad-doc-icon yellow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                                        <div class="ad-doc-info">
+                                            <span class="ad-doc-name">Certificates.pdf</span>
+                                            <span class="ad-doc-sub">Uploaded on 09 Mar 2026 • 1.8 MB</span>
+                                        </div>
+                                        <div class="ad-doc-actions">
+                                            <button class="ad-btn-doc-view" onclick="alert('Viewing Certificates.pdf...')">View</button>
+                                            <button class="sa-action-btn-more">...</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="ad-doc-item">
+                                        <div class="ad-doc-icon blue"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                                        <div class="ad-doc-info">
+                                            <span class="ad-doc-name">Portfolio.pdf</span>
+                                            <span class="ad-doc-sub">Uploaded on 08 Mar 2026 • 5.1 MB</span>
+                                        </div>
+                                        <div class="ad-doc-actions">
+                                            <button class="ad-btn-doc-view" onclick="alert('Viewing Portfolio.pdf...')">View</button>
+                                            <button class="sa-action-btn-more">...</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- DOCUMENT PREVIEW VIEWER -->
+                            <div class="ad-card" style="grid-column: span 2;">
+                                <div class="ad-card-header">
+                                    <h3 class="ad-card-title" style="display:flex; align-items:center; gap:8px;">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                        Document Preview: Resume.pdf
+                                    </h3>
+                                    <div style="display:flex; gap:6px;">
+                                        <button class="ad-btn-sm-outline" onclick="alert('Downloading Resume.pdf...')">Download PDF</button>
+                                        <button class="ad-btn-sm" onclick="alert('Opening in new tab...')">Full Screen ↗</button>
+                                    </div>
+                                </div>
+                                <div style="background:#F8FAFC; border:1px dashed #CBD5E1; min-height:360px; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:30px; text-align:center;">
+                                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.5" style="margin-bottom:12px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    <h4 style="font-size:0.9375rem; font-weight:700; color:#0F172A; margin:0 0 4px 0;">Alice_Walker_Senior_Java_Developer_Resume.pdf</h4>
+                                    <p style="font-size:0.8125rem; color:#64748B; margin:0 0 16px 0;">2.4 MB • Verified PDF Document • Page 1 of 3</p>
+                                    <div style="max-width:500px; text-align:left; background:#FFF; border:1px solid #E2E8F0; padding:16px; border-radius:6px; font-size:0.78125rem; color:#334155; line-height:1.6;">
+                                        <strong>Summary:</strong> Experienced Senior Java Backend Developer with 3.5+ years building distributed cloud applications using Java 17, Spring Boot, Microservices, and Kafka.<br><br>
+                                        <strong>Key Skills:</strong> Java, Spring Boot, Microservices, REST APIs, PostgreSQL, Redis, Docker, Kubernetes, AWS.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INTERVIEW TAB CONTENT -->
+                    <div id="ad-tab-content-interview" class="ad-tab-pane hidden">
+                        <div class="ad-card" style="margin-bottom:24px;">
+                            <div class="ad-card-header">
+                                <h3 class="ad-card-title">Scheduled Interview Rounds</h3>
+                                <button class="ad-btn-sm-primary" onclick="alert('Scheduling new interview round...')">+ Schedule Interview</button>
+                            </div>
+                            <div style="overflow-x:auto;">
+                                <table class="sa-app-table ad-sub-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>INTERVIEW TYPE</th>
+                                            <th>INTERVIEWER</th>
+                                            <th>SCHEDULED ON</th>
+                                            <th>STATUS</th>
+                                            <th style="text-align:right;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td style="color:#64748B;">1</td>
+                                            <td style="font-weight:600; color:#0F172A;">Technical Round 1</td>
+                                            <td>Rohan Mehta</td>
+                                            <td style="color:#475569;">12 Mar 2026 11:00 AM</td>
+                                            <td><span class="sa-status-pill-offer" style="font-size:0.72rem;">● Completed</span></td>
+                                            <td style="text-align:right;">
+                                                <button class="sa-action-btn-view" onclick="alert('Viewing interview scorecard...')">View Scorecard</button>
+                                                <button class="sa-action-btn-more">...</button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748B;">2</td>
+                                            <td style="font-weight:600; color:#0F172A;">HR Round</td>
+                                            <td>Pooja Nair</td>
+                                            <td style="color:#475569;">15 Mar 2026 02:00 PM</td>
+                                            <td><span class="sa-status-pill-in-review" style="font-size:0.72rem;">● Scheduled</span></td>
+                                            <td style="text-align:right;">
+                                                <button class="sa-action-btn-view" onclick="alert('Viewing interview details...')">View Details</button>
+                                                <button class="sa-action-btn-more">...</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- INTERVIEW SCORECARD & FEEDBACK SUMMARY -->
+                        <div class="ad-card">
+                            <div class="ad-card-header">
+                                <h3 class="ad-card-title">Interviewer Scorecard &amp; Feedback — Technical Round 1</h3>
+                                <span class="sa-status-pill-offer">Strong Hire (4.8 / 5.0)</span>
+                            </div>
+                            <div style="display:grid; grid-template-columns: repeat( auto-fit, minmax(200px, 1fr) ); gap:16px; margin-bottom:16px;">
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:12px; border-radius:8px;">
+                                    <span style="font-size:0.75rem; font-weight:600; color:#64748B;">Technical Knowledge</span>
+                                    <div style="font-size:1.15rem; font-weight:700; color:#0F172A; margin-top:2px;">5.0 / 5.0 ★★★★★</div>
+                                </div>
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:12px; border-radius:8px;">
+                                    <span style="font-size:0.75rem; font-weight:600; color:#64748B;">Problem Solving</span>
+                                    <div style="font-size:1.15rem; font-weight:700; color:#0F172A; margin-top:2px;">4.5 / 5.0 ★★★★☆</div>
+                                </div>
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:12px; border-radius:8px;">
+                                    <span style="font-size:0.75rem; font-weight:600; color:#64748B;">Communication</span>
+                                    <div style="font-size:1.15rem; font-weight:700; color:#0F172A; margin-top:2px;">4.9 / 5.0 ★★★★★</div>
+                                </div>
+                            </div>
+                            <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:14px; border-radius:8px; font-size:0.8125rem; color:#334155; line-height:1.6;">
+                                <strong>Interviewer Comments (Rohan Mehta):</strong><br>
+                                "Alice demonstrated an impressive understanding of multi-threading, concurrency locks, and microservices caching patterns. She cleanly answered system design questions on high throughput API rate limiting."
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NOTES TAB CONTENT -->
+                    <div id="ad-tab-content-notes" class="ad-tab-pane hidden">
+                        <!-- ADD NOTE FORM -->
+                        <div class="ad-card" style="margin-bottom:24px;">
+                            <div class="ad-card-header">
+                                <h3 class="ad-card-title">Add Internal Recruiter Note</h3>
+                            </div>
+                            <form onsubmit="event.preventDefault(); alert('Note saved!');">
+                                <div style="margin-bottom:12px;">
+                                    <textarea rows="3" class="sa-filter-search-input" style="width:100%; height: auto; padding:10px; border-radius:8px;" placeholder="Type private evaluation notes or team comments about candidate..."></textarea>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <div style="display:flex; gap:10px; align-items:center;">
+                                        <select class="sa-filter-select-pill">
+                                            <option>General Comment</option>
+                                            <option>Interview Feedback</option>
+                                            <option>Salary Negotiation</option>
+                                            <option>Background Check</option>
+                                        </select>
+                                        <label style="font-size:0.78125rem; color:#475569; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                                            <input type="checkbox" checked> Private Note (Admins Only)
+                                        </label>
+                                    </div>
+                                    <button type="submit" class="ad-btn-primary">Post Note</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- RECRUITER NOTES STREAM -->
+                        <div class="ad-card">
+                            <div class="ad-card-header">
+                                <h3 class="ad-card-title">Recruiter &amp; Team Notes</h3>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:16px;">
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:14px; border-radius:8px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                        <div style="display:flex; align-items:center; gap:8px;">
+                                            <div style="width:24px; height:24px; border-radius:50%; background:#2563EB; color:#FFF; font-size:0.65rem; display:flex; align-items:center; justify-content:center; font-weight:700;">PS</div>
+                                            <span style="font-size:0.84375rem; font-weight:600; color:#0F172A;">Priya Sharma (Recruiter)</span>
+                                            <span class="sa-status-pill-in-review" style="font-size:0.65rem; padding:1px 6px;">General Comment</span>
+                                        </div>
+                                        <span style="font-size:0.75rem; color:#64748B;">10 Mar 2026, 10:30 AM</span>
+                                    </div>
+                                    <p style="font-size:0.8125rem; color:#334155; margin:0; line-height:1.5;">Candidate confirmed availability for full-time hybrid work in Hyderabad. Expected CTC aligns with maximum salary budget.</p>
+                                </div>
+
+                                <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:14px; border-radius:8px;">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                        <div style="display:flex; align-items:center; gap:8px;">
+                                            <div style="width:24px; height:24px; border-radius:50%; background:#0F172A; color:#FFF; font-size:0.65rem; display:flex; align-items:center; justify-content:center; font-weight:700;">SA</div>
+                                            <span style="font-size:0.84375rem; font-weight:600; color:#0F172A;">System Super Admin</span>
+                                            <span class="sa-status-pill-offer" style="font-size:0.65rem; padding:1px 6px;">Background Check</span>
+                                        </div>
+                                        <span style="font-size:0.75rem; color:#64748B;">11 Mar 2026, 04:25 PM</span>
+                                    </div>
+                                    <p style="font-size:0.8125rem; color:#334155; margin:0; line-height:1.5;">Automated identity &amp; document verification passed successfully with 100% authenticity confidence score.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AUDIT LOG TAB CONTENT -->
+                    <div id="ad-tab-content-audit" class="ad-tab-pane hidden">
+                        <div class="ad-card" style="margin-bottom:24px;">
+                            <div class="ad-card-header">
+                                <h3 class="ad-card-title">Audit Metadata</h3>
+                            </div>
+                            <div style="overflow-x:auto;">
+                                <table class="sa-app-table ad-audit-table">
+                                    <thead>
+                                        <tr>
+                                            <th>APPLICATION ID</th>
+                                            <th>CREATED AT</th>
+                                            <th>CREATED BY</th>
+                                            <th>UPDATED AT</th>
+                                            <th>UPDATED BY</th>
+                                            <th>IP ADDRESS</th>
+                                            <th>SOURCE</th>
+                                            <th>AUDIT STATUS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td style="font-weight:700; color:#0F172A;" id="ad-audit-app-id">APP-2026-00025</td>
+                                            <td style="color:#475569;">10 Mar 2026, 09:30 AM</td>
+                                            <td style="color:#475569;" id="ad-audit-created-by">alice.walker@email.com</td>
+                                            <td style="color:#475569;">12 Mar 2026, 12:30 PM</td>
+                                            <td style="color:#475569;">Priya Sharma</td>
+                                            <td style="color:#475569; font-family:monospace;">203.0.113.45</td>
+                                            <td style="color:#475569;">Company Portal</td>
+                                            <td><span class="sa-status-pill-offer" style="font-size:0.72rem;">● Valid</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- SYSTEM SECURITY & ACCESS TRAIL -->
+                        <div class="ad-card">
+                            <div class="ad-card-header">
+                                <h3 class="ad-card-title">System Security &amp; Access Log Trail</h3>
+                            </div>
+                            <div style="overflow-x:auto;">
+                                <table class="sa-app-table ad-sub-table">
+                                    <thead>
+                                        <tr>
+                                            <th>TIMESTAMP</th>
+                                            <th>ACTION PERFORMED</th>
+                                            <th>PERFORMED BY</th>
+                                            <th>IP ADDRESS</th>
+                                            <th>USER AGENT</th>
+                                            <th>COMPLIANCE</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td style="color:#64748B;">12 Mar 2026, 12:30 PM</td>
+                                            <td style="font-weight:600; color:#0F172A;">Stage Updated (In Review ➔ Interview)</td>
+                                            <td>Priya Sharma</td>
+                                            <td style="font-family:monospace;">203.0.113.45</td>
+                                            <td style="color:#64748B;">Chrome 122.0.0.0 (Win64)</td>
+                                            <td><span class="sa-status-pill-offer" style="font-size:0.72rem;">● Passed</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748B;">11 Mar 2026, 04:10 PM</td>
+                                            <td style="font-weight:600; color:#0F172A;">Interview Scheduled (Tech Round 1)</td>
+                                            <td>Rohan Mehta</td>
+                                            <td style="font-family:monospace;">198.51.100.12</td>
+                                            <td style="color:#64748B;">Firefox 123.0 (macOS)</td>
+                                            <td><span class="sa-status-pill-offer" style="font-size:0.72rem;">● Passed</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="color:#64748B;">10 Mar 2026, 09:30 AM</td>
+                                            <td style="font-weight:600; color:#0F172A;">Application Created</td>
+                                            <td>System Candidate API</td>
+                                            <td style="font-family:monospace;">203.0.113.45</td>
+                                            <td style="color:#64748B;">Safari 17.2 (iOS)</td>
+                                            <td><span class="sa-status-pill-offer" style="font-size:0.72rem;">● Verified</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Create / Edit Application Modal -->
+    <div id="app-modal" class="sa-modal-backdrop hidden">
+        <div class="sa-modal">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 700; color:#0F172A; margin:0;" id="app-modal-title-text">Add New Candidate Application</h3>
+                <button type="button" id="btn-close-app-modal" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:#64748B;">✕</button>
+            </div>
+            <form id="app-form">
+                <input type="hidden" id="app-input-edit-id" value="">
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Candidate Name</label>
+                    <input type="text" id="app-input-candidate" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Alice Walker">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Email Address</label>
+                    <input type="email" id="app-input-email" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="alice.walker@email.com">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Job Title</label>
+                    <input type="text" id="app-input-title" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Senior Java Backend Engineer">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Company Name</label>
+                    <input type="text" id="app-input-company" required class="sa-filter-search-input" style="padding-left:12px;" placeholder="e.g. Acme Tech">
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display:block; font-size:0.8125rem; font-weight:600; color:#334155; margin-bottom:4px;">Application Status</label>
+                    <select id="app-input-status" class="sa-filter-select-pill" style="width:100%;">
+                        <option value="IN_REVIEW">IN_REVIEW</option>
+                        <option value="INTERVIEW">INTERVIEW</option>
+                        <option value="OFFER">OFFER</option>
+                        <option value="REJECTED">REJECTED</option>
+                        <option value="WITHDRAWN">WITHDRAWN</option>
+                    </select>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:1.5rem;">
+                    <button type="button" id="btn-cancel-app-modal" class="sa-action-btn-view" style="padding:8px 14px;">Cancel</button>
+                    <button type="submit" class="sa-btn-add-app" id="btn-submit-app-modal" style="padding:8px 16px;">Save Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Side Pop-Up Hover Filter Drawer Modal -->
+    <div id="app-filter-drawer-backdrop" class="sa-drawer-backdrop hidden" onclick="if(event.target===this) closeAppFilterDrawer()">
+        <div class="sa-filter-drawer-panel">
+            <div class="sa-drawer-header">
+                <h3 class="sa-drawer-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                    Filter Applications
+                </h3>
+                <button class="sa-drawer-close-btn" onclick="closeAppFilterDrawer()">✕</button>
+            </div>
+            <div class="sa-drawer-body">
+                <!-- Status Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Application Status</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="status" data-value="" onclick="selectAppFilterChip(this)">All Statuses</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="IN_REVIEW" onclick="selectAppFilterChip(this)">In Review</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="INTERVIEW" onclick="selectAppFilterChip(this)">Interview</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="OFFER" onclick="selectAppFilterChip(this)">Offer</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="REJECTED" onclick="selectAppFilterChip(this)">Rejected</span>
+                        <span class="sa-filter-chip" data-filter="status" data-value="WITHDRAWN" onclick="selectAppFilterChip(this)">Withdrawn</span>
+                    </div>
+                </div>
+
+                <!-- Company Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Company</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="company" data-value="" onclick="selectAppFilterChip(this)">All Companies</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Acme Tech" onclick="selectAppFilterChip(this)">Acme Tech</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Global Logistics" onclick="selectAppFilterChip(this)">Global Logistics</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Starlight Financial" onclick="selectAppFilterChip(this)">Starlight Financial</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="NextGen Solutions" onclick="selectAppFilterChip(this)">NextGen Solutions</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="Bright Minds" onclick="selectAppFilterChip(this)">Bright Minds</span>
+                        <span class="sa-filter-chip" data-filter="company" data-value="CloudMatrix" onclick="selectAppFilterChip(this)">CloudMatrix</span>
+                    </div>
+                </div>
+
+                <!-- Job Title Filter -->
+                <div>
+                    <div class="sa-filter-group-title">Job Title</div>
+                    <div class="sa-filter-chips-flex">
+                        <span class="sa-filter-chip active" data-filter="title" data-value="" onclick="selectAppFilterChip(this)">All Job Titles</span>
+                        <span class="sa-filter-chip" data-filter="title" data-value="Senior Java Backend Engineer" onclick="selectAppFilterChip(this)">Senior Java Backend Engineer</span>
+                        <span class="sa-filter-chip" data-filter="title" data-value="Lead Product Manager" onclick="selectAppFilterChip(this)">Lead Product Manager</span>
+                        <span class="sa-filter-chip" data-filter="title" data-value="DevOps Architect" onclick="selectAppFilterChip(this)">DevOps Architect</span>
+                        <span class="sa-filter-chip" data-filter="title" data-value="Frontend Developer" onclick="selectAppFilterChip(this)">Frontend Developer</span>
+                        <span class="sa-filter-chip" data-filter="title" data-value="Data Analyst" onclick="selectAppFilterChip(this)">Data Analyst</span>
+                    </div>
+                </div>
+            </div>
+            <div class="sa-drawer-footer">
+                <button class="sa-btn-drawer-reset" onclick="resetAppFilterDrawerChips()">Reset All</button>
+                <button class="sa-btn-drawer-apply" onclick="applyAppFilterDrawer()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module" src="/app/superadmin/api.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

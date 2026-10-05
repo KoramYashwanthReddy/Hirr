@@ -1,0 +1,262 @@
+.iv-content {
+    padding: 32px 32px 48px 32px;
+    max-width: 1300px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.iv-breadcrumb {
+    margin-bottom: 16px;
+}
+
+.iv-breadcrumb a {
+    color: #64748B;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.iv-breadcrumb a:hover {
+    color: #2563EB;
+}
+
+.iv-cand-header-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 24px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.iv-cand-info {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.iv-cand-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563EB, #1D4ED8);
+    color: #FFFFFF;
+    font-size: 1.25rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.iv-cand-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.iv-cand-name {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0;
+}
+
+.iv-cand-role {
+    font-size: 0.9rem;
+    color: #475569;
+    margin: 2px 0 6px 0;
+}
+
+.iv-cand-meta {
+    font-size: 0.8rem;
+    color: #64748B;
+}
+
+.iv-cand-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.iv-profile-tabs-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 6px 12px;
+}
+
+.iv-profile-tabs {
+    display: flex;
+    gap: 8px;
+}
+
+.iv-prof-tab {
+    background: transparent;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #64748B;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.iv-prof-tab:hover {
+    background: #F8FAFC;
+    color: #0F172A;
+}
+
+.iv-prof-tab.active {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+.iv-tab-content {
+    margin-top: 20px;
+}
+
+.iv-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.iv-ov-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: #F8FAFC;
+    padding: 14px 18px;
+    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+}
+
+.iv-ov-label {
+    font-size: 0.75rem;
+    color: #64748B;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.iv-ov-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+/* Resume Section */
+.iv-resume-viewer {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    background: #FAF8F6;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 32px;
+    margin-top: 16px;
+}
+
+.iv-res-sec h4 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0F172A;
+    border-bottom: 2px solid #2563EB;
+    padding-bottom: 6px;
+    margin: 0 0 12px 0;
+    display: inline-block;
+}
+
+.iv-res-sec p {
+    font-size: 0.875rem;
+    color: #334155;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.iv-skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.skill-pill {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* Timeline */
+.iv-timeline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    padding: 20px 0;
+}
+
+.iv-timeline::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 20px;
+    right: 20px;
+    height: 3px;
+    background: #E2E8F0;
+    z-index: 1;
+}
+
+.t-node {
+    position: relative;
+    z-index: 2;
+    background: #FFFFFF;
+    padding: 0 10px;
+    text-align: center;
+}
+
+.t-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #E2E8F0;
+    margin: 0 auto 8px auto;
+    border: 3px solid #FFFFFF;
+}
+
+.t-node.done .t-dot {
+    background: #10B981;
+}
+
+.t-node.current .t-dot {
+    background: #2563EB;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+}
+
+.t-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #0F172A;
+    display: block;
+}
+
+.t-date {
+    font-size: 0.725rem;
+    color: #64748B;
+}
+
+@media (max-width: 900px) {
+    .iv-cand-header-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+    .iv-overview-grid {
+        grid-template-columns: 1fr;
+    }
+}

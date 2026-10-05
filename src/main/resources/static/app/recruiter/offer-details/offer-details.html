@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offer Details — Recruiter Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/recruiter/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/recruiter/jobs/jobs.css">
+    <link rel="stylesheet" href="offer-details.css">
+</head>
+<body>
+
+    <div class="rc-app-layout">
+        <div id="rc-sidebar"></div>
+
+        <div class="rc-main-wrapper">
+            <div id="rc-topbar"></div>
+
+            <main class="rc-content">
+                <a href="/app/recruiter/offers/offers.html" style="color:#64748B; text-decoration:none; font-weight:600; font-size:0.85rem; display:inline-block; margin-bottom:16px;">← Back to Offers</a>
+
+                <div class="rc-offer-detail-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <span class="rc-status-pill green" id="od-status">● Sent to Candidate</span>
+                            <h1 class="rc-page-title" style="margin-top:8px;" id="od-cand">Amit Patel</h1>
+                            <p style="font-size:0.9rem; color:#64748B;" id="od-job">Senior Frontend Engineer</p>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button class="rc-btn-sm rc-btn-secondary" onclick="alert('Offer letter downloaded')">Download PDF</button>
+                            <button class="rc-btn-sm rc-btn-primary" onclick="alert('Offer email resent to candidate')">Resend Offer</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rc-dashboard-dual">
+                    <div>
+                        <div class="rc-card" style="margin-bottom:20px;">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">Compensation & Terms</h3>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:0.875rem;">
+                                <div><span style="color:#64748B;">Annual Compensation:</span> <strong style="color:#16A34A;" id="od-salary">₹22,00,000 / yr</strong></div>
+                                <div><span style="color:#64748B;">Proposed Joining Date:</span> <strong id="od-date">2026-11-01</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="rc-card">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">Included Benefits</h3>
+                            <ul style="padding-left:20px; color:#334155; font-size:0.9rem; line-height:1.8;" id="od-benefits">
+                                <!-- Loaded dynamically -->
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="rc-card">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px;">Approval Chain</h3>
+                            <div style="font-size:0.85rem; color:#16A34A; font-weight:600;" id="od-approval">Approved by Hiring Manager & HR</div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="offer-details.js"></script>
+</body>
+</html>

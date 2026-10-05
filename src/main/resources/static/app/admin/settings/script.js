@@ -172,6 +172,10 @@ export async function loadSettingsView() {
     if (!viewContainer) return;
     if (!viewContainer.children || viewContainer.children.length === 0) {
         const paths = [
+            'settings/index.html',
+            './settings/index.html',
+            'admin/settings/index.html',
+            '/app/admin/settings/index.html',
             'settings/settings.html',
             './settings/settings.html',
             'admin/settings/settings.html',
@@ -183,7 +187,10 @@ export async function loadSettingsView() {
                 if (res && res.ok) {
                     const html = await res.text();
                     if (html && html.trim().length > 0) {
-                        viewContainer.innerHTML = html;
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const targetEl = doc.querySelector('#view-settings');
+                        viewContainer.innerHTML = targetEl ? targetEl.innerHTML : html;
                         break;
                     }
                 }

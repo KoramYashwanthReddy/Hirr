@@ -607,22 +607,93 @@
 .app-stage-pill.offer { background: #DCFCE7; color: #15803D; }
 .app-stage-pill.rejected { background: #FEE2E2; color: #B91C1C; }
 
+.app-cand-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.app-avatar-sm {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.app-cand-name {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #0F172A;
+    line-height: 1.25;
+}
+
+.app-cand-sub {
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: #64748B;
+    margin-top: 1px;
+}
+
+.app-job-title {
+    font-weight: 500;
+    color: #1E293B;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+}
+
+.app-job-sub {
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: #64748B;
+    margin-top: 1px;
+}
+
+.um-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.um-status-pill.active {
+    background: #ECFDF5;
+    color: #059669;
+    border: 1px solid #A7F3D0;
+}
+
+.um-status-pill.inactive {
+    background: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FCA5A5;
+}
+
 .app-company-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     font-weight: 500;
-    color: #0F172A;
+    color: #334155;
 }
 
 .app-company-icon {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
     color: #FFFFFF;
 }
@@ -649,13 +720,15 @@
 
 .app-recruiter-name {
     font-weight: 500;
-    color: #0F172A;
+    color: #334155;
+    font-size: 0.8125rem;
     line-height: 1.2;
 }
 
 .app-recruiter-role {
     font-size: 0.72rem;
     color: #64748B;
+    font-weight: 400;
 }
 
 .app-actions-cell {
@@ -912,25 +985,25 @@
 
 .app-donut-center .donut-num {
     font-size: 1.5rem;
-    font-weight: 800;
+    font-weight: 700;
     color: #0F172A;
     line-height: 1;
     letter-spacing: -0.02em;
 }
 
 .app-donut-center .donut-lbl {
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: 0.6875rem;
+    font-weight: 600;
     color: #64748B;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    margin-top: 4px;
+    margin-top: 3px;
 }
 
 .app-status-legend-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     flex-grow: 1;
 }
 
@@ -938,7 +1011,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     color: #334155;
     padding: 6px 10px;
@@ -951,32 +1024,47 @@
 }
 
 .app-status-legend-list .legend-dot {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    margin-right: 8px;
+    margin-right: 10px;
     display: inline-block;
     box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+    flex-shrink: 0;
+}
+
+.app-status-legend-list .lbl-name {
+    font-weight: 500;
+    color: #334155;
+    font-size: 0.8125rem;
+}
+
+.app-status-legend-list .lbl-val {
+    font-weight: 600 !important;
+    color: #475569 !important;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .app-role-bar-list {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 12px 6px 6px 6px;
+    gap: 12px;
+    padding: 10px 4px 4px 4px;
 }
 
 .app-role-bar-list .role-bar-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    font-size: 0.875rem;
+    gap: 14px;
+    font-size: 0.8125rem;
 }
 
 .app-role-bar-list .role-name {
-    width: 140px;
-    font-weight: 600;
+    width: 145px;
+    font-weight: 500;
     color: #334155;
+    font-size: 0.8125rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -985,7 +1073,7 @@
 
 .app-role-bar-list .bar-track {
     flex-grow: 1;
-    height: 10px;
+    height: 7px;
     background: #F1F5F9;
     border-radius: 999px;
     overflow: hidden;
@@ -999,11 +1087,12 @@
 }
 
 .app-role-bar-list .role-val {
-    font-weight: 700;
-    color: #0F172A;
-    min-width: 32px;
+    font-weight: 600;
+    color: #475569;
+    min-width: 30px;
     text-align: right;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
 }
 
 /* OVERLAYS & DRAWER */

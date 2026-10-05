@@ -26,6 +26,11 @@ public class PublicInvitationValidationResponse {
     private String invitedByName;
     private String expiresAtFormatted;
     private LocalDateTime expiresAt;
+    private String companyDomain;
+    private String companyLogoUrl;
+    private String companyDescription;
+    private String companyIndustry;
+    private Integer jobsCount;
     private boolean requiresAccountCreation;
     private boolean isAlreadyMember;
     private String statusMessage;
