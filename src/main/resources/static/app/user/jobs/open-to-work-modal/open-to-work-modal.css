@@ -1,0 +1,330 @@
+/* ==========================================================================
+   Edit Job Preferences / Open To Work Modal Styles (LinkedIn Match)
+   ========================================================================== */
+
+.otw-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    z-index: 2050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.otw-modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.otw-modal-container {
+    background: #FFFFFF;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.2s ease;
+}
+
+.otw-modal-overlay.active .otw-modal-container {
+    transform: translateY(0) scale(1);
+}
+
+.otw-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #FFFFFF;
+}
+
+.otw-modal-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.otw-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    color: #64748B;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.otw-modal-close-btn:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.otw-modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.otw-field-required-note {
+    font-size: 12px;
+    color: #64748B;
+    margin-bottom: 4px;
+}
+
+.otw-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.otw-field-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.otw-field-subtitle {
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+/* Green Pills Container */
+.otw-chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.otw-chip-green {
+    background: #059669;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+
+.otw-chip-green:hover {
+    opacity: 0.9;
+}
+
+.otw-chip-green .otw-chip-close {
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0.9;
+}
+
+.otw-chip-outline-btn {
+    background: #FFFFFF;
+    border: 1px solid #0A66C2;
+    color: #0A66C2;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.15s ease;
+}
+
+.otw-chip-outline-btn:hover {
+    background: #EFF6FF;
+}
+
+/* Dropdown Inputs */
+.otw-select-input {
+    width: 100%;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+    color: #0F172A;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.otw-select-input:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 2px rgba(10, 102, 194, 0.15);
+}
+
+/* Custom Radio Items */
+.otw-radio-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 0;
+}
+
+.otw-radio-option input[type="radio"] {
+    margin-top: 3px;
+    accent-color: #059669;
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.otw-radio-label {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #1E293B;
+}
+
+.otw-radio-sub {
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+/* Visibility Section with Avatar Previews */
+.otw-visibility-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.otw-visibility-option.selected {
+    border-color: #059669;
+    background: #F0FDF4;
+}
+
+.otw-visibility-option input[type="radio"] {
+    margin-top: 4px;
+    accent-color: #059669;
+    width: 17px;
+    height: 17px;
+}
+
+.otw-visibility-content {
+    flex: 1;
+}
+
+.otw-visibility-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.otw-visibility-desc {
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 2px;
+    line-height: 1.35;
+}
+
+.otw-privacy-link {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0A66C2;
+    text-decoration: none;
+    margin-top: 4px;
+}
+
+.otw-privacy-link:hover {
+    text-decoration: underline;
+}
+
+/* Footer Buttons */
+.otw-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-top: 1px solid #E2E8F0;
+    background: #FFFFFF;
+}
+
+.otw-btn-delete {
+    background: transparent;
+    border: none;
+    color: #64748B;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.otw-btn-delete:hover {
+    color: #DC2626;
+    text-decoration: underline;
+}
+
+.otw-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.otw-btn-back {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.otw-btn-back:hover {
+    background: #F1F5F9;
+}
+
+.otw-btn-save {
+    background: #0A66C2;
+    border: none;
+    color: #FFFFFF;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 6px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.otw-btn-save:hover {
+    background: #084E96;
+}

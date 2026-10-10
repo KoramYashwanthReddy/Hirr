@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Profile — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <!-- Standalone View-Company CSS -->
+    <link rel="stylesheet" href="view-company.css">
+    <link rel="stylesheet" href="tabs/about/about.css">
+    <link rel="stylesheet" href="tabs/jobs/jobs.css">
+    <link rel="stylesheet" href="tabs/life/life.css">
+</head>
+<body class="co-body">
+
+    <!-- Topbar Navigation -->
+    <div id="user-topbar"></div>
+
+    <!-- Main Content Layout Grid -->
+    <div class="co-main-container">
+
+        <!-- 1. FULL WIDTH PROMINENT HERO COMPANY PROFILE CARD -->
+        <div class="co-hero-wrapper">
+            <div class="co-card co-hero-card" id="co-hero-card">
+                <div class="co-hero-banner" id="co-hero-banner">
+                    <div class="co-top-employee-badge">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        Top Tech Employer 2026
+                    </div>
+                </div>
+
+                <div class="co-hero-body">
+                    <div class="co-avatar-row">
+                        <div class="co-avatar-wrapper">
+                            <div class="co-avatar-circle" id="co-avatar-img">
+                                <img src="https://www.google.com/favicon.ico" alt="Company Logo">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="co-hero-title-row">
+                        <h1 class="co-company-name" id="co-company-name">Google</h1>
+                        <svg class="co-verified-icon" width="22" height="22" viewBox="0 0 24 24" fill="#0A66C2" title="Verified Enterprise">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                        <a href="https://www.google.com" target="_blank" class="co-link-btn" id="co-website-link-top" style="font-size:0.86rem; margin-left:auto;">Visit website ↗</a>
+                    </div>
+
+                    <p class="co-tagline" id="co-tagline">
+                        Organizing the world's information and making it universally accessible and useful.
+                    </p>
+
+                    <div class="co-meta-subtitle" id="co-meta-subtitle" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:0.8rem; color:#64748B; margin-top:6px;">
+                        <span style="display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span id="co-meta-industry">Software Development</span></span>
+                        <span style="color:#CBD5E1;">&bull;</span>
+                        <span style="display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span id="co-meta-hq">Mountain View, CA</span></span>
+                        <span style="color:#CBD5E1;">&bull;</span>
+                        <span style="display:inline-flex; align-items:center; gap:4px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span id="co-meta-size">100,000+ employees</span></span>
+                        <span style="color:#CBD5E1;">&bull;</span>
+                        <span style="display:inline-flex; align-items:center; gap:4px; font-weight:600; color:#0A66C2;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span id="co-meta-followers">17.4M followers</span></span>
+                    </div>
+
+                    <!-- Action Buttons Row -->
+                    <div class="co-actions-row">
+                        <button class="co-btn co-btn-primary" id="co-btn-follow">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:6px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            <span id="co-follow-text">+ Follow</span>
+                        </button>
+
+                        <button class="co-btn co-btn-secondary" id="co-followers-count-btn">
+                            <span id="co-followers-btn-num">17.4M followers</span>
+                        </button>
+
+                        <button class="co-icon-btn" id="co-btn-share" title="Share public link">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Navigation Sub-Tabs -->
+                    <div class="co-nav-tabs" id="co-tabs-bar">
+                        <button class="co-tab-btn active" data-tab="home">Home</button>
+                        <button class="co-tab-btn" data-tab="about">About</button>
+                        <button class="co-tab-btn" data-tab="life">Life</button>
+                        <button class="co-tab-btn" data-tab="jobs">Jobs <span class="co-tab-badge" id="co-tab-jobs-count">12</span></button>
+                        <button class="co-tab-btn" data-tab="people">People</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. CONTENT GRID BELOW HERO (Left Sidebar, Main Tab Views, Right Sidebar at SAME top level) -->
+        <div class="co-content-grid">
+
+            <!-- LEFT SIDEBAR COLUMN (Company Navigation & Quick Overview) -->
+            <aside class="co-col-left">
+
+                <!-- Mini Company Card -->
+                <div class="co-card co-side-nav-card" id="co-mini-brand-card">
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                        <img src="https://www.google.com/favicon.ico" id="co-mini-logo" alt="Company Logo" style="width:34px; height:34px; border-radius:6px; object-fit:contain; border:1px solid #E2E8F0; padding:2px;">
+                        <div>
+                            <h4 id="co-mini-name" style="margin:0; font-size:0.88rem; font-weight:600; color:#0F172A;">Google</h4>
+                            <span id="co-mini-industry" style="font-size:0.75rem; color:#64748B;">Software &amp; Technology</span>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                        <a href="#about-sec" class="co-side-link">
+                            <span>About Company</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                        </a>
+                        <a href="#jobs-sec" class="co-side-link">
+                            <span>Open Positions</span>
+                            <span class="co-tab-badge" id="co-mini-jobs-badge">12</span>
+                        </a>
+                        <a href="#culture-sec" class="co-side-link">
+                            <span>Culture &amp; Workplace</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                        </a>
+                        <a href="#updates-sec" class="co-side-link">
+                            <span>Recent Updates</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Recruiter / Talent Contact Box -->
+                <div class="co-card" style="padding:16px;">
+                    <div style="font-size:0.75rem; font-weight:600; color:#137333; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:8px;">
+                        ✓ Hiring Active
+                    </div>
+                    <p style="font-size:0.82rem; color:#475569; margin:0 0 12px; line-height:1.45;">
+                        This enterprise is actively recruiting software engineers, architects, and technical project managers.
+                    </p>
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+                        <div style="width:36px; height:36px; border-radius:50%; background:#2563EB; color:#FFF; font-weight:600; display:flex; align-items:center; justify-content:center; font-size:0.85rem;">
+                            SR
+                        </div>
+                        <div>
+                            <div style="font-size:0.85rem; font-weight:600; color:#0F172A;">Sneha Rao</div>
+                            <div style="font-size:0.75rem; color:#64748B;">Staff Talent Recruiter &bull; Google</div>
+                        </div>
+                    </div>
+                    <a href="/app/user/messaging/messaging.html?user=Sneha+Rao" class="co-btn co-btn-outline" style="width:100%; height:32px; font-size:0.8rem; font-weight:500;">
+                        Message Recruiter
+                    </a>
+                </div>
+
+            </aside>
+
+            <!-- CENTER MAIN CONTENT COLUMN -->
+            <main class="co-col-center">
+
+                <!-- TAB CONTAINER CONTENT -->
+                <div id="co-tab-content-container">
+
+                <!-- HOME TAB CONTENT VIEW -->
+                <div id="home-tab-view" class="co-tab-view">
+                    <!-- 2. ABOUT CARD SECTION -->
+                    <div class="co-card" id="about-sec">
+                    <div class="co-card-header">
+                        <h2 class="co-card-title">About Google</h2>
+                        <a href="#co-details-grid" class="co-link-btn">Overview details &rsaquo;</a>
+                    </div>
+
+                    <p id="co-about-description" style="font-size:0.92rem; color:#334155; line-height:1.6; margin:0 0 16px;">
+                        Google is a global technology leader focused on improving the ways people connect with information. Our innovations in web search and advertising have made our site a top internet property and our brand one of the most recognized in the world. Google offers a wide range of products and services—including Search, Maps, Cloud, Android, YouTube, and Hardware—designed to help users, businesses, and developers thrive.
+                    </p>
+
+                    <!-- Details Grid -->
+                    <div class="co-details-grid" id="co-details-grid">
+                        <div class="co-detail-box">
+                            <div class="co-detail-label">Headquarters</div>
+                            <div class="co-detail-val" id="co-grid-hq">Mountain View, CA, US</div>
+                        </div>
+                        <div class="co-detail-box">
+                            <div class="co-detail-label">Founded</div>
+                            <div class="co-detail-val" id="co-grid-founded">September 4, 1998</div>
+                        </div>
+                        <div class="co-detail-box">
+                            <div class="co-detail-label">Company Size</div>
+                            <div class="co-detail-val" id="co-grid-size">100,000+ employees</div>
+                        </div>
+                        <div class="co-detail-box">
+                            <div class="co-detail-label">Specialties</div>
+                            <div class="co-detail-val" id="co-grid-specialties">Search, Cloud, AI, Hardware, Mobile, Web</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. CULTURE & WORKPLACE HIGHLIGHTS -->
+                <div class="co-card" id="culture-sec">
+                    <div class="co-card-header">
+                        <h2 class="co-card-title">Culture &amp; Workplace Highlights</h2>
+                    </div>
+
+                    <div class="co-culture-grid">
+                        <div class="co-culture-card">
+                            <div class="co-culture-icon-title">
+                                <div class="co-culture-icon">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A6 6 0 1 0 7.5 11.5c.76.76 1.23 1.52 1.41 2.5"/></svg>
+                                </div>
+                                <h3 class="co-culture-title">Continuous Innovation &amp; Research</h3>
+                            </div>
+                            <p class="co-culture-desc">
+                                Employees dedicate time to high-impact projects, pushing boundaries in artificial intelligence, low-latency microservices, and multi-region infrastructure.
+                            </p>
+                        </div>
+
+                        <div class="co-culture-card">
+                            <div class="co-culture-icon-title">
+                                <div class="co-culture-icon" style="background:#F0FDF4; color:#16A34A;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                </div>
+                                <h3 class="co-culture-title">Inclusion, Equity &amp; Belonging</h3>
+                            </div>
+                            <p class="co-culture-desc">
+                                Inclusive global Employee Resource Groups (ERGs) foster an empowering environment where diverse ideas, backgrounds, and perspectives thrive.
+                            </p>
+                        </div>
+
+                        <div class="co-culture-card">
+                            <div class="co-culture-icon-title">
+                                <div class="co-culture-icon" style="background:#FEF3C7; color:#D97706;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                </div>
+                                <h3 class="co-culture-title">Workplace Wellbeing &amp; Flexibility</h3>
+                            </div>
+                            <p class="co-culture-desc">
+                                Top-tier health coverage, generative AI learning budgets, hybrid work policies, and wellness stipends support personal growth.
+                            </p>
+                        </div>
+
+                        <div class="co-culture-card">
+                            <div class="co-culture-icon-title">
+                                <div class="co-culture-icon" style="background:#F3E8FF; color:#9333EA;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                                </div>
+                                <h3 class="co-culture-title">Sustainable Engineering Impact</h3>
+                            </div>
+                            <p class="co-culture-desc">
+                                Building 24/7 carbon-free data center technology and zero-waste operations to create a healthier planet for future generations.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. RECENT UPDATES & POSTS BY COMPANY -->
+                <div class="co-card" id="updates-sec">
+                    <div class="co-card-header">
+                        <h2 class="co-card-title">Recent Updates &amp; Posts</h2>
+                        <span style="font-size:0.82rem; color:#64748B;">Showing latest announcements</span>
+                    </div>
+
+                    <div id="co-posts-list">
+                        <!-- Post Item 1 -->
+                        <div class="co-post-item">
+                            <div class="co-post-header">
+                                <img src="https://www.google.com/favicon.ico" class="co-post-avatar" alt="Google">
+                                <div>
+                                    <div class="co-post-author">Google &bull; Verified Page</div>
+                                    <div class="co-post-time">2 days ago &bull; Public</div>
+                                </div>
+                            </div>
+                            <p class="co-post-text">
+                                Introducing next-generation Cloud TPU v5e clusters: With 2.5x higher performance for training and inference across global cloud regions. Read how distributed engineering teams are scaling zero-downtime microservices on HirrApp Enterprise infra.
+                            </p>
+                            <div class="co-post-actions">
+                                <button class="co-post-act-btn">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+                                    <span>14,280 Likes</span>
+                                </button>
+                                <button class="co-post-act-btn">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    <span>840 Comments</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Post Item 2 -->
+                        <div class="co-post-item">
+                            <div class="co-post-header">
+                                <img src="https://www.google.com/favicon.ico" class="co-post-avatar" alt="Google">
+                                <div>
+                                    <div class="co-post-author">Google Cloud Engineering</div>
+                                    <div class="co-post-time">5 days ago &bull; Public</div>
+                                </div>
+                            </div>
+                            <p class="co-post-text">
+                                How Google Cloud engineers engineered a sub-50ms vector indexing pipeline for candidate search. Explore our technical engineering case study and career opportunities on HirrApp.
+                            </p>
+                            <div class="co-post-actions">
+                                <button class="co-post-act-btn">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+                                    <span>9,410 Likes</span>
+                                </button>
+                                <button class="co-post-act-btn">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    <span>312 Comments</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. HIRING & OPEN ROLES SPOTLIGHT -->
+                <div class="co-card" id="jobs-sec">
+                    <div class="co-card-header">
+                        <h2 class="co-card-title">Hiring &amp; Open Roles Spotlight</h2>
+                        <a href="/app/user/jobs/jobs.html?company=Google" class="co-link-btn">View Google Jobs &rsaquo;</a>
+                    </div>
+
+                    <div id="co-jobs-spotlight-list">
+                        <!-- Job Item 1 -->
+                        <div class="co-job-card">
+                            <div>
+                                <a href="/app/user/job-detail/job-detail.html?id=101" class="co-job-title">Senior Staff Software Engineer – Distributed Cloud Infrastructure</a>
+                                <div class="co-job-company-loc">Google Cloud Platform &bull; Bengaluru / Hyderabad (Hybrid)</div>
+                                <div class="co-job-tags">
+                                    <span class="co-job-tag">Full-time</span>
+                                    <span class="co-job-tag">Java / Go</span>
+                                    <span class="co-job-tag">Kubernetes</span>
+                                    <span class="co-job-tag">₹45L - ₹75L / yr</span>
+                                </div>
+                            </div>
+                            <a href="/app/user/job-detail/job-detail.html?id=101" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px; flex-shrink:0;">
+                                1-Click Apply
+                            </a>
+                        </div>
+
+                        <!-- Job Item 2 -->
+                        <div class="co-job-card">
+                            <div>
+                                <a href="/app/user/job-detail/job-detail.html?id=102" class="co-job-title">Lead DevOps &amp; Site Reliability Architect (SRE)</a>
+                                <div class="co-job-company-loc">Google Core Infrastructure &bull; Mountain View, CA / Remote</div>
+                                <div class="co-job-tags">
+                                    <span class="co-job-tag">Full-time</span>
+                                    <span class="co-job-tag">SRE</span>
+                                    <span class="co-job-tag">Distributed Systems</span>
+                                    <span class="co-job-tag">$180k - $240k</span>
+                                </div>
+                            </div>
+                            <a href="/app/user/job-detail/job-detail.html?id=102" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px; flex-shrink:0;">
+                                1-Click Apply
+                            </a>
+                        </div>
+
+                        <!-- Job Item 3 -->
+                        <div class="co-job-card">
+                            <div>
+                                <a href="/app/user/job-detail/job-detail.html?id=103" class="co-job-title">Principal AI Research &amp; Vector Indexing Lead</a>
+                                <div class="co-job-company-loc">Google DeepMind &bull; London / San Francisco</div>
+                                <div class="co-job-tags">
+                                    <span class="co-job-tag">Full-time</span>
+                                    <span class="co-job-tag">Python / C++</span>
+                                    <span class="co-job-tag">LLM Systems</span>
+                                </div>
+                            </div>
+                            <a href="/app/user/job-detail/job-detail.html?id=103" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px; flex-shrink:0;">
+                                1-Click Apply
+                            </a>
+                        </div>
+                    </div>
+
+                    <a href="/app/user/jobs/jobs.html" class="co-btn co-btn-outline" style="width:100%; margin-top:8px;">
+                        View all open roles at Google &rarr;
+                    </a>
+                </div>
+
+                <!-- 6. EMPLOYEE RATINGS & FEEDBACK SPOTLIGHT -->
+                <div class="co-card" id="life-sec">
+                    <div class="co-card-header">
+                        <h2 class="co-card-title">Employee Reviews &amp; Feedback</h2>
+                        <span style="font-size:0.8rem; color:#137333; font-weight:600;">✓ Verified Feedback</span>
+                    </div>
+
+                    <div class="co-ratings-grid">
+                        <div class="co-rating-box">
+                            <div class="co-rating-score">88%</div>
+                            <div class="co-rating-label">Recommend to a Friend</div>
+                        </div>
+                        <div class="co-rating-box">
+                            <div class="co-rating-score">81%</div>
+                            <div class="co-rating-label">Approve of CEO</div>
+                        </div>
+                        <div class="co-rating-box">
+                            <div class="co-rating-score">4.5 ★</div>
+                            <div class="co-rating-label">Overall Rating (out of 5)</div>
+                        </div>
+                    </div>
+
+                    <p style="font-size:0.85rem; color:#475569; font-style:italic; margin-top:14px; background:#F8FAFC; padding:12px 14px; border-radius:8px; border-left:3px solid #0A66C2;">
+                        "Google provides an unmatched environment for technical growth. Smart engineering peers, zero-downtime distributed systems, and true work-life flexibility make it a fantastic place to build your career." &mdash; Verified Senior Staff Architect, Google
+                    </p>
+                </div>
+                </div>
+                <!-- END HOME TAB CONTENT VIEW -->
+
+                <!-- DETAILED ABOUT TAB CONTENT VIEW -->
+                <div id="about-tab-view" class="co-tab-view co-tab-hidden">
+                    <!-- 1. COMPANY OVERVIEW -->
+                    <div class="co-card">
+                        <div class="co-card-header">
+                            <h2 class="co-card-title" id="co-about-tab-title">Company Overview</h2>
+                            <span class="co-link-btn">Organization structured overview &rsaquo;</span>
+                        </div>
+
+                        <div class="co-mission-callout">
+                            <div class="co-mission-label">Official Mission Statement</div>
+                            <div class="co-mission-text" id="co-about-mission-text">
+                                &ldquo;To organize the world's information and make it universally accessible and useful.&rdquo;
+                            </div>
+                        </div>
+
+                        <p class="co-about-paragraph" id="co-about-paragraph-full">
+                            Google LLC is an American multinational technology corporation specializing in online advertising, search engine technology, cloud computing, computer software, quantum computing, e-commerce, artificial intelligence, and consumer electronics. It has been referred to as "the most powerful company in the world" and as one of the world's most valuable brands due to its market dominance, data collection, and technological advantages in the area of artificial intelligence.
+                        </p>
+
+                        <div class="co-details-grid">
+                            <div class="co-detail-box">
+                                <div class="co-detail-label">Headquarters</div>
+                                <div class="co-detail-val" id="co-about-grid-hq">Mountain View, 1600 Amphitheatre Pkwy, CA 94043</div>
+                            </div>
+                            <div class="co-detail-box">
+                                <div class="co-detail-label">Founded</div>
+                                <div class="co-detail-val" id="co-about-grid-founded">September 4, 1998, Menlo Park, CA (Larry Page &amp; Sergey Brin)</div>
+                            </div>
+                            <div class="co-detail-box">
+                                <div class="co-detail-label">Company Size</div>
+                                <div class="co-detail-val" id="co-about-grid-size">182,000+ full-time employees</div>
+                            </div>
+                            <div class="co-detail-box">
+                                <div class="co-detail-label">Specialties</div>
+                                <div class="co-detail-val" id="co-about-grid-specialties">Search, Cloud, AI, Android, Hardware, YouTube, Web &amp; Mobile</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. COMPANY FACTS & FAST STATS -->
+                    <div class="co-card">
+                        <div class="co-card-header">
+                            <h2 class="co-card-title">Company Facts &amp; Fast Stats</h2>
+                        </div>
+
+                        <div class="co-stats-grid">
+                            <div class="co-stat-box">
+                                <div class="co-stat-num">182,000+</div>
+                                <div class="co-stat-label">Global Employees</div>
+                            </div>
+                            <div class="co-stat-box">
+                                <div class="co-stat-num">50+</div>
+                                <div class="co-stat-label">Countries Operational</div>
+                            </div>
+                            <div class="co-stat-box">
+                                <div class="co-stat-num">$300B+</div>
+                                <div class="co-stat-label">Annual Revenue</div>
+                            </div>
+                            <div class="co-stat-box">
+                                <div class="co-stat-num">25+</div>
+                                <div class="co-stat-label">Major Tech Hubs</div>
+                            </div>
+                        </div>
+
+                        <div class="co-stats-footer-note">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            <span>Global enterprise with 100,000+ engineering headcount across Google Search, DeepMind, Google Cloud, Android, YouTube, Tensor, and Pixel design teams.</span>
+                        </div>
+                    </div>
+
+                    <!-- 3. CORE BUSINESS AREAS & PRODUCT ECOSYSTEM -->
+                    <div class="co-card">
+                        <div class="co-card-header">
+                            <h2 class="co-card-title">Core Business Areas &amp; Product Ecosystem</h2>
+                            <span class="co-link-btn">Explore products &amp; services &rsaquo;</span>
+                        </div>
+
+                        <div class="co-products-grid">
+                            <div class="co-prod-card">
+                                <div class="co-prod-header">
+                                    <div class="co-prod-icon" style="background:#E0F2FE; color:#0284C7;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3"/><path d="M15 1v3"/><path d="M9 20v3"/><path d="M15 20v3"/><path d="M20 9h3"/><path d="M20 15h3"/><path d="M1 9h3"/><path d="M1 15h3"/></svg>
+                                    </div>
+                                    <h3 class="co-prod-title">AI &amp; Deep Learning</h3>
+                                </div>
+                                <p class="co-prod-desc">Gemini models, DeepMind research, PaLM, Vertex AI platform, Transformer architecture, TPU v5e clusters, and generative neural search.</p>
+                            </div>
+                            <div class="co-prod-card">
+                                <div class="co-prod-header">
+                                    <div class="co-prod-icon" style="background:#F0FDF4; color:#16A34A;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19h-13a4.5 4.5 0 0 1-.5-8.97A7 7 0 0 1 15.71 8h1.79a4.5 4.5 0 0 1 0 9Z"/></svg>
+                                    </div>
+                                    <h3 class="co-prod-title">Google Cloud Platform</h3>
+                                </div>
+                                <p class="co-prod-desc">Enterprise cloud infrastructure, BigQuery data warehouse, Anthos hybrid cloud, Kubernetes Engine (GKE), and Workspace enterprise APIs.</p>
+                            </div>
+                            <div class="co-prod-card">
+                                <div class="co-prod-header">
+                                    <div class="co-prod-icon" style="background:#FEF3C7; color:#D97706;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                                    </div>
+                                    <h3 class="co-prod-title">Android &amp; Hardware</h3>
+                                </div>
+                                <p class="co-prod-desc">Android OS powering 3B+ active devices, Pixel smartphones, Pixel Watch, Nest smart home automation, and Google Tensor silicon.</p>
+                            </div>
+                            <div class="co-prod-card">
+                                <div class="co-prod-header">
+                                    <div class="co-prod-icon" style="background:#FEE2E2; color:#DC2626;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                    </div>
+                                    <h3 class="co-prod-title">YouTube &amp; Media</h3>
+                                </div>
+                                <p class="co-prod-desc">Global video streaming infrastructure, YouTube Music, YouTube TV, Shorts creator monetization, and multi-region video CDN distribution.</p>
+                            </div>
+                            <div class="co-prod-card">
+                                <div class="co-prod-header">
+                                    <div class="co-prod-icon" style="background:#F3E8FF; color:#9333EA;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    </div>
+                                    <h3 class="co-prod-title">Search &amp; Ads Engine</h3>
+                                </div>
+                                <p class="co-prod-desc">Google Search Engine, Google Ads, Merchant Center, Maps, Assistant, and Chrome web browser powering the open internet ecosystem.</p>
+                            </div>
+                            <div class="co-prod-card">
+                                <div class="co-prod-header">
+                                    <div class="co-prod-icon" style="background:#E0E7FF; color:#4338CA;">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                    </div>
+                                    <h3 class="co-prod-title">Developer Platforms</h3>
+                                </div>
+                                <p class="co-prod-desc">Chrome V8 engine, TensorFlow ML framework, Flutter UI toolkit, Android Studio, Golang programming language, and Angular framework.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. LEADERSHIP & EXECUTIVE TEAM -->
+                    <div class="co-card">
+                        <div class="co-card-header">
+                            <h2 class="co-card-title">Leadership &amp; Executive Team</h2>
+                            <span class="co-link-btn">Leadership directory &rsaquo;</span>
+                        </div>
+
+                        <div class="co-leadership-grid">
+                            <div class="co-leader-card">
+                                <div class="co-leader-avatar" style="background:#0A66C2;">SP</div>
+                                <div class="co-leader-info">
+                                    <h4 class="co-leader-name">Sundar Pichai</h4>
+                                    <div class="co-leader-role">CEO, Alphabet &amp; Google</div>
+                                    <div class="co-leader-sub">Joined 2004 &bull; Appointed CEO 2015</div>
+                                </div>
+                            </div>
+                            <div class="co-leader-card">
+                                <div class="co-leader-avatar" style="background:#2563EB;">RP</div>
+                                <div class="co-leader-info">
+                                    <h4 class="co-leader-name">Ruth Porat</h4>
+                                    <div class="co-leader-role">President &amp; Chief Investment Officer</div>
+                                    <div class="co-leader-sub">Former Chief Financial Officer &bull; Alphabet</div>
+                                </div>
+                            </div>
+                            <div class="co-leader-card">
+                                <div class="co-leader-avatar" style="background:#0D9488;">TK</div>
+                                <div class="co-leader-info">
+                                    <h4 class="co-leader-name">Thomas Kurian</h4>
+                                    <div class="co-leader-role">CEO, Google Cloud</div>
+                                    <div class="co-leader-sub">Leading Cloud Infrastructure &amp; AI Enterprise</div>
+                                </div>
+                            </div>
+                            <div class="co-leader-card">
+                                <div class="co-leader-avatar" style="background:#7C3AED;">PR</div>
+                                <div class="co-leader-info">
+                                    <h4 class="co-leader-name">Prabhakar Raghavan</h4>
+                                    <div class="co-leader-role">Chief Technologist</div>
+                                    <div class="co-leader-sub">Overseeing Search, Ads &amp; Knowledge Systems</div>
+                                </div>
+                            </div>
+                            <div class="co-leader-card">
+                                <div class="co-leader-avatar" style="background:#D97706;">JD</div>
+                                <div class="co-leader-info">
+                                    <h4 class="co-leader-name">Jeff Dean</h4>
+                                    <div class="co-leader-role">Chief Scientist, Google DeepMind</div>
+                                    <div class="co-leader-sub">Pioneer of MapReduce, TensorFlow &amp; Distributed AI</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. WORKPLACE CULTURE & CORE VALUES -->
+                    <div class="co-card">
+                        <div class="co-card-header">
+                            <h2 class="co-card-title">Workplace Culture &amp; Core Values</h2>
+                            <span class="co-link-btn">Our culture &amp; commitments &rsaquo;</span>
+                        </div>
+
+                        <div class="co-values-grid">
+                            <div class="co-value-card">
+                                <div class="co-value-icon-title">
+                                    <div class="co-value-num">1</div>
+                                    <h3 class="co-value-title">Focus on the user and all else will follow</h3>
+                                </div>
+                                <p class="co-value-desc">From search engine algorithms to AI assistants, we prioritize end-user simplicity, accessibility, and speed.</p>
+                            </div>
+                            <div class="co-value-card">
+                                <div class="co-value-icon-title">
+                                    <div class="co-value-num">2</div>
+                                    <h3 class="co-value-title">It's best to do one thing really, really well</h3>
+                                </div>
+                                <p class="co-value-desc">Deep technical excellence in distributed systems, search indexing, microservices, and TPU hardware-software co-design.</p>
+                            </div>
+                            <div class="co-value-card">
+                                <div class="co-value-icon-title">
+                                    <div class="co-value-num">3</div>
+                                    <h3 class="co-value-title">Fast is better than slow</h3>
+                                </div>
+                                <p class="co-value-desc">Continuous deployment, zero-downtime microservices architecture, and rapid technical iteration across global teams.</p>
+                            </div>
+                            <div class="co-value-card">
+                                <div class="co-value-icon-title">
+                                    <div class="co-value-num">4</div>
+                                    <h3 class="co-value-title">Great just isn't good enough</h3>
+                                </div>
+                                <p class="co-value-desc">Pushing the boundaries of sustainability, 24/7 carbon-free computing, quantum supremacy, and inclusive workplace culture.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6. GLOBAL LOCATIONS & MAJOR TECH HUBS -->
+                    <div class="co-card">
+                        <div class="co-card-header">
+                            <h2 class="co-card-title">Global Locations &amp; Major Tech Hubs</h2>
+                            <span class="co-link-btn">View all 50+ global offices &rsaquo;</span>
+                        </div>
+
+                        <div class="co-locations-grid">
+                            <div class="co-loc-card">
+                                <div class="co-loc-header">
+                                    <h4 class="co-loc-title">Mountain View, CA (HQ)</h4>
+                                    <span class="co-loc-tag">Primary HQ</span>
+                                </div>
+                                <p class="co-loc-desc">Amphitheatre Pkwy, Googleplex Campus (Search, DeepMind, Pixel, Cloud, Technical Leadership)</p>
+                            </div>
+                            <div class="co-loc-card">
+                                <div class="co-loc-header">
+                                    <h4 class="co-loc-title">New York City, NY</h4>
+                                    <span class="co-loc-tag">Tech Hub</span>
+                                </div>
+                                <p class="co-loc-desc">Chelsea &amp; St. John's Terminal (Ads, Cloud Infrastructure, Engineering, Search Platform)</p>
+                            </div>
+                            <div class="co-loc-card">
+                                <div class="co-loc-header">
+                                    <h4 class="co-loc-title">Bengaluru &amp; Hyderabad</h4>
+                                    <span class="co-loc-tag">India Hub</span>
+                                </div>
+                                <p class="co-loc-desc">RMZ Ecoworld &amp; DivyaSree Omega (Google Cloud, Payments, Technical Support, Workspace)</p>
+                            </div>
+                            <div class="co-loc-card">
+                                <div class="co-loc-header">
+                                    <h4 class="co-loc-title">Zurich, Switzerland</h4>
+                                    <span class="co-loc-tag">Europe Hub</span>
+                                </div>
+                                <p class="co-loc-desc">Europaallee Campus (YouTube, Search, Maps, AI Research, Privacy &amp; Security Engineering)</p>
+                            </div>
+                            <div class="co-loc-card">
+                                <div class="co-loc-header">
+                                    <h4 class="co-loc-title">London, United Kingdom</h4>
+                                    <span class="co-loc-tag">UK Hub</span>
+                                </div>
+                                <p class="co-loc-desc">King's Cross Campus (DeepMind HQ, Cloud Infrastructure, Developer Operations)</p>
+                            </div>
+                            <div class="co-loc-card">
+                                <div class="co-loc-header">
+                                    <h4 class="co-loc-title">Tokyo, Japan</h4>
+                                    <span class="co-loc-tag">Asia Hub</span>
+                                </div>
+                                <p class="co-loc-desc">Shibuya Stream Campus (Search, Android, Consumer Hardware, Engineering &amp; AI Research)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7. COMMITMENT TO SUSTAINABILITY & RESPONSIBILITY -->
+                    <div class="co-card">
+                        <div class="co-card-header">
+                            <h2 class="co-card-title">Commitment to Sustainability &amp; Responsibility</h2>
+                            <span class="co-link-btn">Sustainability report &rsaquo;</span>
+                        </div>
+
+                        <div class="co-sustain-grid">
+                            <div class="co-sustain-card">
+                                <div class="co-sustain-icon" style="background:#E0F2FE; color:#0284C7;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                </div>
+                                <h3 class="co-sustain-title">24/7 Carbon-Free Energy</h3>
+                                <p class="co-sustain-desc">Targeting 100% carbon-free energy across all data centers and office campuses by 2030.</p>
+                            </div>
+                            <div class="co-sustain-card">
+                                <div class="co-sustain-icon" style="background:#F0FDF4; color:#16A34A;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                                </div>
+                                <h3 class="co-sustain-title">Zero Waste to Landfill</h3>
+                                <p class="co-sustain-desc">Implementing zero-waste operational practices and circular economy hardware packaging.</p>
+                            </div>
+                            <div class="co-sustain-card">
+                                <div class="co-sustain-icon" style="background:#EFF6FF; color:#2563EB;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                                </div>
+                                <h3 class="co-sustain-title">Water Positive Operations</h3>
+                                <p class="co-sustain-desc">Replenishing 120% of the water consumed across global data centers and local communities.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- END ABOUT TAB CONTENT VIEW -->
+
+                <!-- DETAILED JOBS TAB CONTENT VIEW -->
+                <div id="jobs-tab-view" class="co-tab-view co-tab-hidden">
+                    <div class="co-jobs-tab-wrapper">
+                        <!-- 1. SEARCH & FILTERS HEADER CARD -->
+                        <div class="co-jobs-search-card">
+                            <div class="co-jobs-search-header">
+                                <h2 class="co-jobs-search-title" id="co-jobs-tab-title">Explore Opportunities at Google</h2>
+                                <span class="co-jobs-count-badge" id="co-jobs-header-count">12 Open Roles</span>
+                            </div>
+
+                            <div class="co-jobs-input-row">
+                                <div class="co-jobs-input-wrap">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                    <input type="text" id="co-jobs-search-input" class="co-jobs-input" placeholder="Search by job title, skill, or keyword...">
+                                </div>
+
+                                <select id="co-jobs-location-select" class="co-jobs-select">
+                                    <option value="">All Locations</option>
+                                    <option value="Hyderabad">Hyderabad / Bengaluru, India</option>
+                                    <option value="Mountain View">Mountain View, CA, US</option>
+                                    <option value="London">London, UK</option>
+                                    <option value="Zurich">Zurich, Switzerland</option>
+                                    <option value="Remote">Remote / Flexible</option>
+                                </select>
+
+                                <select id="co-jobs-dept-select" class="co-jobs-select">
+                                    <option value="">All Functions</option>
+                                    <option value="Engineering">Software Engineering</option>
+                                    <option value="Cloud">Cloud Infrastructure &amp; DevOps</option>
+                                    <option value="AI">AI &amp; Deep Learning Research</option>
+                                    <option value="Product">Product &amp; Data Science</option>
+                                </select>
+                            </div>
+
+                            <div class="co-jobs-filter-pills" id="co-jobs-filter-pills">
+                                <button class="co-filter-pill active" data-filter="all">All Roles (12)</button>
+                                <button class="co-filter-pill" data-filter="Engineering">Software Engineering (6)</button>
+                                <button class="co-filter-pill" data-filter="Cloud">Cloud &amp; DevOps (3)</button>
+                                <button class="co-filter-pill" data-filter="AI">AI Research (3)</button>
+                                <button class="co-filter-pill" data-filter="Remote">Remote Roles (4)</button>
+                            </div>
+                        </div>
+
+                        <!-- 2. FEATURED SPOTLIGHT JOB BANNER -->
+                        <div class="co-job-spotlight-card" id="co-job-spotlight-box">
+                            <div class="co-spotlight-tag">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                Featured Priority Role
+                            </div>
+
+                            <div class="co-spotlight-title-row">
+                                <div>
+                                    <h3 class="co-spotlight-title" id="co-spotlight-job-title">Senior Staff Software Engineer – Distributed Cloud Infrastructure</h3>
+                                    <div style="font-size:0.84rem; color:#0A66C2; font-weight:600; margin-top:3px;" id="co-spotlight-dept">Google Cloud Platform &bull; Bengaluru / Hyderabad (Hybrid)</div>
+                                </div>
+                                <a href="/app/user/job-detail/job-detail.html?id=101" class="co-btn co-btn-primary" style="height:36px; padding:0 18px; font-weight:600; flex-shrink:0;">
+                                    1-Click Apply
+                                </a>
+                            </div>
+
+                            <p class="co-spotlight-desc" id="co-spotlight-desc">
+                                Lead architectural design and high-availability zero-downtime microservices scaling across core distributed storage and vector indexing engine. Collaborate directly with senior principal architects to build sub-50ms query latency infrastructure.
+                            </p>
+
+                            <div class="co-spotlight-meta-tags">
+                                <span class="co-spotlight-tag-item">Full-time</span>
+                                <span class="co-spotlight-tag-item">Java / Go</span>
+                                <span class="co-spotlight-tag-item">Kubernetes Engine</span>
+                                <span class="co-spotlight-tag-item">Microservices</span>
+                                <span class="co-spotlight-tag-item" style="color:#16A34A; background:#F0FDF4; border-color:#BBF7D0; font-weight:600;">₹45L - ₹75L / yr</span>
+                            </div>
+                        </div>
+
+                        <!-- 3. OPEN POSITIONS LIST -->
+                        <div class="co-jobs-list-card">
+                            <div class="co-card-header" style="margin-bottom:16px;">
+                                <h3 class="co-card-title">All Open Positions</h3>
+                                <span style="font-size:0.82rem; color:#64748B;">Showing active openings</span>
+                            </div>
+
+                            <div id="co-jobs-full-list">
+                                <div class="co-job-card-item" data-dept="Engineering" data-loc="Hyderabad">
+                                    <div class="co-job-item-main">
+                                        <a href="/app/user/job-detail/job-detail.html?id=101" class="co-job-item-title">Senior Staff Software Engineer – Distributed Cloud Infrastructure</a>
+                                        <div class="co-job-item-dept">Google Cloud Platform &bull; Bengaluru / Hyderabad (Hybrid)</div>
+                                        <div class="co-job-item-tags">
+                                            <span class="co-job-pill">Full-time</span>
+                                            <span class="co-job-pill">Senior Level</span>
+                                            <span class="co-job-pill">Java / Go</span>
+                                            <span class="co-job-pill">Kubernetes</span>
+                                            <span class="co-job-pill highlight">₹45L - ₹75L / yr</span>
+                                        </div>
+                                    </div>
+                                    <div class="co-job-item-right">
+                                        <span class="co-job-posted-time">2 days ago</span>
+                                        <a href="/app/user/job-detail/job-detail.html?id=101" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
+                                    </div>
+                                </div>
+
+                                <div class="co-job-card-item" data-dept="Cloud" data-loc="Mountain View">
+                                    <div class="co-job-item-main">
+                                        <a href="/app/user/job-detail/job-detail.html?id=102" class="co-job-item-title">Lead DevOps &amp; Site Reliability Architect (SRE)</a>
+                                        <div class="co-job-item-dept">Google Core Infrastructure &bull; Mountain View, CA / Remote</div>
+                                        <div class="co-job-item-tags">
+                                            <span class="co-job-pill">Full-time</span>
+                                            <span class="co-job-pill">Architect</span>
+                                            <span class="co-job-pill">SRE</span>
+                                            <span class="co-job-pill">Distributed Systems</span>
+                                            <span class="co-job-pill highlight">$180k - $240k / yr</span>
+                                        </div>
+                                    </div>
+                                    <div class="co-job-item-right">
+                                        <span class="co-job-posted-time">3 days ago</span>
+                                        <a href="/app/user/job-detail/job-detail.html?id=102" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
+                                    </div>
+                                </div>
+
+                                <div class="co-job-card-item" data-dept="AI" data-loc="London">
+                                    <div class="co-job-item-main">
+                                        <a href="/app/user/job-detail/job-detail.html?id=103" class="co-job-item-title">Principal AI Research &amp; Vector Indexing Lead</a>
+                                        <div class="co-job-item-dept">Google DeepMind &bull; London / San Francisco</div>
+                                        <div class="co-job-item-tags">
+                                            <span class="co-job-pill">Full-time</span>
+                                            <span class="co-job-pill">Lead</span>
+                                            <span class="co-job-pill">Python / C++</span>
+                                            <span class="co-job-pill">LLM Systems</span>
+                                            <span class="co-job-pill highlight">Competitive Equity + Bonus</span>
+                                        </div>
+                                    </div>
+                                    <div class="co-job-item-right">
+                                        <span class="co-job-posted-time">5 days ago</span>
+                                        <a href="/app/user/job-detail/job-detail.html?id=103" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
+                                    </div>
+                                </div>
+
+                                <div class="co-job-card-item" data-dept="Engineering" data-loc="Remote">
+                                    <div class="co-job-item-main">
+                                        <a href="/app/user/job-detail/job-detail.html?id=104" class="co-job-item-title">Staff Frontend Systems Engineer – Angular &amp; Web Platform</a>
+                                        <div class="co-job-item-dept">Google Web Platform &bull; Remote (US / EMEA)</div>
+                                        <div class="co-job-item-tags">
+                                            <span class="co-job-pill">Full-time</span>
+                                            <span class="co-job-pill">Staff</span>
+                                            <span class="co-job-pill">TypeScript</span>
+                                            <span class="co-job-pill">Performance Optimization</span>
+                                            <span class="co-job-pill highlight">$160k - $210k / yr</span>
+                                        </div>
+                                    </div>
+                                    <div class="co-job-item-right">
+                                        <span class="co-job-posted-time">1 week ago</span>
+                                        <a href="/app/user/job-detail/job-detail.html?id=104" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
+                                    </div>
+                                </div>
+
+                                <div class="co-job-card-item" data-dept="Product" data-loc="Mountain View">
+                                    <div class="co-job-item-main">
+                                        <a href="/app/user/job-detail/job-detail.html?id=105" class="co-job-item-title">Group Product Manager – Enterprise Generative AI</a>
+                                        <div class="co-job-item-dept">Google Workspace &bull; Mountain View, CA</div>
+                                        <div class="co-job-item-tags">
+                                            <span class="co-job-pill">Full-time</span>
+                                            <span class="co-job-pill">Management</span>
+                                            <span class="co-job-pill">AI Strategy</span>
+                                            <span class="co-job-pill">Product Growth</span>
+                                            <span class="co-job-pill highlight">$190k - $250k / yr</span>
+                                        </div>
+                                    </div>
+                                    <div class="co-job-item-right">
+                                        <span class="co-job-posted-time">1 week ago</span>
+                                        <a href="/app/user/job-detail/job-detail.html?id=105" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
+                                    </div>
+                                </div>
+
+                                <div class="co-job-card-item" data-dept="Engineering" data-loc="Hyderabad">
+                                    <div class="co-job-item-main">
+                                        <a href="/app/user/job-detail/job-detail.html?id=106" class="co-job-item-title">Software Engineer II – Backend Microservices (Java/Spring Boot)</a>
+                                        <div class="co-job-item-dept">Google Pay &bull; Hyderabad, India</div>
+                                        <div class="co-job-item-tags">
+                                            <span class="co-job-pill">Full-time</span>
+                                            <span class="co-job-pill">Mid Level</span>
+                                            <span class="co-job-pill">Java / Spring Boot</span>
+                                            <span class="co-job-pill">Distributed Caching</span>
+                                            <span class="co-job-pill highlight">₹28L - ₹42L / yr</span>
+                                        </div>
+                                    </div>
+                                    <div class="co-job-item-right">
+                                        <span class="co-job-posted-time">2 weeks ago</span>
+                                        <a href="/app/user/job-detail/job-detail.html?id=106" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. RECRUITMENT & BENEFITS SUMMARY -->
+                        <div class="co-jobs-culture-summary">
+                            <div class="co-card-header">
+                                <h3 class="co-card-title">Innovation &amp; Working Experience</h3>
+                                <a href="/app/user/jobs/jobs.html" class="co-link-btn">Explore all HirrApp jobs &rsaquo;</a>
+                            </div>
+                            <p style="font-size:0.84rem; color:#475569; margin:0 0 12px; line-height:1.5;">
+                                Our hiring process evaluates problem solving, systems architecture, coding proficiency, and collaborative impact. All candidate applications submitted through HirrApp receive prioritized recruitment review.
+                            </p>
+
+                            <div class="co-jobs-benefits-grid">
+                                <div class="co-jobs-benefit-card">
+                                    <div class="co-jobs-benefit-icon" style="background:#E0F2FE; color:#0284C7;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                                    </div>
+                                    <h4 class="co-jobs-benefit-title">Healthcare</h4>
+                                    <p class="co-jobs-benefit-desc">Comprehensive medical, dental, vision, and mental wellness coverage.</p>
+                                </div>
+                                <div class="co-jobs-benefit-card">
+                                    <div class="co-jobs-benefit-icon" style="background:#F0FDF4; color:#16A34A;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                    </div>
+                                    <h4 class="co-jobs-benefit-title">Hybrid Work</h4>
+                                    <p class="co-jobs-benefit-desc">Flexible hybrid work models with home office stipends.</p>
+                                </div>
+                                <div class="co-jobs-benefit-card">
+                                    <div class="co-jobs-benefit-icon" style="background:#FEF3C7; color:#D97706;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                                    </div>
+                                    <h4 class="co-jobs-benefit-title">Learning Budget</h4>
+                                    <p class="co-jobs-benefit-desc">Generative AI learning stipends &amp; conference sponsorship.</p>
+                                </div>
+                                <div class="co-jobs-benefit-card">
+                                    <div class="co-jobs-benefit-icon" style="background:#F3E8FF; color:#9333EA;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                                    </div>
+                                    <h4 class="co-jobs-benefit-title">Generous PTO</h4>
+                                    <p class="co-jobs-benefit-desc">Paid leave, parental leave, and annual wellness recharge days.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- END JOBS TAB CONTENT VIEW -->
+
+                <!-- DETAILED LIFE TAB CONTENT VIEW -->
+                <div id="life-tab-view" class="co-tab-view co-tab-hidden">
+                    <div class="co-life-tab-wrapper">
+                        <!-- 1. LIFE HERO HEADER & PHOTO GALLERY CARD -->
+                        <div class="co-life-hero-card">
+                            <h2 class="co-life-hero-title" id="co-life-tab-title">Life at Google: Innovation, Inclusion &amp; Workplace</h2>
+                            <p class="co-life-hero-subtitle" id="co-life-tab-subtitle">
+                                Explore how engineers, designers, researchers, and project leads collaborate globally to solve complex infrastructure and AI problems while thriving in an empowering environment.
+                            </p>
+
+                            <div class="co-life-photo-gallery">
+                                <div class="co-gallery-item-large">
+                                    <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1000&q=80" class="co-gallery-img" alt="Campus">
+                                    <div class="co-gallery-caption">Bay View &amp; Modern Headquarters Campus</div>
+                                </div>
+                                <div class="co-gallery-item-small">
+                                    <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80" class="co-gallery-img" alt="Collaboration">
+                                    <div class="co-gallery-caption">Engineering Collaborative Workspaces</div>
+                                </div>
+                                <div class="co-gallery-item-small">
+                                    <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=600&q=80" class="co-gallery-img" alt="Tech Conference">
+                                    <div class="co-gallery-caption">Tech Summit &amp; AI Talks</div>
+                                </div>
+                            </div>
+
+                            <div class="co-life-quote-box">
+                                <p class="co-life-quote-text" id="co-life-quote-text">
+                                    &ldquo;At Google, we believe innovation flourishes when diverse perspectives come together to tackle world-scale engineering challenges with autonomy, psychological safety, and creative freedom.&rdquo;
+                                </p>
+                                <div class="co-life-quote-author" id="co-life-quote-author">&mdash; Sundar Pichai, CEO Alphabet &amp; Google</div>
+                            </div>
+                        </div>
+
+                        <!-- 2. WORK AT COMPANY (CULTURE PILLARS GRID) -->
+                        <div class="co-card">
+                            <div class="co-card-header">
+                                <h3 class="co-card-title">Culture Pillars</h3>
+                                <span style="font-size:0.82rem; color:#64748B;">Core foundations of our work environment</span>
+                            </div>
+
+                            <div class="co-life-pillars-grid">
+                                <div class="co-pillar-card">
+                                    <div class="co-pillar-icon" style="background:#E0F2FE; color:#0284C7;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                                    </div>
+                                    <h4 class="co-pillar-title">Continuous Learning &amp; Tech Growth</h4>
+                                    <p class="co-pillar-desc">Access to world-class internal tech talks, Generative AI research workshops, tuition reimbursement, and open internal mobility across teams.</p>
+                                </div>
+                                <div class="co-pillar-card">
+                                    <div class="co-pillar-icon" style="background:#F0FDF4; color:#16A34A;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    </div>
+                                    <h4 class="co-pillar-title">Inclusive Culture &amp; Global ERGs</h4>
+                                    <p class="co-pillar-desc">Over 16 active Employee Resource Groups (ERGs) fostering connection, mentorship, community outreach, and equitable leadership opportunities.</p>
+                                </div>
+                                <div class="co-pillar-card">
+                                    <div class="co-pillar-icon" style="background:#FEF3C7; color:#D97706;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                    </div>
+                                    <h4 class="co-pillar-title">Scalable High Impact Architecture</h4>
+                                    <p class="co-pillar-desc">Engineers build zero-downtime microservices, low-latency search indices, and scalable cloud infra impacting billions of global users daily.</p>
+                                </div>
+                                <div class="co-pillar-card">
+                                    <div class="co-pillar-icon" style="background:#F3E8FF; color:#9333EA;">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                                    </div>
+                                    <h4 class="co-pillar-title">Sustainable &amp; Green Engineering</h4>
+                                    <p class="co-pillar-desc">Developing 24/7 carbon-free data center technologies, eco-friendly routing algorithms, and zero-waste operational hardware packaging.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. CAMPUS & WALK-THROUGH HIGHLIGHTS -->
+                        <div class="co-card">
+                            <div class="co-card-header">
+                                <h3 class="co-card-title">Campus &amp; Walk-Through Highlights</h3>
+                                <span class="co-link-btn">Explore global offices &rsaquo;</span>
+                            </div>
+
+                            <div class="co-campus-grid">
+                                <div class="co-campus-card">
+                                    <img src="https://images.unsplash.com/photo-1541888946425-d0fbb186a5b7?auto=format&fit=crop&w=600&q=80" class="co-campus-card-img" alt="Eco Architecture">
+                                    <div class="co-campus-card-body">
+                                        <h4 class="co-campus-card-title">Eco Architecture &amp; Solar Canopies</h4>
+                                        <p class="co-campus-card-desc">100% dragon-scale solar canopy design powering sustainable campus micro-grids.</p>
+                                    </div>
+                                </div>
+
+                                <div class="co-campus-card">
+                                    <img src="https://images.unsplash.com/photo-1565895405138-6c3a1555da6a?auto=format&fit=crop&w=600&q=80" class="co-campus-card-img" alt="Culinary">
+                                    <div class="co-campus-card-body">
+                                        <h4 class="co-campus-card-title">Culinary &amp; Workplace Cafes</h4>
+                                        <p class="co-campus-card-desc">Gourmet organic dining, barista bars, micro-kitchens, and wellness nutritionists.</p>
+                                    </div>
+                                </div>
+
+                                <div class="co-campus-card">
+                                    <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=600&q=80" class="co-campus-card-img" alt="Hardware">
+                                    <div class="co-campus-card-body">
+                                        <h4 class="co-campus-card-title">Hardware &amp; Robotics Labs</h4>
+                                        <p class="co-campus-card-desc">State-of-the-art Pixel silicon testing, Tensor TPU clusters, and quantum computing spaces.</p>
+                                    </div>
+                                </div>
+
+                                <div class="co-campus-card">
+                                    <img src="https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?auto=format&fit=crop&w=600&q=80" class="co-campus-card-img" alt="Pet Friendly">
+                                    <div class="co-campus-card-body">
+                                        <h4 class="co-campus-card-title">Pet-Friendly &amp; Green Spaces</h4>
+                                        <p class="co-campus-card-desc">Dog-friendly campus policies, outdoor workspaces, walking trails, and fitness hubs.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. DIVERSITY & BELONGING -->
+                        <div class="co-card">
+                            <div class="co-card-header">
+                                <h3 class="co-card-title">Diversity, Equity &amp; Belonging</h3>
+                                <span style="font-size:0.8rem; color:#137333; font-weight:600;">✓ Verified ERG Programs</span>
+                            </div>
+                            <p style="font-size:0.84rem; color:#475569; margin:0 0 12px; line-height:1.5;">
+                                We build tools for everyone, so our workforce must reflect the global community we serve. Our ERGs sponsor mentorship, executive roundtables, and community summits worldwide.
+                            </p>
+
+                            <div class="co-dei-badges">
+                                <span class="co-dei-badge">Women@Google</span>
+                                <span class="co-dei-badge">Black+ at Google</span>
+                                <span class="co-dei-badge">Pride@Google</span>
+                                <span class="co-dei-badge">Disability Alliance</span>
+                                <span class="co-dei-badge">Asian Leadership Network</span>
+                                <span class="co-dei-badge">HOLA (Latine Group)</span>
+                                <span class="co-dei-badge">VetNet Military</span>
+                            </div>
+                        </div>
+
+                        <!-- 5. HOLISTIC BENEFITS & WELLBEING -->
+                        <div class="co-card">
+                            <div class="co-card-header">
+                                <h3 class="co-card-title">Holistic Benefits &amp; Wellbeing</h3>
+                                <span class="co-link-btn">View benefits guide &rsaquo;</span>
+                            </div>
+
+                            <div class="co-benefits-grid-4">
+                                <div class="co-benefit-box">
+                                    <h4 class="co-benefit-box-title">Healthcare &amp; Wellness</h4>
+                                    <p class="co-benefit-box-desc">Top-tier health, dental, vision, second medical opinions, and onsite wellness centers.</p>
+                                </div>
+                                <div class="co-benefit-box">
+                                    <h4 class="co-benefit-box-title">Financial Growth &amp; GSUs</h4>
+                                    <p class="co-benefit-box-desc">Competitive base pay, annual performance bonuses, Alphabet stock grants (GSUs), and 401(k) matching.</p>
+                                </div>
+                                <div class="co-benefit-box">
+                                    <h4 class="co-benefit-box-title">Flexible Work &amp; Time Off</h4>
+                                    <p class="co-benefit-box-desc">Hybrid 3/2 work model, 4 work-from-anywhere weeks per year, generous PTO, and sabbaticals.</p>
+                                </div>
+                                <div class="co-benefit-box">
+                                    <h4 class="co-benefit-box-title">Family &amp; Parental Support</h4>
+                                    <p class="co-benefit-box-desc">Up to 24 weeks paid parental leave for birthing parents, adoption assistance, and childcare stipends.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 6. ARTICLES / BLOGS -->
+                        <div class="co-card">
+                            <div class="co-card-header">
+                                <h3 class="co-card-title">Life &amp; Tech Culture Articles</h3>
+                                <span class="co-link-btn">Browse company blog &rsaquo;</span>
+                            </div>
+
+                            <div class="co-life-blogs-list">
+                                <div class="co-life-blog-item">
+                                    <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=200&q=80" class="co-life-blog-img" alt="Blog 1">
+                                    <div>
+                                        <a href="javascript:void(0)" class="co-life-blog-title">Behind the Code: How Engineers Built Sub-50ms TPU Microservices</a>
+                                        <div class="co-life-blog-meta">Cloud Engineering Blog &bull; 4 min read &bull; Oct 2026</div>
+                                    </div>
+                                </div>
+
+                                <div class="co-life-blog-item">
+                                    <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=200&q=80" class="co-life-blog-img" alt="Blog 2">
+                                    <div>
+                                        <a href="javascript:void(0)" class="co-life-blog-title">Culture &amp; Belonging: Spotlighting Women in AI Research &amp; Deep Learning</a>
+                                        <div class="co-life-blog-meta">Careers &amp; Culture &bull; 6 min read &bull; Sep 2026</div>
+                                    </div>
+                                </div>
+
+                                <div class="co-life-blog-item">
+                                    <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=200&q=80" class="co-life-blog-img" alt="Blog 3">
+                                    <div>
+                                        <a href="javascript:void(0)" class="co-life-blog-title">Designing a 100% Carbon-Free Energy Office Campus</a>
+                                        <div class="co-life-blog-meta">Sustainability Report &bull; 5 min read &bull; Aug 2026</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- END LIFE TAB CONTENT VIEW -->
+
+            </div>
+
+        </main>
+
+        <!-- RIGHT SIDEBAR COLUMN (Similar Companies & Network) -->
+        <aside class="co-col-right">
+
+            <!-- SIMILAR COMPANIES CARD -->
+            <div class="co-card">
+                <div class="co-card-header">
+                    <h3 class="co-card-title" style="font-size:0.95rem;">Similar Companies</h3>
+                </div>
+
+                <div id="co-similar-companies-list" style="display:flex; flex-direction:column; gap:12px;">
+                    <!-- Company Item 1 -->
+                    <div class="co-side-people-item">
+                        <img src="https://static.xx.fbcdn.net/rsrc.php/yT/r/a9fvV80nWtu.ico" class="co-side-avatar" alt="Meta">
+                        <div style="flex:1; min-width:0;">
+                            <a href="/app/user/view-company/view-company.html?name=Meta" class="co-side-name">Meta</a>
+                            <div class="co-side-desc">Software &bull; 67k+ employees</div>
+                        </div>
+                        <button class="co-btn co-btn-outline" style="height:28px; padding:0 10px; font-size:0.75rem; font-weight:500;">+ Follow</button>
+                    </div>
+
+                    <!-- Company Item 2 -->
+                    <div class="co-side-people-item">
+                        <img src="https://www.microsoft.com/favicon.ico" class="co-side-avatar" alt="Microsoft">
+                        <div style="flex:1; min-width:0;">
+                            <a href="/app/user/view-company/view-company.html?name=Microsoft" class="co-side-name">Microsoft</a>
+                            <div class="co-side-desc">Cloud &bull; 220k+ employees</div>
+                        </div>
+                        <button class="co-btn co-btn-outline" style="height:28px; padding:0 10px; font-size:0.75rem; font-weight:500;">+ Follow</button>
+                    </div>
+
+                    <!-- Company Item 3 -->
+                    <div class="co-side-people-item">
+                        <img src="https://aws.amazon.com/favicon.ico" class="co-side-avatar" alt="AWS">
+                        <div style="flex:1; min-width:0;">
+                            <a href="/app/user/view-company/view-company.html?name=Amazon+Web+Services" class="co-side-name">Amazon Web Services</a>
+                            <div class="co-side-desc">Cloud Platform &bull; 1.5M+</div>
+                        </div>
+                        <button class="co-btn co-btn-outline" style="height:28px; padding:0 10px; font-size:0.75rem; font-weight:500;">+ Follow</button>
+                    </div>
+
+                    <!-- Company Item 4 -->
+                    <div class="co-side-people-item">
+                        <img src="https://www.apple.com/favicon.ico" class="co-side-avatar" alt="Apple">
+                        <div style="flex:1; min-width:0;">
+                            <a href="/app/user/view-company/view-company.html?name=Apple" class="co-side-name">Apple</a>
+                            <div class="co-side-desc">Consumer Tech &bull; 164k+</div>
+                        </div>
+                        <button class="co-btn co-btn-outline" style="height:28px; padding:0 10px; font-size:0.75rem; font-weight:500;">+ Follow</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- YOUR NETWORK AT COMPANY -->
+            <div class="co-card">
+                <div class="co-card-header">
+                    <h3 class="co-card-title" style="font-size:0.95rem;">Your Network at Google</h3>
+                </div>
+                <p style="font-size:0.82rem; color:#64748B; margin:0 0 12px;">
+                    16 mutual connections work or previously worked at Google.
+                </p>
+
+                <div style="display:flex; align-items:center; gap:-8px; margin-bottom:12px;">
+                    <div style="width:32px; height:32px; border-radius:50%; background:#2563EB; color:#FFF; font-weight:600; font-size:0.78rem; display:flex; align-items:center; justify-content:center; border:2px solid #FFF;">AK</div>
+                    <div style="width:32px; height:32px; border-radius:50%; background:#8B5CF6; color:#FFF; font-weight:600; font-size:0.78rem; display:flex; align-items:center; justify-content:center; border:2px solid #FFF; margin-left:-10px;">RD</div>
+                    <div style="width:32px; height:32px; border-radius:50%; background:#10B981; color:#FFF; font-weight:600; font-size:0.78rem; display:flex; align-items:center; justify-content:center; border:2px solid #FFF; margin-left:-10px;">VS</div>
+                    <div style="font-size:0.8rem; font-weight:600; color:#0A66C2; margin-left:8px;">+13 others</div>
+                </div>
+
+                <a href="/app/user/messaging/messaging.html" class="co-btn co-btn-secondary" style="width:100%; height:32px; font-size:0.8rem; font-weight:500;">
+                    Connect w/ Employees
+                </a>
+            </div>
+
+            <!-- PUBLIC LINK SHARE CARD -->
+            <div class="co-card">
+                <div class="co-card-header">
+                    <h3 class="co-card-title" style="font-size:0.95rem;">Public Page Link</h3>
+                </div>
+                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <span id="co-vanity-url" style="font-size:0.78rem; color:#475569; font-weight:500;">hirr.app/company/google</span>
+                    <button class="co-btn co-btn-outline" id="co-btn-copy-link" style="height:26px; padding:0 10px; font-size:0.75rem; font-weight:500;">Copy</button>
+                </div>
+            </div>
+
+        </aside>
+
+    </div><!-- END co-content-grid -->
+    </div><!-- END co-main-container -->
+
+    <!-- Global User Footer -->
+    <div id="user-footer"></div>
+
+    <script type="module" src="view-company.js"></script>
+</body>
+</html>

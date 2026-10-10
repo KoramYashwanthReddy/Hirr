@@ -12,11 +12,18 @@ import org.springframework.stereotype.Repository;
 public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
 
     @Query("SELECT j FROM JobPosting j WHERE " +
-           "(:query IS NULL OR :query = '' OR LOWER(j.title) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.company) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.skills) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(j.location) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
-           "(:status IS NULL OR :status = '' OR :status = 'ALL' OR j.status = :status) AND " +
-           "(:company IS NULL OR :company = '' OR :company = 'ALL' OR LOWER(j.company) = LOWER(:company)) AND " +
-           "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(j.location) LIKE LOWER(CONCAT('%', :location, '%'))) AND " +
-           "(:jobType IS NULL OR :jobType = '' OR :jobType = 'ALL' OR LOWER(j.employmentType) = LOWER(:jobType))")
+           "(:query IS NULL OR :query = '' OR " +
+           " LOWER(COALESCE(j.title, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(j.company, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(j.skills, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(j.location, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(j.description, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(j.department, '')) LIKE LOWER(CONCAT('%', :query, '%'))" +
+           ") AND " +
+           "(:status IS NULL OR :status = '' OR :status = 'ALL' OR LOWER(COALESCE(j.status, '')) = LOWER(:status)) AND " +
+           "(:company IS NULL OR :company = '' OR :company = 'ALL' OR LOWER(COALESCE(j.company, '')) LIKE LOWER(CONCAT('%', :company, '%'))) AND " +
+           "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(COALESCE(j.location, '')) LIKE LOWER(CONCAT('%', :location, '%'))) AND " +
+           "(:jobType IS NULL OR :jobType = '' OR :jobType = 'ALL' OR LOWER(COALESCE(j.employmentType, '')) LIKE LOWER(CONCAT('%', :jobType, '%')))")
     Page<JobPosting> searchJobs(@Param("query") String query,
                                @Param("status") String status,
                                @Param("company") String company,
@@ -46,4 +53,9 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
     long countByCompanyIdAndStatusIgnoreCase(Long companyId, String status);
 
     long countByStatus(String status);
+
+    @Query("SELECT j.company FROM JobPosting j WHERE j.company IS NOT NULL AND j.company != '' GROUP BY j.company ORDER BY COUNT(j) DESC")
+    java.util.List<String> findTopCompaniesGrouped();
+
+    long countByCompanyIgnoreCase(String company);
 }

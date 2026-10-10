@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Preferences Modal Styles (LinkedIn Match)
+   ========================================================================== */
+
+.pref-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.pref-modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.pref-modal-container {
+    background: #FFFFFF;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.2s ease;
+}
+
+.pref-modal-overlay.active .pref-modal-container {
+    transform: translateY(0) scale(1);
+}
+
+.pref-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #E8E8E8;
+    background: #FFFFFF;
+}
+
+.pref-modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+    font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pref-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    color: rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pref-modal-close-btn:hover {
+    background: #F3F2EF;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pref-modal-body {
+    padding: 0;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.pref-section-group {
+    border-bottom: 8px solid #F3F2EF;
+    padding: 20px 24px;
+}
+
+.pref-section-group:last-child {
+    border-bottom: none;
+}
+
+.pref-section-heading {
+    font-size: 20px;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 12px 0;
+    font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pref-option-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid #E8E8E8;
+    cursor: pointer;
+}
+
+.pref-option-item:last-child {
+    border-bottom: none;
+}
+
+.pref-option-item-left {
+    flex: 1;
+    padding-right: 16px;
+}
+
+.pref-option-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 3px 0;
+    font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pref-option-subtitle {
+    font-size: 13.5px;
+    font-weight: 400;
+    color: rgba(0, 0, 0, 0.6);
+    margin: 0;
+    font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pref-option-arrow {
+    color: rgba(0, 0, 0, 0.7);
+    flex-shrink: 0;
+}

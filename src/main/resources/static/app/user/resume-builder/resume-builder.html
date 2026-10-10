@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Templates & ATS Studio Hub — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="resume-builder.css">
+    <link rel="stylesheet" href="/app/user/template-view/template-view.css">
+</head>
+<body class="lk-jobs-body">
+
+    <!-- Topbar Component Container -->
+    <div id="user-topbar"></div>
+
+    <!-- Main Page Container -->
+    <main class="rb-page-wrapper">
+        <!-- Page Header -->
+        <header class="rb-top-header">
+            <a href="/app/user/jobs/jobs.html" class="rb-back-link">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Manage Career</span>
+            </a>
+            <h1 class="rb-main-title">Resume Templates &amp; ATS Studio Hub</h1>
+            <p class="rb-main-sub">Browse ATS-verified templates, tailor to your target role, and optimize recruiter visibility with 1-click.</p>
+        </header>
+
+        <!-- 2-Column Layout -->
+        <div class="rb-layout-grid">
+
+            <!-- LEFT SIDEBAR -->
+            <aside class="rb-col-left">
+
+                <!-- CARD 1: Create New Resume -->
+                <div class="rb-card">
+                    <div class="rb-card-head-row">
+                        <div class="rb-card-icon-box">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                        </div>
+                        <div class="rb-card-head-text">
+                            <h2 class="rb-card-title">Create New Resume</h2>
+                            <p class="rb-card-sub">Craft a tailored ATS-optimized draft</p>
+                        </div>
+                    </div>
+                    <div class="rb-btn-row">
+                        <button class="rb-btn-primary" onclick="alert('Creating new ATS resume from scratch...')">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            <span>From Scratch</span>
+                        </button>
+                        <button class="rb-btn-ai" onclick="alert('Launching AI Resume Builder Assistant...')">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <span>AI Builder</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CARD 2: Saved Resumes & Versions -->
+                <div class="rb-card">
+                    <div class="rb-saved-row" onclick="alert('Viewing 3 saved resume versions...')">
+                        <div class="rb-saved-left">
+                            <div class="rb-card-icon-box rb-icon-folder">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                            </div>
+                            <div>
+                                <h2 class="rb-card-title">Saved Resumes</h2>
+                                <p class="rb-card-sub">View drafts &amp; target versions</p>
+                            </div>
+                        </div>
+                        <span class="rb-saved-count">
+                            <span>3 Saved</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- CARD 3: ATS Optimization Studio -->
+                <div class="rb-card">
+                    <div class="rb-card-head-row rb-studio-head">
+                        <div>
+                            <h2 class="rb-card-title">ATS Studio</h2>
+                        </div>
+                        <span class="rb-badge-ai">AI Ready</span>
+                    </div>
+
+                    <div class="rb-studio-list">
+                        <a class="rb-studio-item" onclick="alert('Running ATS Parser Diagnostic...')">
+                            <span class="rb-studio-item-left">
+                                <span class="rb-studio-icon">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                                </span>
+                                <span>ATS Parser Diagnostic</span>
+                            </span>
+                            <svg class="rb-arrow-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                        </a>
+                        <a class="rb-studio-item" onclick="alert('Opening Bullet Point Quantifier Tool...')">
+                            <span class="rb-studio-item-left">
+                                <span class="rb-studio-icon">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                </span>
+                                <span>Bullet Point Quantifier</span>
+                            </span>
+                            <svg class="rb-arrow-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                        </a>
+                        <a class="rb-studio-item" onclick="alert('Auto-filling resume details from your Hirr profile...')">
+                            <span class="rb-studio-item-left">
+                                <span class="rb-studio-icon">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                                </span>
+                                <span>Auto-Fill from Profile</span>
+                            </span>
+                            <svg class="rb-arrow-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                        </a>
+                    </div>
+                </div>
+
+            </aside>
+
+            <!-- RIGHT MAIN COLUMN -->
+            <section class="rb-col-main">
+
+                <!-- Header Card with Filter Toolbar -->
+                <div class="rb-templates-header-card">
+                    <div class="rb-top-bar-flex">
+                        <div>
+                            <div class="rb-title-with-badge">
+                                <h2 class="rb-sec-heading">ATS-Optimized Resume Templates</h2>
+                                <span class="rb-verified-badge">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                                    <span>98%+ Parse Verified</span>
+                                </span>
+                            </div>
+                            <p class="rb-main-sub rb-sec-desc">Choose from battle-tested formats engineered for Taleo, Workday, and Greenhouse.</p>
+                        </div>
+                        <select class="rb-sort-select" onchange="alert('Sort updated to ' + this.value)">
+                            <option>Sort: Popularity / ATS Score</option>
+                            <option>Sort: Recently Added</option>
+                            <option>Sort: Highest Parse Rate</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter Toolbar -->
+                    <div class="rb-filter-toolbar">
+                        <div class="rb-pills-row" id="rb-filter-pills-container">
+                            <button class="rb-filter-pill active" data-filter="all">All (18)</button>
+                            <button class="rb-filter-pill" data-filter="free">Free (11)</button>
+                            <button class="rb-filter-pill gold" data-filter="premium">★ Premium (7)</button>
+                            <button class="rb-filter-pill" data-filter="eng">Engineering &amp; Tech</button>
+                            <button class="rb-filter-pill" data-filter="exec">Executive &amp; Mgmt</button>
+                        </div>
+                        <div class="rb-search-wrap">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" placeholder="Search templates..." id="rb-search-input">
+                        </div>
+                    </div>
+
+                    <!-- Templates Grid (3 Columns) -->
+                    <div class="rb-templates-grid" id="rb-templates-grid">
+
+                        <!-- Template Card 1: Executive Modern -->
+                        <div class="rb-template-card" data-category="free eng">
+                            <div class="rb-tpl-body">
+                                <div class="rb-tpl-badges-row">
+                                    <span class="rb-pill-free">Free</span>
+                                    <span class="rb-badge-ats-verif">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>ATS Verified</span>
+                                    </span>
+                                </div>
+                                <div class="rb-doc-preview-box">
+                                    <div class="rb-mini-resume-2col">
+                                        <div class="rb-mini-sidebar">
+                                            <div class="rb-mini-avatar"></div>
+                                            <div class="rb-mini-heading">SKILLS</div>
+                                            <div class="rb-mini-bar" style="width: 90%;"></div>
+                                            <div class="rb-mini-bar" style="width: 75%;"></div>
+                                            <div class="rb-mini-bar" style="width: 85%;"></div>
+                                            <div class="rb-mini-heading" style="margin-top: 5px;">EDUCATION</div>
+                                            <div class="rb-mini-line" style="width: 95%;"></div>
+                                            <div class="rb-mini-line" style="width: 70%;"></div>
+                                        </div>
+                                        <div class="rb-mini-main">
+                                            <div class="rb-mini-name">John Doe</div>
+                                            <div class="rb-mini-role">Staff Software Engineer</div>
+                                            <div class="rb-mini-sec-title">EXPERIENCE</div>
+                                            <div class="rb-mini-job-title">Senior Tech Lead • CloudCorp</div>
+                                            <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:90%;"></div></div>
+                                            <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:80%;"></div></div>
+                                            <div class="rb-mini-job-title" style="margin-top:3px;">Software Architect • TechSys</div>
+                                            <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:85%;"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <h3 class="rb-tpl-title">Executive Modern</h3>
+                                <p class="rb-tpl-bestfor">Best for: Staff &amp; Principal Engineers</p>
+                                <div class="rb-tpl-tags-row">
+                                    <span class="rb-tag-chip">2-Column Compact</span>
+                                    <span class="rb-tag-chip">Skill-Weighted</span>
+                                </div>
+                            </div>
+                            <div class="rb-tpl-actions-row">
+                                <button class="rb-btn-view" data-template="executive-modern">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <span>View</span>
+                                </button>
+                                <button class="rb-btn-edit" onclick="alert('Opening Executive Modern template editor...')">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    <span>Edit</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Template Card 2: Tech Minimalist -->
+                        <div class="rb-template-card" data-category="free eng">
+                            <div class="rb-tpl-body">
+                                <div class="rb-tpl-badges-row">
+                                    <span class="rb-pill-free">Free</span>
+                                    <span class="rb-badge-ats-verif">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>ATS Verified</span>
+                                    </span>
+                                </div>
+                                <div class="rb-doc-preview-box">
+                                    <div class="rb-mini-resume-1col">
+                                        <div class="rb-mini-center-header">
+                                            <div class="rb-mini-name-lg">Alex Morgan</div>
+                                            <div class="rb-mini-sub-sm">Cloud &amp; DevOps Architect | AWS Certified</div>
+                                            <div class="rb-mini-contact-line">alex@example.com • github.com/alex</div>
+                                        </div>
+                                        <div class="rb-mini-divider"></div>
+                                        <div class="rb-mini-sec-title">WORK EXPERIENCE</div>
+                                        <div class="rb-mini-flex-row">
+                                            <div class="rb-mini-bold-sm">Principal Cloud Architect</div>
+                                            <div class="rb-mini-gray-sm">2021 - Present</div>
+                                        </div>
+                                        <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:95%;"></div></div>
+                                        <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:88%;"></div></div>
+                                        <div class="rb-mini-sec-title" style="margin-top: 4px;">TECHNICAL SKILLS</div>
+                                        <div class="rb-mini-tags-inline">
+                                            <span class="rb-mini-chip">K8s</span>
+                                            <span class="rb-mini-chip">Terraform</span>
+                                            <span class="rb-mini-chip">AWS</span>
+                                            <span class="rb-mini-chip">Go</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <h3 class="rb-tpl-title">Tech Minimalist</h3>
+                                <p class="rb-tpl-bestfor">Best for: Cloud &amp; Infra Architects</p>
+                                <div class="rb-tpl-tags-row">
+                                    <span class="rb-tag-chip">Monochrome Clean</span>
+                                    <span class="rb-tag-chip">High White-Space</span>
+                                </div>
+                            </div>
+                            <div class="rb-tpl-actions-row">
+                                <button class="rb-btn-view" data-template="tech-minimalist">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <span>View</span>
+                                </button>
+                                <button class="rb-btn-edit" onclick="alert('Opening Tech Minimalist template editor...')">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    <span>Edit</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Template Card 3: Leadership Classic -->
+                        <div class="rb-template-card" data-category="premium exec">
+                            <div class="rb-tpl-body">
+                                <div class="rb-tpl-badges-row">
+                                    <span class="rb-pill-premium">★ Premium</span>
+                                    <span class="rb-badge-ats-verif">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>ATS Verified</span>
+                                    </span>
+                                </div>
+                                <div class="rb-doc-preview-box">
+                                    <div class="rb-mini-resume-1col">
+                                        <div class="rb-mini-header-gold">
+                                            <div class="rb-mini-name-lg" style="color: #78350F;">Sarah Jenkins</div>
+                                            <div class="rb-mini-sub-sm" style="color: #92400E;">Vice President of Engineering</div>
+                                        </div>
+                                        <div class="rb-mini-summary-box">
+                                            <div class="rb-mini-line" style="width: 100%; height: 2px; background: #D97706;"></div>
+                                            <div class="rb-mini-line" style="width: 90%; margin-top:2px;"></div>
+                                        </div>
+                                        <div class="rb-mini-sec-title" style="color: #78350F; border-bottom: 1px solid #FDE68A;">EXECUTIVE EXPERIENCE</div>
+                                        <div class="rb-mini-flex-row">
+                                            <div class="rb-mini-bold-sm">VP of Engineering • Global Scale Corp</div>
+                                        </div>
+                                        <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:92%;"></div></div>
+                                        <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:85%;"></div></div>
+                                    </div>
+                                </div>
+                                <h3 class="rb-tpl-title">Leadership Classic</h3>
+                                <p class="rb-tpl-bestfor">Best for: VP &amp; Directors / Execs</p>
+                                <div class="rb-tpl-tags-row">
+                                    <span class="rb-tag-chip">Centered Header</span>
+                                    <span class="rb-tag-chip">Metrics First</span>
+                                </div>
+                            </div>
+                            <div class="rb-tpl-actions-row">
+                                <button class="rb-btn-view" data-template="leadership-classic">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <span>View</span>
+                                </button>
+                                <button class="rb-btn-edit" onclick="alert('Opening Leadership Classic template editor...')">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    <span>Edit</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Template Card 4: Compact 1-Page -->
+                        <div class="rb-template-card" data-category="free eng">
+                            <div class="rb-tpl-body">
+                                <div class="rb-tpl-badges-row">
+                                    <span class="rb-pill-free">Free</span>
+                                    <span class="rb-badge-ats-verif">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>ATS Verified</span>
+                                    </span>
+                                </div>
+                                <div class="rb-doc-preview-box">
+                                    <div class="rb-mini-resume-compact">
+                                        <div class="rb-mini-top-bar">
+                                            <div class="rb-mini-name-sm">MICHAEL REID</div>
+                                            <div class="rb-mini-info-inline">DevOps • michael@dev.io</div>
+                                        </div>
+                                        <div class="rb-mini-grid-2col">
+                                            <div>
+                                                <div class="rb-mini-sec-title">EXPERIENCE</div>
+                                                <div class="rb-mini-bold-xs">Senior SRE • DataFlow</div>
+                                                <div class="rb-mini-line" style="width:95%;"></div>
+                                                <div class="rb-mini-line" style="width:85%;"></div>
+                                                <div class="rb-mini-bold-xs" style="margin-top:2px;">DevOps • CloudX</div>
+                                                <div class="rb-mini-line" style="width:90%;"></div>
+                                            </div>
+                                            <div>
+                                                <div class="rb-mini-sec-title">SKILLS</div>
+                                                <div class="rb-mini-line" style="width:100%;"></div>
+                                                <div class="rb-mini-line" style="width:90%;"></div>
+                                                <div class="rb-mini-sec-title" style="margin-top:3px;">EDUCATION</div>
+                                                <div class="rb-mini-line" style="width:80%;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <h3 class="rb-tpl-title">Compact 1-Page</h3>
+                                <p class="rb-tpl-bestfor">Best for: Fast 1-Page Screenings</p>
+                                <div class="rb-tpl-tags-row">
+                                    <span class="rb-tag-chip">High Density</span>
+                                    <span class="rb-tag-chip">Single Sheet</span>
+                                </div>
+                            </div>
+                            <div class="rb-tpl-actions-row">
+                                <button class="rb-btn-view" data-template="executive-modern">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <span>View</span>
+                                </button>
+                                <button class="rb-btn-edit" onclick="alert('Opening Compact 1-Page template editor...')">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    <span>Edit</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Template Card 5: Silicon Valley Standard -->
+                        <div class="rb-template-card" data-category="premium eng">
+                            <div class="rb-tpl-body">
+                                <div class="rb-tpl-badges-row">
+                                    <span class="rb-pill-premium">★ Premium</span>
+                                    <span class="rb-badge-ats-verif">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>ATS Verified</span>
+                                    </span>
+                                </div>
+                                <div class="rb-doc-preview-box">
+                                    <div class="rb-mini-resume-sv">
+                                        <div class="rb-mini-sv-header">
+                                            <div class="rb-mini-name-lg" style="color: #0A66C2;">David Chen</div>
+                                            <div class="rb-mini-sub-sm">Senior Full-Stack Engineer • React / Java</div>
+                                        </div>
+                                        <div class="rb-mini-sec-title" style="color: #0A66C2;">PROFESSIONAL EXPERIENCE</div>
+                                        <div class="rb-mini-flex-row">
+                                            <div class="rb-mini-bold-sm">Senior Software Engineer</div>
+                                            <span class="rb-mini-tag-blue">FAANG</span>
+                                        </div>
+                                        <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:94%;"></div></div>
+                                        <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:88%;"></div></div>
+                                        <div class="rb-mini-sec-title" style="color: #0A66C2; margin-top:3px;">PROJECTS</div>
+                                        <div class="rb-mini-line" style="width:90%;"></div>
+                                    </div>
+                                </div>
+                                <h3 class="rb-tpl-title">Silicon Valley Standard</h3>
+                                <p class="rb-tpl-bestfor">Best for: FAANG &amp; High-Growth Startups</p>
+                                <div class="rb-tpl-tags-row">
+                                    <span class="rb-tag-chip">Clean Helvetica</span>
+                                    <span class="rb-tag-chip">Metric Driven</span>
+                                </div>
+                            </div>
+                            <div class="rb-tpl-actions-row">
+                                <button class="rb-btn-view" data-template="tech-minimalist">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <span>View</span>
+                                </button>
+                                <button class="rb-btn-edit" onclick="alert('Opening Silicon Valley Standard template editor...')">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    <span>Edit</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Template Card 6: Director Clean -->
+                        <div class="rb-template-card" data-category="premium exec">
+                            <div class="rb-tpl-body">
+                                <div class="rb-tpl-badges-row">
+                                    <span class="rb-pill-premium">★ Premium</span>
+                                    <span class="rb-badge-ats-verif">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <span>ATS Verified</span>
+                                    </span>
+                                </div>
+                                <div class="rb-doc-preview-box">
+                                    <div class="rb-mini-resume-director">
+                                        <div class="rb-mini-director-band">
+                                            <div class="rb-mini-name-lg" style="color:#FFFFFF;">Emily Taylor</div>
+                                            <div class="rb-mini-sub-sm" style="color:#CBD5E1;">Director of Product Engineering</div>
+                                        </div>
+                                        <div class="rb-mini-body-director">
+                                            <div class="rb-mini-sec-title">LEADERSHIP HIGHLIGHTS</div>
+                                            <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:92%;"></div></div>
+                                            <div class="rb-mini-bullet"><span>•</span><div class="rb-mini-line" style="width:86%;"></div></div>
+                                            <div class="rb-mini-sec-title" style="margin-top:3px;">EXPERIENCE</div>
+                                            <div class="rb-mini-bold-sm">Director of Engineering • FinTech</div>
+                                            <div class="rb-mini-line" style="width:90%;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <h3 class="rb-tpl-title">Director Clean</h3>
+                                <p class="rb-tpl-bestfor">Best for: Engineering Managers &amp; Leads</p>
+                                <div class="rb-tpl-tags-row">
+                                    <span class="rb-tag-chip">Executive Overview</span>
+                                    <span class="rb-tag-chip">ATS Certified</span>
+                                </div>
+                            </div>
+                            <div class="rb-tpl-actions-row">
+                                <button class="rb-btn-view" data-template="leadership-classic">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <span>View</span>
+                                </button>
+                                <button class="rb-btn-edit" onclick="alert('Opening Director Clean template editor...')">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    <span>Edit</span>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Bottom Grid Controls Row -->
+                    <div class="rb-grid-bottom-controls">
+                        <span class="rb-showing-text">Showing <strong>6 of 18</strong> ATS-tested templates</span>
+                        <div class="rb-bottom-btns-group">
+                            <button class="rb-btn-outline" onclick="alert('Loading more ATS templates...')">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                <span>Load More Templates</span>
+                            </button>
+                            <button class="rb-btn-outline rb-btn-outline-primary" onclick="alert('Opening Layout Customizer...')">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                                <span>Open Layout Customizer</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Compatibility Banner -->
+                <div class="rb-compat-banner">
+                    <div class="rb-compat-left">
+                        <div class="rb-compat-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                        <div>
+                            <h4 class="rb-compat-title">All 18 templates are guaranteed compatible with Taleo, Workday, Greenhouse &amp; Lever</h4>
+                            <p class="rb-compat-sub">Parsed in real-time with semantic header recognition and zero unread tables.</p>
+                        </div>
+                    </div>
+                    <button class="rb-btn-test-matrix" onclick="alert('Opening ATS Compatibility Test Matrix report...')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        <span>View ATS Test Matrix</span>
+                    </button>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Global User Footer -->
+    <div id="user-footer"></div>
+
+    <script type="module" src="resume-builder.js"></script>
+</body>
+</html>

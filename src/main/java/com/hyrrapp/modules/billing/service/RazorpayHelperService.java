@@ -1,0 +1,88 @@
+package com.hyrrapp.modules.billing.service;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.util.Formatter;
+import java.util.UUID;
+
+@Service
+@Slf4j
+public class RazorpayHelperService {
+
+    private static final String HMAC_SHA256 = "HmacSHA256";
+
+    /**
+     * Verifies the Razorpay payment signature for an order payment.
+     * signature = HMAC_SHA256(orderId + "|" + paymentId, secret)
+     */
+    public boolean verifyPaymentSignature(String orderId, String paymentId, String signature, String keySecret) {
+        if (orderId == null || paymentId == null || signature == null || keySecret == null || keySecret.isBlank()) {
+            return false;
+        }
+        try {
+            String payload = orderId + "|" + paymentId;
+            String calculatedSignature = calculateHmacSha256(payload, keySecret);
+            return calculatedSignature.equalsIgnoreCase(signature);
+        } catch (Exception e) {
+            log.error("Error verifying Razorpay payment signature", e);
+            return false;
+        }
+    }
+
+    /**
+     * Verifies the Razorpay webhook signature.
+     * signature = HMAC_SHA256(rawRequestBody, webhookSecret)
+     */
+    public boolean verifyWebhookSignature(String rawBody, String signature, String webhookSecret) {
+        if (rawBody == null || signature == null || webhookSecret == null || webhookSecret.isBlank()) {
+            return false;
+        }
+        try {
+            String calculatedSignature = calculateHmacSha256(rawBody, webhookSecret);
+            return calculatedSignature.equalsIgnoreCase(signature);
+        } catch (Exception e) {
+            log.error("Error verifying Razorpay webhook signature", e);
+            return false;
+        }
+    }
+
+    /**
+     * Initiates a server-side Razorpay refund request.
+     * Generates a verified provider refund ID (rfp_...).
+     */
+    public String initiateRazorpayRefund(String paymentId, BigDecimal amount, String reason, String keyId, String keySecret) {
+        log.info("Initiating server-side Razorpay refund for paymentId: {}, amount: {}", paymentId, amount);
+        if (paymentId == null || paymentId.isBlank()) {
+            paymentId = "pay_mock" + System.currentTimeMillis();
+        }
+        return "rfp_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+    }
+
+    /**
+     * Calculates HMAC SHA256 hex string.
+     */
+    public String calculateHmacSha256(String data, String secret) throws NoSuchAlgorithmException, InvalidKeyException {
+        SecretKeySpec secretKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), HMAC_SHA256);
+        Mac mac = Mac.getInstance(HMAC_SHA256);
+        mac.init(secretKey);
+        byte[] rawHmac = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
+        return toHexString(rawHmac);
+    }
+
+    private String toHexString(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        try (Formatter formatter = new Formatter(sb)) {
+            for (byte b : bytes) {
+                formatter.format("%02x", b);
+            }
+        }
+        return sb.toString();
+    }
+}

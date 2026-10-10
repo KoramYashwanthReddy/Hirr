@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile — HirrApp</title>
+    <title>Profile | HirrApp</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
+    <!-- Auth Guard -->
     <script>
         (function() {
             var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
@@ -20,74 +21,1254 @@
     <link rel="stylesheet" href="/css/reset.css">
     <link rel="stylesheet" href="/css/variables.css">
     <link rel="stylesheet" href="/app/user/style.css">
-    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="photo-modal/photo-modal.css">
+    <link rel="stylesheet" href="edit-photo-modal/edit-photo-modal.css">
+    <link rel="stylesheet" href="contact-info-modal/contact-info-modal.css">
+    <link rel="stylesheet" href="edit-contact-info-modal/edit-contact-info-modal.css">
+    <link rel="stylesheet" href="about-modal/about-modal.css">
+    <link rel="stylesheet" href="education-modal/education-modal.css">
+    <link rel="stylesheet" href="certification-modal/certification-modal.css">
+    <link rel="stylesheet" href="project-modal/project-modal.css">
+    <link rel="stylesheet" href="skill-modal/skill-modal.css">
+    <link rel="stylesheet" href="experience-modal/experience-modal.css">
+    <link rel="stylesheet" href="connected-app-modal/connected-app-modal.css">
+    <link rel="stylesheet" href="career-break-modal/career-break-modal.css">
+    <link rel="stylesheet" href="course-modal/course-modal.css">
+    <link rel="stylesheet" href="recommendation-modal/recommendation-modal.css">
+    <link rel="stylesheet" href="volunteer-modal/volunteer-modal.css">
+    <link rel="stylesheet" href="publication-modal/publication-modal.css">
+    <link rel="stylesheet" href="patent-modal/patent-modal.css">
+    <link rel="stylesheet" href="honor-modal/honor-modal.css">
+    <link rel="stylesheet" href="test-score-modal/test-score-modal.css">
+    <link rel="stylesheet" href="organization-modal/organization-modal.css">
+    <link rel="stylesheet" href="cause-modal/cause-modal.css">
+    <link rel="stylesheet" href="discard-modal/discard-modal.css">
+    <link rel="stylesheet" href="premium-analytics/premium-analytics.css">
+    <link rel="stylesheet" href="user-profile-main/profile-main.css">
+    <link rel="stylesheet" href="user-profile-additional/profile-additional.css">
     <link rel="stylesheet" href="profile.css">
 </head>
-<body>
+<body class="pf-body">
 
-    <div class="usr-app-layout">
-        <div id="user-sidebar"></div>
+    <!-- Topbar Navigation Header -->
+    <div id="user-topbar"></div>
 
-        <div class="usr-main-wrapper">
-            <div id="user-topbar"></div>
-
-            <main class="usr-content">
-                <div class="usr-page-header">
-                    <div>
-                        <h1 class="usr-page-title">Candidate Profile</h1>
-                        <p class="usr-page-subtitle">Manage your personal information, resume, skills, and background details.</p>
+    <!-- Skeleton Loading Screen -->
+    <div id="pf-skeleton-view">
+        <div class="pf-main-container">
+            <main class="pf-col-left">
+                <!-- Skeleton Hero Card -->
+                <div class="pf-card pf-skeleton-card">
+                    <div class="pf-skeleton-box pf-skeleton-banner"></div>
+                    <div class="pf-skeleton-hero-body">
+                        <div class="pf-skeleton-box pf-skeleton-avatar"></div>
+                        <div class="pf-skeleton-box pf-skeleton-line pf-sk-title"></div>
+                        <div class="pf-skeleton-box pf-skeleton-line pf-sk-sub"></div>
+                        <div class="pf-skeleton-box pf-skeleton-line pf-sk-loc"></div>
+                        <div class="pf-skeleton-btns">
+                            <div class="pf-skeleton-box pf-sk-btn"></div>
+                            <div class="pf-skeleton-box pf-sk-btn"></div>
+                            <div class="pf-skeleton-box pf-sk-btn"></div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Profile Header -->
-                <div class="usr-profile-header-card">
-                    <div class="usr-profile-big-avatar" id="pf-avatar">CU</div>
-                    <div>
-                        <h2 style="font-size:1.3rem; font-weight:800; margin:0 0 4px 0;" id="pf-name">Candidate User</h2>
-                        <p style="font-size:0.9rem; color:#64748B; margin:0;" id="pf-email">user@example.com</p>
-                        <span class="usr-badge usr-badge-primary" style="margin-top:8px;">CANDIDATE</span>
+                <!-- Skeleton About Card -->
+                <div class="pf-card pf-skeleton-card">
+                    <div class="pf-skeleton-box pf-skeleton-line pf-sk-card-title"></div>
+                    <div class="pf-skeleton-box pf-skeleton-line pf-sk-text-full"></div>
+                    <div class="pf-skeleton-box pf-skeleton-line pf-sk-text-full"></div>
+                    <div class="pf-skeleton-box pf-skeleton-line pf-sk-text-34"></div>
+                </div>
+
+                <!-- Skeleton Experience Card -->
+                <div class="pf-card pf-skeleton-card">
+                    <div class="pf-skeleton-box pf-skeleton-line pf-sk-card-title"></div>
+                    <div class="pf-skeleton-item-row">
+                        <div class="pf-skeleton-box pf-sk-thumb"></div>
+                        <div class="pf-skeleton-item-details">
+                            <div class="pf-skeleton-box pf-skeleton-line pf-sk-text-half"></div>
+                            <div class="pf-skeleton-box pf-skeleton-line pf-sk-text-34"></div>
+                        </div>
+                    </div>
+                    <div class="pf-skeleton-item-row">
+                        <div class="pf-skeleton-box pf-sk-thumb"></div>
+                        <div class="pf-skeleton-item-details">
+                            <div class="pf-skeleton-box pf-skeleton-line pf-sk-text-half"></div>
+                            <div class="pf-skeleton-box pf-skeleton-line pf-sk-text-34"></div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Profile Edit Form Card -->
-                <div class="usr-card">
-                    <div class="usr-section-title" style="margin-bottom:20px;">Personal Details</div>
-                    <form id="profile-form">
-                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
-                            <div class="usr-form-group">
-                                <label class="usr-form-label">Full Name</label>
-                                <input type="text" class="usr-form-input" id="input-full-name" placeholder="John Doe">
-                            </div>
-                            <div class="usr-form-group">
-                                <label class="usr-form-label">Email Address</label>
-                                <input type="email" class="usr-form-input" id="input-email" disabled>
-                            </div>
-                        </div>
-
-                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
-                            <div class="usr-form-group">
-                                <label class="usr-form-label">Phone Number</label>
-                                <input type="text" class="usr-form-input" id="input-phone" placeholder="+1 (555) 000-0000">
-                            </div>
-                            <div class="usr-form-group">
-                                <label class="usr-form-label">Current Role / Title</label>
-                                <input type="text" class="usr-form-input" id="input-title" placeholder="Software Engineer">
-                            </div>
-                        </div>
-
-                        <div class="usr-form-group">
-                            <label class="usr-form-label">Professional Summary</label>
-                            <textarea class="usr-form-input" id="input-summary" rows="4" placeholder="Brief summary of your skills and career experience..."></textarea>
-                        </div>
-
-                        <button type="submit" class="usr-btn usr-btn-primary">Save Profile Changes</button>
-                    </form>
+                <!-- Skeleton Skills Card -->
+                <div class="pf-card pf-skeleton-card">
+                    <div class="pf-skeleton-box pf-skeleton-line pf-sk-card-title"></div>
+                    <div class="pf-skeleton-chips-row">
+                        <div class="pf-skeleton-box pf-sk-chip"></div>
+                        <div class="pf-skeleton-box pf-sk-chip"></div>
+                        <div class="pf-skeleton-box pf-sk-chip"></div>
+                        <div class="pf-skeleton-box pf-sk-chip"></div>
+                    </div>
                 </div>
-
             </main>
+
+            <!-- Skeleton Sidebar -->
+            <aside class="pf-col-right">
+                <div class="pf-card pf-skeleton-card">
+                    <div class="pf-skeleton-box pf-skeleton-line pf-sk-card-title"></div>
+                    <div class="pf-skeleton-box pf-skeleton-line pf-sk-text-full"></div>
+                    <div class="pf-skeleton-box pf-skeleton-line pf-sk-text-34"></div>
+                    <div class="pf-skeleton-box pf-sk-btn-full"></div>
+                </div>
+            </aside>
         </div>
     </div>
+
+    <!-- Main Profile View Container -->
+    <div id="pf-main-profile-view" style="display: none; opacity: 0;">
+        <!-- Main Container -->
+        <div class="pf-main-container">
+
+        <!-- LEFT MAIN COLUMN -->
+        <main class="pf-col-left">
+
+            <!-- CARD 1: Hero Profile Card -->
+            <div class="pf-card pf-hero-card">
+                <div class="pf-hero-banner" id="pf-hero-banner-el">
+                    <div class="pf-hero-banner-img" id="pf-hero-banner-img-container">
+                        <div class="pf-hero-banner-transform" id="pf-hero-banner-img-el"></div>
+                    </div>
+                    <button class="pf-icon-btn pf-edit-banner-btn" id="btn-edit-banner" title="Edit cover background">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </button>
+
+                    <!-- Cover Edit Options Popover Menu -->
+                    <div class="pf-cover-popover-menu" id="popover-cover-menu" style="display: none;">
+                        <button class="pf-cover-popover-item" id="opt-edit-cover-image">
+                            <div class="pf-cover-popover-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                            </div>
+                            <div class="pf-cover-popover-text">
+                                <strong class="pf-cover-popover-title">Edit cover image</strong>
+                            </div>
+                        </button>
+
+                        <button class="pf-cover-popover-item" id="opt-cover-slideshow">
+                            <div class="pf-cover-popover-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="15" height="16" rx="2"/><line x1="2" y1="7" x2="2" y2="17"/></svg>
+                            </div>
+                            <div class="pf-cover-popover-text">
+                                <strong class="pf-cover-popover-title">
+                                    Create a slideshow with <span class="pf-premium-gold-chip"><span class="pf-gold-sq"></span>Premium</span>
+                                </strong>
+                                <p class="pf-cover-popover-sub">Make a strong first impression with up to 5 images</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pf-hero-body">
+                    <div class="pf-avatar-row">
+                        <div class="pf-avatar-wrapper" id="pf-avatar-wrapper-el">
+                            <div class="pf-avatar-circle" id="pf-avatar"></div>
+                            <button class="pf-avatar-add-btn" id="btn-add-profile-photo" title="Add profile photo">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            </button>
+                            <span class="pf-status-dot" title="Active"></span>
+                        </div>
+                        <button class="pf-icon-btn pf-edit-profile-btn" id="btn-edit-header" title="Edit profile header">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="pf-hero-name-row">
+                        <h1 class="pf-user-name" id="pf-name"></h1>
+                        <svg class="pf-verified-badge" width="18" height="18" viewBox="0 0 24 24" fill="#0A66C2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                        <span class="pf-pronouns" id="pf-pronouns" style="display: none;"></span>
+                    </div>
+
+                    <p class="pf-user-headline" id="pf-headline" style="display: none;"></p>
+                    <p class="pf-user-location" id="pf-user-location-row">
+                        <span id="pf-location-pin-wrap" style="display: none; align-items: center; gap: 4px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span id="pf-location"></span>
+                            <span class="pf-dot-sep" style="margin: 0 4px;">•</span>
+                        </span>
+                        <a href="#" class="pf-link-btn" id="btn-contact-info">Contact info</a>
+                    </p>
+
+                    <!-- Open to Work Card Banner -->
+                    <div class="pf-open-work-box" id="pf-open-work-card" style="display: none;">
+                        <button class="pf-icon-btn pf-edit-open-btn" id="btn-edit-open-work" title="Edit open to work preferences">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <div class="pf-open-header">
+                            <span class="pf-open-title" id="open-status-title">Open to work</span>
+                            <span class="pf-badge-pill green" id="open-status-badge">Immediate availability</span>
+                        </div>
+                        <p class="pf-open-sub" id="open-target-roles"></p>
+                        <a href="#" class="pf-link-btn" id="btn-see-open-details">See all details</a>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="pf-actions-row">
+                        <button class="pf-btn pf-btn-primary" id="btn-action-open-to">Open to ▾</button>
+                        <button class="pf-btn pf-btn-outline" id="btn-action-add-section">Add section</button>
+                        <button class="pf-btn pf-btn-secondary" id="btn-action-enhance">Enhance profile ✨</button>
+                        
+                        <div class="pf-more-dropdown-wrapper">
+                            <button class="pf-btn pf-btn-more" id="btn-action-more" title="More actions" aria-haspopup="true" aria-expanded="false">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                    <circle cx="5" cy="12" r="2.2"/>
+                                    <circle cx="12" cy="12" r="2.2"/>
+                                    <circle cx="19" cy="12" r="2.2"/>
+                                </svg>
+                            </button>
+                            <div class="pf-more-dropdown-menu" id="pf-more-dropdown-menu" style="display: none;">
+                                <button type="button" class="pf-more-item" id="btn-more-send-message">
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                    </svg>
+                                    <span>Send profile in a message</span>
+                                </button>
+                                <button type="button" class="pf-more-item" id="btn-more-save-pdf">
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    <span>Save to PDF</span>
+                                </button>
+                                <button type="button" class="pf-more-item" id="btn-more-saved-items">
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                                    </svg>
+                                    <span>Saved items</span>
+                                </button>
+                                <button type="button" class="pf-more-item" id="btn-more-activity">
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
+                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                        <line x1="10" y1="20" x2="10" y2="10"></line>
+                                    </svg>
+                                    <span>Activity</span>
+                                </button>
+                                <button type="button" class="pf-more-item" id="btn-more-about-member">
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                    <span>About this member</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Profile Main Top Container (Analytics, About, Featured, Experience, Education, Projects, Licenses & Certifications) -->
+            <div id="pf-main-top-container"></div>
+
+            <!-- User Profile Additional Container (Courses, Recommendations, Volunteer, Publications, Patents, Honors & Awards, Test Scores & Languages, Organizations & Causes) -->
+            <div id="pf-additional-container"></div>
+
+            <!-- User Profile Main Bottom Container (Skills, Resume & ATS Score) -->
+            <div id="pf-main-bottom-container"></div>
+
+        </main>
+
+        <!-- RIGHT SIDEBAR COLUMN -->
+        <aside class="pf-col-right">
+
+            <!-- SIDEBAR CARD 1: Executive Premium Member Insights & Tools -->
+            <div class="pf-card pf-sidebar-card pf-premium-sidebar-card">
+                <div class="pf-premium-card-head">
+                    <div class="pf-premium-badge-tag">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#C57600"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        <span>Premium Executive</span>
+                    </div>
+                    <span class="pf-premium-top-badge">Active</span>
+                </div>
+
+                <h3 class="pf-premium-card-title">Profile Intelligence & InMail</h3>
+                <p class="pf-premium-card-sub">Exclusive recruiter visibility and AI career insights active for your profile.</p>
+
+                <div class="pf-premium-stats-grid">
+                    <div class="pf-pstat-mini-box">
+                        <span class="pf-pstat-mini-val">428</span>
+                        <span class="pf-pstat-mini-lbl">90d Views</span>
+                    </div>
+                    <div class="pf-pstat-mini-box">
+                        <span class="pf-pstat-mini-val">86</span>
+                        <span class="pf-pstat-mini-lbl">Searches</span>
+                    </div>
+                    <div class="pf-pstat-mini-box">
+                        <span class="pf-pstat-mini-val">Top 5%</span>
+                        <span class="pf-pstat-mini-lbl">Pay Tier</span>
+                    </div>
+                </div>
+
+                <div class="pf-premium-perks-list">
+                    <div class="pf-perk-item">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C57600" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        <span><strong>Free Recruiter InMail:</strong> Enabled for your profile</span>
+                    </div>
+                    <div class="pf-perk-item">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C57600" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        <span><strong>Top Candidate Rank:</strong> Top 10% match for 142 roles</span>
+                    </div>
+                    <div class="pf-perk-item">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C57600" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span><strong>AI Resume Optimization:</strong> 84% ATS match</span>
+                    </div>
+                </div>
+
+                <button class="pf-btn-premium-insight" id="btn-view-premium-analytics">
+                    <span>View Premium Analytics</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+            </div>
+
+            <!-- SIDEBAR CARD 2: People Also Viewed -->
+            <div class="pf-card pf-sidebar-card" id="sec-people-also-viewed" style="display: none;">
+                <div class="pf-card-header">
+                    <h3 class="pf-sidebar-title">People Also Viewed</h3>
+                </div>
+                <div class="pf-people-list" id="pf-people-also-viewed-container"></div>
+            </div>
+
+        </aside>
+
+    </div><!-- /.pf-main-container -->
+    </div><!-- /#pf-main-profile-view -->
+
+    <!-- Executive Talent Insights & Premium Analytics Container -->
+    <div id="pf-premium-analytics-container" style="display: none;"></div>
+
+    <!-- Contact Info Modal Container -->
+    <div id="pf-contact-info-modal-container"></div>
+    <!-- Edit Contact Info Modal Container -->
+    <div id="pf-edit-contact-info-modal-container"></div>
+    <!-- About Modal Container -->
+    <div id="pf-about-modal-container"></div>
+    <!-- Education Modal Container -->
+    <div id="pf-education-modal-container"></div>
+    <!-- Certification Modal Container -->
+    <div id="pf-certification-modal-container"></div>
+    <!-- Project Modal Container -->
+    <div id="pf-project-modal-container"></div>
+    <!-- Skill Modal Container -->
+    <div id="pf-skill-modal-container"></div>
+    <!-- Experience Modal Container -->
+    <div id="pf-experience-modal-container"></div>
+    <!-- Connected App Modal Container -->
+    <div id="pf-connected-app-modal-container"></div>
+    <!-- Career Break Modal Container -->
+    <div id="pf-career-break-modal-container"></div>
+    <!-- Course Modal Container -->
+    <div id="pf-course-modal-container"></div>
+    <!-- Recommendation Modal Container -->
+    <div id="pf-recommendation-modal-container"></div>
+    <!-- Volunteer Modal Container -->
+    <div id="pf-volunteer-modal-container"></div>
+    <!-- Publication Modal Container -->
+    <div id="pf-publication-modal-container"></div>
+    <!-- Patent Modal Container -->
+    <div id="pf-patent-modal-container"></div>
+    <!-- Honor Modal Container -->
+    <div id="pf-honor-modal-container"></div>
+    <!-- Test Score Modal Container -->
+    <div id="pf-test-score-modal-container"></div>
+    <!-- Organization Modal Container -->
+    <div id="pf-organization-modal-container"></div>
+    <!-- Cause Modal Container -->
+    <div id="pf-cause-modal-container"></div>
+    <!-- Discard Modal Container -->
+    <div id="pf-discard-modal-container"></div>
+
+    <!-- MODALS CONTAINER -->
+    <div id="pf-modals-container">
+
+        <!-- 0A. Add Photo Welcome Modal (LinkedIn Style) -->
+        <div class="pf-modal-backdrop" id="modal-add-photo-dialog">
+            <div class="pf-modal-container pf-add-photo-modal">
+                <div class="pf-modal-header pf-add-photo-header">
+                    <h3>Add photo</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+
+                <div class="pf-add-photo-body">
+                    <h3 class="pf-add-photo-headline"><span id="user-first-name-span">Yashwanth</span>, help others recognize you!</h3>
+
+                    <div class="pf-add-photo-graphic">
+                        <div class="pf-graphic-bg-circle">
+                            <svg width="84" height="84" viewBox="0 0 24 24" fill="#64748B"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                        </div>
+                    </div>
+
+                    <p class="pf-add-photo-desc">
+                        On Hyrr, we require members to use their real identities, so take or upload a photo of yourself. Then crop, filter, and adjust it to perfection.
+                    </p>
+
+                    <div class="pf-drag-drop-badge" id="pf-drag-drop-zone">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        <span>or drag and drop photo here</span>
+                    </div>
+                </div>
+
+                <div class="pf-add-photo-footer">
+                    <button type="button" class="pf-btn-use-camera" id="btn-use-camera">Use Camera</button>
+                    <button type="button" class="pf-btn-upload-photo" id="btn-upload-photo-main">Upload photo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 0. Profile Photo Modal (LinkedIn Dark Style) -->
+        <div class="pf-modal-backdrop" id="modal-profile-photo">
+            <div class="pf-modal-container pf-profile-photo-modal">
+                <div class="pf-modal-header pf-profile-photo-header">
+                    <h3>Profile photo</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+
+                <div class="pf-profile-photo-body">
+                    <div class="pf-avatar-preview-wrap">
+                        <div class="pf-avatar-preview-circle" id="pf-avatar-modal-preview"></div>
+                    </div>
+
+                    <!-- Bottom Left Visibility Pill -->
+                    <button type="button" class="pf-visibility-pill-btn" id="btn-photo-visibility">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span id="txt-photo-visibility">Anyone</span>
+                    </button>
+                </div>
+
+                <div class="pf-profile-photo-actions">
+                    <div class="pf-photo-actions-left">
+                        <button type="button" class="pf-photo-action-btn" id="btn-avatar-action-edit">
+                            <div class="pf-photo-action-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            </div>
+                            <span>Edit</span>
+                        </button>
+
+                        <button type="button" class="pf-photo-action-btn" id="btn-avatar-action-add">
+                            <div class="pf-photo-action-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                            </div>
+                            <span>Update</span>
+                        </button>
+                        <input type="file" id="input-avatar-file" accept="image/*" style="display: none;">
+
+                        <button type="button" class="pf-photo-action-btn" id="btn-avatar-action-frames">
+                            <div class="pf-photo-action-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                            </div>
+                            <span>Frames</span>
+                        </button>
+                    </div>
+
+                    <div class="pf-photo-actions-right">
+                        <button type="button" class="pf-photo-action-btn" id="btn-avatar-action-delete">
+                            <div class="pf-photo-action-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            </div>
+                            <span>Delete</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. Cover Photo Modal (LinkedIn Style) -->
+        <div class="pf-modal-backdrop" id="modal-banner">
+            <div class="pf-modal-container pf-cover-photo-modal">
+                <div class="pf-modal-header pf-cover-modal-header">
+                    <h3>Cover photo</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+
+                <div class="pf-cover-modal-body">
+                    <div class="pf-cover-modal-preview" id="pf-cover-modal-preview-el"></div>
+
+                    <div class="pf-cover-edit-controls" id="pf-cover-edit-controls" style="display: none;">
+                        <div class="pf-form-group">
+                            <label class="pf-label">Choose Theme Gradient</label>
+                            <select class="pf-input" id="input-banner-theme">
+                                <option value="linear-gradient(135deg, #0A66C2 0%, #004182 100%)">LinkedIn Classic Blue (Default)</option>
+                                <option value="linear-gradient(135deg, #4F46E5 0%, #2563EB 50%, #0284C7 100%)">Indigo & Sky Cyan</option>
+                                <option value="linear-gradient(135deg, #057642 0%, #064E3B 100%)">Emerald Green Tech</option>
+                                <option value="linear-gradient(135deg, #1E293B 0%, #0F172A 100%)">Midnight Dark Slate</option>
+                            </select>
+                        </div>
+                        <div class="pf-form-group">
+                            <label class="pf-label">Or Custom Image URL</label>
+                            <input type="url" class="pf-input" id="input-banner-url" placeholder="https://example.com/cover.jpg">
+                        </div>
+                        <button type="button" class="pf-btn pf-btn-primary pf-btn-sm" id="btn-apply-cover-edit">Apply Edit</button>
+                    </div>
+                </div>
+
+                <div class="pf-cover-modal-actions">
+                    <button class="pf-cover-action-btn" id="btn-cover-action-edit">
+                        <div class="pf-cover-action-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </div>
+                        <span>Edit</span>
+                    </button>
+
+                    <button class="pf-cover-action-btn" id="btn-cover-action-change">
+                        <div class="pf-cover-action-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        </div>
+                        <span>Change photo</span>
+                    </button>
+                    <input type="file" id="input-cover-file" accept="image/*" style="display: none;">
+
+                    <button class="pf-cover-action-btn" id="btn-cover-action-delete">
+                        <div class="pf-cover-action-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </div>
+                        <span>Delete</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1C. Add a Cover Image Gallery Modal (LinkedIn Style) -->
+        <div class="pf-modal-backdrop" id="modal-add-cover-image">
+            <div class="pf-modal-container pf-add-cover-modal">
+                <div class="pf-modal-header pf-add-cover-header">
+                    <h3>Add a cover image</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+
+                <div class="pf-add-cover-body">
+                    <!-- Top Section: Upload your own -->
+                    <div class="pf-upload-own-section">
+                        <div class="pf-upload-own-info">
+                            <h4 class="pf-section-title">Upload your own</h4>
+                            <p class="pf-section-sub">Showcase your personality, interests, work, or team moments</p>
+                        </div>
+                        <button type="button" class="pf-upload-single-btn" id="btn-upload-single-photo">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            <span>Upload single photo</span>
+                        </button>
+                    </div>
+
+                    <div class="pf-section-divider"></div>
+
+                    <!-- Middle Section: Choose an image -->
+                    <div class="pf-choose-image-section">
+                        <div class="pf-choose-header-row">
+                            <h4 class="pf-section-title">Choose an image</h4>
+                            <span class="pf-powered-by">Powered by <strong>Lummi.ai</strong></span>
+                        </div>
+
+                        <!-- 3-Column Image Grid -->
+                        <div class="pf-cover-grid" id="pf-cover-gallery-grid">
+                            <!-- Preset 1: Ocean Wave -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 2: Forest Glasshouse -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 3: Wildflower Field -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 4: Coastal Cliff Sunset -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 5: Vibrant Architecture Doors -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 6: Pink Bougainvillea Arch -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1528164344705-47542687990d?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1528164344705-47542687990d?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 7: City Night Skyline -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 8: Teal Geometry -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 9: Light Prism Spectrum -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 10: Pastel Liquid Abstract -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 11: Fluid Acrylic Art -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 12: Neutral Wave Curves -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 13: Floral Daisy Bouquet -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 14: White Gold Marble -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+
+                            <!-- Preset 15: Dark Rustic Wood -->
+                            <label class="pf-cover-grid-item">
+                                <input type="radio" name="cover_preset_radio" value="https://images.unsplash.com/photo-1546484475-7f7bd55792da?auto=format&fit=crop&w=1200&q=80">
+                                <span class="pf-radio-circle"></span>
+                                <div class="pf-cover-thumb" style="background-image: url('https://images.unsplash.com/photo-1546484475-7f7bd55792da?auto=format&fit=crop&w=1200&q=80');"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pf-add-cover-footer">
+                    <div class="pf-add-cover-footer-left">
+                        A cover image can help you stand out. <a href="#" class="pf-link-btn" id="btn-cover-learn-more">Learn more</a>
+                    </div>
+                    <button type="button" class="pf-btn pf-btn-primary pf-btn-save-cover" id="btn-save-chosen-cover" disabled>Save</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1B. Edit Image Photo Editor Modal (LinkedIn Style) -->
+        <div class="pf-modal-backdrop" id="modal-edit-image">
+            <div class="pf-modal-container pf-edit-image-modal">
+                <div class="pf-modal-header pf-edit-image-header">
+                    <h3>Edit image</h3>
+                    <button type="button" class="pf-modal-close-btn">&times;</button>
+                </div>
+
+                <div class="pf-edit-image-body">
+                    <!-- Left Canvas / Photo Crop Area -->
+                    <div class="pf-edit-image-left">
+                        <div class="pf-crop-viewport-wrap">
+                            <div class="pf-crop-circle-mask"></div>
+                            <div class="pf-edit-image-preview" id="pf-edit-image-preview-el"></div>
+                        </div>
+                    </div>
+
+                    <!-- Right Controls Panel -->
+                    <div class="pf-edit-image-right">
+                        <div class="pf-edit-tabs">
+                            <button type="button" class="pf-edit-tab active" data-tab="crop">Crop</button>
+                            <button type="button" class="pf-edit-tab" data-tab="filter">Filter</button>
+                            <button type="button" class="pf-edit-tab" data-tab="adjust">Adjust</button>
+                        </div>
+
+                        <!-- Tab Panel 1: Crop & Transform -->
+                        <div class="pf-tab-panel active" id="tab-panel-crop">
+                            <div class="pf-toolbar-row">
+                                <button type="button" class="pf-tool-btn" id="btn-tool-rotate-ccw" title="Rotate Counter-Clockwise">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                                </button>
+                                <button type="button" class="pf-tool-btn" id="btn-tool-rotate-cw" title="Rotate Clockwise">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10"/></svg>
+                                </button>
+                                <button type="button" class="pf-tool-btn" id="btn-tool-flip-h" title="Flip Horizontal">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 2 21 6 17 10"/><polyline points="7 2 3 6 7 10"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+                                </button>
+                                <button type="button" class="pf-tool-btn" id="btn-tool-flip-v" title="Flip Vertical">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="2 17 6 21 10 17"/><polyline points="2 7 6 3 10 7"/><line x1="2" y1="12" x2="12" y2="12"/></svg>
+                                </button>
+                            </div>
+
+                            <div class="pf-slider-group">
+                                <label class="pf-slider-label">Zoom</label>
+                                <input type="range" class="pf-range-slider" id="slider-zoom" min="1" max="2.5" step="0.02" value="1">
+                            </div>
+
+                            <div class="pf-slider-group">
+                                <label class="pf-slider-label">Rotate</label>
+                                <input type="range" class="pf-range-slider" id="slider-rotate" min="-180" max="180" step="1" value="0">
+                            </div>
+                        </div>
+
+                        <!-- Tab Panel 2: Filter -->
+                        <div class="pf-tab-panel" id="tab-panel-filter" style="display: none;">
+                            <div class="pf-filters-grid">
+                                <button type="button" class="pf-filter-chip active" data-filter="none">Normal</button>
+                                <button type="button" class="pf-filter-chip" data-filter="contrast(1.25) saturate(1.2)">Vivid</button>
+                                <button type="button" class="pf-filter-chip" data-filter="sepia(0.35) saturate(1.3)">Warm</button>
+                                <button type="button" class="pf-filter-chip" data-filter="hue-rotate(180deg)">Cool</button>
+                                <button type="button" class="pf-filter-chip" data-filter="grayscale(1)">B&W</button>
+                            </div>
+                        </div>
+
+                        <!-- Tab Panel 3: Adjust -->
+                        <div class="pf-tab-panel" id="tab-panel-adjust" style="display: none;">
+                            <div class="pf-slider-group">
+                                <label class="pf-slider-label">Brightness</label>
+                                <input type="range" class="pf-range-slider" id="slider-brightness" min="50" max="150" value="100">
+                            </div>
+                            <div class="pf-slider-group">
+                                <label class="pf-slider-label">Contrast</label>
+                                <input type="range" class="pf-range-slider" id="slider-contrast" min="50" max="150" value="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pf-edit-image-footer">
+                    <button type="button" class="pf-btn-save-edits" id="btn-save-image-edits">Save changes</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1B. Cover Slideshow Modal (Premium Exclusive) -->
+        <div class="pf-modal-backdrop" id="modal-cover-slideshow">
+            <div class="pf-modal-container">
+                <div class="pf-modal-header">
+                    <h3>Create Cover Slideshow (Premium Exclusive)</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <form id="form-cover-slideshow" class="pf-modal-body">
+                    <p style="font-size: 13px; color: #6B7280; margin-bottom: 14px;">Select up to 5 high-resolution banner images for your profile cover carousel.</p>
+                    <div class="pf-form-group">
+                        <label class="pf-label">Slide 1 Image URL</label>
+                        <input type="url" class="pf-input" id="input-slide-1" value="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=80">
+                    </div>
+                    <div class="pf-form-group">
+                        <label class="pf-label">Slide 2 Image URL</label>
+                        <input type="url" class="pf-input" id="input-slide-2" placeholder="https://example.com/slide2.jpg">
+                    </div>
+                    <div class="pf-form-group">
+                        <label class="pf-label">Slide 3 Image URL</label>
+                        <input type="url" class="pf-input" id="input-slide-3" placeholder="https://example.com/slide3.jpg">
+                    </div>
+                    <div class="pf-modal-footer">
+                        <button type="button" class="pf-btn pf-btn-secondary modal-cancel-btn">Cancel</button>
+                        <button type="submit" class="pf-btn pf-btn-primary">Save Cover Slideshow</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. Header Intro Modal -->
+        <div class="pf-modal-backdrop" id="modal-header">
+            <div class="pf-modal-container">
+                <div class="pf-modal-header">
+                    <h3>Edit Intro & Headline</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <form id="form-header-intro" class="pf-modal-body">
+                    <div class="pf-form-grid-2">
+                        <div class="pf-form-group">
+                            <label class="pf-label">Full Name *</label>
+                            <input type="text" class="pf-input" id="input-pf-name" required>
+                        </div>
+                        <div class="pf-form-group">
+                            <label class="pf-label">Pronouns</label>
+                            <input type="text" class="pf-input" id="input-pf-pronouns" placeholder="(He/Him) or (She/Her)">
+                        </div>
+                    </div>
+                    <div class="pf-form-group">
+                        <label class="pf-label">Headline *</label>
+                        <textarea class="pf-input" id="input-pf-headline" rows="3" required></textarea>
+                    </div>
+                    <div class="pf-form-group">
+                        <label class="pf-label">Location</label>
+                        <input type="text" class="pf-input" id="input-pf-location">
+                    </div>
+                    <div class="pf-modal-footer">
+                        <button type="button" class="pf-btn pf-btn-secondary modal-cancel-btn">Cancel</button>
+                        <button type="submit" class="pf-btn pf-btn-primary">Save Header</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. Open to Work Modal -->
+        <div class="pf-modal-backdrop" id="modal-open-work">
+            <div class="pf-modal-container">
+                <div class="pf-modal-header">
+                    <h3>Edit Open to Work Preferences</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <form id="form-open-work" class="pf-modal-body">
+                    <div class="pf-form-group">
+                        <label class="pf-label">Job Seeking Status</label>
+                        <select class="pf-input" id="input-open-status">
+                            <option value="Open to work">Open to work (Actively searching)</option>
+                            <option value="Casually browsing">Casually browsing (Open to offers)</option>
+                            <option value="Not looking">Not looking for new roles</option>
+                        </select>
+                    </div>
+                    <div class="pf-form-group">
+                        <label class="pf-label">Availability Badge</label>
+                        <input type="text" class="pf-input" id="input-open-badge" value="Immediate availability">
+                    </div>
+                    <div class="pf-form-group">
+                        <label class="pf-label">Target Roles Description</label>
+                        <input type="text" class="pf-input" id="input-open-roles" value="Target roles: Senior Engineering Lead, Cloud Architect & Principal Distributed Systems roles">
+                    </div>
+                    <div class="pf-modal-footer">
+                        <button type="button" class="pf-btn pf-btn-secondary modal-cancel-btn">Cancel</button>
+                        <button type="submit" class="pf-btn pf-btn-primary">Save Preferences</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4. Open To Menu Options Modal -->
+        <div class="pf-modal-backdrop" id="modal-open-to-menu">
+            <div class="pf-modal-container pf-modal-sm">
+                <div class="pf-modal-header">
+                    <h3>Select What You Are Open To</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <div class="pf-menu-options-list">
+                    <button class="pf-menu-option-btn" id="opt-open-job">
+                        <div>
+                            <strong>Finding a new job</strong>
+                            <p>Show recruiters you're open to work</p>
+                        </div>
+                        <span>→</span>
+                    </button>
+                    <button class="pf-menu-option-btn" id="opt-open-hiring">
+                        <div>
+                            <strong>Hiring</strong>
+                            <p>Share that you're hiring and attract candidates</p>
+                        </div>
+                        <span>→</span>
+                    </button>
+                    <button class="pf-menu-option-btn" id="opt-open-services">
+                        <div>
+                            <strong>Providing services</strong>
+                            <p>Showcase services you offer to clients</p>
+                        </div>
+                        <span>→</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Add to Profile Modal (LinkedIn Style) -->
+        <div class="pf-modal-backdrop" id="modal-add-section-dialog">
+            <div class="pf-modal-container pf-add-profile-modal">
+                <div class="pf-modal-header pf-add-profile-header">
+                    <h3>Add to profile</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <div class="pf-add-profile-body">
+                    <!-- Top Category Items -->
+                    <button class="pf-add-item-row" id="opt-add-exp">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Position</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-edu">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Education</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-projects">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Projects</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-connected-app">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Connected app</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-services">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Services</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-career-break">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="14" x2="10" y2="18"/><line x1="14" y1="14" x2="14" y2="18"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Career break</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-skill">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l4 6-10 12L2 9z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Skills</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <!-- More Section Header -->
+                    <h4 class="pf-add-group-header">More</h4>
+
+                    <!-- More Items -->
+                    <button class="pf-add-item-row" id="opt-add-featured">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 2h6l1 7H8l1-7zM5 9h14l-1 4H6L5 9z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Featured</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-cert">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Licenses & certifications</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-courses">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Courses</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-recommendations">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Recommendations</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-volunteer">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.72-8.72 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Volunteer experience</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-publications">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Publications</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-patents">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Patents</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-honors">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H7.83c-.47 0-.83.4-.78.87l.34 3.13"/><path d="M14 14.66V17c0 .55.45 1 1 1h1.17c.47 0 .83.4.78.87l-.34 3.13"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Honors & awards</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-test-scores">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><polyline points="3 6 4 7 6 5"/><polyline points="3 12 4 13 6 11"/><polyline points="3 18 4 19 6 17"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Test scores</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-languages">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Languages</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-organizations">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><line x1="9" y1="18" x2="15" y2="18"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Organizations</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+
+                    <button class="pf-add-item-row" id="opt-add-causes">
+                        <div class="pf-add-item-left">
+                            <div class="pf-add-item-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19.439 7.85c-.049-.322-.059-.661-.04-1.01.076-1.391.867-2.671 2.015-3.37-1.129-1.077-2.583-1.67-4.104-1.67-.349 0-.688.01-1.01.04-1.391-.076-2.671-.867-3.37-2.015-1.077 1.129-1.67 2.583-1.67 4.104 0 .349.01.688.04 1.01-.076 1.391-.867 2.671-2.015 3.37 1.129 1.077 2.583 1.67 4.104 1.67.349 0 .688-.01 1.01-.04 1.391.076 2.671.867 3.37 2.015 1.077-1.129 1.67-2.583 1.67-4.104 0-.349-.01-.688-.04-1.01z"/></svg>
+                            </div>
+                            <span class="pf-add-item-label">Causes</span>
+                        </div>
+                        <span class="pf-add-item-plus">+</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- 11. Career Preferences Modal -->
+        <div class="pf-modal-backdrop" id="modal-preferences">
+            <div class="pf-modal-container">
+                <div class="pf-modal-header">
+                    <h3>Edit Talent & Career Preferences</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <form id="form-preferences" class="pf-modal-body">
+                    <div class="pf-form-grid-2">
+                        <div class="pf-form-group">
+                            <label class="pf-label">Notice Period</label>
+                            <select class="pf-input" id="input-pref-notice">
+                                <option value="Immediate">Immediate (Serving notice)</option>
+                                <option value="15 Days">15 Days</option>
+                                <option value="30 Days (Negotiable)" selected>30 Days (Negotiable)</option>
+                                <option value="60 Days">60 Days</option>
+                                <option value="90 Days">90 Days</option>
+                            </select>
+                        </div>
+                        <div class="pf-form-group">
+                            <label class="pf-label">Expected CTC</label>
+                            <input type="text" class="pf-input" id="input-pref-ctc" value="₹45L - ₹65L / yr">
+                        </div>
+                    </div>
+                    <div class="pf-form-grid-2">
+                        <div class="pf-form-group">
+                            <label class="pf-label">Work Mode</label>
+                            <input type="text" class="pf-input" id="input-pref-workmode" value="Hybrid / Remote">
+                        </div>
+                        <div class="pf-form-group">
+                            <label class="pf-label">Preferred Locations</label>
+                            <input type="text" class="pf-input" id="input-pref-locations" value="Bengaluru, Hyderabad, Remote">
+                        </div>
+                    </div>
+                    <div class="pf-modal-footer">
+                        <button type="button" class="pf-btn pf-btn-secondary modal-cancel-btn">Cancel</button>
+                        <button type="submit" class="pf-btn pf-btn-primary">Save Preferences</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 12. Public URL Modal -->
+        <div class="pf-modal-backdrop" id="modal-public-url">
+            <div class="pf-modal-container pf-modal-sm">
+                <div class="pf-modal-header">
+                    <h3>Edit Custom Profile URL</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <form id="form-public-url" class="pf-modal-body">
+                    <div class="pf-form-group">
+                        <label class="pf-label">Custom Handle / URL</label>
+                        <input type="text" class="pf-input" id="input-public-slug" value="yashwanth-dev" required>
+                    </div>
+                    <div class="pf-modal-footer">
+                        <button type="button" class="pf-btn pf-btn-secondary modal-cancel-btn">Cancel</button>
+                        <button type="submit" class="pf-btn pf-btn-primary">Update Link</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 13. Resume & ATS Modal -->
+        <div class="pf-modal-backdrop" id="modal-resume">
+            <div class="pf-modal-container">
+                <div class="pf-modal-header">
+                    <h3>Manage Resume & ATS Optimization</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <form id="form-resume" class="pf-modal-body">
+                    <div class="pf-form-group">
+                        <label class="pf-label">Upload New Resume (PDF / Docx)</label>
+                        <input type="file" class="pf-input" id="input-resume-file" accept=".pdf,.docx">
+                    </div>
+                    <div class="pf-ats-score-preview">
+                        <strong>Current ATS Match Score: 84/100</strong>
+                        <p>High match keywords detected: <code>Distributed Systems</code>, <code>Go</code>, <code>Kubernetes</code>, <code>React</code>, <code>Microservices</code>.</p>
+                    </div>
+                    <div class="pf-modal-footer">
+                        <button type="button" class="pf-btn pf-btn-secondary modal-cancel-btn">Cancel</button>
+                        <button type="submit" class="pf-btn pf-btn-primary">Upload & Re-score</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 14. Enhance Profile AI Modal -->
+        <div class="pf-modal-backdrop" id="modal-enhance">
+            <div class="pf-modal-container">
+                <div class="pf-modal-header">
+                    <h3>Profile Enhancement & AI Optimization ✨</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <div class="pf-modal-body">
+                    <div class="pf-enhance-item">
+                        <span class="pf-enhance-badge">85% Complete</span>
+                        <h4>Add recent certifications to reach 100%</h4>
+                        <p>Profiles with 2+ active cloud certifications receive 3.4x more recruiter messages.</p>
+                    </div>
+                    <div class="pf-enhance-item">
+                        <span class="pf-enhance-badge green">Top Candidate</span>
+                        <h4>Your profile strength ranks in top 5%</h4>
+                        <p>Your Go & Distributed Systems experience matches high priority openings at Google & Stripe.</p>
+                    </div>
+                    <div class="pf-modal-footer">
+                        <button type="button" class="pf-btn pf-btn-primary modal-cancel-btn">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 15. About This Member Modal -->
+        <div class="pf-modal-backdrop" id="modal-about-member" style="display: none;">
+            <div class="pf-modal-container" style="max-width: 480px;">
+                <div class="pf-modal-header">
+                    <h3>About this member</h3>
+                    <button class="pf-modal-close-btn">&times;</button>
+                </div>
+                <div class="pf-modal-body" style="padding: 20px;">
+                    <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 20px;">
+                        <div id="pf-about-member-avatar" style="width: 52px; height: 52px; border-radius: 50%; background: #0A66C2; color: #FFF; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 700; flex-shrink: 0;">KY</div>
+                        <div>
+                            <h4 id="pf-about-member-name" style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #0F172A;">Koram Yashwanth Reddy</h4>
+                            <p id="pf-about-member-headline" style="margin: 2px 0 0 0; font-size: 0.84rem; color: #64748B;">Java Developer | Spring Boot Developer</p>
+                        </div>
+                    </div>
+                    <div style="border-top: 1px solid #E2E8F0; padding-top: 16px; display: flex; flex-direction: column; gap: 16px;">
+                        <div style="display: flex; align-items: flex-start; gap: 12px;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <div>
+                                <div style="font-weight: 600; font-size: 0.9rem; color: #0F172A;">Verified Account</div>
+                                <div style="font-size: 0.8rem; color: #64748B;">Identity, email, and candidate credentials verified on HirrApp</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: flex-start; gap: 12px;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                            <div>
+                                <div style="font-weight: 600; font-size: 0.9rem; color: #0F172A;">Member Registration</div>
+                                <div style="font-size: 0.8rem; color: #64748B;" id="pf-about-member-joined">Joined 2024 · Active Candidate Member</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: flex-start; gap: 12px;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <div>
+                                <div style="font-weight: 600; font-size: 0.9rem; color: #0F172A;">Location & Contact</div>
+                                <div style="font-size: 0.8rem; color: #64748B;" id="pf-about-member-location">Hyderabad, Telangana, India</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pf-modal-footer" style="margin-top: 20px; padding-top: 14px; border-top: 1px solid #E2E8F0;">
+                        <button type="button" class="pf-btn pf-btn-primary modal-cancel-btn" style="width: 100%;">Done</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div><!-- /#pf-modals-container -->
+
+    <!-- Page Footer -->
+    <!-- Global User Footer -->
+    <div id="user-footer"></div>
 
     <script type="module" src="profile.js"></script>
 </body>

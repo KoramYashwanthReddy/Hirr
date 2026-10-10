@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Candidate Dashboard — HirrApp</title>
+    <title>Home — HirrApp Candidate Portal</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
     <!-- Auth Guard -->
@@ -23,133 +23,325 @@
     <link rel="stylesheet" href="/app/user/style.css">
     <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="/app/user/jobs/jobs.css">
     <link rel="stylesheet" href="dashboard.css">
 </head>
-<body>
+<body class="lk-jobs-body">
 
-    <div class="usr-app-layout">
-        <!-- Sidebar -->
-        <div id="user-sidebar"></div>
+    <!-- Top Navigation Header -->
+    <div id="user-topbar"></div>
 
-        <!-- Main Content Wrapper -->
-        <div class="usr-main-wrapper">
-            <!-- Topbar Header -->
-            <div id="user-topbar"></div>
-
-            <!-- Dashboard Main Container -->
-            <main class="usr-content">
-
-                <!-- Welcome Hero Banner -->
-                <div class="usr-hero-banner">
-                    <div>
-                        <h1 class="usr-hero-title">Welcome back, <span id="user-greeting-name">Candidate</span>! 👋</h1>
-                        <p class="usr-hero-subtitle">Track your job applications, interview schedules, and explore exciting new career opportunities.</p>
-                    </div>
-                    <div class="usr-hero-actions">
-                        <a href="/app/user/jobs/jobs.html" class="usr-hero-btn">Browse Open Jobs →</a>
-                    </div>
+    <!-- Skeleton Loading View (Full Shimmer Plan Cards) -->
+    <div id="dash-skeleton-view" class="lk-main-container" style="display: none;">
+        <!-- LEFT COLUMN SKELETON -->
+        <aside class="lk-col-left">
+            <div class="lk-card" style="padding: 0 0 16px 0;">
+                <div class="jobs-skeleton-box" style="height: 84px; width: 100%; border-radius: 12px 12px 0 0;"></div>
+                <div style="padding: 0 16px; text-align: center;">
+                    <div class="jobs-skeleton-box" style="width: 84px; height: 84px; border-radius: 50%; margin: -42px auto 12px auto; border: 3.5px solid #fff;"></div>
+                    <div class="jobs-skeleton-box" style="height: 18px; width: 140px; margin: 0 auto 8px auto;"></div>
+                    <div class="jobs-skeleton-box" style="height: 12px; width: 180px; margin: 0 auto 6px auto;"></div>
+                    <div class="jobs-skeleton-box" style="height: 12px; width: 110px; margin: 0 auto 16px auto;"></div>
                 </div>
+            </div>
+        </aside>
 
-                <!-- Primary Metric Stats Grid -->
-                <div class="usr-kpi-grid">
-                    <div class="usr-kpi-card">
-                        <div class="usr-kpi-header">
-                            <span class="usr-kpi-title">ACTIVE APPLICATIONS</span>
-                            <div class="usr-kpi-icon blue">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                            </div>
-                        </div>
-                        <div class="usr-kpi-value" id="stat-active-apps">0</div>
-                    </div>
-
-                    <div class="usr-kpi-card">
-                        <div class="usr-kpi-header">
-                            <span class="usr-kpi-title">UPCOMING INTERVIEWS</span>
-                            <div class="usr-kpi-icon teal">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg>
-                            </div>
-                        </div>
-                        <div class="usr-kpi-value" id="stat-upcoming-interviews">0</div>
-                    </div>
-
-                    <div class="usr-kpi-card">
-                        <div class="usr-kpi-header">
-                            <span class="usr-kpi-title">OFFERS RECEIVED</span>
-                            <div class="usr-kpi-icon green">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/></svg>
-                            </div>
-                        </div>
-                        <div class="usr-kpi-value" id="stat-offers">0</div>
-                    </div>
-
-                    <div class="usr-kpi-card">
-                        <div class="usr-kpi-header">
-                            <span class="usr-kpi-title">PROFILE COMPLETION</span>
-                            <div class="usr-kpi-icon purple">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                            </div>
-                        </div>
-                        <div class="usr-kpi-value" id="stat-profile-comp">85%</div>
-                    </div>
+        <!-- CENTER COLUMN SKELETON -->
+        <div class="lk-col-center">
+            <div class="lk-card" style="padding: 20px; margin-bottom: 16px;">
+                <div class="jobs-skeleton-box" style="height: 24px; width: 220px; margin-bottom: 12px;"></div>
+                <div style="display: flex; gap: 12px;">
+                    <div class="jobs-skeleton-box" style="height: 70px; flex: 1; border-radius: 8px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 70px; flex: 1; border-radius: 8px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 70px; flex: 1; border-radius: 8px;"></div>
                 </div>
-
-                <!-- Two Column Main Dashboard -->
-                <div class="usr-dashboard-dual">
-                    <!-- Left: Recent Applications -->
-                    <div class="usr-card">
-                        <div class="usr-card-header">
-                            <div class="usr-section-title">My Recent Applications</div>
-                            <a href="/app/user/applications/applications.html" class="usr-btn usr-btn-sm usr-btn-secondary">View All →</a>
-                        </div>
-
-                        <div class="usr-table-container">
-                            <table class="usr-table">
-                                <thead>
-                                    <tr>
-                                        <th>Job Title</th>
-                                        <th>Company</th>
-                                        <th>Applied Date</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="dash-apps-list">
-                                    <tr><td colspan="4" style="text-align:center; color:#64748B;">Loading applications...</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- Right: Upcoming Interviews & Activity -->
-                    <div>
-                        <div class="usr-card">
-                            <div class="usr-card-header">
-                                <div class="usr-section-title">Upcoming Interviews</div>
-                                <a href="/app/user/interviews/interviews.html" class="usr-btn usr-btn-sm usr-btn-secondary">Calendar →</a>
-                            </div>
-                            <div id="dash-interviews-list">
-                                <p style="font-size:0.85rem; color:#64748B;">No upcoming interviews scheduled.</p>
-                            </div>
-                        </div>
-
-                        <div class="usr-card">
-                            <div class="usr-section-title" style="margin-bottom:14px;">Recent Activity</div>
-                            <div class="usr-activity-list" id="dash-activity-list">
-                                <div class="usr-activity-item">
-                                    <div class="usr-activity-icon">✓</div>
-                                    <div class="usr-activity-content">
-                                        <div class="usr-activity-title">Logged into HirrApp Candidate Portal</div>
-                                        <div class="usr-activity-time">Just now</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-            </main>
+            </div>
+            <div class="lk-card" style="padding: 20px; margin-bottom: 16px;">
+                <div class="jobs-skeleton-box" style="height: 20px; width: 180px; margin-bottom: 14px;"></div>
+                <div class="jobs-skeleton-box" style="height: 60px; width: 100%; border-radius: 8px; margin-bottom: 10px;"></div>
+                <div class="jobs-skeleton-box" style="height: 60px; width: 100%; border-radius: 8px;"></div>
+            </div>
         </div>
+    </div>
+
+    <!-- Main 3-Column Container -->
+    <div id="dash-main-container" class="lk-main-container" style="display: flex; opacity: 1;">        <!-- LEFT COLUMN: Profile & Navigation -->
+        <aside class="lk-col-left">
+            <!-- Card 1: User Profile Header Card -->
+            <div class="lk-card lk-profile-card">
+                <div class="lk-profile-banner" id="dash-user-banner-el">
+                    <span class="lk-premium-tag">PREMIUM</span>
+                </div>
+                <div class="lk-profile-content">
+                    <div class="lk-profile-avatar-wrapper">
+                        <div class="lk-profile-avatar" id="dash-user-avatar"></div>
+                    </div>
+                    <div class="lk-profile-name-row">
+                        <h2 class="lk-profile-name" id="dash-user-name"></h2>
+                        <svg class="lk-verified-badge" width="16" height="16" viewBox="0 0 24 24" fill="#0A66C2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                    </div>
+                    <p class="lk-profile-headline" id="dash-user-headline"></p>
+                    <p class="lk-profile-location" id="dash-user-location"></p>
+                </div>
+            </div>
+
+            <!-- Card 2: Quick Links Navigation Card -->
+            <div class="lk-card lk-profile-quicklinks-card" style="margin-top: 12px;">
+                <div class="lk-sidebar-links-list">
+                    <a href="/app/user/jobs/jobs.html?view=saved" class="lk-sidebar-link-item">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                            <span>Saved jobs</span>
+                        </span>
+                        <span class="lk-sidebar-count">14</span>
+                    </a>
+                    <a href="/app/user/applications/applications.html" class="lk-sidebar-link-item">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                            <span>My Network</span>
+                        </span>
+                        <span class="lk-sidebar-count">12</span>
+                    </a>
+                    <a href="/app/user/applications/applications.html" class="lk-sidebar-link-item">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+                            <span>My applications</span>
+                        </span>
+                        <span class="lk-sidebar-count">8</span>
+                    </a>
+                    <a href="/app/user/interviews/interviews.html" class="lk-sidebar-link-item">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z"/></svg>
+                            <span>Scheduled Interviews</span>
+                        </span>
+                        <span class="lk-sidebar-count">3</span>
+                    </a>
+                    <a href="/app/user/resume-builder/resume-builder.html" class="lk-sidebar-link-item" style="background: #EFF6FF; border-radius: 8px;">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            <span style="color: #0A66C2; font-weight: 600;">Resume Builder &amp; ATS Hub</span>
+                        </span>
+                        <span style="background: #0A66C2; color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 6px; border-radius: 6px;">NEW</span>
+                    </a>
+                    <a href="#" class="lk-sidebar-link-item highlight">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="#D97706" stroke="#D97706" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span style="color: #D97706; font-weight: 600;">Premium career insights</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- CENTER COLUMN: Dashboard Main Content -->
+        <main class="lk-col-center">
+
+            <!-- 1. Primary Metric Stats Grid -->
+            <div class="usr-kpi-grid" style="margin-bottom:12px;">
+                <div class="usr-kpi-card">
+                    <div class="usr-kpi-header">
+                        <span class="usr-kpi-title">ACTIVE APPS</span>
+                        <div class="usr-kpi-icon blue">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                    </div>
+                    <div class="usr-kpi-value" id="stat-active-apps">3</div>
+                </div>
+
+                <div class="usr-kpi-card">
+                    <div class="usr-kpi-header">
+                        <span class="usr-kpi-title">INTERVIEWS</span>
+                        <div class="usr-kpi-icon teal">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg>
+                        </div>
+                    </div>
+                    <div class="usr-kpi-value" id="stat-upcoming-interviews">1</div>
+                </div>
+
+                <div class="usr-kpi-card">
+                    <div class="usr-kpi-header">
+                        <span class="usr-kpi-title">OFFERS</span>
+                        <div class="usr-kpi-icon green">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/></svg>
+                        </div>
+                    </div>
+                    <div class="usr-kpi-value" id="stat-offers">0</div>
+                </div>
+
+                <div class="usr-kpi-card">
+                    <div class="usr-kpi-header">
+                        <span class="usr-kpi-title">PROFILE SCORE</span>
+                        <div class="usr-kpi-icon purple">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </div>
+                    </div>
+                    <div class="usr-kpi-value" id="stat-profile-comp">85%</div>
+                </div>
+            </div>
+
+            <!-- 2. Candidate Pulse: Market Intelligence & Actionable Insights -->
+            <div class="lk-card dash-pulse-card">
+                <div class="pulse-card-header">
+                    <div class="pulse-title-wrap">
+                        <span class="pulse-tag-badge">CANDIDATE PULSE</span>
+                        <h3 class="pulse-title">Market Intelligence & Actionable Insights</h3>
+                    </div>
+                    <span class="pulse-meta-tag">UPDATED 15 MINS AGO</span>
+                </div>
+                <div class="pulse-grid">
+                    <div class="pulse-grid-item">
+                        <div class="pulse-item-header">
+                            <span class="pulse-item-title">Proactive Skill Match</span>
+                            <span class="pulse-badge green">TOP 5% MATCH</span>
+                        </div>
+                        <p class="pulse-item-desc">Based on 32 saved jobs and recruiter searches in Distributed Systems.</p>
+                        <a href="/app/user/profile/profile.html" class="pulse-item-link">Read Signal →</a>
+                    </div>
+
+                    <div class="pulse-grid-item">
+                        <div class="pulse-item-header">
+                            <span class="pulse-item-title">Competitive Ranking</span>
+                            <span class="pulse-badge blue">HIGH DEMAND</span>
+                        </div>
+                        <p class="pulse-item-desc">Your profile sits in top 8% of AI Systems candidates for APAC Region in Q3 2026.</p>
+                        <a href="/app/user/profile/profile.html" class="pulse-item-link">View Insights →</a>
+                    </div>
+
+                    <div class="pulse-grid-item">
+                        <div class="pulse-item-header">
+                            <span class="pulse-item-title">Compensation Benchmark</span>
+                            <span class="pulse-badge purple">+18% VS AVG</span>
+                        </div>
+                        <p class="pulse-item-desc">Staff Engineer roles (₹80L - ₹1.2Cr) in your target location tend to fill in 14 days.</p>
+                        <a href="/app/user/jobs/jobs.html" class="pulse-item-link">Explore Band →</a>
+                    </div>
+
+                    <div class="pulse-grid-item">
+                        <div class="pulse-item-header">
+                            <span class="pulse-item-title">Interview Readiness Audit</span>
+                            <span class="pulse-badge teal">PREP READY</span>
+                        </div>
+                        <p class="pulse-item-desc">System Design & Distributed Systems: 3 suggested mock interview tracks.</p>
+                        <a href="/app/user/interviews/interviews.html" class="pulse-item-link">View Audit →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Upcoming Interviews Card -->
+            <div class="lk-card dash-section-card" style="margin-bottom:12px;">
+                <div class="dash-card-header-row">
+                    <h3 class="dash-sidebar-title" style="font-size:0.92rem; font-weight:700;">Upcoming Interviews</h3>
+                    <a href="/app/user/calendar/calendar.html" class="dash-sidebar-link">Calendar →</a>
+                </div>
+                <div class="dash-iv-list" id="dash-interviews-container">
+                    <!-- Dynamic Upcoming Interviews Rendered Here -->
+                </div>
+            </div>
+
+            <!-- 4. My Recent Applications Card -->
+            <div class="lk-card dash-section-card" style="margin-bottom:12px;">
+                <div class="dash-apps-header">
+                    <div>
+                        <h2 class="dash-apps-title" style="font-size:0.95rem; font-weight:700;">My Recent Applications</h2>
+                        <p class="dash-apps-sub">Keep track of role statuses and recruiting pipeline.</p>
+                    </div>
+                    <a href="/app/user/applications/applications.html" class="dash-view-all-link">View all →</a>
+                </div>
+
+                <!-- Tabs Row -->
+                <div class="dash-tabs-row" id="dash-apps-tabs">
+                    <button class="dash-tab active" data-tab="all">All (4)</button>
+                    <button class="dash-tab" data-tab="review">Under Review (2)</button>
+                    <button class="dash-tab" data-tab="interview">Interviewing (1)</button>
+                    <button class="dash-tab" data-tab="archived">Archived (1)</button>
+                </div>
+
+                <!-- Applications List Container -->
+                <div class="dash-apps-list" id="dash-apps-list-container">
+                    <!-- Dynamic Applications Items Rendered Here -->
+                </div>
+
+                <div style="text-align:center; padding-top:10px; border-top:1px solid #F1F5F9; margin-top:10px;">
+                    <a href="/app/user/applications/applications.html" class="dash-footer-link-btn">View All 4 Applications →</a>
+                </div>
+            </div>
+
+            <!-- 5. Explore companies that hire for your skills Card -->
+            <div class="lk-card dash-spotlight-section">
+                <div class="dash-spotlight-header">
+                    <div>
+                        <h2 class="dash-spotlight-title">Explore companies that hire for your skills</h2>
+                        <p class="dash-spotlight-subtitle">Promoted</p>
+                    </div>
+                    <div class="dash-spotlight-nav-btns">
+                        <button class="dash-carousel-nav-btn prev" id="btn-spotlight-prev" disabled title="Previous">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+                        </button>
+                        <button class="dash-carousel-nav-btn next" id="btn-spotlight-next" title="Next">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="dash-companies-carousel" id="dash-companies-grid-container">
+                    <!-- Dynamic Spotlight Company Cards Rendered Here -->
+                </div>
+            </div>
+
+            <!-- 6. Recommended for you Section -->
+            <div class="lk-card lk-recommended-card">
+                <div class="lk-recommended-header">
+                    <div>
+                        <h2 class="lk-rec-title">Recommended for you</h2>
+                        <p class="lk-rec-subtitle">Based on your profile, activity, and search history</p>
+                    </div>
+                    <a href="/app/user/jobs/jobs.html" class="lk-see-all-link">See all 42</a>
+                </div>
+
+                <div class="lk-jobs-feed" id="dash-rec-jobs-container">
+                    <!-- Recommended Jobs Feed Dynamic -->
+                </div>
+            </div>
+
+        </main>
+
+        <!-- RIGHT COLUMN: News & Trends -->
+        <aside class="lk-col-right">
+            <!-- HirrApp News & Trends Card -->
+            <div class="lk-card lk-trends-card">
+                <div class="lk-trends-header">
+                    <h3>HirrApp News & Trends</h3>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </div>
+                <p style="font-size:0.72rem; color:#666; margin:0 0 10px 0;">Top candidate stories & market data</p>
+
+                <ul class="lk-trends-list">
+                    <li class="lk-trend-item">
+                        <div class="lk-trend-title">• Tech hiring rebounds in Q3: 15k new senior roles</div>
+                        <div class="lk-trend-meta">2h ago • 14,291 readers</div>
+                    </li>
+                    <li class="lk-trend-item">
+                        <div class="lk-trend-title">• Top in-demand skills for 2026: Go, Rust & AI Infra</div>
+                        <div class="lk-trend-meta">5h ago • 8,410 readers</div>
+                    </li>
+                    <li class="lk-trend-item">
+                        <div class="lk-trend-title">• Remote compensation parity gains momentum</div>
+                        <div class="lk-trend-meta">1d ago • 23,890 readers</div>
+                    </li>
+                </ul>
+
+                <button class="lk-show-more-btn">Show more ▾</button>
+            </div>
+
+            <!-- Compact Footer Below News & Trends Card -->
+            <div id="right-sidebar-footer" class="usr-compact-footer-container"></div>
+        </aside>
+
     </div>
 
     <script type="module" src="dashboard.js"></script>
 </body>
 </html>
+

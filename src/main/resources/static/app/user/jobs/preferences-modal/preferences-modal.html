@@ -1,0 +1,66 @@
+<!-- Preferences Modal Template (LinkedIn Style Match) -->
+<div id="pref-modal-overlay" class="pref-modal-overlay" onclick="window.closePreferencesModal(event)">
+    <div class="pref-modal-container" onclick="event.stopPropagation()">
+        <div class="pref-modal-header">
+            <h2 class="pref-modal-title">Preferences</h2>
+            <button class="pref-modal-close-btn" onclick="window.closePreferencesModal(event)" aria-label="Close preferences">✕</button>
+        </div>
+
+        <div class="pref-modal-body">
+            <!-- Section 1: My interests -->
+            <div class="pref-section-group">
+                <h3 class="pref-section-heading">My interests</h3>
+                
+                <div class="pref-option-item" onclick="window.openOpenToWorkModal()">
+                    <div class="pref-option-item-left">
+                        <div class="pref-option-title">Open to work</div>
+                        <div class="pref-option-subtitle" id="pref-open-to-work-sub">Job preference visible to everyone</div>
+                    </div>
+                    <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </div>
+
+                <div class="pref-option-item" onclick="window.openJobAlertsModal(event)">
+                    <div class="pref-option-item-left">
+                        <div class="pref-option-title">Job alerts</div>
+                        <div class="pref-option-subtitle" id="pref-job-alerts-sub">Manage your active job alerts</div>
+                    </div>
+                    <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </div>
+            </div>
+
+            <!-- Section 2: My qualifications -->
+            <div class="pref-section-group">
+                <h3 class="pref-section-heading">My qualifications</h3>
+                
+                <div class="pref-option-item" onclick="alert('Opening Resumes and application data...')">
+                    <div class="pref-option-item-left">
+                        <div class="pref-option-title">Resumes and application data</div>
+                        <div class="pref-option-subtitle">Privately share your skills and experience with recruiters</div>
+                    </div>
+                    <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </div>
+
+                <div class="pref-option-item" onclick="alert('Opening AI-powered resume drafts...')">
+                    <div class="pref-option-item-left">
+                        <div class="pref-option-title">AI-powered resume drafts</div>
+                        <div class="pref-option-subtitle">Private to you</div>
+                    </div>
+                    <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </div>
+            </div>
+
+            <!-- Section 3: My verifications -->
+            <div class="pref-section-group">
+                <h3 class="pref-section-heading">My verifications</h3>
+                
+                <div class="pref-option-item" onclick="window.location.href='/app/user/settings/settings.html#verifications'">
+                    <div class="pref-option-item-left">
+                        <div class="pref-option-title">Verifications</div>
+                        <div class="pref-option-subtitle">Hirers can see your verification on your profile</div>
+                    </div>
+                    <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

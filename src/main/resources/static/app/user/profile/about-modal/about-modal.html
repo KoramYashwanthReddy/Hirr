@@ -1,0 +1,85 @@
+<!-- Edit About Modal -->
+<div class="pf-modal-backdrop" id="modal-about" style="display: none;">
+    <div class="pf-modal-container ab-modal-box">
+        
+        <!-- Header -->
+        <div class="pf-modal-header ab-modal-header">
+            <h3 class="ab-modal-title">Edit about</h3>
+            <button type="button" class="pf-modal-close-btn" id="btn-close-about">&times;</button>
+        </div>
+
+        <!-- Body -->
+        <form id="form-edit-about">
+            <div class="pf-modal-body ab-modal-body">
+                
+                <p class="ab-subtitle">
+                    You can write about your years of experience, industry, or skills. People also talk about their achievements or previous job experiences.
+                </p>
+
+                <!-- Textarea Container -->
+                <div class="ab-textarea-wrap">
+                    <textarea id="ab-summary-input" class="ab-textarea" rows="7" maxlength="2600" placeholder=""></textarea>
+                    
+                    <div class="ab-textarea-footer-row">
+                        <button type="button" class="ab-btn-ai-option" id="btn-ab-ai-option">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="#C57600"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <span>Show me an option</span>
+                        </button>
+                        
+                        <div class="ab-premium-chip">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="#C57600"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            <span>Premium</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Textarea Sub Row -->
+                <div class="ab-sub-info-row">
+                    <span class="ab-ai-note">Draft and polish with the help of AI. <a href="#" class="ab-link">Learn more</a></span>
+                    <span class="ab-counter" id="ab-counter">0/2,600</span>
+                </div>
+
+                <!-- Skills Section -->
+                <div class="ab-skills-section">
+                    <h4 class="ab-skills-title">Skills</h4>
+                    <p class="ab-skills-sub">Show your top skills — add up to 5 skills you want to be known for. They'll also appear in your Skills section.</p>
+                    
+                    <!-- Selected Skills Pills Container -->
+                    <div class="ab-selected-skills-container" id="ab-selected-skills-container"></div>
+
+                    <button type="button" class="ab-btn-add-skill" id="btn-ab-add-skill">+ Add skill</button>
+
+                    <!-- Custom Skill Input Form (Hidden by default) -->
+                    <div class="ab-custom-skill-input-row" id="ab-custom-skill-row" style="display: none;">
+                        <input type="text" id="ab-custom-skill-input" class="ab-input-sm" placeholder="Enter skill name...">
+                        <button type="button" class="ab-btn-sm-add" id="btn-ab-confirm-add-skill">Add</button>
+                        <button type="button" class="ab-btn-sm-cancel" id="btn-ab-cancel-add-skill">Cancel</button>
+                    </div>
+
+                    <!-- Suggested Based on Profile Box -->
+                    <div class="ab-suggested-box" id="ab-suggested-box">
+                        <div class="ab-suggested-header">
+                            <span class="ab-suggested-title">Suggested based on your profile</span>
+                            <button type="button" class="ab-btn-close-suggested" id="btn-close-suggested">&times;</button>
+                        </div>
+                        
+                        <div class="ab-suggested-chips" id="ab-suggested-chips">
+                            <button type="button" class="ab-chip-btn" data-skill="Software Infrastructure">Software Infrastructure <span>+</span></button>
+                            <button type="button" class="ab-chip-btn" data-skill="Java Development">Java Development <span>+</span></button>
+                            <button type="button" class="ab-chip-btn" data-skill="Program Creation">Program Creation <span>+</span></button>
+                            <button type="button" class="ab-chip-btn" data-skill="JVA">JVA <span>+</span></button>
+                            <button type="button" class="ab-chip-btn" data-skill="Engineering">Engineering <span>+</span></button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="pf-modal-footer ab-modal-footer">
+                <button type="submit" class="ab-btn-save" id="btn-save-about">Save</button>
+            </div>
+        </form>
+
+    </div>
+</div>

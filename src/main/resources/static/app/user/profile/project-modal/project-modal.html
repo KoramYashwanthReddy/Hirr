@@ -1,0 +1,221 @@
+<!-- Add Project Modal -->
+<div class="pf-modal-backdrop" id="modal-project" style="display: none;">
+    <div class="pf-modal-container prj-modal-box">
+        
+        <!-- Header -->
+        <div class="pf-modal-header prj-modal-header">
+            <h3 class="prj-modal-title">Add project</h3>
+            <button type="button" class="pf-modal-close-btn" id="btn-close-project" aria-label="Close modal">&times;</button>
+        </div>
+
+        <!-- Form Body -->
+        <form id="form-edit-project">
+            <div class="pf-modal-body prj-modal-body">
+                
+                <p class="prj-required-text">* Indicates required</p>
+
+                <!-- Project Name -->
+                <div class="prj-field-group">
+                    <label class="prj-label" for="prj-name">Project name*</label>
+                    <input type="text" id="prj-name" class="prj-input" maxlength="255" placeholder="">
+                    <div class="prj-counter-row">
+                        <span id="prj-name-counter">0/255</span>
+                    </div>
+                    <span class="prj-error-text" id="prj-name-error" style="display: none;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#FFF" stroke-width="2"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="#FFF" stroke-width="2"/></svg>
+                        Project name is a required field
+                    </span>
+                </div>
+
+                <!-- Description -->
+                <div class="prj-field-group">
+                    <label class="prj-label" for="prj-desc">Description</label>
+                    <textarea id="prj-desc" class="prj-textarea" rows="4" maxlength="2000" placeholder=""></textarea>
+                    <div class="prj-counter-row">
+                        <span id="prj-desc-counter">0/2,000</span>
+                    </div>
+                </div>
+
+                <!-- Skills Section -->
+                <div class="prj-section">
+                    <h4 class="prj-sec-title">Skills</h4>
+                    <p class="prj-sec-sub">We recommend adding your top 5 skills used in this project. They'll also appear in your Skills section.</p>
+                    <div id="prj-skills-container" class="prj-pills-wrap"></div>
+                    <button type="button" class="prj-btn-add" id="btn-prj-add-skill">+ Add skill</button>
+                    
+                    <div class="prj-custom-row" id="prj-custom-skill-row" style="display: none;">
+                        <input type="text" id="prj-custom-skill-input" class="prj-input-sm" placeholder="Skill name...">
+                        <button type="button" class="prj-btn-sm-add" id="btn-prj-confirm-skill">Add</button>
+                        <button type="button" class="prj-btn-sm-cancel" id="btn-prj-cancel-skill">Cancel</button>
+                    </div>
+                </div>
+
+                <!-- Media Section -->
+                <div class="prj-section">
+                    <h4 class="prj-sec-title">Media</h4>
+                    <p class="prj-sec-sub">Add media like images, documents, sites or presentations (up to 50). Learn more about <a href="#" class="prj-link">media file types supported</a></p>
+                    
+                    <input type="file" id="prj-media-file-input" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx" style="display: none;">
+                    
+                    <div id="prj-media-container" class="prj-media-list"></div>
+                    
+                    <button type="button" class="prj-btn-add" id="btn-prj-add-media">+ Add media</button>
+
+                    <div class="prj-custom-media-row" id="prj-custom-media-row" style="display: none;">
+                        <input type="text" id="prj-custom-media-title" class="prj-input-sm" placeholder="Media title or file name...">
+                        <button type="button" class="prj-btn-sm-upload" id="btn-prj-upload-file">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Upload file
+                        </button>
+                        <span class="prj-media-file-status" id="prj-media-file-status">No file chosen</span>
+                        <button type="button" class="prj-btn-sm-add" id="btn-prj-confirm-media">Add</button>
+                        <button type="button" class="prj-btn-sm-cancel" id="btn-prj-cancel-media">Cancel</button>
+                    </div>
+                </div>
+
+                <!-- Additional Details -->
+                <div class="prj-section prj-additional-section">
+                    <h4 class="prj-sec-title">Additional details</h4>
+                    
+                    <div class="prj-checkbox-row">
+                        <input type="checkbox" id="prj-current-check">
+                        <label for="prj-current-check">I am currently working on this project</label>
+                    </div>
+
+                    <!-- Start Date -->
+                    <div class="prj-field-group">
+                        <label class="prj-label">Start date</label>
+                        <div class="prj-grid-2">
+                            <div class="prj-select-col">
+                                <label class="prj-sublabel" for="prj-start-month">Month</label>
+                                <div class="prj-select-wrap">
+                                    <select id="prj-start-month" class="prj-select">
+                                        <option value="" selected>Month</option>
+                                        <option value="January">January</option>
+                                        <option value="February">February</option>
+                                        <option value="March">March</option>
+                                        <option value="April">April</option>
+                                        <option value="May">May</option>
+                                        <option value="June">June</option>
+                                        <option value="July">July</option>
+                                        <option value="August">August</option>
+                                        <option value="September">September</option>
+                                        <option value="October">October</option>
+                                        <option value="November">November</option>
+                                        <option value="December">December</option>
+                                    </select>
+                                    <svg class="prj-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                                </div>
+                            </div>
+
+                            <div class="prj-select-col">
+                                <label class="prj-sublabel" for="prj-start-year">Year</label>
+                                <div class="prj-select-wrap">
+                                    <select id="prj-start-year" class="prj-select">
+                                        <option value="" selected>Year</option>
+                                        <option value="2026">2026</option>
+                                        <option value="2025">2025</option>
+                                        <option value="2024">2024</option>
+                                        <option value="2023">2023</option>
+                                        <option value="2022">2022</option>
+                                        <option value="2021">2021</option>
+                                        <option value="2020">2020</option>
+                                        <option value="2019">2019</option>
+                                        <option value="2018">2018</option>
+                                        <option value="2017">2017</option>
+                                        <option value="2016">2016</option>
+                                        <option value="2015">2015</option>
+                                    </select>
+                                    <svg class="prj-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- End Date -->
+                    <div class="prj-field-group" id="prj-end-date-group">
+                        <label class="prj-label">End date</label>
+                        <div class="prj-grid-2">
+                            <div class="prj-select-col">
+                                <label class="prj-sublabel" for="prj-end-month">Month</label>
+                                <div class="prj-select-wrap">
+                                    <select id="prj-end-month" class="prj-select">
+                                        <option value="" selected>Month</option>
+                                        <option value="January">January</option>
+                                        <option value="February">February</option>
+                                        <option value="March">March</option>
+                                        <option value="April">April</option>
+                                        <option value="May">May</option>
+                                        <option value="June">June</option>
+                                        <option value="July">July</option>
+                                        <option value="August">August</option>
+                                        <option value="September">September</option>
+                                        <option value="October">October</option>
+                                        <option value="November">November</option>
+                                        <option value="December">December</option>
+                                    </select>
+                                    <svg class="prj-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                                </div>
+                            </div>
+
+                            <div class="prj-select-col">
+                                <label class="prj-sublabel" for="prj-end-year">Year</label>
+                                <div class="prj-select-wrap">
+                                    <select id="prj-end-year" class="prj-select">
+                                        <option value="" selected>Year</option>
+                                        <option value="2030">2030</option>
+                                        <option value="2029">2029</option>
+                                        <option value="2028">2028</option>
+                                        <option value="2027">2027</option>
+                                        <option value="2026">2026</option>
+                                        <option value="2025">2025</option>
+                                        <option value="2024">2024</option>
+                                        <option value="2023">2023</option>
+                                        <option value="2022">2022</option>
+                                    </select>
+                                    <svg class="prj-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contributors Section -->
+                <div class="prj-section">
+                    <h4 class="prj-sec-title">Contributors</h4>
+                    <p class="prj-sec-sub">Tag connections who played a key role to strengthen your project. We'll let them know you've recognized their contribution.</p>
+                    <div id="prj-contributors-container" class="prj-pills-wrap"></div>
+                    <button type="button" class="prj-btn-add" id="btn-prj-add-contributor">+ Add contributor</button>
+                    
+                    <div class="prj-custom-row" id="prj-custom-contrib-row" style="display: none;">
+                        <input type="text" id="prj-custom-contrib-input" class="prj-input-sm" placeholder="Connection name...">
+                        <button type="button" class="prj-btn-sm-add" id="btn-prj-confirm-contrib">Add</button>
+                        <button type="button" class="prj-btn-sm-cancel" id="btn-prj-cancel-contrib">Cancel</button>
+                    </div>
+                </div>
+
+                <!-- Associated With -->
+                <div class="prj-field-group">
+                    <label class="prj-label" for="prj-associated-select">Associated with</label>
+                    <div class="prj-select-wrap">
+                        <select id="prj-associated-select" class="prj-select">
+                            <option value="" selected>Please select</option>
+                            <option value="CloudTech Systems">CloudTech Systems</option>
+                            <option value="InnovateHQ">InnovateHQ</option>
+                            <option value="Visvesvaraya Technological University">Visvesvaraya Technological University</option>
+                            <option value="Independent Project">Independent Project</option>
+                        </select>
+                        <svg class="prj-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="pf-modal-footer prj-modal-footer">
+                <button type="submit" class="prj-btn-save" id="btn-save-project">Save</button>
+            </div>
+        </form>
+
+    </div>
+</div>

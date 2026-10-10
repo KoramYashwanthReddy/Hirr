@@ -1,0 +1,61 @@
+<!-- Add Skill Modal -->
+<div class="pf-modal-backdrop" id="modal-skill" style="display: none;">
+    <div class="pf-modal-container sk-modal-box">
+        
+        <!-- Header -->
+        <div class="pf-modal-header sk-modal-header">
+            <h3 class="sk-modal-title">Add skill</h3>
+            <button type="button" class="pf-modal-close-btn" id="btn-close-skill">&times;</button>
+        </div>
+
+        <!-- Form Body -->
+        <form id="form-edit-skill">
+            <div class="pf-modal-body sk-modal-body">
+                
+                <span class="sk-required-text">* Indicates required</span>
+
+                <!-- Skill Input with Search Icon -->
+                <div class="sk-field-group">
+                    <label class="sk-label" for="sk-name-input">Skill*</label>
+                    <div class="sk-search-wrap">
+                        <svg class="sk-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="sk-name-input" class="sk-search-input" placeholder="Skill (ex: Project Management)">
+                    </div>
+                    <span class="sk-error-text" id="sk-name-error" style="display: none;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#FFF" stroke-width="2"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="#FFF" stroke-width="2"/></svg>
+                        Skill is a required field
+                    </span>
+                </div>
+
+                <!-- Selected Skills Chips -->
+                <div class="sk-selected-container" id="sk-selected-container"></div>
+
+                <!-- Suggested Based on Your Profile Box -->
+                <div class="sk-suggested-box" id="sk-suggested-box">
+                    <div class="sk-suggested-header">
+                        <span class="sk-suggested-title">Suggested based on your profile</span>
+                        <button type="button" class="sk-btn-close-suggested" id="btn-close-sk-suggested">&times;</button>
+                    </div>
+                    
+                    <div class="sk-suggested-chips" id="sk-suggested-chips">
+                        <button type="button" class="sk-chip-btn" data-skill="Query Languages">Query Languages <span>+</span></button>
+                        <button type="button" class="sk-chip-btn" data-skill="Hibernate">Hibernate <span>+</span></button>
+                        <button type="button" class="sk-chip-btn" data-skill="API Testing">API Testing <span>+</span></button>
+                        <button type="button" class="sk-chip-btn" data-skill="Spring Framework">Spring Framework <span>+</span></button>
+                        <button type="button" class="sk-chip-btn" data-skill="Postman API">Postman API <span>+</span></button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="pf-modal-footer sk-modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+                <button type="button" class="sk-btn-delete-skill" id="btn-delete-skill" style="display: none; background: transparent; border: 1px solid #DC2626; color: #DC2626; padding: 6px 16px; border-radius: 20px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;">Delete skill</button>
+                <div style="margin-left: auto;">
+                    <button type="submit" class="sk-btn-save" id="btn-save-skill">Save</button>
+                </div>
+            </div>
+        </form>
+
+    </div>
+</div>

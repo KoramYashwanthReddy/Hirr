@@ -400,9 +400,23 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(response);
     }
 
-    @ExceptionHandler(org.apache.catalina.connector.ClientAbortException.class)
-    public void handleClientAbortException(Exception ex, HttpServletRequest request) {
-        log.debug("Client connection aborted for path {}: {}", request.getRequestURI(), ex.getMessage());
+    @ExceptionHandler(com.hyrrapp.modules.billing.exception.UsageLimitExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleUsageLimitExceededException(
+            com.hyrrapp.modules.billing.exception.UsageLimitExceededException ex, HttpServletRequest request) {
+        log.warn("Usage limit exceeded on path {}: {}", request.getRequestURI(), ex.getMessage());
+
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("success", false);
+        body.put("errorCode", "USAGE_LIMIT_EXCEEDED");
+        body.put("message", ex.getMessage());
+        body.put("feature", ex.getFeature());
+        body.put("currentUsage", ex.getCurrentUsage());
+        body.put("configuredLimit", ex.getConfiguredLimit());
+        body.put("remainingUsage", ex.getRemainingUsage());
+        body.put("upgradeUrl", ex.getUpgradeUrl());
+        body.put("timestamp", java.time.LocalDateTime.now());
+
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(body);
     }
 
     @ExceptionHandler(Exception.class)

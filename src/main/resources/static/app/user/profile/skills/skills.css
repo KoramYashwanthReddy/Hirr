@@ -1,0 +1,363 @@
+/* Skills Details Page CSS */
+
+body.sk-body {
+    background: #F4F2EE;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+.sk-main-container {
+    max-width: 1128px;
+    margin: 24px auto 48px auto;
+    padding: 0 16px;
+}
+
+/* 2-Column Grid Layout */
+.sk-layout-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .sk-layout-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Cards */
+.sk-card {
+    background: #FFFFFF;
+    border: 1px solid #E0E0E0;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+/* Page Header */
+.sk-header {
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #E8E8E8;
+}
+
+.sk-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sk-back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: rgba(0, 0, 0, 0.7);
+    transition: background 0.15s ease, color 0.15s ease;
+    text-decoration: none;
+}
+
+.sk-back-btn:hover {
+    background: rgba(0, 0, 0, 0.06);
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.sk-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+}
+
+.sk-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sk-icon-btn {
+    background: transparent;
+    border: none;
+    color: rgba(0, 0, 0, 0.65);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.sk-icon-btn:hover {
+    background: rgba(0, 0, 0, 0.06);
+    color: rgba(0, 0, 0, 0.9);
+}
+
+/* Category Filter Pills */
+.sk-pills-bar {
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #E8E8E8;
+    flex-wrap: wrap;
+}
+
+.sk-pill {
+    padding: 6px 14px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    border-radius: 20px;
+    border: 1px solid #666666;
+    background: #FFFFFF;
+    color: rgba(0, 0, 0, 0.75);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.sk-pill:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.sk-pill.active {
+    background: #059669;
+    color: #FFFFFF;
+    border-color: #059669;
+}
+
+/* Skills List */
+.sk-list-container {
+    padding: 0 24px;
+}
+
+.sk-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 14px 0;
+    border-bottom: 1px solid #E8E8E8;
+}
+
+.sk-item-row:last-child {
+    border-bottom: none;
+}
+
+.sk-item-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sk-item-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+}
+
+.sk-item-assoc {
+    font-size: 0.82rem;
+    color: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.sk-action-btn {
+    background: transparent;
+    border: none;
+    color: rgba(0, 0, 0, 0.55);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sk-action-btn:hover {
+    background: rgba(0, 0, 0, 0.06);
+    color: rgba(0, 0, 0, 0.9);
+}
+
+/* Sidebar Card */
+.sk-sidebar-card {
+    padding: 18px 20px;
+}
+
+.sk-sidebar-header {
+    margin-bottom: 14px;
+}
+
+.sk-sidebar-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+}
+
+.sk-sub-label {
+    font-size: 0.76rem;
+    color: rgba(0, 0, 0, 0.55);
+}
+
+.sk-sidebar-user-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.sk-user-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.sk-avatar-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.88rem;
+    flex-shrink: 0;
+}
+
+.sk-user-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.sk-user-name {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sk-user-headline {
+    font-size: 0.76rem;
+    color: rgba(0, 0, 0, 0.6);
+    margin: 2px 0 8px 0;
+    line-height: 1.3;
+}
+
+.sk-btn-connect {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 14px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.6);
+    background: transparent;
+    color: rgba(0, 0, 0, 0.75);
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.sk-btn-connect:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.sk-sidebar-footer {
+    margin-top: 16px;
+    border-top: 1px solid #E8E8E8;
+    padding-top: 10px;
+    text-align: center;
+}
+
+.sk-btn-show-more {
+    background: transparent;
+    border: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+}
+
+.sk-btn-show-more:hover {
+    color: rgba(0, 0, 0, 0.9);
+}
+
+/* Connect Button States */
+.sk-btn-connect.connected {
+    background: #059669 !important;
+    color: #FFFFFF !important;
+    border-color: #059669 !important;
+}
+
+/* Header Actions & Dropdown Menu */
+.sk-header-actions {
+    position: relative;
+}
+
+.sk-more-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 220px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+    z-index: 1000;
+    padding: 6px 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.sk-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #334155;
+    background: transparent;
+    border: none;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sk-dropdown-item:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.sk-dropdown-item.danger {
+    color: #DC2626;
+}
+
+.sk-dropdown-item.danger:hover {
+    background: #FEF2F2;
+    color: #B91C1C;
+}
+
+.sk-dropdown-divider {
+    height: 1px;
+    background: #E2E8F0;
+    margin: 4px 0;
+}

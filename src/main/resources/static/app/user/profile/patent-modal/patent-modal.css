@@ -1,0 +1,214 @@
+/* ==========================================
+   Patent Modal Stylesheet
+   File: src/main/resources/static/app/user/profile/patent-modal/patent-modal.css
+   ========================================== */
+
+#modal-patent.pf-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.pf-patent-modal-box {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 640px;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: pfModalSlideIn 0.25s ease-out;
+}
+
+@keyframes pfModalSlideIn {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.pf-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.pf-modal-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1F2937;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pf-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    color: #6B7280;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.pf-modal-close-btn:hover {
+    background: #F3F4F6;
+    color: #111827;
+}
+
+.pf-modal-body {
+    padding: 20px 24px;
+    max-height: 65vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pf-required-note {
+    font-size: 12px;
+    color: #6B7280;
+    margin: 0 0 4px 0;
+}
+
+.pf-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.pf-form-group label {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #374151;
+}
+
+.pf-form-group input[type="text"],
+.pf-form-group input[type="url"],
+.pf-form-group input[type="date"],
+.pf-form-group select,
+.pf-form-group textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid #4B5563;
+    border-radius: 6px;
+    color: #1F2937;
+    background: #FFFFFF;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pf-form-group input:focus,
+.pf-form-group select:focus,
+.pf-form-group textarea:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 1px #0A66C2;
+}
+
+.pf-form-group textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.pf-counter-hint {
+    display: block;
+    text-align: right;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    margin-top: 4px;
+}
+
+.pf-field-subtext {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.pf-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.pf-radio-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    color: #1e293b;
+    cursor: pointer;
+    user-select: none;
+}
+
+.pf-radio-label input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #0a66c2;
+    cursor: pointer;
+}
+
+.pf-btn-add-media {
+    align-self: flex-start;
+    padding: 6px 18px;
+    border-radius: 18px;
+    border: 1px solid #0a66c2;
+    background: transparent;
+    color: #0a66c2;
+    font-weight: 600;
+    font-size: 0.84rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    margin-top: 6px;
+}
+
+.pf-btn-add-media:hover {
+    background: #e8f4ff;
+}
+
+.pf-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 16px 24px;
+    border-top: 1px solid #E5E7EB;
+    background: #FFFFFF;
+}
+
+.pf-btn-save-modal {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 24px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.pf-btn-save-modal:hover {
+    background-color: #004182;
+}

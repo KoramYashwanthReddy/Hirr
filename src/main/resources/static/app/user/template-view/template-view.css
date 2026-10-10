@@ -1,0 +1,536 @@
+/* Template View & ATS Audit Modal Styles - Guaranteed Top Alignment & No Clipping */
+
+.tv-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.tv-modal-backdrop.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.tv-modal-container {
+    width: 100%;
+    max-width: 1120px;
+    height: 88vh;
+    max-height: 840px;
+    background: #FFFFFF;
+    border-radius: 14px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tv-modal-backdrop.active .tv-modal-container {
+    transform: translateY(0) scale(1);
+}
+
+/* Modal Top Bar */
+.tv-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+    flex-shrink: 0;
+    height: 54px;
+    box-sizing: border-box;
+}
+
+.tv-modal-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tv-modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0;
+}
+
+.tv-modal-badge {
+    background: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tv-modal-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tv-btn-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #F1F5F9;
+    border: none;
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.tv-btn-close:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+}
+
+.tv-btn-use-template {
+    background: #0A66C2;
+    color: #FFFFFF !important;
+    border: none;
+    border-radius: 6px;
+    height: 32px;
+    padding: 0 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s ease;
+}
+
+.tv-btn-use-template:hover {
+    background: #004182;
+}
+
+/* Modal Split Body */
+.tv-modal-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: #F8FAFC;
+}
+
+/* LEFT SIDE: Resume Preview Canvas (Guaranteed Top Alignment) */
+.tv-preview-col {
+    flex: 1.65;
+    padding: 20px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #F1F5F9;
+    box-sizing: border-box;
+}
+
+.tv-resume-sheet {
+    width: 100%;
+    max-width: 610px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+    padding: 28px 32px;
+    box-sizing: border-box;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #1E293B;
+}
+
+/* Resume Document Header */
+.tv-doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #0F172A;
+}
+
+.tv-doc-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0A66C2;
+    margin: 0 0 2px 0;
+    letter-spacing: -0.02em;
+}
+
+.tv-doc-role {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin: 0;
+}
+
+.tv-doc-contacts {
+    text-align: right;
+    font-size: 10.5px;
+    color: #64748B;
+    line-height: 1.35;
+}
+
+.tv-doc-contacts a {
+    color: #0A66C2;
+    text-decoration: none;
+}
+
+/* Contact Links Bar */
+.tv-doc-links-bar {
+    display: flex;
+    gap: 8px;
+    justify-content: space-around;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 5px;
+    padding: 5px 10px;
+    margin-bottom: 14px;
+    font-size: 10.5px;
+    color: #475569;
+    font-weight: 500;
+}
+
+/* Resume Sections */
+.tv-doc-sec {
+    margin-bottom: 14px;
+}
+
+.tv-doc-sec-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #0F172A;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border-bottom: 1px solid #CBD5E1;
+    padding-bottom: 2px;
+    margin-bottom: 6px;
+}
+
+.tv-doc-summary {
+    font-size: 11px;
+    color: #334155;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.tv-doc-summary strong {
+    color: #0F172A;
+    font-weight: 700;
+}
+
+/* Skills Chips Grid */
+.tv-doc-skills-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.tv-doc-skill-chip {
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2.5px 7px;
+    border-radius: 4px;
+}
+
+/* Experience Entries */
+.tv-doc-exp-item {
+    margin-bottom: 10px;
+}
+
+.tv-doc-exp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 1px;
+}
+
+.tv-doc-exp-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.tv-doc-exp-date {
+    font-size: 10.5px;
+    font-style: italic;
+    color: #64748B;
+}
+
+.tv-doc-exp-sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-style: italic;
+    color: #475569;
+    margin-bottom: 4px;
+}
+
+.tv-doc-bullets {
+    margin: 0;
+    padding-left: 14px;
+    font-size: 10.5px;
+    color: #334155;
+    line-height: 1.45;
+}
+
+.tv-doc-bullets li {
+    margin-bottom: 3px;
+}
+
+.tv-doc-bullets li strong {
+    color: #0F172A;
+    font-weight: 700;
+}
+
+/* RIGHT SIDE: ATS & Recruiter Insights Sidebar */
+.tv-sidebar-col {
+    flex: 1;
+    min-width: 360px;
+    max-width: 400px;
+    padding: 16px 20px;
+    background: #FFFFFF;
+    border-left: 1px solid #E2E8F0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+}
+
+/* CARD 1: ATS Compatibility Card */
+.tv-card-ats {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.tv-ats-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 6px;
+}
+
+.tv-card-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #64748B;
+    text-transform: uppercase;
+    margin: 0;
+}
+
+.tv-ats-check-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #EFF6FF;
+    color: #0A66C2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tv-ats-score-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.tv-ats-big-score {
+    font-size: 28px;
+    font-weight: 800;
+    color: #0A66C2;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+
+.tv-ats-match-badge {
+    background: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 8px;
+}
+
+/* Progress Bars */
+.tv-progress-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tv-progress-item-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 3px;
+}
+
+.tv-progress-track {
+    height: 5px;
+    background: #E2E8F0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.tv-progress-fill {
+    height: 100%;
+    background: #0A66C2;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+}
+
+.tv-progress-fill.green {
+    background: #16A34A;
+}
+
+/* CARD 2: Why Recruiters Love It Card */
+.tv-card-why {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.tv-card-why-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #C2410C;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin: 0 0 10px 0;
+}
+
+.tv-reasons-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tv-reason-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 11px;
+    color: #475569;
+    line-height: 1.4;
+}
+
+.tv-reason-icon {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #DCFCE7;
+    color: #16A34A;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.tv-reason-item strong {
+    color: #0F172A;
+    font-weight: 600;
+}
+
+/* CARD 3: Target Role Match Card */
+.tv-card-role {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.tv-role-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.tv-role-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.tv-role-badge {
+    background: #EFF6FF;
+    color: #0A66C2;
+    border: 1px solid #BFDBFE;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1.5px 6px;
+    border-radius: 8px;
+}
+
+.tv-benchmark-text {
+    font-size: 11px;
+    color: #64748B;
+    margin: 0 0 8px 0;
+}
+
+.tv-benchmark-text strong {
+    color: #0F172A;
+}
+
+.tv-matched-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.tv-matched-chip {
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    color: #166534;
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 2.5px 7px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}

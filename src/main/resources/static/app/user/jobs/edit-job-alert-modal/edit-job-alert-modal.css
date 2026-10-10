@@ -1,0 +1,254 @@
+/* ==========================================================================
+   Edit Job Alert Modal Styles (LinkedIn Match)
+   ========================================================================== */
+
+.eja-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    z-index: 2100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.eja-modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.eja-modal-container {
+    background: #FFFFFF;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.2s ease;
+}
+
+.eja-modal-overlay.active .eja-modal-container {
+    transform: translateY(0) scale(1);
+}
+
+.eja-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #E2E8F0;
+    background: #FFFFFF;
+}
+
+.eja-modal-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.eja-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    color: #64748B;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.eja-modal-close-btn:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.eja-modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.eja-alert-summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 16px;
+}
+
+.eja-briefcase-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #FDE68A 0%, #F59E0B 50%, #94A3B8 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.eja-alert-summary-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.eja-alert-summary-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 3px 0;
+}
+
+.eja-alert-summary-location {
+    font-size: 13px;
+    color: #475569;
+}
+
+.eja-divider {
+    height: 1px;
+    background-color: #E2E8F0;
+    margin: 0 0 20px 0;
+}
+
+.eja-section {
+    margin-bottom: 24px;
+}
+
+.eja-section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 12px 0;
+}
+
+.eja-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.eja-radio-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.eja-radio-option input[type="radio"] {
+    display: none;
+}
+
+.eja-radio-custom {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #64748B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.eja-radio-option input[type="radio"]:checked + .eja-radio-custom {
+    border-color: #057642;
+    background-color: #FFFFFF;
+}
+
+.eja-radio-option input[type="radio"]:checked + .eja-radio-custom::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #057642;
+}
+
+.eja-radio-label {
+    font-size: 14px;
+    color: #1E293B;
+    font-weight: 500;
+}
+
+.eja-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-top: 1px solid #E2E8F0;
+    background: #FFFFFF;
+}
+
+.eja-btn-delete {
+    background: transparent;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    padding: 6px 0;
+    transition: color 0.15s ease;
+}
+
+.eja-btn-delete:hover {
+    color: #DC2626;
+    text-decoration: underline;
+}
+
+.eja-footer-right-btns {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.eja-btn-back {
+    background: transparent;
+    border: 1px solid #475569;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 6px 18px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.eja-btn-back:hover {
+    background: #F1F5F9;
+    border-color: #0F172A;
+    color: #0F172A;
+}
+
+.eja-btn-save {
+    background: #0A66C2;
+    border: none;
+    color: #FFFFFF;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 6px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.eja-btn-save:hover {
+    background: #084E96;
+}

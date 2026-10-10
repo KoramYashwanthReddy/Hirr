@@ -1,0 +1,432 @@
+/* ==========================================
+   Volunteer Modal Stylesheet
+   File: src/main/resources/static/app/user/profile/volunteer-modal/volunteer-modal.css
+   ========================================== */
+
+#modal-volunteer.vol-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.vol-modal-container {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 650px;
+    border-radius: 12px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: 90vh;
+    animation: volModalSlideIn 0.25s ease-out;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@keyframes volModalSlideIn {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.vol-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.vol-modal-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #000000;
+}
+
+.vol-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    color: #666666;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.vol-modal-close-btn:hover {
+    background: #F3F4F6;
+    color: #111827;
+}
+
+.vol-modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-sizing: border-box;
+}
+
+.vol-required-note {
+    font-size: 12px;
+    color: #666666;
+    margin: 0 0 2px 0;
+}
+
+.vol-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.vol-form-group label,
+.vol-media-heading {
+    font-size: 14px;
+    font-weight: 400;
+    color: #666666;
+}
+
+.vol-input,
+.vol-select,
+.vol-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid #666666;
+    border-radius: 4px;
+    color: #000000;
+    background: #FFFFFF;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vol-input:focus,
+.vol-select:focus,
+.vol-textarea:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 1px #0A66C2;
+}
+
+.vol-select-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.vol-select-wrapper::after {
+    content: "";
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid #666666;
+    pointer-events: none;
+}
+
+.vol-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    cursor: pointer;
+}
+
+.vol-form-row.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+    .vol-form-row.two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+.vol-date-pair {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.vol-date-pair .vol-select-wrapper {
+    flex: 1;
+}
+
+.vol-checkbox-row {
+    margin: 2px 0;
+}
+
+.vol-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #000000;
+    cursor: pointer;
+    user-select: none;
+}
+
+.vol-checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #0A66C2;
+    cursor: pointer;
+}
+
+.vol-textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.vol-counter-hint {
+    display: block;
+    text-align: right;
+    font-size: 12px;
+    color: #666666;
+    margin-top: 4px;
+}
+
+/* Media Section Styling */
+.vol-media-section {
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.vol-media-subtext {
+    font-size: 12px;
+    color: #666666;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.vol-media-link {
+    color: #0A66C2;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.vol-media-link:hover {
+    text-decoration: underline;
+}
+
+.vol-btn-add-media {
+    align-self: flex-start;
+    padding: 6px 18px;
+    border-radius: 18px;
+    border: 1px solid #0A66C2;
+    background: transparent;
+    color: #0A66C2;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-width 0.15s ease;
+    margin-top: 4px;
+}
+
+.vol-btn-add-media:hover {
+    background: rgba(10, 102, 194, 0.08);
+    border-width: 2px;
+}
+
+/* Custom Inline Upload Row */
+.vol-custom-media-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.vol-input-sm {
+    flex: 1;
+    min-width: 160px;
+    padding: 8px 12px;
+    font-size: 13px;
+    border: 1px solid #94A3B8;
+    border-radius: 4px;
+    outline: none;
+    font-family: inherit;
+}
+
+.vol-input-sm:focus {
+    border-color: #0A66C2;
+}
+
+.vol-btn-sm-upload {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #FFFFFF;
+    border: 1px solid #0A66C2;
+    color: #0A66C2;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.vol-btn-sm-upload:hover {
+    background: #E8F4FF;
+}
+
+.vol-media-file-status {
+    font-size: 12px;
+    color: #64748B;
+    max-width: 140px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vol-btn-sm-add {
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.vol-btn-sm-add:hover {
+    background: #004182;
+}
+
+.vol-btn-sm-cancel {
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    background: transparent;
+    color: #64748B;
+    border: none;
+    cursor: pointer;
+}
+
+.vol-btn-sm-cancel:hover {
+    color: #000000;
+}
+
+/* Rendered Media Cards */
+.vol-media-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+.vol-media-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    max-width: 260px;
+    position: relative;
+}
+
+.vol-media-thumb {
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: #CBD5E1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #475569;
+    font-size: 11px;
+}
+
+.vol-media-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.vol-media-title-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1E293B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vol-media-sub-text {
+    font-size: 11px;
+    color: #64748B;
+}
+
+.vol-media-remove-btn {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 2px 6px;
+}
+
+.vol-media-remove-btn:hover {
+    color: #EF4444;
+}
+
+/* Footer Styling */
+.vol-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 16px 24px;
+    border-top: 1px solid #E5E7EB;
+    background: #FFFFFF;
+}
+
+.vol-btn-save {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 24px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.vol-btn-save:hover {
+    background: #004182;
+}
+

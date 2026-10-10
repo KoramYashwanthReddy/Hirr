@@ -42,6 +42,10 @@ export const registerApi = {
         });
     },
 
+    async startOAuth(provider = 'google') {
+        return await apiClient.request(`/api/auth/oauth/${provider}/url`, { method: 'GET' });
+    },
+
     async verifyOtp(email, otp) {
         const response = await apiClient.request('/api/auth/verify-otp', {
             method: 'POST',

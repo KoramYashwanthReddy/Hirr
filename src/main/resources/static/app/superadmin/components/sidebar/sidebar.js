@@ -166,7 +166,7 @@ window.SuperAdminSidebar = {
                     <div class="sa-nav-header">PLATFORM MANAGEMENT</div>
                     <a class="sa-nav-item ${isBilling ? 'active' : ''}" id="nav-billing" data-view="billing" href="/app/superadmin/billing/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-                        Billing
+                        Billing &amp; Subscriptions
                     </a>
                     <a class="sa-nav-item ${isComms ? 'active' : ''}" id="nav-communications" data-view="communications" href="/app/superadmin/communications/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>

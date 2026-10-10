@@ -1,0 +1,71 @@
+<!-- Edit Job Alert Modal Template (LinkedIn Style Match) -->
+<div id="eja-modal-overlay" class="eja-modal-overlay" onclick="window.closeEditJobAlertModal(event)">
+    <div class="eja-modal-container" onclick="event.stopPropagation()">
+        <div class="eja-modal-header">
+            <h2 class="eja-modal-title">Edit job alert</h2>
+            <button class="eja-modal-close-btn" onclick="window.closeEditJobAlertModal(event)" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="eja-modal-body">
+            <!-- Alert Preview Card -->
+            <div class="eja-alert-summary">
+                <div class="eja-briefcase-icon-box">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>
+                </div>
+                <div class="eja-alert-summary-details">
+                    <h3 class="eja-alert-summary-title" id="eja-target-title">Job Alert</h3>
+                    <div class="eja-alert-summary-location" id="eja-target-location">All Locations</div>
+                </div>
+            </div>
+
+            <div class="eja-divider"></div>
+
+            <!-- Alert Frequency -->
+            <div class="eja-section">
+                <h4 class="eja-section-title">Alert frequency</h4>
+                <div class="eja-radio-group">
+                    <label class="eja-radio-option">
+                        <input type="radio" name="eja_frequency" value="daily" checked>
+                        <span class="eja-radio-custom"></span>
+                        <span class="eja-radio-label">Daily</span>
+                    </label>
+                    <label class="eja-radio-option">
+                        <input type="radio" name="eja_frequency" value="weekly">
+                        <span class="eja-radio-custom"></span>
+                        <span class="eja-radio-label">Weekly</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Notification Type -->
+            <div class="eja-section">
+                <h4 class="eja-section-title">Notification type</h4>
+                <div class="eja-radio-group">
+                    <label class="eja-radio-option">
+                        <input type="radio" name="eja_notification" value="email_and_notification" checked>
+                        <span class="eja-radio-custom"></span>
+                        <span class="eja-radio-label">Email and notification</span>
+                    </label>
+                    <label class="eja-radio-option">
+                        <input type="radio" name="eja_notification" value="email">
+                        <span class="eja-radio-custom"></span>
+                        <span class="eja-radio-label">Email</span>
+                    </label>
+                    <label class="eja-radio-option">
+                        <input type="radio" name="eja_notification" value="notification">
+                        <span class="eja-radio-custom"></span>
+                        <span class="eja-radio-label">Notification</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="eja-modal-footer">
+            <button class="eja-btn-delete" onclick="window.deleteCurrentJobAlert()">Delete job alert</button>
+            <div class="eja-footer-right-btns">
+                <button class="eja-btn-back" onclick="window.backToJobAlertsModal()">Back</button>
+                <button class="eja-btn-save" onclick="window.saveJobAlertChanges()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>

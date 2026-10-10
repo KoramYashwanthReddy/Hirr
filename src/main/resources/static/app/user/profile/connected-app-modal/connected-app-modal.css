@@ -1,0 +1,186 @@
+/* ==========================================
+   Connected App Modal Stylesheet
+   File: src/main/resources/static/app/user/profile/connected-app-modal/connected-app-modal.css
+   ========================================== */
+
+#modal-connected-app.pf-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.pf-connected-app-modal-box {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 680px;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: 85vh;
+    animation: pfModalSlideIn 0.25s ease-out;
+}
+
+@keyframes pfModalSlideIn {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.pf-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.pf-modal-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1F2937;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pf-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    color: #6B7280;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.pf-modal-close-btn:hover {
+    background: #F3F4F6;
+    color: #111827;
+}
+
+.pf-connected-apps-grid-body {
+    overflow-y: auto;
+    padding: 20px 24px;
+    max-height: calc(85vh - 70px);
+    box-sizing: border-box;
+}
+
+.pf-connected-apps-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+@media (max-width: 600px) {
+    .pf-connected-apps-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.pf-app-card-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #ffffff;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pf-app-card-item:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.pf-app-icon-wrap {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #ffffff;
+}
+
+.blue-gradient { background: linear-gradient(135deg, #0284c7, #0369a1); }
+.orange-gradient { background: linear-gradient(135deg, #ea580c, #c2410c); }
+.purple-gradient { background: linear-gradient(135deg, #9333ea, #7e22ce); }
+.jb-dark { background: #1e1e1e; color: #38bdf8; border: 1px solid #334155; }
+.fiverr-green { background: #1dbf73; color: #fff; }
+.linkedin-blue { background: #0a66c2; color: #fff; }
+.replit-orange { background: #f97316; color: #fff; }
+.dark-bg { background: #0f172a; color: #fff; }
+.purple-bg { background: #8b5cf6; color: #fff; }
+.teal-bg { background: #14b8a6; color: #fff; }
+.green-bg { background: #22c55e; color: #fff; }
+.rose-bg { background: #f43f5e; color: #fff; }
+.indigo-bg { background: #6366f1; color: #fff; }
+.blue-bg { background: #3b82f6; color: #fff; }
+.amber-bg { background: #f59e0b; color: #fff; }
+.red-bg { background: #ef4444; color: #fff; }
+
+.pf-app-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.pf-app-name {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pf-app-desc {
+    margin: 2px 0 0 0;
+    font-size: 0.74rem;
+    color: #64748b;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.pf-btn-add-app {
+    padding: 4px 14px;
+    border-radius: 16px;
+    border: 1px solid #0a66c2;
+    background: transparent;
+    color: #0a66c2;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pf-btn-add-app:hover {
+    background: #e8f4ff;
+}
+
+.pf-btn-add-app.added {
+    border-color: #16a34a;
+    color: #16a34a;
+    background: #f0fdf4;
+}

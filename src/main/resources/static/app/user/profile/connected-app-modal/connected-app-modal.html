@@ -1,0 +1,273 @@
+<!-- ==========================================
+     Connected App Modal Template
+     File: src/main/resources/static/app/user/profile/connected-app-modal/connected-app-modal.html
+   ========================================== -->
+
+<div class="pf-modal-backdrop" id="modal-connected-app" style="display: none;">
+    <div class="pf-modal-container pf-connected-app-modal-box">
+        <div class="pf-modal-header">
+            <h2 class="pf-modal-title">Add connected app</h2>
+            <button class="pf-modal-close-btn" id="btn-close-connected-app" title="Close">&times;</button>
+        </div>
+
+        <div class="pf-modal-body pf-connected-apps-grid-body">
+            <div class="pf-connected-apps-grid" id="pf-apps-grid-list">
+                
+                <!-- Air -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap blue-gradient">Air</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Air</h4>
+                        <p class="pf-app-desc">Demonstrate how you scale creative production with AI.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Air">Add</button>
+                </div>
+
+                <!-- Base44 -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap orange-gradient">B44</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Base44</h4>
+                        <p class="pf-app-desc">Show your peers what you can do with AI.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Base44">Add</button>
+                </div>
+
+                <!-- beehiiv -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap dark-bg">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    </div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">beehiiv</h4>
+                        <p class="pf-app-desc">Spotlight your audience building and revenue growth skills.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="beehiiv">Add</button>
+                </div>
+
+                <!-- Buffer -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap teal-bg">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+                    </div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Buffer</h4>
+                        <p class="pf-app-desc">Showcase your ability to create, automate, and analyze content.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Buffer">Add</button>
+                </div>
+
+                <!-- Captions -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap purple-gradient">CC</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Captions</h4>
+                        <p class="pf-app-desc">Highlight your AI video expertise.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Captions">Add</button>
+                </div>
+
+                <!-- Chess.com -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap green-bg">♟️</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Chess.com</h4>
+                        <p class="pf-app-desc">Flex your chess skills.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Chess.com">Add</button>
+                </div>
+
+                <!-- CLion -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap jb-dark">CL</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">CLion, a JetBrains IDE</h4>
+                        <p class="pf-app-desc">Showcase your IDE skills for professional C and C++ development.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="CLion">Add</button>
+                </div>
+
+                <!-- Descript -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap red-bg">DS</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Descript</h4>
+                        <p class="pf-app-desc">Showcase your AI-powered video and podcast production skills.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Descript">Add</button>
+                </div>
+
+                <!-- Duolingo -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap green-bg">🦉</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Duolingo</h4>
+                        <p class="pf-app-desc">Showcase your language skills by adding your language score.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Duolingo">Add</button>
+                </div>
+
+                <!-- Fiverr Freelancers -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap fiverr-green">fi</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Fiverr Freelancers</h4>
+                        <p class="pf-app-desc">Showcase your freelance work and professional achievements.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Fiverr">Add</button>
+                </div>
+
+                <!-- Gamma -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap blue-bg">γ</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Gamma</h4>
+                        <p class="pf-app-desc">Showcase the presentations and documents you build with AI.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Gamma">Add</button>
+                </div>
+
+                <!-- GoLand -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap jb-dark">GO</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">GoLand, a JetBrains IDE</h4>
+                        <p class="pf-app-desc">Showcase your IDE skills for professional Go development.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="GoLand">Add</button>
+                </div>
+
+                <!-- HeyGen -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap teal-bg">HG</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">HeyGen</h4>
+                        <p class="pf-app-desc">Demonstrate how you turn ideas into AI video.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="HeyGen">Add</button>
+                </div>
+
+                <!-- HubSpot -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap orange-bg">HS</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">HubSpot</h4>
+                        <p class="pf-app-desc">Showcase your skills using our agentic customer platform.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="HubSpot">Add</button>
+                </div>
+
+                <!-- IntelliJ IDEA -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap jb-dark">IJ</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">IntelliJ IDEA, a JetBrains IDE</h4>
+                        <p class="pf-app-desc">Showcase your IDE skills for professional Java and Kotlin development.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="IntelliJ IDEA">Add</button>
+                </div>
+
+                <!-- LinkedIn Recruiter -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap linkedin-blue">in</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">LinkedIn Recruiter</h4>
+                        <p class="pf-app-desc">Recruiting Software by LinkedIn.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="LinkedIn Recruiter">Add</button>
+                </div>
+
+                <!-- Lovable -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap rose-bg">❤️</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Lovable</h4>
+                        <p class="pf-app-desc">Demonstrate your ability to build and ship apps with AI.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Lovable">Add</button>
+                </div>
+
+                <!-- Magic Patterns -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap indigo-bg">✨</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Magic Patterns</h4>
+                        <p class="pf-app-desc">Showcase how you design and ship UIs with AI.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Magic Patterns">Add</button>
+                </div>
+
+                <!-- PhpStorm -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap jb-dark">PS</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">PhpStorm, a JetBrains IDE</h4>
+                        <p class="pf-app-desc">Showcase your IDE skills for professional PHP development.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="PhpStorm">Add</button>
+                </div>
+
+                <!-- Pictory -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap purple-bg">🐙</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Pictory</h4>
+                        <p class="pf-app-desc">Showcase how you transform existing content into videos with AI.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Pictory">Add</button>
+                </div>
+
+                <!-- PyCharm -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap jb-dark">PY</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">PyCharm, a JetBrains IDE</h4>
+                        <p class="pf-app-desc">Showcase your IDE skills for professional Python development.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="PyCharm">Add</button>
+                </div>
+
+                <!-- Replit Agent -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap replit-orange">⚡</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Replit Agent</h4>
+                        <p class="pf-app-desc">Showcase how you create projects, deploy applications, and work daily with AI.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Replit Agent">Add</button>
+                </div>
+
+                <!-- Rider -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap jb-dark">RD</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Rider, a JetBrains IDE</h4>
+                        <p class="pf-app-desc">Showcase your IDE skills for professional .NET development.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Rider">Add</button>
+                </div>
+
+                <!-- WebStorm -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap jb-dark">WS</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">WebStorm, a JetBrains IDE</h4>
+                        <p class="pf-app-desc">Showcase your IDE skills for professional JavaScript and TypeScript development.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="WebStorm">Add</button>
+                </div>
+
+                <!-- Wispr Flow -->
+                <div class="pf-app-card-item">
+                    <div class="pf-app-icon-wrap dark-bg">🎙️</div>
+                    <div class="pf-app-info">
+                        <h4 class="pf-app-name">Wispr Flow</h4>
+                        <p class="pf-app-desc">Showcase how you use voice-to-text to accelerate your workflow.</p>
+                    </div>
+                    <button class="pf-btn-add-app" data-app="Wispr Flow">Add</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>

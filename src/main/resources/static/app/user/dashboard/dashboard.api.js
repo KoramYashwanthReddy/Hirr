@@ -15,5 +15,8 @@ export const dashboardApi = {
     },
     async getMyApplications(page = 0, size = 5) {
         return await apiClient.request(`/api/applications?page=${page}&size=${size}`, { method: 'GET' });
+    },
+    async getTopCompanies() {
+        return await apiClient.request('/api/jobs/top-companies', { method: 'GET' });
     }
 };

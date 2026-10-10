@@ -1,0 +1,162 @@
+/* ==========================================
+   User Profile Additional Module CSS
+   File: src/main/resources/static/app/user/profile/user-profile-additional/profile-additional.css
+   ========================================== */
+
+.pf-additional-module-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.pf-section-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.pf-section-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.pf-item-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.pf-item-icon.blue-bg { background: #EBF4FF; color: #0A66C2; }
+.pf-item-icon.green-bg { background: #F0FDF4; color: #16A34A; }
+.pf-item-icon.amber-bg { background: #FEF3C7; color: #D97706; }
+.pf-item-icon.purple-bg { background: #F3E8FF; color: #9333EA; }
+.pf-item-icon.teal-bg { background: #E6FFFA; color: #0D9488; }
+.pf-item-icon.rose-bg { background: #FFE4E6; color: #E11D48; }
+.pf-item-icon.indigo-bg { background: #E0E7FF; color: #4F46E5; }
+
+.pf-item-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.pf-item-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-item-sub {
+    font-size: 0.84rem;
+    color: #4B5563;
+    margin: 0;
+}
+
+.pf-item-meta {
+    font-size: 0.78rem;
+    color: #6B7280;
+    margin: 0 0 4px 0;
+}
+
+.pf-item-desc {
+    font-size: 0.84rem;
+    color: #374151;
+    line-height: 1.45;
+    margin: 4px 0 0 0;
+}
+
+/* Recommendations Card */
+.pf-recommendation-item {
+    display: flex;
+    gap: 14px;
+    background: #FFFFFF;
+}
+
+.pf-rec-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.pf-rec-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-rec-role {
+    font-size: 0.82rem;
+    color: #6B7280;
+    margin: 0 0 6px 0;
+}
+
+.pf-rec-text {
+    font-size: 0.84rem;
+    color: #374151;
+    line-height: 1.45;
+    font-style: italic;
+    background: #F8FAFC;
+    padding: 10px 14px;
+    border-left: 3px solid #0A66C2;
+    border-radius: 0 6px 6px 0;
+    margin: 0;
+}
+
+/* Test Scores & Languages Grid */
+.pf-scores-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.pf-score-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pf-score-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1F2937;
+}
+
+.pf-score-val {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0A66C2;
+}
+
+.pf-score-date {
+    font-size: 0.76rem;
+    color: #6B7280;
+}
+
+/* Loading & Empty States */
+.pf-additional-loading, .pf-additional-empty, .pf-additional-error {
+    padding: 24px;
+    text-align: center;
+    font-size: 14px;
+    color: #6B7280;
+    background: #FFFFFF;
+    border-radius: 8px;
+    border: 1px solid #E5E7EB;
+}
+.pf-additional-error { color: #DC2626; border-color: #FCA5A5; }

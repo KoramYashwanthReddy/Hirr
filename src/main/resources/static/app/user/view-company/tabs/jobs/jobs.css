@@ -1,0 +1,348 @@
+/* ==========================================================================
+   Company Jobs Tab Module CSS
+   File: /app/user/view-company/tabs/jobs/jobs.css
+   ========================================================================== */
+
+.co-jobs-tab-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* 1. SEARCH & FILTERS HEADER CARD */
+.co-jobs-search-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.co-jobs-search-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.co-jobs-search-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.co-jobs-count-badge {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #0A66C2;
+    background: #EFF6FF;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid #BFDBFE;
+}
+
+.co-jobs-input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+@media (max-width: 768px) {
+    .co-jobs-input-row {
+        flex-direction: column;
+    }
+}
+
+.co-jobs-input-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.co-jobs-input-wrap svg {
+    position: absolute;
+    left: 12px;
+    color: #64748B;
+    pointer-events: none;
+}
+
+.co-jobs-input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px 0 38px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    color: #0F172A;
+    background: #FAFAFA;
+    transition: all 0.15s ease;
+}
+
+.co-jobs-input:focus {
+    outline: none;
+    border-color: #0A66C2;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.12);
+}
+
+.co-jobs-select {
+    height: 40px;
+    padding: 0 32px 0 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #334155;
+    background: #FAFAFA url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.co-jobs-select:focus {
+    outline: none;
+    border-color: #0A66C2;
+    background-color: #FFFFFF;
+}
+
+/* Quick Filter Badges */
+.co-jobs-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.co-filter-pill {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #475569;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    padding: 5px 12px;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.co-filter-pill:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+}
+
+.co-filter-pill.active {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border-color: #0A66C2;
+    font-weight: 600;
+}
+
+/* 2. FEATURED SPOTLIGHT JOB BANNER */
+.co-job-spotlight-card {
+    background: linear-gradient(135deg, #F0F7FF 0%, #FFFFFF 100%);
+    border: 1px solid #BFDBFE;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(10, 102, 194, 0.06);
+    position: relative;
+}
+
+.co-spotlight-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #0284C7;
+    background: #E0F2FE;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+}
+
+.co-spotlight-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 8px;
+}
+
+.co-spotlight-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+    line-height: 1.35;
+}
+
+.co-spotlight-desc {
+    font-size: 0.88rem;
+    color: #475569;
+    line-height: 1.5;
+    margin: 0 0 14px;
+}
+
+.co-spotlight-meta-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.co-spotlight-tag-item {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #334155;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+
+.co-spotlight-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 3. OPEN POSITIONS LIST */
+.co-jobs-list-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.co-job-card-item {
+    padding: 16px;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    background: #FFFFFF;
+    transition: all 0.15s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.co-job-card-item:hover {
+    border-color: #0A66C2;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    transform: translateY(-1px);
+}
+
+.co-job-item-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.co-job-item-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #0F172A;
+    text-decoration: none;
+    margin: 0 0 4px;
+    display: inline-block;
+    transition: color 0.15s ease;
+}
+
+.co-job-item-title:hover {
+    color: #0A66C2;
+}
+
+.co-job-item-dept {
+    font-size: 0.82rem;
+    color: #64748B;
+    margin-bottom: 10px;
+}
+
+.co-job-item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.co-job-pill {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #475569;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    padding: 3px 8px;
+    border-radius: 4px;
+}
+
+.co-job-pill.highlight {
+    color: #16A34A;
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+    font-weight: 600;
+}
+
+.co-job-item-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.co-job-posted-time {
+    font-size: 0.75rem;
+    color: #94A3B8;
+}
+
+/* 4. RECRUITMENT & BENEFITS SUMMARY */
+.co-jobs-culture-summary {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.co-jobs-benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+}
+
+@media (max-width: 768px) {
+    .co-jobs-benefits-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.co-jobs-benefit-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 14px 12px;
+    text-align: center;
+}
+
+.co-jobs-benefit-icon {
+    font-size: 1.5rem;
+    margin-bottom: 6px;
+}
+
+.co-jobs-benefit-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0 0 4px;
+}
+
+.co-jobs-benefit-desc {
+    font-size: 0.75rem;
+    color: #64748B;
+    line-height: 1.4;
+    margin: 0;
+}

@@ -62,6 +62,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     private final ApplicationStatusHistoryRepository statusHistoryRepository;
     private final UserRepository userRepository;
     private final com.hyrrapp.modules.automation.event.DomainEventPublisher domainEventPublisher;
+    private final com.hyrrapp.modules.notification.service.NotificationService notificationService;
 
     @Override
     @Transactional
@@ -87,6 +88,21 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
 
         recordHistory(savedApplication, currentStatus, newStatus, user);
         log.info("User {} transitioned application ID {} from {} to {}", user.getId(), applicationId, currentStatus, newStatus);
+
+        try {
+            notificationService.createNotification(
+                    com.hyrrapp.modules.notification.dto.CreateNotificationCommand.builder()
+                            .userId(user.getId())
+                            .type(com.hyrrapp.modules.notification.entity.NotificationType.APPLICATION_STATUS_CHANGED)
+                            .title("Application Status Updated")
+                            .message("Your application for " + savedApplication.getJobTitle() + " at " + savedApplication.getCompanyName() + " has been updated to " + newStatus + ".")
+                            .relatedResourceType(com.hyrrapp.modules.notification.entity.RelatedResourceType.APPLICATION)
+                            .relatedResourceId(savedApplication.getId())
+                            .build()
+            );
+        } catch (Exception ex) {
+            log.warn("Failed to create status change notification for user {}: {}", user.getId(), ex.getMessage());
+        }
 
         return JobApplicationResponse.fromEntity(savedApplication);
     }

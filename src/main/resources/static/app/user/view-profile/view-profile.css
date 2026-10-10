@@ -1,0 +1,625 @@
+/* ==========================================================================
+   View Other User Profile CSS (Self-Contained Module)
+   File: /app/user/view-profile/view-profile.css
+   ========================================================================== */
+
+/* Page Background & Base Typography */
+body.pf-body {
+    background-color: #F4F2EE;
+    color: rgba(0, 0, 0, 0.9);
+    font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Main Grid Container Layout */
+.pf-main-container {
+    max-width: 1128px;
+    margin: 20px auto 32px;
+    padding: 0 16px;
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+@media (max-width: 900px) {
+    .pf-main-container {
+        flex-direction: column;
+    }
+    .pf-col-right {
+        width: 100% !important;
+    }
+}
+
+.pf-col-left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pf-col-right {
+    width: 325px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: sticky;
+    top: 68px;
+    align-self: flex-start;
+}
+
+/* Card Base Structure */
+.pf-card {
+    background: #FFFFFF;
+    border: 1px solid #E0E0E0;
+    border-radius: 10px;
+    padding: 20px 24px;
+    position: relative;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.pf-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.pf-card-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0;
+    color: rgba(0, 0, 0, 0.9);
+    letter-spacing: -0.01em;
+}
+
+.pf-link-btn {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #0A66C2;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.pf-link-btn:hover {
+    text-decoration: underline;
+    color: #004182;
+}
+
+/* 1. HERO PROFILE CARD */
+.pf-hero-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.pf-hero-banner {
+    height: 150px;
+    background: linear-gradient(135deg, #0A66C2 0%, #004182 100%);
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.clickable-cover:hover .vp-cover-hover-overlay {
+    opacity: 1;
+}
+
+.vp-cover-hover-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.pf-hero-body {
+    padding: 0 24px 24px;
+    position: relative;
+}
+
+.pf-avatar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: -64px;
+    margin-bottom: 16px;
+}
+
+.pf-avatar-wrapper {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    cursor: pointer;
+}
+
+.clickable-avatar:hover .vp-avatar-hover-overlay {
+    opacity: 1;
+}
+
+.pf-avatar-circle {
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    border: 4px solid #FFFFFF;
+    background: #0A66C2;
+    color: #FFFFFF;
+    font-size: 2.75rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+}
+
+.vp-avatar-hover-overlay {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    border: 4px solid transparent;
+}
+
+.pf-status-dot {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    width: 14px;
+    height: 14px;
+    background: #16A34A;
+    border: 2.5px solid #FFFFFF;
+    border-radius: 50%;
+    z-index: 2;
+}
+
+.pf-hero-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pf-user-name {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+}
+
+.pf-verified-badge {
+    color: #0A66C2;
+    flex-shrink: 0;
+}
+
+.pf-pronouns {
+    font-size: 0.85rem;
+    color: rgba(0, 0, 0, 0.6);
+}
+
+.pf-user-headline {
+    font-size: 1rem;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 6px 0 0;
+    line-height: 1.4;
+    font-weight: 400;
+}
+
+.pf-user-location {
+    font-size: 0.88rem;
+    color: rgba(0, 0, 0, 0.6);
+    margin: 8px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Open to work Box */
+.pf-open-work-box {
+    background: #F3F6F8;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 14px;
+}
+
+.pf-open-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pf-open-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #137333;
+}
+
+.pf-badge-pill {
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.pf-badge-pill.green {
+    background: #E6F4EA;
+    color: #137333;
+}
+
+.pf-open-sub {
+    font-size: 0.82rem;
+    color: rgba(0, 0, 0, 0.6);
+    margin: 4px 0 0;
+}
+
+/* Action Buttons (Follow, Message) */
+.pf-actions-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}
+
+.pf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    text-decoration: none;
+    box-sizing: border-box;
+}
+
+.pf-btn-primary {
+    background-color: #0A66C2;
+    color: #FFFFFF;
+}
+
+.pf-btn-primary:hover {
+    background-color: #004182;
+    color: #FFFFFF;
+}
+
+.pf-btn-secondary {
+    background-color: rgba(0, 0, 0, 0.06);
+    color: rgba(0, 0, 0, 0.75);
+    border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.pf-btn-secondary:hover {
+    background-color: rgba(0, 0, 0, 0.1);
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pf-btn-outline {
+    background-color: transparent;
+    color: #0A66C2;
+    border: 1px solid #0A66C2;
+}
+
+.pf-btn-outline:hover {
+    background-color: rgba(10, 102, 194, 0.08);
+    border-color: #004182;
+    color: #004182;
+}
+
+/* 2. ABOUT CARD */
+.pf-about-text {
+    font-size: 0.9rem;
+    color: rgba(0, 0, 0, 0.85);
+    line-height: 1.55;
+    margin: 0;
+}
+
+/* 3 to 10. TIMELINE / ITEM LIST STYLING */
+.pf-timeline, .pf-section-list, .pf-cert-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-timeline-item, .pf-edu-item {
+    display: flex;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #EFEFEF;
+}
+
+.pf-timeline-item:last-child, .pf-edu-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.pf-exp-logo, .pf-edu-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.pf-exp-logo.blue-bg { background: #E8F0FE; color: #1A73E8; }
+.pf-exp-logo.purple-bg { background: #F3E8FF; color: #9333EA; }
+.pf-edu-logo.amber-bg { background: #FEF3C7; color: #D97706; }
+
+.pf-exp-details, .pf-edu-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.pf-exp-role, .pf-edu-school {
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 2px;
+}
+
+.pf-exp-company, .pf-edu-degree {
+    font-size: 0.88rem;
+    color: rgba(0, 0, 0, 0.7);
+    margin: 0 0 2px;
+}
+
+.pf-exp-dates {
+    font-size: 0.82rem;
+    color: rgba(0, 0, 0, 0.55);
+    margin: 0;
+}
+
+/* SKILLS CHIPS */
+.pf-skills-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pf-chip {
+    background: #F2F4F7;
+    border-radius: 16px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1F2937;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #E5E7EB;
+}
+
+/* RIGHT SIDEBAR */
+.pf-sidebar-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 14px;
+}
+
+.pf-people-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.pf-people-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.pf-people-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pf-people-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.pf-people-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    text-decoration: none;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pf-people-name:hover {
+    color: #0A66C2;
+    text-decoration: underline;
+}
+
+.pf-people-headline {
+    font-size: 0.78rem;
+    color: rgba(0, 0, 0, 0.6);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+}
+
+.vp-copy-link-box {
+    background: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.vp-url-text {
+    font-size: 0.82rem;
+    color: #334155;
+    font-weight: 600;
+    word-break: break-all;
+}
+
+/* PHOTO & COVER PREVIEW MODAL POPUP */
+.vp-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.vp-modal-backdrop.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.vp-modal-card {
+    background: #FFFFFF;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    transform: scale(0.92);
+    transition: transform 0.25s ease;
+}
+
+.vp-modal-backdrop.active .vp-modal-card {
+    transform: scale(1);
+}
+
+.vp-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.vp-modal-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.vp-modal-close {
+    background: transparent;
+    border: none;
+    color: #64748B;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease;
+}
+
+.vp-modal-close:hover {
+    background-color: #F1F5F9;
+    color: #0F172A;
+}
+
+.vp-modal-body {
+    padding: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #0F172A;
+    min-height: 260px;
+}
+
+.vp-preview-circle {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: #0A66C2;
+    color: #FFFFFF;
+    font-size: 4.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    border: 4px solid #FFFFFF;
+    overflow: hidden;
+}
+
+.vp-preview-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vp-preview-cover {
+    width: 100%;
+    height: 180px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0A66C2 0%, #004182 100%);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    overflow: hidden;
+    position: relative;
+}
+
+.vp-preview-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vp-modal-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-top: 1px solid #E2E8F0;
+    background: #F8FAFC;
+}
+
+.vp-modal-caption {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #334155;
+}

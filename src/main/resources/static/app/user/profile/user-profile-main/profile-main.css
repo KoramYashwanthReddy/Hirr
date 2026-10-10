@@ -1,0 +1,496 @@
+/* ==========================================
+   User Profile Main Module CSS
+   File: src/main/resources/static/app/user/profile/user-profile-main/profile-main.css
+   ========================================== */
+
+/* Main Module Container Layout */
+.pf-main-module-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+/* Analytics Card */
+.pf-analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.pf-analytic-item {
+    background: #F8FAFC;
+    border: 1px solid #F1F5F9;
+    border-radius: 8px;
+    padding: 12px 14px;
+}
+
+.pf-analytic-num {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1F2937;
+}
+
+.pf-analytic-label {
+    font-size: 0.82rem;
+    color: #6B7280;
+    margin: 2px 0;
+}
+
+.pf-analytic-trend.green {
+    font-size: 0.76rem;
+    color: #10B981;
+    font-weight: 600;
+}
+
+.pf-analytic-sub {
+    font-size: 0.76rem;
+    color: #9CA3AF;
+}
+
+/* About Card */
+.pf-about-text {
+    font-size: 0.88rem;
+    color: #374151;
+    line-height: 1.55;
+    margin: 0 0 12px 0;
+}
+
+.pf-competencies-title {
+    font-size: 0.70rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #6B7280;
+    margin-bottom: 8px;
+}
+
+.pf-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pf-chip {
+    background: #F1F5F9;
+    border-radius: 12px;
+    padding: 4px 12px;
+    font-size: 0.80rem;
+    color: #374151;
+    font-weight: 500;
+}
+
+/* Featured Section Grid */
+.pf-featured-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.pf-featured-card {
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    background: #FAFAFA;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pf-featured-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.pf-featured-header {
+    background: #0A66C2;
+    color: #FFFFFF;
+    padding: 10px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pf-featured-header.article-bg { background: #0A66C2; }
+.pf-featured-header.project-bg { background: #16A34A; }
+
+.pf-featured-body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pf-featured-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+    line-height: 1.35;
+}
+
+.pf-featured-snippet {
+    font-size: 0.82rem;
+    color: #4B5563;
+    line-height: 1.4;
+    margin: 0;
+}
+
+.pf-featured-footer {
+    font-size: 0.76rem;
+    color: #6B7280;
+    margin-top: 4px;
+}
+
+/* Experience Timeline */
+.pf-timeline {
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-timeline-item {
+    display: flex;
+    gap: 12px;
+}
+
+.pf-exp-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.pf-exp-logo.blue-bg { background: #EFF6FF; color: #2563EB; }
+.pf-exp-logo.purple-bg { background: #F3E8FF; color: #9333EA; }
+
+.pf-exp-role {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0 0 2px 0;
+}
+
+.pf-exp-company {
+    font-size: 0.84rem;
+    color: #4B5563;
+    margin: 0 0 2px 0;
+}
+
+.pf-exp-dates {
+    font-size: 0.78rem;
+    color: #6B7280;
+    margin: 0 0 8px 0;
+}
+
+.pf-exp-bullets {
+    margin: 0 0 8px 0;
+    padding-left: 14px;
+    font-size: 0.84rem;
+    color: #374151;
+    line-height: 1.45;
+}
+
+.pf-exp-bullets li {
+    margin-bottom: 4px;
+}
+
+.pf-skills-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pf-skill-pill {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 0.76rem;
+    color: #4B5563;
+    font-weight: 500;
+}
+
+/* Education Items */
+.pf-edu-item {
+    display: flex;
+    gap: 12px;
+}
+
+.pf-edu-logo.amber-bg {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    background: #FEF3C7;
+    color: #D97706;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pf-edu-school {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0 0 2px 0;
+}
+
+.pf-edu-degree {
+    font-size: 0.84rem;
+    color: #4B5563;
+    margin: 0 0 2px 0;
+}
+
+.pf-edu-dates {
+    font-size: 0.78rem;
+    color: #6B7280;
+    margin: 0 0 4px 0;
+}
+
+.pf-edu-activities {
+    font-size: 0.82rem;
+    color: #374151;
+    margin: 0;
+}
+
+/* Licenses & Certifications */
+.pf-cert-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-cert-item {
+    display: flex;
+    gap: 12px;
+}
+
+.pf-cert-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pf-cert-logo.orange-bg { background: #FFEDD5; color: #EA580C; }
+.pf-cert-logo.blue-bg { background: #EFF6FF; color: #2563EB; }
+
+.pf-cert-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0 0 2px 0;
+}
+
+.pf-cert-issuer {
+    font-size: 0.84rem;
+    color: #4B5563;
+    margin: 0 0 2px 0;
+}
+
+.pf-cert-id {
+    font-size: 0.78rem;
+    color: #6B7280;
+    margin: 0 0 4px 0;
+}
+
+.pf-cert-link {
+    font-size: 0.82rem;
+    color: #0A66C2;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.pf-cert-link:hover {
+    text-decoration: underline;
+}
+
+/* Skills Card */
+.pf-skills-card {
+    padding-bottom: 0 !important;
+}
+
+.pf-skills-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    margin-top: 4px !important;
+}
+
+.pf-skill-box {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid #E8E8E8 !important;
+    border-radius: 0 !important;
+    padding: 14px 0 !important;
+    box-shadow: none !important;
+}
+
+.pf-skill-box:last-child {
+    border-bottom: none !important;
+}
+
+.pf-skill-info {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+}
+
+.pf-skill-name {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+    margin: 0 0 2px 0 !important;
+    line-height: 1.35 !important;
+}
+
+.pf-skill-tags {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    margin-top: 3px !important;
+}
+
+.pf-skill-tag {
+    font-size: 0.82rem !important;
+    color: rgba(0, 0, 0, 0.6) !important;
+    font-weight: 500 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+.pf-skill-assoc {
+    font-size: 0.83rem !important;
+    color: rgba(0, 0, 0, 0.7) !important;
+    font-weight: 400 !important;
+    display: flex !important;
+    align-items: center !important;
+    margin-top: 4px !important;
+}
+
+.pf-badge-pill {
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    padding: 3px 10px !important;
+    border-radius: 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+}
+
+.pf-badge-pill.green { background: #E6F4EA !important; color: #137333 !important; }
+.pf-badge-pill.gray { background: #F1F3F4 !important; color: #5F6368 !important; }
+
+/* Skills Footer Button */
+.pf-skills-footer {
+    border-top: 1px solid #E8E8E8 !important;
+    margin-top: 8px !important;
+    margin-left: -20px !important;
+    margin-right: -20px !important;
+}
+
+.pf-btn-show-all {
+    width: 100% !important;
+    padding: 14px 20px !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    color: rgba(0, 0, 0, 0.65) !important;
+    background: transparent !important;
+    border: none !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-decoration: none !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+    border-bottom-left-radius: 8px !important;
+    border-bottom-right-radius: 8px !important;
+}
+
+.pf-btn-show-all:hover {
+    background: rgba(0, 0, 0, 0.04) !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+}
+
+/* Resume & ATS Score */
+.pf-resume-content-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pf-resume-doc-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.pf-resume-doc-box:hover {
+    background: #F1F5F9;
+}
+
+.pf-pdf-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    background: #FEE2E2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pf-resume-info {
+    flex: 1;
+}
+
+.pf-resume-name {
+    font-size: 0.90rem;
+    font-weight: 600;
+    color: #1F2937;
+}
+
+.pf-resume-sub {
+    font-size: 0.78rem;
+    color: #6B7280;
+}
+
+.pf-ats-note {
+    font-size: 0.84rem;
+    color: #4B5563;
+    line-height: 1.45;
+    margin: 0;
+}
+
+/* Loading & Empty States */
+.pf-main-loading, .pf-main-empty, .pf-main-error {
+    padding: 24px;
+    text-align: center;
+    font-size: 14px;
+    color: #6B7280;
+    background: #FFFFFF;
+    border-radius: 8px;
+    border: 1px solid #E5E7EB;
+}
+.pf-main-error { color: #DC2626; border-color: #FCA5A5; }

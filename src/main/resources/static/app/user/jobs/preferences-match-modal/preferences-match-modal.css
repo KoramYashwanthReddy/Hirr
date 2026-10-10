@@ -1,0 +1,155 @@
+/* ==========================================================================
+   Preferences Match Modal Styles (LinkedIn Match)
+   ========================================================================== */
+
+.pm-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    z-index: 2200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.pm-modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.pm-modal-container {
+    background: #FFFFFF;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.2s ease;
+}
+
+.pm-modal-overlay.active .pm-modal-container {
+    transform: translateY(0) scale(1);
+}
+
+.pm-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #E8E8E8;
+    background: #FFFFFF;
+}
+
+.pm-modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+    font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pm-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 22px;
+    color: rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pm-modal-close-btn:hover {
+    background: #F3F2EF;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pm-modal-body {
+    padding: 24px;
+}
+
+.pm-subhead-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.pm-section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+    font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.pm-edit-btn {
+    background: transparent;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(0, 0, 0, 0.7);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pm-edit-btn:hover {
+    background: #F3F2EF;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pm-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.pm-match-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.pm-check-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pm-circle-gray {
+    background-color: #8C8C8C;
+}
+
+.pm-circle-green {
+    background-color: #057642;
+}
+
+.pm-match-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}

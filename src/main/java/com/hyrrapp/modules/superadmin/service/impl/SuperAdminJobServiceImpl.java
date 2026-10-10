@@ -167,7 +167,7 @@ public class SuperAdminJobServiceImpl implements SuperAdminJobService {
         map.put("verificationStatus", "VERIFIED");
         map.put("verified", true);
         map.put("activeJobsCount", jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(job.getCompanyId() != null ? job.getCompanyId() : -1L, "ACTIVE"));
-        map.put("primaryContact", job.getPostedBy() != null ? job.getPostedBy() : "Priya Sharma (Recruiter)");
+        map.put("primaryContact", job.getPostedBy() != null ? job.getPostedBy() : "System Recruiter");
 
         if (job.getCompanyId() != null) {
             companyRepository.findById(job.getCompanyId()).ifPresent(c -> {
@@ -194,8 +194,8 @@ public class SuperAdminJobServiceImpl implements SuperAdminJobService {
         
         java.util.Map<String, Object> l1 = new java.util.HashMap<>();
         l1.put("title", "Job created");
-        l1.put("time", job.getCreatedAt() != null ? job.getCreatedAt().toString() : "15 Sep 2026, 09:30 AM");
-        l1.put("sub", "by " + (job.getPostedBy() != null ? job.getPostedBy() : "Priya Sharma"));
+        l1.put("time", job.getCreatedAt() != null ? job.getCreatedAt().toString() : "N/A");
+        l1.put("sub", "by " + (job.getPostedBy() != null ? job.getPostedBy() : "System Admin"));
         l1.put("type", "green");
         logs.add(l1);
 

@@ -1,0 +1,44 @@
+<!-- Preferences Match Modal Template (LinkedIn Style Match) -->
+<div id="pm-modal-overlay" class="pm-modal-overlay" onclick="window.closePreferencesMatchModal(event)">
+    <div class="pm-modal-container" onclick="event.stopPropagation()">
+        <div class="pm-modal-header">
+            <h2 class="pm-modal-title">Preferences match</h2>
+            <button class="pm-modal-close-btn" onclick="window.closePreferencesMatchModal(event)" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="pm-modal-body">
+            <div class="pm-subhead-row">
+                <h3 class="pm-section-title">Preferences</h3>
+                <button class="pm-edit-btn" onclick="window.openEditPreferencesFromMatch()" title="Edit preferences">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </button>
+            </div>
+
+            <div class="pm-items-list">
+                <!-- Item 1: Salary match (gray checkmark circle) -->
+                <div class="pm-match-item">
+                    <div class="pm-check-circle pm-circle-gray">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <span class="pm-match-text" id="pm-salary-text">1.3M INR/yr - 1.7M INR/yr</span>
+                </div>
+
+                <!-- Item 2: Workplace match (green checkmark circle) -->
+                <div class="pm-match-item">
+                    <div class="pm-check-circle pm-circle-green">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <span class="pm-match-text" id="pm-workplace-text">On-site</span>
+                </div>
+
+                <!-- Item 3: Job type match (green checkmark circle) -->
+                <div class="pm-match-item">
+                    <div class="pm-check-circle pm-circle-green">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <span class="pm-match-text" id="pm-type-text">Full-time</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

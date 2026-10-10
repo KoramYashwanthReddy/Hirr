@@ -241,6 +241,61 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
                         "  </div>\n" +
                         "</div>",
                 "{{invitee_name}}, {{inviter_name}}, {{role_name}}, {{invite_accept_url}}");
+
+        createIfNotExists("PAYMENT_CONFIRMATION", "Payment Confirmation & Receipt", "Sent when payment transaction is successfully verified", "Billing & Subscriptions",
+                "Payment Receipt & Confirmation — {{invoice_number}}",
+                "<div style=\"font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px;\">\n" +
+                        "  <h2 style=\"color: #16a34a;\">Payment Received!</h2>\n" +
+                        "  <p>Hello {{customer_name}},</p>\n" +
+                        "  <p>Thank you for your payment. We have successfully processed your transaction.</p>\n" +
+                        "  <table style=\"width: 100%; border-collapse: collapse; margin: 20px 0;\">\n" +
+                        "    <tr><td style=\"padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-weight: bold;\">Invoice No:</td><td style=\"padding: 8px 0; border-bottom: 1px solid #f1f5f9;\">{{invoice_number}}</td></tr>\n" +
+                        "    <tr><td style=\"padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-weight: bold;\">Amount Paid:</td><td style=\"padding: 8px 0; border-bottom: 1px solid #f1f5f9;\">{{currency}} {{amount}}</td></tr>\n" +
+                        "    <tr><td style=\"padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-weight: bold;\">Plan Name:</td><td style=\"padding: 8px 0; border-bottom: 1px solid #f1f5f9;\">{{plan_name}}</td></tr>\n" +
+                        "    <tr><td style=\"padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-weight: bold;\">Transaction ID:</td><td style=\"padding: 8px 0; border-bottom: 1px solid #f1f5f9;\">{{transaction_id}}</td></tr>\n" +
+                        "  </table>\n" +
+                        "  <p style=\"color: #64748b; font-size: 13px;\">If you have any billing inquiries, contact us at {{support_email}}.</p>\n" +
+                        "</div>",
+                "{{customer_name}}, {{invoice_number}}, {{amount}}, {{currency}}, {{plan_name}}, {{transaction_id}}, {{support_email}}");
+
+        createIfNotExists("PAYMENT_FAILED", "Payment Failed Notice", "Sent when payment processing fails", "Billing & Subscriptions",
+                "Action Required: Payment Attempt Failed — HirrApp",
+                "<div style=\"font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #fee2e2; background-color: #fff5f5; border-radius: 8px;\">\n" +
+                        "  <h2 style=\"color: #dc2626;\">Payment Attempt Failed</h2>\n" +
+                        "  <p>Hello {{customer_name}},</p>\n" +
+                        "  <p>We were unable to process your recent payment of <strong>{{currency}} {{amount}}</strong> for subscription <strong>{{plan_name}}</strong>.</p>\n" +
+                        "  <p><strong>Reason:</strong> {{failure_reason}}</p>\n" +
+                        "  <p style=\"margin-top: 20px;\">Please update your payment method or retry the transaction to prevent service interruption.</p>\n" +
+                        "</div>",
+                "{{customer_name}}, {{amount}}, {{currency}}, {{plan_name}}, {{failure_reason}}, {{support_email}}");
+
+        createIfNotExists("INVOICE_ISSUED", "Invoice Issued Notice", "Sent when a new tax invoice is generated", "Billing & Subscriptions",
+                "New Invoice Issued: {{invoice_number}} — HirrApp",
+                "<div style=\"font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px;\">\n" +
+                        "  <h2 style=\"color: #0284c7;\">Tax Invoice Issued</h2>\n" +
+                        "  <p>Hello {{customer_name}},</p>\n" +
+                        "  <p>A new tax invoice <strong>{{invoice_number}}</strong> for <strong>{{currency}} {{amount}}</strong> has been generated for your workspace.</p>\n" +
+                        "  <p>You can view and download your invoice anytime from your HirrApp billing portal.</p>\n" +
+                        "</div>",
+                "{{customer_name}}, {{invoice_number}}, {{amount}}, {{currency}}, {{plan_name}}");
+
+        createIfNotExists("RENEWAL_REMINDER", "Upcoming Renewal Reminder", "Sent 3 days prior to subscription auto-renewal", "Billing & Subscriptions",
+                "Upcoming Subscription Renewal Reminder — HirrApp",
+                "<div style=\"font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px;\">\n" +
+                        "  <h2 style=\"color: #0284c7;\">Subscription Renewal Notice</h2>\n" +
+                        "  <p>Hello {{customer_name}},</p>\n" +
+                        "  <p>Your subscription <strong>{{plan_name}}</strong> is scheduled to auto-renew on <strong>{{renewal_date}}</strong> for <strong>{{currency}} {{amount}}</strong>.</p>\n" +
+                        "</div>",
+                "{{customer_name}}, {{plan_name}}, {{renewal_date}}, {{amount}}, {{currency}}");
+
+        createIfNotExists("REFUND_PROCESSED", "Refund Processed Notice", "Sent when a refund is issued and completed", "Billing & Subscriptions",
+                "Refund Processed: {{refund_number}} — HirrApp",
+                "<div style=\"font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px;\">\n" +
+                        "  <h2 style=\"color: #16a34a;\">Refund Processed</h2>\n" +
+                        "  <p>Hello {{customer_name}},</p>\n" +
+                        "  <p>Your refund of <strong>{{currency}} {{refund_amount}}</strong> for refund reference <strong>{{refund_number}}</strong> has been processed successfully.</p>\n" +
+                        "</div>",
+                "{{customer_name}}, {{refund_number}}, {{refund_amount}}, {{currency}}, {{support_email}}");
     }
 
     private void createIfNotExists(String key, String name, String description, String category, String subject, String html, String variables) {

@@ -68,6 +68,19 @@ public class UserJobPreference {
     @Builder.Default
     private boolean preferNotToSpecifySalary = false;
 
+    @Column(name = "notice_period", length = 50)
+    private String noticePeriod;
+
+    @Column(name = "expected_salary", length = 50)
+    private String expectedSalary;
+
+    @Column(name = "start_date", length = 50)
+    private String startDate;
+
+    @Column(name = "visibility", length = 50)
+    @Builder.Default
+    private String visibility = "everyone";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

@@ -1,0 +1,79 @@
+<!-- ==========================================
+     Recommendation Modal Template (2-Step Flow)
+     File: src/main/resources/static/app/user/profile/recommendation-modal/recommendation-modal.html
+   ========================================== -->
+
+<div class="pf-modal-backdrop" id="modal-recommendation" style="display: none;">
+    <div class="pf-modal-container pf-recommendation-modal-box">
+        <div class="pf-modal-header">
+            <h2 class="pf-modal-title" id="rec-modal-title">Ask for a recommendation</h2>
+            <button class="pf-modal-close-btn" id="btn-close-recommendation" title="Close">&times;</button>
+        </div>
+
+        <!-- STEP 1: Search for person -->
+        <div id="rec-step-1" class="pf-modal-step">
+            <div class="pf-modal-body">
+                <h4 class="pf-step-subtitle">Help us personalize your request</h4>
+                <p class="pf-required-note">* Indicates required</p>
+
+                <div class="pf-form-group">
+                    <label for="rec-search-input">Who do you want to ask?</label>
+                    <div class="pf-search-input-wrap">
+                        <label for="rec-search-input" class="pf-search-lbl">Search for people*</label>
+                        <input type="text" id="rec-search-input" placeholder="ADHARSH KUMAR" value="ADHARSH KUMAR" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pf-modal-footer pf-step-footer">
+                <span class="pf-step-indicator">1 of 2</span>
+                <button type="button" class="pf-btn-primary-modal" id="btn-rec-step1-continue">Continue</button>
+            </div>
+        </div>
+
+        <!-- STEP 2: Configure relationship and message -->
+        <div id="rec-step-2" class="pf-modal-step" style="display: none;">
+            <div class="pf-modal-body">
+                <h4 class="pf-step-subtitle">Help us personalize your request</h4>
+                
+                <div class="pf-rec-person-card">
+                    <div class="pf-person-avatar-circle">AK</div>
+                    <div class="pf-person-details">
+                        <strong class="pf-person-name-title">ADHARSH KUMAR • 1st</strong>
+                        <p class="pf-person-sub-title">Senior Software Engineer at CloudTech Systems</p>
+                    </div>
+                </div>
+
+                <p class="pf-required-note">* Indicates required</p>
+
+                <div class="pf-form-group">
+                    <label for="rec-relationship">How do you know ADHARSH?</label>
+                    <label for="rec-relationship" class="pf-field-lbl">Relationship*</label>
+                    <select id="rec-relationship" required>
+                        <option value="">Please select</option>
+                        <option value="Managed directly">ADHARSH managed you directly</option>
+                        <option value="Reported directly">You reported directly to ADHARSH</option>
+                        <option value="Worked together same team">You worked with ADHARSH in the same group</option>
+                        <option value="Worked together different team">You worked with ADHARSH in different groups</option>
+                        <option value="Senior partner">ADHARSH was a senior than you</option>
+                    </select>
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="rec-message">Include a personalized message*</label>
+                    <textarea id="rec-message" rows="4" maxlength="3000">Hi ADHARSH, would you write me a recommendation please?</textarea>
+                    <span class="pf-counter-hint" id="rec-message-counter">53/3,000</span>
+                </div>
+            </div>
+
+            <div class="pf-modal-footer pf-step-footer">
+                <span class="pf-step-indicator">2 of 2</span>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="pf-btn-outline-modal" id="btn-rec-step2-back">Back</button>
+                    <button type="button" class="pf-btn-primary-modal" id="btn-rec-step2-send">Send</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

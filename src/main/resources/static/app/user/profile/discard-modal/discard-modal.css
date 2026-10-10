@@ -1,0 +1,126 @@
+/* ==========================================
+   Discard Changes Modal Stylesheet
+   File: src/main/resources/static/app/user/profile/discard-modal/discard-modal.css
+   ========================================== */
+
+#modal-discard-changes.discard-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10005;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.discard-modal-container {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 460px;
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: discardModalPop 0.2s ease-out;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@keyframes discardModalPop {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.discard-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.discard-modal-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #000000;
+}
+
+.discard-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    color: #666666;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.discard-modal-close-btn:hover {
+    background: #F3F4F6;
+    color: #111827;
+}
+
+.discard-modal-body {
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.discard-modal-text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #333333;
+}
+
+.discard-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid #E5E7EB;
+    background: #FFFFFF;
+}
+
+.discard-btn-nothanks {
+    background: #FFFFFF;
+    color: #0A66C2;
+    border: 1.5px solid #0A66C2;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 7px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.discard-btn-nothanks:hover {
+    background: #E8F4FF;
+}
+
+.discard-btn-confirm {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 24px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.discard-btn-confirm:hover {
+    background: #004182;
+}

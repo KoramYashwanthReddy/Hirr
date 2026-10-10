@@ -8,6 +8,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const passInput = document.getElementById('login-pass-input');
     const submitBtn = document.getElementById('btn-submit-login');
 
+    const btnGoogle = document.getElementById('btn-google-sso');
+    const btnApple = document.getElementById('btn-apple-sso');
+    const btnMs = document.getElementById('btn-ms-sso');
+    const ssoButtons = [btnGoogle, btnApple, btnMs].filter(Boolean);
+
+    let isSubmitting = false;
+
+    function setButtonsDisabled(disabled) {
+        if (submitBtn) {
+            submitBtn.disabled = disabled;
+            submitBtn.style.pointerEvents = disabled ? 'none' : 'auto';
+            submitBtn.style.opacity = disabled ? '0.7' : '1';
+        }
+        ssoButtons.forEach(btn => {
+            btn.disabled = disabled;
+            btn.style.pointerEvents = disabled ? 'none' : 'auto';
+            btn.style.opacity = disabled ? '0.5' : '1';
+        });
+    }
+
     const langToggleBtn = document.getElementById('btn-lang-toggle');
     const langMenu = document.getElementById('lang-dropdown-menu');
     const currentLangText = document.getElementById('current-lang-text');
@@ -74,25 +94,58 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function checkAlreadyLoggedIn() {
+    async function checkAlreadyLoggedIn() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const inviteToken = urlParams.get('inviteToken') || urlParams.get('token');
+        const urlEmail = urlParams.get('email');
+
+        if (urlEmail && emailInput) {
+            emailInput.value = urlEmail;
+        }
+
         const existingToken = storage.getToken();
         const existingUser = storage.getUser();
+
         if (existingToken && existingUser) {
-            getRoleRedirectUrl(existingUser.role).then(url => {
-                window.location.replace(url);
-            });
+            if (inviteToken) {
+                try {
+                    const invRes = await fetch(`/api/invitations/${encodeURIComponent(inviteToken)}/validate`);
+                    const invResult = await invRes.json().catch(() => null);
+                    if (invRes.ok && invResult && invResult.success && invResult.data) {
+                        const targetEmail = invResult.data.invitedEmail;
+                        if (targetEmail && existingUser.email && existingUser.email.toLowerCase() !== targetEmail.toLowerCase()) {
+                            // EMAIL MISMATCH: Logged-in user does not match invitation recipient.
+                            // Clear conflicting auth so user can log into the correct target account.
+                            storage.clearAuth();
+                            if (emailInput) emailInput.value = targetEmail;
+                            if (errBanner) {
+                                errBanner.textContent = `This invitation is for ${targetEmail}. Please sign in to accept your invitation.`;
+                                errBanner.style.display = 'block';
+                            }
+                            return; // Stop auto-redirect loop!
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Could not validate invitation token during auto-login check:', e);
+                }
+            }
+
+            const url = await getRoleRedirectUrl(existingUser.role);
+            window.location.replace(url);
+        } else {
+            const savedEmail = localStorage.getItem('hyrr_remembered_email');
+            if (savedEmail && emailInput && !emailInput.value) {
+                emailInput.value = savedEmail;
+            }
         }
     }
     checkAlreadyLoggedIn();
 
-    const savedEmail = localStorage.getItem('hyrr_remembered_email');
-    if (savedEmail && emailInput) {
-        emailInput.value = savedEmail;
-    }
-
     if (form) {
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (isSubmitting) return;
+
             if (errBanner) errBanner.style.display = 'none';
 
             const email = emailInput ? emailInput.value.trim() : '';
@@ -113,8 +166,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 localStorage.removeItem('hyrr_remembered_email');
             }
 
+            isSubmitting = true;
+            setButtonsDisabled(true);
             if (submitBtn) {
-                submitBtn.disabled = true;
                 submitBtn.innerHTML = '<span>Signing in...</span>';
             }
 
@@ -130,6 +184,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 const urlParams = new URLSearchParams(window.location.search);
                 const inviteToken = urlParams.get('inviteToken') || urlParams.get('token');
+
+                if (inviteToken && user) {
+                    try {
+                        const invRes = await fetch(`/api/invitations/${encodeURIComponent(inviteToken)}/validate`);
+                        const invResult = await invRes.json().catch(() => null);
+                        if (invRes.ok && invResult && invResult.success && invResult.data) {
+                            const targetEmail = invResult.data.invitedEmail;
+                            if (targetEmail && user.email && user.email.toLowerCase() !== targetEmail.toLowerCase()) {
+                                if (errBanner) {
+                                    errBanner.textContent = `This invitation was issued for ${targetEmail}. You signed in as ${user.email}. Please sign in with ${targetEmail} to accept.`;
+                                    errBanner.style.display = 'block';
+                                }
+                                isSubmitting = false;
+                                setButtonsDisabled(false);
+                                if (submitBtn) {
+                                    submitBtn.innerHTML = '<span>Continue to Workspace &rarr;</span>';
+                                }
+                                return;
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('Invitation validation check after login:', e);
+                    }
+                }
+
                 const isTrusted = localStorage.getItem('hyrr_trusted_device_choice') === 'TRUST';
                 if (!isTrusted) {
                     const trustUrl = inviteToken ? `/auth/device-trust/?inviteToken=${encodeURIComponent(inviteToken)}` : '/auth/device-trust/';
@@ -143,16 +222,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     errBanner.textContent = err.message || 'Login failed. Please check your credentials.';
                     errBanner.style.display = 'block';
                 }
-            } finally {
+                isSubmitting = false;
+                setButtonsDisabled(false);
                 if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<span>Continue to Workspace</span>';
+                    submitBtn.innerHTML = '<span>Continue to Workspace &rarr;</span>';
                 }
             }
         });
     }
 
     async function handleOAuthStart(provider) {
+        if (isSubmitting) return;
+        isSubmitting = true;
+
+        setButtonsDisabled(true);
+
         try {
             const res = await authApi.startOAuth(provider);
             if (res && res.data && res.data.authUrl) {
@@ -164,16 +248,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (err) {
             alert(err.message || `Failed to initiate ${provider} single sign-on.`);
+            isSubmitting = false;
+            setButtonsDisabled(false);
         }
     }
 
-    const btnGoogle = document.getElementById('btn-google-sso');
     if (btnGoogle) btnGoogle.addEventListener('click', () => handleOAuthStart('google'));
-
-    const btnApple = document.getElementById('btn-apple-sso');
     if (btnApple) btnApple.addEventListener('click', () => handleOAuthStart('apple'));
-
-    const btnMs = document.getElementById('btn-ms-sso');
     if (btnMs) btnMs.addEventListener('click', () => handleOAuthStart('microsoft'));
 
     const magicModal = document.getElementById('magic-link-modal');
@@ -207,6 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!email) return;
             try {
                 btnSendMagic.disabled = true;
+                btnSendMagic.style.pointerEvents = 'none';
                 btnSendMagic.textContent = 'Sending...';
                 await authApi.sendOtp(email);
                 if (stepEmail) stepEmail.style.display = 'none';
@@ -218,6 +300,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } finally {
                 btnSendMagic.disabled = false;
+                btnSendMagic.style.pointerEvents = 'auto';
                 btnSendMagic.textContent = 'Send Verification Code';
             }
         });
@@ -230,6 +313,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!email || !otp) return;
             try {
                 btnVerifyMagic.disabled = true;
+                btnVerifyMagic.style.pointerEvents = 'none';
                 btnVerifyMagic.textContent = 'Verifying...';
                 const res = await authApi.verifyOtp(email, otp);
                 const user = (res && res.data && res.data.user) || storage.getUser();
@@ -240,8 +324,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     magicErrBanner.textContent = err.message || 'Invalid OTP verification code.';
                     magicErrBanner.style.display = 'block';
                 }
-            } finally {
                 btnVerifyMagic.disabled = false;
+                btnVerifyMagic.style.pointerEvents = 'auto';
                 btnVerifyMagic.textContent = 'Verify & Sign In';
             }
         });

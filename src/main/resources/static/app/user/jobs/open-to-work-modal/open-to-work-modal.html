@@ -1,0 +1,132 @@
+<!-- Edit Job Preferences Modal Template (LinkedIn Style Match) -->
+<div id="otw-modal-overlay" class="otw-modal-overlay" onclick="window.closeOpenToWorkModal(event)">
+    <div class="otw-modal-container" onclick="event.stopPropagation()">
+        <div class="otw-modal-header">
+            <h2 class="otw-modal-title">Edit job preferences</h2>
+            <button class="otw-modal-close-btn" onclick="window.closeOpenToWorkModal(event)" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="otw-modal-body">
+            <div class="otw-field-required-note">* Indicates required</div>
+
+            <!-- Field 1: Job titles -->
+            <div class="otw-field-group">
+                <label class="otw-field-label">Job titles*</label>
+                <div class="otw-chips-wrap" id="otw-job-titles-container">
+                    <button class="otw-chip-outline-btn" onclick="window.addJobTitlePrompt()">+ Add title</button>
+                </div>
+            </div>
+
+            <!-- Field 2: Location types -->
+            <div class="otw-field-group">
+                <label class="otw-field-label">Location types*</label>
+                <div class="otw-chips-wrap" id="otw-work-modes-container">
+                    <span class="otw-chip-outline-btn otw-mode-chip" data-mode="On-site" onclick="window.toggleModeChip(this)">On-site +</span>
+                    <span class="otw-chip-outline-btn otw-mode-chip" data-mode="Hybrid" onclick="window.toggleModeChip(this)">Hybrid +</span>
+                    <span class="otw-chip-outline-btn otw-mode-chip" data-mode="Remote" onclick="window.toggleModeChip(this)">Remote +</span>
+                </div>
+            </div>
+
+            <!-- Field 3: Locations -->
+            <div class="otw-field-group">
+                <label class="otw-field-label">Locations*</label>
+                <div class="otw-chips-wrap" id="otw-locations-container">
+                    <button class="otw-chip-outline-btn" onclick="window.addLocationPrompt()">+ Add location</button>
+                </div>
+            </div>
+
+            <!-- Field 4: Notice period -->
+            <div class="otw-field-group">
+                <label class="otw-field-label">Notice period</label>
+                <select class="otw-select-input" id="otw-notice-period">
+                    <option value="" selected>Select notice period</option>
+                    <option value="immediate">Immediately available</option>
+                    <option value="15days">15 days</option>
+                    <option value="1month">1 month</option>
+                    <option value="2months">2 months</option>
+                    <option value="3months">3 months</option>
+                </select>
+                <div class="otw-field-subtitle">Only visible to recruiters</div>
+            </div>
+
+            <!-- Field 5: Expected annual salary -->
+            <div class="otw-field-group">
+                <label class="otw-field-label">Expected annual salary</label>
+                <select class="otw-select-input" id="otw-expected-salary">
+                    <option value="" selected>Select expected salary</option>
+                    <option value="3L">₹ 3+ Lakhs</option>
+                    <option value="5L">₹ 5+ Lakhs</option>
+                    <option value="10L">₹ 10+ Lakhs</option>
+                    <option value="15L">₹ 15+ Lakhs</option>
+                    <option value="25L">₹ 25+ Lakhs</option>
+                    <option value="45L">₹ 45+ Lakhs</option>
+                </select>
+                <div class="otw-field-subtitle">Only visible to recruiters</div>
+            </div>
+
+            <!-- Field 6: Start date -->
+            <div class="otw-field-group">
+                <label class="otw-field-label">Start date</label>
+                <label class="otw-radio-option">
+                    <input type="radio" name="start_date" value="immediate">
+                    <span class="otw-radio-label">Immediately, I am actively applying</span>
+                </label>
+                <label class="otw-radio-option">
+                    <input type="radio" name="start_date" value="flexible" checked>
+                    <span class="otw-radio-label">Flexible, I am casually looking</span>
+                </label>
+            </div>
+
+            <!-- Field 7: Employment types -->
+            <div class="otw-field-group">
+                <label class="otw-field-label">Employment types</label>
+                <div class="otw-chips-wrap" id="otw-emp-types-container">
+                    <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Full-time" onclick="window.toggleEmpChip(this)">Full-time +</span>
+                    <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Part-time" onclick="window.toggleEmpChip(this)">Part-time +</span>
+                    <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Contract" onclick="window.toggleEmpChip(this)">Contract +</span>
+                    <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Internship" onclick="window.toggleEmpChip(this)">Internship +</span>
+                    <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Temporary" onclick="window.toggleEmpChip(this)">Temporary +</span>
+                </div>
+            </div>
+
+            <!-- Field 8: Visibility (who can view you're open to work)* -->
+            <div class="otw-field-group">
+                <label class="otw-field-label">Visibility (who can view you're open to work)*</label>
+                
+                <div class="otw-visibility-option" onclick="window.selectVisibilityOption(this)">
+                    <input type="radio" name="visibility" value="recruiters">
+                    <div class="otw-visibility-content">
+                        <div class="otw-visibility-title">Recruiters only</div>
+                        <div class="otw-visibility-desc">Shown only to people using recruiter tools. We try not to include recruiters at your current company, but can't guarantee full privacy.</div>
+                    </div>
+                </div>
+
+                <div class="otw-visibility-option selected" onclick="window.selectVisibilityOption(this)">
+                    <input type="radio" name="visibility" value="everyone" checked>
+                    <div class="otw-visibility-content">
+                        <div class="otw-visibility-title">Everyone on LinkedIn</div>
+                        <div class="otw-visibility-desc">Adds the #OpenToWork photo frame and shows your status to all members, including people at your current company.</div>
+                    </div>
+                </div>
+
+                <div class="otw-visibility-option" onclick="window.selectVisibilityOption(this)">
+                    <input type="radio" name="visibility" value="private">
+                    <div class="otw-visibility-content">
+                        <div class="otw-visibility-title">Visible only to you</div>
+                        <div class="otw-visibility-desc">Your preferences are not shared and are only used to help tailor your job recommendations.</div>
+                    </div>
+                </div>
+
+                <a href="#" class="otw-privacy-link" onclick="alert('Learn more about privacy settings...')">Learn more about your privacy</a>
+            </div>
+        </div>
+
+        <div class="otw-modal-footer">
+            <button class="otw-btn-delete" onclick="window.deleteOpenToWorkPreferences()">Delete</button>
+            <div class="otw-footer-right">
+                <button class="otw-btn-back" onclick="window.backToPreferencesModal()">Back</button>
+                <button class="otw-btn-save" onclick="window.saveOpenToWorkPreferences()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>

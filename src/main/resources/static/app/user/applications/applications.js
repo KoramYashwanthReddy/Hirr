@@ -1,10 +1,10 @@
-import { initSidebar } from '../layout/sidebar/sidebar.js';
 import { initTopbar } from '../layout/topbar/topbar.js';
+import { initFooter } from '../layout/footer/footer.js';
 import { applicationsApi } from './applications.api.js';
 
 async function initApplicationsPage() {
-    initSidebar();
     initTopbar();
+    initFooter();
 
     await loadApplications();
 }

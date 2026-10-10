@@ -1,0 +1,91 @@
+<!-- ==========================================
+     Test Score Modal Template
+     File: src/main/resources/static/app/user/profile/test-score-modal/test-score-modal.html
+   ========================================== -->
+
+<div class="ts-modal-backdrop" id="modal-test-score" style="display: none;">
+    <div class="ts-modal-container">
+        <div class="ts-modal-header">
+            <h2 class="ts-modal-title">Add test score</h2>
+            <button class="ts-modal-close-btn" id="btn-close-test-score" title="Close">&times;</button>
+        </div>
+
+        <form id="form-test-score">
+            <div class="ts-modal-body">
+                <p class="ts-required-note">* Indicates required</p>
+
+                <div class="ts-form-group">
+                    <label for="ts-title">Title*</label>
+                    <input type="text" id="ts-title" class="ts-input" placeholder="Ex: GRE, SAT, GATE" required maxlength="255">
+                    <span class="ts-counter-hint" id="ts-title-counter">0/255</span>
+                </div>
+
+                <div class="ts-form-group">
+                    <label for="ts-associated">Associated with</label>
+                    <div class="ts-select-wrapper">
+                        <select id="ts-associated" class="ts-select">
+                            <option value="">Please select</option>
+                            <option value="CloudTech Systems">CloudTech Systems</option>
+                            <option value="InnovateHQ">InnovateHQ</option>
+                            <option value="Indian Institute of Science">Indian Institute of Science (IISc Bengaluru)</option>
+                            <option value="Visvesvaraya Technological University">Visvesvaraya Technological University</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ts-form-group">
+                    <label for="ts-score">Score*</label>
+                    <input type="text" id="ts-score" class="ts-input" placeholder="Ex: 334/340 or 98.4 Percentile" required maxlength="20">
+                    <span class="ts-counter-hint" id="ts-score-counter">0/20</span>
+                </div>
+
+                <div class="ts-form-group">
+                    <label>Test date</label>
+                    <div class="ts-date-pair">
+                        <div class="ts-select-wrapper">
+                            <select id="ts-month" class="ts-select">
+                                <option value="">Month</option>
+                                <option value="January">January</option>
+                                <option value="February">February</option>
+                                <option value="March">March</option>
+                                <option value="April">April</option>
+                                <option value="May">May</option>
+                                <option value="June">June</option>
+                                <option value="July">July</option>
+                                <option value="August">August</option>
+                                <option value="September">September</option>
+                                <option value="October">October</option>
+                                <option value="November">November</option>
+                                <option value="December">December</option>
+                            </select>
+                        </div>
+                        <div class="ts-select-wrapper">
+                            <select id="ts-year" class="ts-select">
+                                <option value="">Year</option>
+                                <option value="2026">2026</option>
+                                <option value="2025">2025</option>
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                                <option value="2022">2022</option>
+                                <option value="2021">2021</option>
+                                <option value="2020">2020</option>
+                                <option value="2019">2019</option>
+                                <option value="2018">2018</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ts-form-group">
+                    <label for="ts-desc">Description</label>
+                    <textarea id="ts-desc" class="ts-textarea" rows="4" maxlength="2000"></textarea>
+                    <span class="ts-counter-hint" id="ts-desc-counter">0/2,000</span>
+                </div>
+            </div>
+
+            <div class="ts-modal-footer">
+                <button type="submit" class="ts-btn-save">Save</button>
+            </div>
+        </form>
+    </div>
+</div>

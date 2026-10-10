@@ -1,0 +1,41 @@
+<!-- FORM SUB-VIEW: Phone Numbers -->
+<div id="subview-phone-numbers" class="st-subview-panel" style="display:none;">
+    <button type="button" class="st-back-link" id="btn-back-phone">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span>Back</span>
+    </button>
+
+    <div class="st-subview-card">
+        <h2 class="st-subview-title">Phone numbers</h2>
+        <h4 class="st-subview-subtitle">Phone numbers you've added</h4>
+        <p class="st-subview-desc">These won't be displayed on your profile.</p>
+
+        <div class="st-phone-item-box">
+            <div class="st-phone-top-row">
+                <span class="st-phone-number-val" id="sec-user-phone-val">IN +91 9032044158</span>
+                <button type="button" class="st-link-remove-btn" id="btn-remove-phone">Remove</button>
+            </div>
+            <div class="st-phone-primary-meta">Primary phone number</div>
+
+            <div class="st-phone-pwd-toggle-wrap">
+                <div class="st-phone-toggle-info">
+                    <span class="st-phone-toggle-title">Use for resetting password</span>
+                    <span class="st-phone-toggle-sub">If selected, you'll be able to use this number to reset your password</span>
+                </div>
+                <div class="st-toggle-control">
+                    <span class="st-toggle-state-text" id="phone-pwd-state-text">Off</span>
+                    <label class="st-switch">
+                        <input type="checkbox" id="chk-phone-reset-pwd">
+                        <span class="st-slider round"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <p class="st-subview-footnote" style="margin-top: 24px; margin-bottom: 24px;">Your phone number helps us keep your account secure by adding an additional layer of verification. It also helps others, who already have your phone number, discover and connect with you. You can always decide how you want your phone number used. <a href="#" onclick="event.preventDefault(); alert('Phone privacy guide');">Learn more</a></p>
+
+        <div>
+            <button type="button" class="st-btn-blue-pill" style="width:100%; max-width:400px;" id="btn-add-phone-number">Add phone number</button>
+        </div>
+    </div>
+</div>

@@ -142,8 +142,64 @@ public class UserPreference {
     @Builder.Default
     private DigestFrequency digestFrequency = DigestFrequency.NONE;
 
+    @Column(name = "demo_gender", length = 30)
+    private String demoGender;
+
+    @Column(name = "demo_disability", length = 30)
+    private String demoDisability;
+
+    @Column(name = "identity_verified")
+    @Builder.Default
+    private boolean identityVerified = false;
+
+    @Column(name = "work_email_verified")
+    @Builder.Default
+    private boolean workEmailVerified = true;
+
+    @Column(name = "theme_mode", length = 20)
+    @Builder.Default
+    private String themeMode = "off";
+
+    @Column(name = "sound_effects_enabled")
+    @Builder.Default
+    private boolean soundEffectsEnabled = true;
+
+    @Column(name = "profile_photo_visibility", length = 30)
+    @Builder.Default
+    private String profilePhotoVisibility = "all";
+
+    @Column(name = "preferred_feed_view", length = 30)
+    @Builder.Default
+    private String preferredFeedView = "relevant";
+
+    @Column(name = "unfollowed_people", length = 2000)
+    private String unfollowedPeople;
+
+    @Column(name = "contacts_sync_enabled")
+    @Builder.Default
+    private boolean contactsSyncEnabled = false;
+
+    @Column(name = "subscription_type", length = 30)
+    @Builder.Default
+    private String subscriptionType = "FREE";
+
+    @Column(name = "microsoft_connected")
+    @Builder.Default
+    private boolean microsoftConnected = false;
+
+    @Column(name = "hibernated")
+    @Builder.Default
+    private boolean hibernated = false;
+
+    @Column(name = "hibernate_reason", length = 255)
+    private String hibernateReason;
+
+    @Column(name = "hibernate_feedback", length = 1000)
+    private String hibernateFeedback;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;

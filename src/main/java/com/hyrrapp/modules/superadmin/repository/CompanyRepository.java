@@ -20,13 +20,16 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     Optional<Company> findByDomain(String domain);
 
     @Query("SELECT c FROM Company c WHERE " +
-           "(:query IS NULL OR :query = '' OR LOWER(c.name) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(c.domain) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(c.email) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
+           "(:query IS NULL OR :query = '' OR " +
+           " LOWER(COALESCE(c.name, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(c.domain, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(c.email, '')) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
            "((:status = 'DELETED' AND (c.deleted = true OR c.status = 'DELETED')) OR " +
            " (:status IS NULL OR :status = '' OR :status = 'ALL' OR :status = 'ALL_WITH_DELETED') OR " +
            " (:status != 'DELETED' AND (c.deleted IS NULL OR c.deleted = false) AND (c.status = :status OR (c.verification = :status AND :status = 'VERIFIED')))) AND " +
            "(:verification IS NULL OR :verification = '' OR :verification = 'ALL' OR c.verification = :verification) AND " +
-           "(:industry IS NULL OR :industry = '' OR :industry = 'ALL' OR LOWER(c.industry) = LOWER(:industry)) AND " +
-           "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(c.city) LIKE LOWER(CONCAT('%', :location, '%')) OR LOWER(c.country) LIKE LOWER(CONCAT('%', :location, '%')))")
+           "(:industry IS NULL OR :industry = '' OR :industry = 'ALL' OR LOWER(COALESCE(c.industry, '')) = LOWER(:industry)) AND " +
+           "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(COALESCE(c.city, '')) LIKE LOWER(CONCAT('%', :location, '%')) OR LOWER(COALESCE(c.country, '')) LIKE LOWER(CONCAT('%', :location, '%')))")
     Page<Company> searchCompanies(@Param("query") String query,
                                   @Param("status") String status,
                                   @Param("verification") String verification,

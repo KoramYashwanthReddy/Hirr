@@ -1,0 +1,166 @@
+<!-- ==========================================
+     Volunteer Modal Template
+     File: src/main/resources/static/app/user/profile/volunteer-modal/volunteer-modal.html
+   ========================================== -->
+
+<div class="vol-modal-backdrop" id="modal-volunteer" style="display: none;">
+    <div class="vol-modal-container">
+        <div class="vol-modal-header">
+            <h2 class="vol-modal-title">Add volunteer experience</h2>
+            <button class="vol-modal-close-btn" id="btn-close-volunteer" title="Close">&times;</button>
+        </div>
+
+        <form id="form-volunteer">
+            <div class="vol-modal-body">
+                <p class="vol-required-note">* Indicates required</p>
+
+                <div class="vol-form-group">
+                    <label for="vol-org">Organization*</label>
+                    <input type="text" id="vol-org" class="vol-input" placeholder="Ex: Red Cross" required maxlength="255">
+                </div>
+
+                <div class="vol-form-group">
+                    <label for="vol-role">Role*</label>
+                    <input type="text" id="vol-role" class="vol-input" placeholder="Ex: Fundraising Volunteer" required maxlength="255">
+                </div>
+
+                <div class="vol-form-group">
+                    <label for="vol-cause">Cause</label>
+                    <div class="vol-select-wrapper">
+                        <select id="vol-cause" class="vol-select">
+                            <option value="">Please select</option>
+                            <option value="Animal Welfare">Animal Welfare</option>
+                            <option value="Arts and Culture">Arts and Culture</option>
+                            <option value="Children">Children</option>
+                            <option value="Civil Rights and Social Action">Civil Rights and Social Action</option>
+                            <option value="Disaster and Humanitarian Relief">Disaster and Humanitarian Relief</option>
+                            <option value="Economic Empowerment">Economic Empowerment</option>
+                            <option value="Education">Education</option>
+                            <option value="Environment">Environment</option>
+                            <option value="Health">Health</option>
+                            <option value="Human Rights">Human Rights</option>
+                            <option value="Poverty Alleviation">Poverty Alleviation</option>
+                            <option value="Science and Technology">Science and Technology</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="vol-form-group vol-checkbox-row">
+                    <label class="vol-checkbox-label">
+                        <input type="checkbox" id="vol-current-check">
+                        <span>I am currently volunteering in this role</span>
+                    </label>
+                </div>
+
+                <div class="vol-form-row two-col">
+                    <div class="vol-form-group">
+                        <label>Start date</label>
+                        <div class="vol-date-pair">
+                            <div class="vol-select-wrapper">
+                                <select id="vol-start-month" class="vol-select">
+                                    <option value="">Month</option>
+                                    <option value="January">January</option>
+                                    <option value="February">February</option>
+                                    <option value="March">March</option>
+                                    <option value="April">April</option>
+                                    <option value="May">May</option>
+                                    <option value="June">June</option>
+                                    <option value="July">July</option>
+                                    <option value="August">August</option>
+                                    <option value="September">September</option>
+                                    <option value="October">October</option>
+                                    <option value="November">November</option>
+                                    <option value="December">December</option>
+                                </select>
+                            </div>
+                            <div class="vol-select-wrapper">
+                                <select id="vol-start-year" class="vol-select">
+                                    <option value="">Year</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2024">2024</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2022">2022</option>
+                                    <option value="2021">2021</option>
+                                    <option value="2020">2020</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vol-form-group" id="vol-end-group">
+                        <label>End date</label>
+                        <div class="vol-date-pair">
+                            <div class="vol-select-wrapper">
+                                <select id="vol-end-month" class="vol-select">
+                                    <option value="">Month</option>
+                                    <option value="January">January</option>
+                                    <option value="February">February</option>
+                                    <option value="March">March</option>
+                                    <option value="April">April</option>
+                                    <option value="May">May</option>
+                                    <option value="June">June</option>
+                                    <option value="July">July</option>
+                                    <option value="August">August</option>
+                                    <option value="September">September</option>
+                                    <option value="October">October</option>
+                                    <option value="November">November</option>
+                                    <option value="December">December</option>
+                                </select>
+                            </div>
+                            <div class="vol-select-wrapper">
+                                <select id="vol-end-year" class="vol-select">
+                                    <option value="">Year</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2024">2024</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2022">2022</option>
+                                    <option value="2021">2021</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vol-form-group">
+                    <label for="vol-desc">Description</label>
+                    <textarea id="vol-desc" class="vol-textarea" rows="4" maxlength="2000"></textarea>
+                    <span class="vol-counter-hint" id="vol-desc-counter">0/2,000</span>
+                </div>
+
+                <!-- Media Section -->
+                <div class="vol-form-group vol-media-section">
+                    <label class="vol-media-heading">Media</label>
+                    <p class="vol-media-subtext">Add media like images, documents, sites or presentations (up to 50). <a href="#" class="vol-media-link">Learn more about media file types supported</a></p>
+                    
+                    <!-- Hidden File Input -->
+                    <input type="file" id="vol-media-file-input" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx" style="display: none;">
+
+                    <!-- Media Items Preview Container -->
+                    <div id="vol-media-container" class="vol-media-list"></div>
+
+                    <!-- Add Media Button -->
+                    <button type="button" class="vol-btn-add-media" id="btn-vol-add-media">+ Add media</button>
+
+                    <!-- Custom Inline Upload Row (Hidden by default) -->
+                    <div class="vol-custom-media-row" id="vol-custom-media-row" style="display: none;">
+                        <input type="text" id="vol-custom-media-title" class="vol-input-sm" placeholder="Media title or file name...">
+                        <button type="button" class="vol-btn-sm-upload" id="btn-vol-upload-file">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Upload file
+                        </button>
+                        <span class="vol-media-file-status" id="vol-media-file-status">No file chosen</span>
+                        <button type="button" class="vol-btn-sm-add" id="btn-vol-confirm-media">Add</button>
+                        <button type="button" class="vol-btn-sm-cancel" id="btn-vol-cancel-media">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vol-modal-footer">
+                <button type="submit" class="vol-btn-save">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+

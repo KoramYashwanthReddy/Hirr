@@ -1,0 +1,179 @@
+/* Edit Intro Modal CSS */
+.st-edit-intro-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.st-edit-intro-card {
+    width: 640px;
+    max-width: 95vw;
+    max-height: 90vh;
+    background: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.st-edit-intro-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.st-edit-intro-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.st-edit-intro-close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    color: #64748B;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.st-edit-intro-body {
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.st-form-row-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.st-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.st-field-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.7);
+}
+
+.st-field-input, .st-field-select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #94A3B8;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    color: rgba(0, 0, 0, 0.9);
+    box-sizing: border-box;
+    outline: none;
+    font-family: inherit;
+}
+
+.st-field-input:focus, .st-field-select:focus, .st-field-textarea:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 2px rgba(10, 102, 194, 0.15);
+}
+
+.st-textarea-wrap {
+    border: 1px solid #94A3B8;
+    border-radius: 6px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #FFFFFF;
+}
+
+.st-field-textarea {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 0.88rem;
+    color: rgba(0, 0, 0, 0.9);
+    resize: vertical;
+    font-family: inherit;
+}
+
+.st-textarea-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #F1F5F9;
+    padding-top: 8px;
+}
+
+.st-btn-pill-opt {
+    background: #FFF7ED;
+    border: 1px solid #FDBA74;
+    color: #C2410C;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.st-char-counter {
+    font-size: 0.75rem;
+    color: #64748B;
+}
+
+.st-input-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #94A3B8;
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+.st-field-input-search {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 0.88rem;
+    font-family: inherit;
+}
+
+.st-edit-intro-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.st-btn-save-blue {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    padding: 8px 24px;
+    border-radius: 20px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.st-btn-save-blue:hover {
+    background: #004182;
+}

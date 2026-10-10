@@ -1,0 +1,15 @@
+/* People You Unfollowed Component Styling */
+.st-unfollowed-status {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #000000e6;
+    margin-top: 12px;
+    margin-bottom: 12px;
+}
+
+.st-unfollowed-desc {
+    font-size: 0.82rem;
+    color: #666666;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}

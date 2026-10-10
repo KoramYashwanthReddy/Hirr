@@ -1,0 +1,42 @@
+/* Remembered Devices Component Styling */
+.st-link-blue-action {
+    background: transparent;
+    border: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #0a66c2;
+    cursor: pointer;
+    padding: 0;
+}
+
+.st-link-blue-action:hover {
+    text-decoration: underline;
+}
+
+.st-device-item-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.st-device-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #000000e6;
+    margin: 0 0 6px 0;
+}
+
+.st-device-meta {
+    font-size: 0.82rem;
+    color: #475569;
+    line-height: 1.4;
+    margin: 0 0 6px 0;
+}
+
+.st-device-date {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin: 0;
+}

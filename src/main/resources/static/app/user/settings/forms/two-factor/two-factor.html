@@ -1,0 +1,39 @@
+<!-- FORM SUB-VIEW: Two-factor Authentication -->
+<div id="subview-two-factor" class="st-subview-panel" style="display:none;">
+    <button type="button" class="st-back-link" id="btn-back-2fa">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span>Back</span>
+    </button>
+
+    <div class="st-subview-card">
+        <h2 class="st-subview-title">Two-factor authentication</h2>
+
+        <div class="st-toggle-row">
+            <span class="st-toggle-label">Two factor authentication</span>
+            <div class="st-toggle-control">
+                <span class="st-toggle-state-text" id="2fa-state-text">On</span>
+                <label class="st-switch">
+                    <input type="checkbox" id="chk-2fa-status" checked>
+                    <span class="st-slider round"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="st-2fa-divider"></div>
+
+        <p class="st-subview-desc" style="line-height:1.5;">We'll send a authentication code to your phone number ending in 4158. This number cannot be deleted while being used for two-factor authentication. Services that have been granted access to your LinkedIn profile remain active and can be managed via your <a href="#" onclick="event.preventDefault(); alert('Permitted Services settings');">Permitted Services</a> setting.</p>
+
+        <div class="st-security-prompt-box">
+            <h5 class="st-prompt-title">Sign-in security prompt</h5>
+            <p class="st-prompt-desc">If you have push notifications enabled on your device, LinkedIn will send a prompt to verify your sign in before your chosen method of two-factor authentication.</p>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <a href="#" class="st-link-blue-bold" id="btn-change-2fa-method">Change authentication method</a>
+        </div>
+
+        <div style="margin-top: 16px;">
+            <a href="#" class="st-link-blue-bold" id="btn-learn-2fa">Learn more about two-factor authentication</a>
+        </div>
+    </div>
+</div>

@@ -40,8 +40,24 @@ public class UserPreferenceMapper {
                 .reminderLeadMinutes(entity.getReminderLeadMinutes())
                 .digestEnabled(entity.isDigestEnabled())
                 .digestFrequency(entity.getDigestFrequency())
+                .demoGender(entity.getDemoGender())
+                .demoDisability(entity.getDemoDisability())
+                .identityVerified(entity.isIdentityVerified())
+                .workEmailVerified(entity.isWorkEmailVerified())
+                .themeMode(entity.getThemeMode())
+                .soundEffectsEnabled(entity.isSoundEffectsEnabled())
+                .profilePhotoVisibility(entity.getProfilePhotoVisibility())
+                .preferredFeedView(entity.getPreferredFeedView())
+                .unfollowedPeople(entity.getUnfollowedPeople())
+                .contactsSyncEnabled(entity.isContactsSyncEnabled())
+                .subscriptionType(entity.getSubscriptionType())
+                .microsoftConnected(entity.isMicrosoftConnected())
+                .hibernated(entity.isHibernated())
+                .hibernateReason(entity.getHibernateReason())
+                .hibernateFeedback(entity.getHibernateFeedback())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();
     }
 }
+

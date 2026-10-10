@@ -32,6 +32,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     private final UserRepository userRepository;
     private final com.hyrrapp.modules.automation.event.DomainEventPublisher domainEventPublisher;
     private final com.hyrrapp.modules.superadmin.repository.JobPostingRepository jobPostingRepository;
+    private final com.hyrrapp.modules.notification.service.NotificationService notificationService;
 
     @Override
     @Transactional
@@ -62,6 +63,21 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                         .changedAt(java.time.LocalDateTime.now())
                         .build();
         statusHistoryRepository.save(initialHistory);
+
+        try {
+            notificationService.createNotification(
+                    com.hyrrapp.modules.notification.dto.CreateNotificationCommand.builder()
+                            .userId(user.getId())
+                            .type(com.hyrrapp.modules.notification.entity.NotificationType.APPLICATION_CREATED)
+                            .title("Application Submitted")
+                            .message("Your application for " + savedApplication.getJobTitle() + " at " + savedApplication.getCompanyName() + " was submitted successfully.")
+                            .relatedResourceType(com.hyrrapp.modules.notification.entity.RelatedResourceType.APPLICATION)
+                            .relatedResourceId(savedApplication.getId())
+                            .build()
+            );
+        } catch (Exception ex) {
+            log.warn("Failed to create application submission notification for user {}: {}", user.getId(), ex.getMessage());
+        }
 
         log.info("Created job application ID: {} for user ID: {}", savedApplication.getId(), user.getId());
 

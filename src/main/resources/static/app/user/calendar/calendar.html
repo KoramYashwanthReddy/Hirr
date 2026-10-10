@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Calendar & Schedules — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="calendar.css">
+</head>
+
+<body class="cal-body">
+
+    <!-- Top Navigation Header -->
+    <div id="user-topbar"></div>
+
+    <!-- Toast Notification Container -->
+    <div id="cal-toast-container" class="cal-toast-container"></div>
+
+    <!-- Main Container -->
+    <div class="cal-main-container">
+
+        <!-- Top Breadcrumb & Header Bar -->
+        <div class="cal-header-bar">
+            <div>
+                <div class="cal-breadcrumb">
+                    <a href="/app/user/dashboard/dashboard.html">Home</a>
+                    <span>›</span>
+                    <span>Career Tools</span>
+                    <span>›</span>
+                    <span class="active">Interview Calendar & Schedules</span>
+                </div>
+                <div class="cal-title-row">
+                    <h1 class="cal-page-title">Interview Calendar</h1>
+                    <span class="cal-badge-pill" id="cal-total-upcoming">3 Upcoming Rounds</span>
+                </div>
+                <p class="cal-page-desc">Track scheduled technical rounds, system design interviews, recruiter syncs, and keep your calendar in perfect sync.</p>
+            </div>
+            <div class="cal-top-actions">
+                <span class="cal-tz-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    IST (GMT+5:30) • Bengaluru
+                </span>
+                <button class="cal-btn-outline" id="btn-sync-cal" onclick="window.syncCalendar()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    Sync Google / Outlook
+                </button>
+                <button class="cal-btn-primary" id="btn-add-interview" onclick="window.openAddModal()">
+                    + Add External Interview
+                </button>
+            </div>
+        </div>
+
+        <!-- 2-Column Grid Layout -->
+        <div class="cal-grid-layout">
+
+            <!-- Left Main Column (Month Grid & Round Cards) -->
+            <main class="cal-col-left">
+
+                <!-- Full Interactive Month View Card -->
+                <div class="cal-card cal-month-card">
+                    <div class="cal-month-header">
+                        <div class="cal-month-nav">
+                            <h2 id="cal-current-month-label">October 2025</h2>
+                            <div class="cal-nav-arrows">
+                                <button class="cal-arrow-btn" onclick="window.navigateMonth(-1)" title="Previous Month">‹</button>
+                                <button class="cal-arrow-btn" onclick="window.navigateMonth(1)" title="Next Month">›</button>
+                            </div>
+                            <button class="cal-btn-today" onclick="window.resetToToday()">Today</button>
+                        </div>
+                        <div class="cal-view-modes">
+                            <button class="cal-view-btn active" id="view-mode-month" onclick="window.switchViewMode('month', this)">Month</button>
+                            <button class="cal-view-btn" id="view-mode-week" onclick="window.switchViewMode('week', this)">Week</button>
+                            <button class="cal-view-btn" id="view-mode-day" onclick="window.switchViewMode('day', this)">Day</button>
+                            <button class="cal-view-btn" id="view-mode-agenda" onclick="window.switchViewMode('agenda', this)">Agenda</button>
+                        </div>
+                    </div>
+
+                    <!-- Month Days Grid Header -->
+                    <div class="cal-weekdays-row" id="cal-weekdays-row">
+                        <span>MON</span>
+                        <span>TUE</span>
+                        <span>WED</span>
+                        <span>THU</span>
+                        <span>FRI</span>
+                        <span>SAT</span>
+                        <span>SUN</span>
+                    </div>
+
+                    <!-- Days Cells Container -->
+                    <div class="cal-days-grid" id="cal-days-grid">
+                        <!-- Populated dynamically by JS -->
+                    </div>
+                </div>
+
+                <!-- Upcoming Scheduled Rounds Section Header -->
+                <div class="cal-section-head">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <h2 class="cal-section-title">Upcoming Scheduled Rounds</h2>
+                        <span class="cal-count-badge" id="cal-rounds-count">3</span>
+                    </div>
+                    <div style="position:relative;">
+                        <button class="cal-filter-link" onclick="window.toggleCompanyFilter()">Filter by Company ▾</button>
+                        <div id="cal-company-filter-menu" class="cal-filter-menu" style="display:none;">
+                            <button class="cal-filter-opt" onclick="window.applyCompanyFilter('all')">All Companies</button>
+                            <button class="cal-filter-opt" onclick="window.applyCompanyFilter('Google Cloud')">Google Cloud</button>
+                            <button class="cal-filter-opt" onclick="window.applyCompanyFilter('Stripe')">Stripe</button>
+                            <button class="cal-filter-opt" onclick="window.applyCompanyFilter('Microsoft')">Microsoft</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scheduled Rounds List Container -->
+                <div class="cal-rounds-list" id="cal-rounds-list">
+
+                    <!-- Google Cloud Round Card -->
+                    <div class="cal-card cal-round-card" id="round-google" data-company="Google Cloud">
+                        <div class="cal-round-top">
+                            <div class="cal-round-left">
+                                <div class="cal-logo-box google">G</div>
+                                <div>
+                                    <div class="cal-meta-badges">
+                                        <span class="cal-badge tomorrow">TOMORROW</span>
+                                        <span class="cal-meta-text">Round 2 of 4</span>
+                                        <span class="cal-meta-text">• 75 Mins Deep Dive</span>
+                                    </div>
+                                    <h3 class="cal-round-title">Distributed Systems & Concurrency Architecture</h3>
+                                    <p class="cal-round-subtitle">Google Cloud • Lead Full Stack & Distributed Systems Engineer (Platform Infrastructure)</p>
+                                </div>
+                            </div>
+                            <div class="cal-time-box">
+                                <span class="cal-time-val">4:00 PM – 5:15 PM IST</span>
+                                <span class="cal-date-val">Tuesday, Oct 14, 2025</span>
+                            </div>
+                        </div>
+
+                        <div class="cal-panel-box">
+                            <div class="cal-panel-info">
+                                <div class="cal-avatar-group">
+                                    <div class="cal-avatar-circle dark">VM</div>
+                                    <div class="cal-avatar-circle blue">AS</div>
+                                </div>
+                                <div>
+                                    <span class="cal-interviewer-name">Dr. Vikram Mehta</span>
+                                    <span class="cal-interviewer-role">• Principal Engineer (Google Cloud)</span>
+                                    <p class="cal-coord-text">Coordinated by Ananya Sen (Lead Technical Recruiter)</p>
+                                </div>
+                            </div>
+                            <button class="cal-btn-panel-profile" onclick="window.openPanelProfile('Dr. Vikram Mehta')">View Panel Profile</button>
+                        </div>
+
+                        <div class="cal-details-row">
+                            <div class="cal-video-link-box">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                <a href="https://meet.google.com/xyz-core-sys" target="_blank" class="cal-video-link">meet.google.com/xyz-core-sys</a>
+                                <button class="cal-copy-btn" onclick="window.copyText('https://meet.google.com/xyz-core-sys')" title="Copy Link">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                </button>
+                            </div>
+                            <div class="cal-checklist-group">
+                                <span class="cal-checklist-label">PANEL PREP CHECKLIST</span>
+                                <span class="cal-check-pill done">Resume Shared</span>
+                                <span class="cal-check-pill done">Raft Consensus Deck</span>
+                                <span class="cal-check-pill">Go Concurrency Benchmarks</span>
+                            </div>
+                        </div>
+
+                        <div class="cal-card-actions">
+                            <div class="cal-actions-left">
+                                <a href="https://meet.google.com/xyz-core-sys" target="_blank" class="cal-btn-primary-action">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                    Join Meeting Room
+                                </a>
+                                <button class="cal-btn-outline-action" onclick="window.startAiMock('Distributed Systems')">Prepare with AI Mock</button>
+                            </div>
+                            <div class="cal-actions-right">
+                                <button class="cal-btn-link" onclick="window.openRescheduleModal('Google Cloud')">Request Reschedule</button>
+                                <button class="cal-btn-link" onclick="window.openDocViewer('Google Cloud Job Specs', 'Lead Full Stack & Distributed Systems Engineer (Platform Infrastructure)\n\nResponsibilities:\n1. Design multi-region consensus algorithms (Raft/Paxos) handling 100k+ QPS.\n2. Optimize Go concurrency memory allocators and garbage collector pause times.\n3. Architect zero-downtime database migration pipelines.')">Job Specs</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stripe Round Card -->
+                    <div class="cal-card cal-round-card" id="round-stripe" data-company="Stripe">
+                        <div class="cal-round-top">
+                            <div class="cal-round-left">
+                                <div class="cal-logo-box stripe">S</div>
+                                <div>
+                                    <div class="cal-meta-badges">
+                                        <span class="cal-badge in3days">IN 3 DAYS</span>
+                                        <span class="cal-meta-text">Round 3: Core Architecture</span>
+                                        <span class="cal-meta-text">• 60 Mins</span>
+                                    </div>
+                                    <h3 class="cal-round-title">Global Payments Platform & Frontend Scalability</h3>
+                                    <p class="cal-round-subtitle">Stripe • Staff Frontend Architect (Merchant Dashboard Handling $800B+ Volume)</p>
+                                </div>
+                            </div>
+                            <div class="cal-time-box">
+                                <span class="cal-time-val">6:30 PM – 7:30 PM IST</span>
+                                <span class="cal-date-val">Thursday, Oct 16, 2025</span>
+                            </div>
+                        </div>
+
+                        <div class="cal-panel-box">
+                            <div class="cal-panel-info">
+                                <div class="cal-avatar-circle purple">SC</div>
+                                <div>
+                                    <span class="cal-interviewer-name">Sarah Chen</span>
+                                    <span class="cal-interviewer-role">• Engineering Director, Global Payments & Platform</span>
+                                </div>
+                            </div>
+                            <span class="cal-platform-tag">Platform: Zoom Meeting</span>
+                        </div>
+
+                        <div class="cal-card-actions">
+                            <div class="cal-actions-left">
+                                <button class="cal-btn-outline-action" onclick="window.syncGoogleCal('Stripe Round')">Add to Google Cal</button>
+                                <button class="cal-btn-outline-action" onclick="window.openDocViewer('Stripe Architecture Brief', 'Global Payments Platform & Frontend Scalability Architecture Brief\n\nFocus Areas:\n1. Merchant dashboard UI streaming pipelines handling $800B+ transaction volume.\n2. Micro-frontend isolation and client state sync across global regions.\n3. Resilient fallback primitives under high-concurrency payment surges.')">View Architecture Brief</button>
+                            </div>
+                            <a href="/app/user/applications/applications.html" class="cal-link-blue">View Application Progress →</a>
+                        </div>
+                    </div>
+
+                    <!-- Microsoft Round Card -->
+                    <div class="cal-card cal-round-card" id="round-microsoft" data-company="Microsoft">
+                        <div class="cal-round-top">
+                            <div class="cal-round-left">
+                                <div class="cal-logo-box microsoft">M</div>
+                                <div>
+                                    <div class="cal-meta-badges">
+                                        <span class="cal-badge nextweek">NEXT WEEK</span>
+                                        <span class="cal-meta-text">Final Round: Staff Bar Raiser</span>
+                                        <span class="cal-meta-text">• 60 Mins</span>
+                                    </div>
+                                    <h3 class="cal-round-title">Leadership Principles & Azure Infrastructure Architecture</h3>
+                                    <p class="cal-round-subtitle">Microsoft • Principal Cloud Platform Engineer (Azure Core Distributed Systems)</p>
+                                </div>
+                            </div>
+                            <div class="cal-time-box">
+                                <span class="cal-time-val">3:00 PM – 4:00 PM IST</span>
+                                <span class="cal-date-val">Tuesday, Oct 21, 2025</span>
+                            </div>
+                        </div>
+
+                        <div class="cal-sub-info-row">
+                            <span>2 Azure VP / Partner Architects Panel • Microsoft Teams Meeting</span>
+                            <button class="cal-btn-outline-action" onclick="window.prepareLeadership()">Prepare Leadership Scenarios</button>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+
+            <!-- Right Sidebar Column -->
+            <aside class="cal-col-right">
+
+                <!-- Interview Prep Kit Card -->
+                <div class="cal-card cal-prep-card">
+                    <div class="cal-sidebar-head">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>
+                            <h3>Interview Prep Kit</h3>
+                        </div>
+                        <span class="cal-fit-pill">94% Fit</span>
+                    </div>
+                    <p class="cal-sidebar-desc">Targeted readiness assessment for your upcoming Google Cloud Distributed Systems interview.</p>
+
+                    <!-- Skill Bars -->
+                    <div class="cal-skill-bar-group">
+                        <div class="cal-skill-row">
+                            <span>Distributed Consensus (Raft/Paxos)</span>
+                            <strong>95%</strong>
+                        </div>
+                        <div class="cal-progress"><div class="cal-fill" style="width: 95%;"></div></div>
+
+                        <div class="cal-skill-row">
+                            <span>Go Concurrency & Goroutine Scheduling</span>
+                            <strong>90%</strong>
+                        </div>
+                        <div class="cal-progress"><div class="cal-fill" style="width: 90%;"></div></div>
+
+                        <div class="cal-skill-row">
+                            <span>Global Multi-Region Latency & CAP</span>
+                            <strong>88%</strong>
+                        </div>
+                        <div class="cal-progress"><div class="cal-fill" style="width: 88%;"></div></div>
+                    </div>
+
+                    <!-- AI Voice Warmup Box -->
+                    <div class="cal-voice-warmup-box">
+                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                            <span style="font-size:12.5px; font-weight:600; color:#0F172A;">15-Min AI Voice Warmup</span>
+                        </div>
+                        <p style="font-size:11.5px; color:#64748B; margin:0 0 10px 0;">Simulate live system design queries with HirrApp AI evaluator.</p>
+                        <button class="cal-btn-warmup" onclick="window.startAiMock('General Practice')">Start Practice Session</button>
+                    </div>
+                </div>
+
+                <!-- Calendar Integration Card -->
+                <div class="cal-card cal-integration-card">
+                    <div class="cal-sidebar-head">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                            <h3>Calendar Integration</h3>
+                        </div>
+                        <span class="cal-status-dot green"></span>
+                    </div>
+
+                    <div class="cal-sync-account-row">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <div class="cal-acc-logo google">G</div>
+                            <div>
+                                <span style="font-size:12px; font-weight:600; display:block; color:#0F172A;">Google Calendar</span>
+                                <span style="font-size:11px; color:#64748B;">yashwanth.r@engineer.dev</span>
+                            </div>
+                        </div>
+                        <span class="cal-badge-active">ACTIVE</span>
+                    </div>
+
+                    <div class="cal-sync-account-row">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <div class="cal-acc-logo outlook">O</div>
+                            <div>
+                                <span style="font-size:12px; font-weight:600; display:block; color:#0F172A;">Outlook Work Account</span>
+                                <span style="font-size:11px; color:#64748B;" id="outlook-acc-status">Not connected</span>
+                            </div>
+                        </div>
+                        <button class="cal-btn-connect" id="btn-outlook-connect" onclick="window.connectOutlook()">Connect</button>
+                    </div>
+
+                    <div class="cal-notice-box">
+                        <strong>Reschedule Notice Policy:</strong> Employers on HirrApp prefer at least 24 hours notice for rescheduling technical deep dives.
+                    </div>
+                </div>
+
+                <!-- Recent Feedback Card -->
+                <div class="cal-card cal-feedback-card">
+                    <div class="cal-sidebar-head">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <h3>Recent Feedback</h3>
+                        </div>
+                        <a href="/app/user/applications/applications.html" class="cal-link-small">View All (6)</a>
+                    </div>
+
+                    <div class="cal-feedback-item">
+                        <div class="cal-fb-head">
+                            <span style="font-size:12.5px; font-weight:600; color:#0F172A;">Atlassian</span>
+                            <span class="cal-fb-badge green">PASSED ROUND 1</span>
+                        </div>
+                        <p class="cal-fb-quote">"Strong mastery of distributed lock contention and clean concurrent primitives in Go."</p>
+                        <a href="/app/user/applications/applications.html" class="cal-link-blue-sm">Advanced to Technical Panel →</a>
+                    </div>
+
+                    <div class="cal-feedback-item">
+                        <div class="cal-fb-head">
+                            <span style="font-size:12.5px; font-weight:600; color:#0F172A;">Uber Core Platform</span>
+                            <span class="cal-fb-badge gray">SCREEN COMPLETE</span>
+                        </div>
+                        <p class="cal-fb-quote">Recruiter screening call completed on Oct 10. Hiring Manager review in progress.</p>
+                        <span class="cal-fb-sub">Expected update by Oct 15</span>
+                    </div>
+                </div>
+
+            </aside>
+        </div>
+
+    </div>
+
+    <!-- 1. Add Interview Modal -->
+    <div id="add-interview-modal" class="cal-modal-backdrop" style="display:none;">
+        <div class="cal-modal-card">
+            <div class="cal-modal-header">
+                <h3>Add External Interview</h3>
+                <button class="cal-modal-close" onclick="window.closeAddModal()">✕</button>
+            </div>
+            <div class="cal-modal-body">
+                <div class="cal-form-group">
+                    <label>Company Name</label>
+                    <input type="text" id="add-company" placeholder="e.g. Amazon / Netflix">
+                </div>
+                <div class="cal-form-group">
+                    <label>Round Title</label>
+                    <input type="text" id="add-title" placeholder="e.g. System Design / Bar Raiser">
+                </div>
+                <div class="cal-form-group">
+                    <label>Date & Time</label>
+                    <input type="datetime-local" id="add-datetime">
+                </div>
+                <div class="cal-form-group">
+                    <label>Meeting Link / Details</label>
+                    <input type="text" id="add-link" placeholder="e.g. https://meet.google.com/xyz">
+                </div>
+            </div>
+            <div class="cal-modal-footer">
+                <button class="cal-btn-outline" onclick="window.closeAddModal()">Cancel</button>
+                <button class="cal-btn-primary" onclick="window.saveExternalInterview()">Save Round</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Reschedule Request Modal -->
+    <div id="reschedule-modal" class="cal-modal-backdrop" style="display:none;">
+        <div class="cal-modal-card">
+            <div class="cal-modal-header">
+                <h3>Request Interview Reschedule</h3>
+                <button class="cal-modal-close" onclick="window.closeRescheduleModal()">✕</button>
+            </div>
+            <div class="cal-modal-body">
+                <p style="font-size:12.5px; color:#64748B; margin:0;">Submit your preferred new times for <strong id="reschedule-company-name" style="color:#0F172A;">Google Cloud</strong> interview.</p>
+                <div class="cal-form-group">
+                    <label>Preferred New Date</label>
+                    <input type="date" id="reschedule-date">
+                </div>
+                <div class="cal-form-group">
+                    <label>Preferred Time Slot</label>
+                    <select id="reschedule-timeslot">
+                        <option value="10:00 AM - 11:15 AM IST">Morning (10:00 AM – 11:15 AM IST)</option>
+                        <option value="2:00 PM - 3:15 PM IST">Afternoon (2:00 PM – 3:15 PM IST)</option>
+                        <option value="5:00 PM - 6:15 PM IST">Evening (5:00 PM – 6:15 PM IST)</option>
+                    </select>
+                </div>
+                <div class="cal-form-group">
+                    <label>Reason / Note for Recruiter (Optional)</label>
+                    <textarea id="reschedule-reason" rows="3" placeholder="e.g. Schedule conflict with another technical presentation..."></textarea>
+                </div>
+            </div>
+            <div class="cal-modal-footer">
+                <button class="cal-btn-outline" onclick="window.closeRescheduleModal()">Cancel</button>
+                <button class="cal-btn-primary" onclick="window.submitRescheduleRequest()">Submit Request</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Panel Profile Modal -->
+    <div id="panel-profile-modal" class="cal-modal-backdrop" style="display:none;">
+        <div class="cal-modal-card">
+            <div class="cal-modal-header">
+                <h3>Interviewer Panel Profile</h3>
+                <button class="cal-modal-close" onclick="window.closePanelModal()">✕</button>
+            </div>
+            <div class="cal-modal-body">
+                <div style="display:flex; align-items:center; gap:12px; padding-bottom:12px; border-bottom:1px solid #E2E8F0;">
+                    <div class="cal-avatar-circle dark" style="width:40px; height:40px; font-size:14px;">VM</div>
+                    <div>
+                        <strong style="font-size:14px; color:#0F172A; display:block;" id="panel-modal-name">Dr. Vikram Mehta</strong>
+                        <span style="font-size:12px; color:#64748B;">Principal Engineer (Google Cloud Platform Infrastructure)</span>
+                    </div>
+                </div>
+                <div>
+                    <h4 style="font-size:12.5px; font-weight:600; color:#0F172A; margin:8px 0 4px 0;">Technical Focus Areas</h4>
+                    <p style="font-size:12px; color:#475569; margin:0 0 10px 0; line-height:1.4;">Distributed consensus (Raft/Paxos), raft log compaction, Go goroutine scheduler internals, and high-throughput memory buffers.</p>
+                </div>
+                <div>
+                    <h4 style="font-size:12.5px; font-weight:600; color:#0F172A; margin:8px 0 4px 0;">Recruiter Note</h4>
+                    <p style="font-size:12px; color:#64748B; margin:0; line-height:1.4;">Coordinated by Ananya Sen (Lead Technical Recruiter). Candidate expects 75-minute deep-dive coding and system design architecture evaluation.</p>
+                </div>
+            </div>
+            <div class="cal-modal-footer">
+                <button class="cal-btn-primary" onclick="window.closePanelModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. AI Mock Practice Modal -->
+    <div id="ai-mock-modal" class="cal-modal-backdrop" style="display:none;">
+        <div class="cal-modal-card">
+            <div class="cal-modal-header">
+                <h3>HirrApp AI Simulator — System Design Practice</h3>
+                <button class="cal-modal-close" onclick="window.closeAiMock()">✕</button>
+            </div>
+            <div class="cal-modal-body">
+                <div style="background:#F0F7FF; border:1px solid #BAE6FD; border-radius:6px; padding:12px;">
+                    <strong style="font-size:13px; color:#0A66C2; display:block; margin-bottom:4px;">Practice Scenario: Distributed Consensus & Raft Protocol</strong>
+                    <p style="font-size:12px; color:#475569; margin:0; line-height:1.4;">"Design a fault-tolerant key-value store handling 100k writes/sec using Go goroutines and raft leader election."</p>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; background:#F8FAFC; padding:10px; border-radius:6px; font-size:12.5px;">
+                    <span>Session Timer: <strong style="color:#0A66C2;">15:00</strong></span>
+                    <span>AI Evaluator: <strong style="color:#10B981;">Online & Listening</strong></span>
+                </div>
+                <textarea rows="4" placeholder="Type or speak your architectural approach here (e.g. Leader heartbeats, quorum calculation, log replication)..."></textarea>
+            </div>
+            <div class="cal-modal-footer">
+                <button class="cal-btn-outline" onclick="window.closeAiMock()">End Session</button>
+                <button class="cal-btn-primary" onclick="window.evaluateAiMock()">Evaluate Response</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Document Viewer Modal (Job Specs / Architecture Brief) -->
+    <div id="doc-viewer-modal" class="cal-modal-backdrop" style="display:none;">
+        <div class="cal-modal-card">
+            <div class="cal-modal-header">
+                <h3 id="doc-modal-title">Document Specs</h3>
+                <button class="cal-modal-close" onclick="window.closeDocViewer()">✕</button>
+            </div>
+            <div class="cal-modal-body">
+                <pre id="doc-modal-content" style="white-space:pre-wrap; font-family:inherit; font-size:12px; color:#334155; line-height:1.5; margin:0;"></pre>
+            </div>
+            <div class="cal-modal-footer">
+                <button class="cal-btn-primary" onclick="window.closeDocViewer()">Close Document</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="calendar.js"></script>
+</body>
+
+</html>

@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Account Settings — HirrApp</title>
+    <title>Settings & Privacy — HirrApp</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
+    <!-- Auth Guard -->
     <script>
         (function() {
             var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
@@ -20,52 +21,1385 @@
     <link rel="stylesheet" href="/css/reset.css">
     <link rel="stylesheet" href="/css/variables.css">
     <link rel="stylesheet" href="/app/user/style.css">
-    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="settings.css">
+    <link rel="stylesheet" href="forms/demographic-info/demographic-info.css">
+    <link rel="stylesheet" href="forms/verifications/verifications.css">
+    <link rel="stylesheet" href="forms/dark-mode/dark-mode.css">
+    <link rel="stylesheet" href="forms/show-profile-photos/show-profile-photos.css">
+    <link rel="stylesheet" href="forms/sound-effects/sound-effects.css">
+    <link rel="stylesheet" href="forms/preferred-feed-view/preferred-feed-view.css">
+    <link rel="stylesheet" href="forms/people-unfollowed/people-unfollowed.css">
+    <link rel="stylesheet" href="forms/sync-contacts/sync-contacts.css">
+    <link rel="stylesheet" href="forms/manage-premium/manage-premium.css">
+    <link rel="stylesheet" href="forms/hibernate-account/hibernate-account.css">
+    <link rel="stylesheet" href="forms/close-account/close-account.css">
+    <link rel="stylesheet" href="forms/email-addresses/email-addresses.css">
+    <link rel="stylesheet" href="forms/phone-numbers/phone-numbers.css">
+    <link rel="stylesheet" href="forms/change-password/change-password.css">
+    <link rel="stylesheet" href="forms/passkeys/passkeys.css">
+    <link rel="stylesheet" href="forms/active-sessions/active-sessions.css">
+    <link rel="stylesheet" href="forms/remembered-devices/remembered-devices.css">
+    <link rel="stylesheet" href="forms/two-factor/two-factor.css">
 </head>
-<body>
+<body class="st-body">
 
-    <div class="usr-app-layout">
-        <div id="user-sidebar"></div>
+    <!-- Top Navigation Header -->
+    <div id="user-topbar"></div>
 
-        <div class="usr-main-wrapper">
-            <div id="user-topbar"></div>
+    <!-- Main Settings Workspace Layout -->
+    <div class="st-main-container">
 
-            <main class="usr-content">
-                <div class="usr-page-header">
+        <!-- LEFT SIDEBAR NAVIGATION -->
+        <aside class="st-nav-sidebar">
+            <div class="st-nav-user-header">
+                <div class="st-user-avatar-wrap">
+                    <img id="st-nav-avatar" src="/assets/default-avatar.png" alt="Profile" onerror="this.src='https://ui-avatars.com/api/?name=Yashwanth+R&background=0A66C2&color=fff'">
+                </div>
+                <h1 class="st-nav-main-title">Settings</h1>
+            </div>
+
+            <ul class="st-nav-menu">
+                <li class="st-nav-item active" data-target="sec-account">
+                    <svg class="st-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Account preferences</span>
+                </li>
+                <li class="st-nav-item" data-target="sec-security">
+                    <svg class="st-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>Sign in & security</span>
+                </li>
+                <li class="st-nav-item" data-target="sec-visibility">
+                    <svg class="st-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>Visibility</span>
+                </li>
+                <li class="st-nav-item" data-target="sec-data">
+                    <svg class="st-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>Data privacy</span>
+                </li>
+                <li class="st-nav-item" data-target="sec-advertising">
+                    <svg class="st-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <span>Advertising data</span>
+                </li>
+                <li class="st-nav-item" data-target="sec-notifications">
+                    <svg class="st-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span>Notifications</span>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- RIGHT CONTENT PANELS AREA -->
+        <main class="st-content-area">
+
+            <!-- SECTION 1: Account Preferences -->
+            <section id="sec-account" class="st-section-panel">
+                <!-- Profile Information Card -->
+                <div class="st-card">
+                    <h3 class="st-card-heading">Profile information</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="edit-profile">
+                            <span class="st-row-label">Name, location, and industry</span>
+                            <span class="st-row-val" id="val-profile-name">Yashwanth R.</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="demographic-info">
+                            <span class="st-row-label">Personal demographic info</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="verifications">
+                            <span class="st-row-label">Verifications</span>
+                            <span class="st-row-val">Verified</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Display Card -->
+                <div class="st-card">
+                    <h3 class="st-card-heading">Display</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="toggle-theme">
+                            <span class="st-row-label">Dark mode</span>
+                            <span class="st-row-val" id="val-theme">Off</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- General Preferences Card -->
+                <div class="st-card">
+                    <h3 class="st-card-heading">General preferences</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="sound-effects">
+                            <span class="st-row-label">Sound effects</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="profile-photo-visibility">
+                            <span class="st-row-label">Showing profile photos</span>
+                            <span class="st-row-val">All HirrApp members</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="feed-view">
+                            <span class="st-row-label">Preferred feed view</span>
+                            <span class="st-row-val">Most relevant posts (Recommended)</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="unfollowed-people">
+                            <span class="st-row-label">People you unfollowed</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Syncing Options Card -->
+                <div class="st-card">
+                    <h3 class="st-card-heading">Syncing options</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="sync-calendar">
+                            <span class="st-row-label">Sync calendar</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="sync-contacts">
+                            <span class="st-row-label">Sync contacts</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subscriptions & Payments Card -->
+                <div class="st-card">
+                    <h3 class="st-card-heading">Subscriptions & payments</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="premium-sub">
+                            <span class="st-row-label">Manage Premium account</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="purchase-history">
+                            <span class="st-row-label">View purchase history</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Partners & Services Card -->
+                <div class="st-card">
+                    <h3 class="st-card-heading">Partners & services</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="microsoft-services">
+                            <span class="st-row-label">Microsoft</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Account Management Card -->
+                <div class="st-card">
+                    <h3 class="st-card-heading">Account management</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="hibernate-account">
+                            <span class="st-row-label">Hibernate account</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="close-account">
+                            <span class="st-row-label">Close and delete account</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: Sign-in & Security -->
+            <section id="sec-security" class="st-section-panel" style="display:none;">
+                <div class="st-card">
+                    <h3 class="st-card-heading">Account access</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="edit-email">
+                            <span class="st-row-label">Email addresses</span>
+                            <span class="st-row-val" id="val-email">koramyashwanthr@gmail.com</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="edit-phone">
+                            <span class="st-row-label">Phone numbers</span>
+                            <span class="st-row-val" id="val-phone">+91 90320 44158</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="change-password">
+                            <span class="st-row-label">Change password</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="passkeys">
+                            <span class="st-row-label">Passkeys</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="active-sessions">
+                            <span class="st-row-label">Where you're signed in</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="remembered-devices">
+                            <span class="st-row-label">Devices that remember your password</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="two-factor">
+                            <span class="st-row-label">Two-factor authentication</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: Visibility -->
+            <section id="sec-visibility" class="st-section-panel" style="display:none;">
+                <div class="st-card">
+                    <h3 class="st-card-heading">Visibility of your profile & network</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="viewing-profiles">
+                            <span class="st-row-label">Visibility when viewing other profiles</span>
+                            <span class="st-row-val">Your name and headline</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="page-visit-visibility">
+                            <span class="st-row-label">Page visit visibility</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="public-profile-settings">
+                            <span class="st-row-label">Public profile settings</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="email-visibility">
+                            <span class="st-row-label">Email visibility</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="connection-visibility">
+                            <span class="st-row-label">Connection visibility</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="follow-visibility">
+                            <span class="st-row-label">Follow visibility</span>
+                            <span class="st-row-val">Anyone on HirrApp</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="last-name-visibility">
+                            <span class="st-row-label">Last name visibility</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="represent-orgs">
+                            <span class="st-row-label">Represent your organizations and interests</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="export-page-owners">
+                            <span class="st-row-label">Page owners exporting your data</span>
+                            <span class="st-row-val">Off</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="off-hirrapp-visibility">
+                            <span class="st-row-label">Off-HirrApp visibility</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="discoverability-email">
+                            <span class="st-row-label">Discoverability by email</span>
+                            <span class="st-row-val">Anyone</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="discoverability-phone">
+                            <span class="st-row-label">Discoverability by phone number</span>
+                            <span class="st-row-val">Everyone</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="blocked-members">
+                            <span class="st-row-label">Blocked members</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="blocked-pages">
+                            <span class="st-row-label">Blocked Pages</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="st-card">
+                    <h3 class="st-card-heading">Visibility of your HirrApp activity</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="active-status">
+                            <span class="st-row-label">Manage active status</span>
+                            <span class="st-row-val">Your Connections only</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="share-profile-updates">
+                            <span class="st-row-label">Share profile updates</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="news-notifications">
+                            <span class="st-row-label">Notify connections when you're in the news</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="mentions-tags">
+                            <span class="st-row-label">Mentions, Tags, and Collaborations</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="followers">
+                            <span class="st-row-label">Followers</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 4: Data Privacy -->
+            <section id="sec-data" class="st-section-panel" style="display:none;">
+                <div class="st-card">
+                    <h3 class="st-card-heading">How HirrApp uses your data</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="data-permissions">
+                            <span class="st-row-label">Manage data permissions</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="download-data">
+                            <span class="st-row-label">Download your data</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="clear-search-history">
+                            <span class="st-row-label">Clear search history</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="personal-demographic">
+                            <span class="st-row-label">Personal demographic info</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="policy-research">
+                            <span class="st-row-label">Policy and academic research</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="ai-data-improvement">
+                            <span class="st-row-label">Data for Generative AI Improvement</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="st-card">
+                    <h3 class="st-card-heading">Who can reach you</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="invitations-connect">
+                            <span class="st-row-label">Invitations to connect</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="invitations-network">
+                            <span class="st-row-label">Invitations from your network</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="messages-received">
+                            <span class="st-row-label">Messages you receive</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="research-invitations">
+                            <span class="st-row-label">Research invitations</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="marketing-emails">
+                            <span class="st-row-label">HirrApp marketing emails and promotions</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="st-card">
+                    <h3 class="st-card-heading">Messaging experience</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="focused-inbox">
+                            <span class="st-row-label">Focused Inbox</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="typing-indicators">
+                            <span class="st-row-label">Delivery and typing indicators</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="messaging-suggestions">
+                            <span class="st-row-label">Messaging suggestions</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="message-nudges">
+                            <span class="st-row-label">Message nudges</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="harmful-message-detection">
+                            <span class="st-row-label">Harmful message detection</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="st-card">
+                    <h3 class="st-card-heading">Job seeking preferences</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="resumes-applications-data">
+                            <span class="st-row-label">Resumes and job applications data</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="share-profile-apply">
+                            <span class="st-row-label">Share your profile when you click Apply for a job</span>
+                            <span class="st-row-val">Off</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="recruiter-interest-signal">
+                            <span class="st-row-label">Signal your interest to recruiters at companies you've created job alerts for</span>
+                            <span class="st-row-val">Off</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="stored-applicant-accounts">
+                            <span class="st-row-label">Stored job applicant accounts</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="st-card">
+                    <h3 class="st-card-heading">Other applications</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="permitted-services">
+                            <span class="st-row-label">Permitted services</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="ms-word-integration">
+                            <span class="st-row-label">Microsoft Word</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="hirrapp-labs">
+                            <span class="st-row-label">HirrApp Labs</span>
+                            <span class="st-row-val">Off</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 5: Advertising Data -->
+            <section id="sec-advertising" class="st-section-panel" style="display:none;">
+                <div class="st-card">
+                    <h3 class="st-card-heading">Advertising preferences</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="profile-data-ad-targeting">
+                            <span class="st-row-label">Profile data for ad targeting</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="activity-beyond-hirrapp">
+                            <span class="st-row-label">Activity beyond HirrApp</span>
+                            <span class="st-row-val">On</span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="ad-categories">
+                            <span class="st-row-label">Ad categories</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 6: Notifications -->
+            <section id="sec-notifications" class="st-section-panel" style="display:none;">
+                <!-- Top Notification Alert Banner -->
+                <div class="st-notification-banner">
+                    <div class="st-banner-icon-wrap">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#01754F" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    </div>
+                    <div class="st-banner-text">
+                        <div class="st-banner-title">Your notification settings are regrouped and simplified</div>
+                        <div class="st-banner-sub">Your previous setting choices aren't changed. <a href="#" onclick="event.preventDefault(); alert('Notification settings guide');">Learn More</a></div>
+                    </div>
+                    <button class="st-banner-close" onclick="this.parentElement.style.display='none';">&times;</button>
+                </div>
+
+                <div class="st-card">
+                    <h3 class="st-card-heading">Notifications you receive</h3>
+                    <div class="st-row-list">
+                        <div class="st-setting-row" data-action="notify-searching-job">
+                            <span class="st-row-label">Searching for a job</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-hiring-someone">
+                            <span class="st-row-label">Hiring someone</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-connecting-others">
+                            <span class="st-row-label">Connecting with others</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-network-catchup">
+                            <span class="st-row-label">Network catch-up updates</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-posting-commenting">
+                            <span class="st-row-label">Posting and commenting</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-messaging">
+                            <span class="st-row-label">Messaging</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-groups">
+                            <span class="st-row-label">Groups</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-pages">
+                            <span class="st-row-label">Pages</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-events">
+                            <span class="st-row-label">Attending events</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-news-reports">
+                            <span class="st-row-label">News and reports</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-updating-profile">
+                            <span class="st-row-label">Updating your profile</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-verifications">
+                            <span class="st-row-label">Verifications</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-games">
+                            <span class="st-row-label">Games</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-premium">
+                            <span class="st-row-label">Premium</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                        <div class="st-setting-row" data-action="notify-advertising">
+                            <span class="st-row-label">Advertising your business</span>
+                            <span class="st-row-val"></span>
+                            <svg class="st-row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FORM SUB-VIEW 1: Demographic Info -->
+            <div id="subview-demographic-info" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-demographic">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Demographic info</h2>
+                    <p class="st-subview-desc">Here's the information you've provided about yourself. This will not be displayed on your profile. You can always remove all personal demographic data submitted in these categories.</p>
+
+                    <button type="button" class="st-btn-outline-pill" id="btn-remove-demographic">Remove</button>
+
+                    <div class="st-form-section">
+                        <h4 class="st-form-sec-title">Gender</h4>
+                        <label class="st-form-sec-label">Select your gender identity</label>
+                        <select class="st-form-sec-select" id="demo-gender">
+                            <option value="" selected>Select</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="nonbinary">Non-binary / Genderqueer</option>
+                            <option value="prefer_not">Prefer not to say</option>
+                        </select>
+                    </div>
+
+                    <div class="st-form-section">
+                        <h4 class="st-form-sec-title">Disability</h4>
+                        <label class="st-form-sec-label">Do you have a disability that substantially limits a major life activity, or a history of a disability?</label>
+                        <select class="st-form-sec-select" id="demo-disability">
+                            <option value="" selected>Select</option>
+                            <option value="yes">Yes, I have a disability (or previously had a disability)</option>
+                            <option value="no">No, I don't have a disability</option>
+                            <option value="prefer_not">Prefer not to say</option>
+                        </select>
+                    </div>
+
+                    <div class="st-info-callout-box">
+                        <h5>How HirrApp uses this data</h5>
+                        <p>Your demographic data will not be shown on your profile. It will be used to provide aggregated workforce and salary insights to you and others, to feature news, ads and other content personalized for you, and to provide tools and insights to help employers reach a diverse talent pool. <a href="#" onclick="event.preventDefault(); alert('Privacy policy details');">Learn more</a></p>
+                    </div>
+
+                    <button type="button" class="st-btn-agree-save" id="btn-save-demographic">Agree and save</button>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 2: Verifications -->
+            <div id="subview-verifications" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-verifications">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Verifications</h2>
+                    <p class="st-subview-desc">These are your verifications. You can delete them at any time. <a href="#" onclick="event.preventDefault(); alert('Learn more about verifications');">Learn more about verifications.</a></p>
+
+                    <div class="st-verification-card">
+                        <h4 class="st-verification-title">Identity</h4>
+                        <div class="st-verification-meta">Verified by DigiLocker</div>
+                        <div class="st-verification-meta">Government ID: IN Government ID</div>
+                        <div class="st-verification-meta">Verification Date: 2026-06-28</div>
+
+                        <button type="button" class="st-btn-outline-pill-del" id="btn-delete-verification">Delete</button>
+                    </div>
+
+                    <p class="st-verification-footer-note">To manage your email addresses associated with your account, go to your <a href="#" id="link-to-email-settings">email settings</a>.</p>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 3: Dark Mode -->
+            <div id="subview-dark-mode" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-darkmode">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Dark mode</h2>
+                    <p class="st-subview-desc">Choose how your HirrApp experience looks for this device.</p>
+
+                    <div class="st-radio-list">
+                        <label class="st-radio-item">
+                            <input type="radio" name="darkmode_opt" value="device">
+                            <span class="st-radio-custom"></span>
+                            <span class="st-radio-label-text">Device settings</span>
+                        </label>
+                        <label class="st-radio-item">
+                            <input type="radio" name="darkmode_opt" value="on">
+                            <span class="st-radio-custom"></span>
+                            <span class="st-radio-label-text">Always on</span>
+                        </label>
+                        <label class="st-radio-item">
+                            <input type="radio" name="darkmode_opt" value="off" checked>
+                            <span class="st-radio-custom"></span>
+                            <span class="st-radio-label-text">Always off</span>
+                        </label>
+                    </div>
+
+                    <p class="st-radio-note">If you choose Device settings, this app will use the mode that's already selected in this device's settings.</p>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 4: Show Profile Photos -->
+            <div id="subview-show-profile-photos" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-photos">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Show profile photos</h2>
+                    <p class="st-subview-desc">Which HirrApp members' profile photos would you like to see?</p>
+
+                    <div class="st-radio-list">
+                        <label class="st-radio-item">
+                            <input type="radio" name="photos_opt" value="none">
+                            <span class="st-radio-custom"></span>
+                            <span class="st-radio-label-text">No one</span>
+                        </label>
+                        <label class="st-radio-item">
+                            <input type="radio" name="photos_opt" value="connections">
+                            <span class="st-radio-custom"></span>
+                            <span class="st-radio-label-text">Your connections</span>
+                        </label>
+                        <label class="st-radio-item">
+                            <input type="radio" name="photos_opt" value="network">
+                            <span class="st-radio-custom"></span>
+                            <span class="st-radio-label-text">Your network</span>
+                        </label>
+                        <label class="st-radio-item">
+                            <input type="radio" name="photos_opt" value="all" checked>
+                            <span class="st-radio-custom"></span>
+                            <span class="st-radio-label-text">All HirrApp members</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 5: Sound Effects -->
+            <div id="subview-sound-effects" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-sound-effects">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Sound effects</h2>
+                    <p class="st-subview-desc">Do you want sound effects to play for certain actions while using LinkedIn?</p>
+
+                    <div class="st-toggle-row">
+                        <span class="st-toggle-label">Play sound effects</span>
+                        <div class="st-toggle-control">
+                            <span class="st-toggle-state-text" id="sound-effects-state">On</span>
+                            <label class="st-switch">
+                                <input type="checkbox" id="chk-sound-effects" checked>
+                                <span class="st-slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <p class="st-subview-footnote">Occasionally we'll play a sound effect to draw your attention to something that's happened, such as receiving a message or when you join an event.</p>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 6: Preferred Feed View -->
+            <div id="subview-preferred-feed-view" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-feed-view">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Preferred feed view</h2>
+                    <p class="st-subview-desc">Select your preferred feed view.</p>
+
+                    <div class="st-radio-list">
+                        <label class="st-radio-item">
+                            <input type="radio" name="feed_view_opt" value="relevant" checked>
+                            <span class="st-radio-custom"></span>
+                            <span class="st-radio-label-text">Most relevant posts (Recommended)</span>
+                        </label>
+                        <label class="st-radio-item">
+                            <input type="radio" name="feed_view_opt" value="recent">
+                            <span class="st-radio-custom"></span>
+                            <span class="st-radio-label-text">Most recent posts</span>
+                        </label>
+                    </div>
+
+                    <p class="st-subview-footnote">The first option means LinkedIn will use data from your profile and activity to rank feed content based on your interests. The second option means LinkedIn won't use your profile and activity data, and instead show content in reverse chronological order. This will become your default feed view. You can change your feed preferences again anytime. <a href="#" onclick="event.preventDefault(); alert('Feed preferences guide');">Learn more</a></p>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 7: People You Unfollowed -->
+            <div id="subview-people-unfollowed" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-people-unfollowed">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">People you unfollowed</h2>
+                    <h4 class="st-unfollowed-status">You have not unfollowed anyone.</h4>
+
+                    <p class="st-unfollowed-desc">Need to Unfollow someone? Go to the profile of the person you want to unfollow and select "Unfollow" from the drop-down menu at the top of the profile summary.</p>
+
+                    <p class="st-unfollowed-desc">After you've unfollowed the person, any post from the person will disappear from your feed stream.</p>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 8: Sync Contacts -->
+            <div id="subview-sync-contacts" class="st-subview-panel" style="display:none;">
+                <div class="st-sync-header-wrap">
+                    <h2 class="st-subview-title">Manage synced sources</h2>
+                    <p class="st-subview-desc">To learn more about our privacy and security practices, visit our <a href="#" onclick="event.preventDefault(); alert('Privacy Policy');">Privacy Policy</a> page. <a href="#" onclick="event.preventDefault(); alert('Help Center');">Learn more in the Help Center</a></p>
+                </div>
+
+                <div class="st-sync-contacts-card">
+                    <div class="st-sync-card-header">
+                        <h3>Contacts</h3>
+                        <button type="button" class="st-btn-remove-all" id="btn-remove-all-contacts">Remove all</button>
+                    </div>
+
+                    <ul class="st-sync-source-list">
+                        <li class="st-sync-source-item">
+                            <div class="st-sync-source-brand">
+                                <span class="st-brand-logo google-g">G</span>
+                                <span class="st-brand-name">Google</span>
+                            </div>
+                        </li>
+                        <li class="st-sync-source-item">
+                            <div class="st-sync-source-brand">
+                                <svg class="st-brand-logo outlook-icon" width="20" height="20" viewBox="0 0 24 24" fill="#0072C6"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6" fill="none" stroke="#fff" stroke-width="2"/></svg>
+                                <span class="st-brand-name">Outlook - Personal</span>
+                            </div>
+                        </li>
+                        <li class="st-sync-source-item">
+                            <div class="st-sync-source-brand">
+                                <svg class="st-brand-logo outlook-icon" width="20" height="20" viewBox="0 0 24 24" fill="#0072C6"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6" fill="none" stroke="#fff" stroke-width="2"/></svg>
+                                <span class="st-brand-name">Outlook - Work</span>
+                            </div>
+                        </li>
+                        <li class="st-sync-source-item">
+                            <div class="st-sync-source-brand">
+                                <svg class="st-brand-logo phone-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                                <span class="st-brand-name">Phone contacts</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <button type="button" class="st-back-link st-sync-bottom-back" id="btn-back-sync-contacts">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back to Manage Your Contacts</span>
+                </button>
+            </div>
+
+            <!-- FORM SUB-VIEW 9: Manage Premium Account -->
+            <div id="subview-manage-premium" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-manage-premium">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Manage Premium account</h2>
+                    <h4 class="st-premium-subtitle">Premium Career</h4>
+                    <p class="st-subview-desc">Your subscription is currently suspended due to problems with your payment method. Please update your payment information to resume your subscription.</p>
+
+                    <a href="#" class="st-link-blue-bold" id="btn-manage-subscription-link">Manage subscription</a>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 10: Hibernate Account (Multi-step Flow) -->
+            <div id="subview-hibernate-account" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-hibernate">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <!-- STEP 1: Overview & Rules -->
+                <div class="st-subview-card" id="hibernate-step-1">
+                    <h2 class="st-subview-title">Hibernate account</h2>
+                    <p class="st-subview-desc">Hibernating your account deactivates it temporarily. You can reactivate it anytime after 24 hours by logging back in. <a href="#" onclick="event.preventDefault(); alert('Hibernation info');">Learn more</a></p>
+
+                    <div class="st-hibernate-section">
+                        <h4 class="st-hibernate-sec-title">What happens to your profile and previous activity on LinkedIn</h4>
+                        <ul class="st-hibernate-bullet-list">
+                            <li>Your profile won't be visible to anyone, including your connections.</li>
+                            <li>Your previous activity will remain intact, but your profile photo and name will be removed from it.</li>
+                            <li>Others won't be able to find or message you.</li>
+                        </ul>
+                    </div>
+
+                    <div class="st-hibernate-section">
+                        <h4 class="st-hibernate-sec-title">What happens to your associated subscriptions and licenses</h4>
+                        <ul class="st-hibernate-bullet-list">
+                            <li><strong>Premium subscription</strong> - Active subscriptions will be canceled automatically as soon as you hibernate your account. If you choose to reactivate your subscription, discounted pricing may no longer be honored. If you purchased your Premium subscription via Apple, it'll be automatically canceled as soon as you hibernate your account. However, you must also cancel the subscription directly with Apple to prevent future billing.</li>
+                            <li><strong>LinkedIn Sales Solutions (LSS) and LinkedIn Talent Solutions (LTS) licenses</strong> - Your licenses will stay active when you reactivate your account, unless an admin revokes access. We encourage you to inform your organization's LSS and LTS admins about your account hibernation so that they can take appropriate action on your licenses.</li>
+                        </ul>
+                    </div>
+
+                    <div class="st-hibernate-actions-row">
+                        <button type="button" class="st-btn-blue-pill" id="btn-start-hibernate">Hibernate</button>
+                        <a href="#" class="st-link-gray-support" id="btn-contact-support">Contact Support</a>
+                    </div>
+                </div>
+
+                <!-- STEP 2: Reason Selection -->
+                <div class="st-subview-card" id="hibernate-step-2" style="display:none;">
+                    <h2 class="st-subview-title">Hibernate account</h2>
+                    <h4 class="st-subview-subtitle">Everyone needs a break once in a while.</h4>
+                    <p class="st-subview-desc">Hibernating your account is the best option if you'd like to temporarily hide your LinkedIn profile and activity but not close your account</p>
+
+                    <div class="st-form-section">
+                        <label class="st-form-sec-label">Tell us why you want to hibernate your account (optional)</label>
+                        <div class="st-radio-list">
+                            <label class="st-radio-item">
+                                <input type="radio" name="hibernate_reason" value="break">
+                                <span class="st-radio-custom"></span>
+                                <span class="st-radio-label-text">I need a break</span>
+                            </label>
+                            <label class="st-radio-item">
+                                <input type="radio" name="hibernate_reason" value="emails">
+                                <span class="st-radio-custom"></span>
+                                <span class="st-radio-label-text">I'm getting too many emails</span>
+                            </label>
+                            <label class="st-radio-item">
+                                <input type="radio" name="hibernate_reason" value="privacy">
+                                <span class="st-radio-custom"></span>
+                                <span class="st-radio-label-text">I have a privacy concern</span>
+                            </label>
+                            <label class="st-radio-item">
+                                <input type="radio" name="hibernate_reason" value="safety">
+                                <span class="st-radio-custom"></span>
+                                <span class="st-radio-label-text">I have a safety concern</span>
+                            </label>
+                            <label class="st-radio-item">
+                                <input type="radio" name="hibernate_reason" value="other">
+                                <span class="st-radio-custom"></span>
+                                <span class="st-radio-label-text">Other</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <p class="st-feedback-note">We value your feedback, but please note that we aren't able to respond to comments about your account submitted in this form. If you have a question or request about your account that requires attention, please contact us <a href="#">here</a></p>
+
+                    <textarea class="st-textarea-feedback" rows="4"></textarea>
+
+                    <div style="margin-top:16px;">
+                        <button type="button" class="st-btn-blue-pill" id="btn-next-hibernate-step2">Next</button>
+                    </div>
+
+                    <!-- FAQ Box -->
+                    <div class="st-faq-box">
+                        <h4 class="st-faq-heading">FAQs</h4>
+                        <div class="st-faq-item">
+                            <h5>How will others see my account?</h5>
+                            <p>Your profile image and name will be removed and replaced with a generic icon and "A LinkedIn member" respectively.</p>
+                            <div class="st-faq-member-badge">
+                                <div class="st-faq-avatar-placeholder">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="#94A3B8"><path d="M12 2a5 5 0 1 0 5 5 5 5 0 0 0-5-5zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+                                </div>
+                                <span>A LinkedIn member</span>
+                            </div>
+                        </div>
+                        <div class="st-faq-item">
+                            <h5>What happens to my content and comments?</h5>
+                            <p>All of your content, comments, articles, etc. will not be seen by other members. Only your messages and recommendations will remain attributed to "A LinkedIn member".</p>
+                        </div>
+                        <div class="st-faq-item">
+                            <h5>Can people still access my profile?</h5>
+                            <p>No, your profile will not be available for others to view.</p>
+                        </div>
+                        <div class="st-faq-item">
+                            <h5>How do I reinstate my account?</h5>
+                            <p>Logging back into LinkedIn.com will take your account out of hibernation.</p>
+                        </div>
+                        <p class="st-faq-footer">Visit our <a href="#">Help Center</a> to learn more about hibernation.</p>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Password Confirmation -->
+                <div class="st-subview-card" id="hibernate-step-3" style="display:none;">
+                    <h2 class="st-subview-title">Hibernate account</h2>
+                    <h4 class="st-subview-subtitle">Last step before hibernating your account</h4>
+                    <p class="st-subview-desc">Hibernating your account means you'll not have access to your profile and any mentions of you will not be present on our site.</p>
+
+                    <div class="st-user-confirm-card">
+                        <img class="st-confirm-avatar" id="hibernate-user-avatar" src="/assets/default-avatar.png" alt="Avatar" onerror="this.src='https://ui-avatars.com/api/?name=Yashwanth+R&background=0A66C2&color=fff'">
+                        <div class="st-confirm-user-info">
+                            <h4 id="hibernate-user-name">Koram Yashwanth Reddy</h4>
+                            <p id="hibernate-user-headline">Hyderabad, Telangana | Technology, Information and Internet</p>
+                        </div>
+                    </div>
+
+                    <div class="st-form-group-pwd">
+                        <label class="st-field-label">For your security, enter your password to make this change</label>
+                        <label class="st-form-sec-label">Password</label>
+                        <input type="password" class="st-field-input" id="hibernate-pwd-input">
+                    </div>
+
+                    <div style="margin-top:20px;">
+                        <button type="button" class="st-btn-blue-pill" id="btn-confirm-hibernate-final">Hibernate account</button>
+                    </div>
+
+                    <!-- FAQ Box -->
+                    <div class="st-faq-box">
+                        <h4 class="st-faq-heading">FAQs</h4>
+                        <div class="st-faq-item">
+                            <h5>How will others see my account?</h5>
+                            <p>Your profile image and name will be removed and replaced with a generic icon and "A LinkedIn member" respectively.</p>
+                            <div class="st-faq-member-badge">
+                                <div class="st-faq-avatar-placeholder">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="#94A3B8"><path d="M12 2a5 5 0 1 0 5 5 5 5 0 0 0-5-5zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+                                </div>
+                                <span>A LinkedIn member</span>
+                            </div>
+                        </div>
+                        <div class="st-faq-item">
+                            <h5>What happens to my content and comments?</h5>
+                            <p>All of your content, comments, articles, etc. will not be seen by other members. Only your messages and recommendations will remain attributed to "A LinkedIn member".</p>
+                        </div>
+                        <div class="st-faq-item">
+                            <h5>Can people still access my profile?</h5>
+                            <p>No, your profile will not be available for others to view.</p>
+                        </div>
+                        <div class="st-faq-item">
+                            <h5>How do I reinstate my account?</h5>
+                            <p>Logging back into LinkedIn.com will take your account out of hibernation.</p>
+                        </div>
+                        <p class="st-faq-footer">Visit our <a href="#">Help Center</a> to learn more about hibernation.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 11: Close and Delete Account -->
+            <div id="subview-close-account" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-close-account">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Close and delete account</h2>
+                    <h4 class="st-close-user-sorry" id="close-account-sorry-text">Koram, we're sorry to see you go</h4>
+                    <p class="st-subview-desc">Are you sure you want to close your account? You'll lose your connections, messages, endorsements, and recommendations.</p>
+
+                    <div style="margin-top: 20px;">
+                        <button type="button" class="st-btn-blue-pill" id="btn-continue-close-account">Continue</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 12: Email Addresses -->
+            <div id="subview-email-addresses" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-email">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Email addresses</h2>
+                    <h4 class="st-subview-subtitle">Emails you've added</h4>
+
+                    <div class="st-email-item-group">
+                        <label class="st-form-sec-label">Primary email</label>
+                        <div class="st-email-value-text" id="sec-user-primary-email">koramyashwanthr@gmail.com</div>
+                    </div>
+
+                    <div style="margin-top: 24px; margin-bottom: 20px;">
+                        <button type="button" class="st-btn-outline-pill" id="btn-add-email-addr">Add email address</button>
+                    </div>
+
+                    <p class="st-subview-footnote">If you have a verification (e.g. verified work email), you can manage it in your <a href="#" id="link-email-to-verifications">verifications</a></p>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 13: Phone Numbers -->
+            <div id="subview-phone-numbers" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-phone">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Phone numbers</h2>
+                    <h4 class="st-subview-subtitle">Phone numbers you've added</h4>
+                    <p class="st-subview-desc">These won't be displayed on your profile.</p>
+
+                    <div class="st-phone-item-box">
+                        <div class="st-phone-top-row">
+                            <span class="st-phone-number-val" id="sec-user-phone-val">IN +91 9032044158</span>
+                            <button type="button" class="st-link-remove-btn" id="btn-remove-phone">Remove</button>
+                        </div>
+                        <div class="st-phone-primary-meta">Primary phone number</div>
+
+                        <div class="st-phone-pwd-toggle-wrap">
+                            <div class="st-phone-toggle-info">
+                                <span class="st-phone-toggle-title">Use for resetting password</span>
+                                <span class="st-phone-toggle-sub">If selected, you'll be able to use this number to reset your password</span>
+                            </div>
+                            <div class="st-toggle-control">
+                                <span class="st-toggle-state-text" id="phone-pwd-state-text">Off</span>
+                                <label class="st-switch">
+                                    <input type="checkbox" id="chk-phone-reset-pwd">
+                                    <span class="st-slider round"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="st-subview-footnote" style="margin-top: 24px; margin-bottom: 24px;">Your phone number helps us keep your account secure by adding an additional layer of verification. It also helps others, who already have your phone number, discover and connect with you. You can always decide how you want your phone number used. <a href="#" onclick="event.preventDefault(); alert('Phone privacy guide');">Learn more</a></p>
+
                     <div>
-                        <h1 class="usr-page-title">Account & Security Settings</h1>
-                        <p class="usr-page-subtitle">Update your login security and application notification preferences.</p>
+                        <button type="button" class="st-btn-blue-pill" style="width:100%; max-width:400px;" id="btn-add-phone-number">Add phone number</button>
                     </div>
                 </div>
+            </div>
 
-                <div class="usr-settings-section">
-                    <!-- Change Password Card -->
-                    <div class="usr-card">
-                        <div class="usr-section-title" style="margin-bottom:18px;">Security & Password</div>
-                        <form id="change-pwd-form">
-                            <div class="usr-form-group">
-                                <label class="usr-form-label">Current Password</label>
-                                <input type="password" class="usr-form-input" id="pwd-current" required>
+            <!-- FORM SUB-VIEW 14: Change Password -->
+            <div id="subview-change-password" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-change-pwd">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Change password</h2>
+                    <p class="st-subview-desc">Create a new password that is at least 8 characters long.</p>
+
+                    <a href="#" class="st-strong-pwd-link" id="link-strong-pwd">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0a66c2" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>What makes a strong password?</span>
+                    </a>
+
+                    <form id="form-change-pwd-body" class="st-change-pwd-form">
+                        <div class="st-field-group">
+                            <label class="st-field-label">Type your current password *</label>
+                            <div class="st-input-show-wrap">
+                                <input type="password" class="st-field-input" id="pwd-input-current" required>
+                                <button type="button" class="st-btn-show-pwd" id="btn-show-current-pwd">Show</button>
                             </div>
+                        </div>
 
-                            <div class="usr-form-group">
-                                <label class="usr-form-label">New Password</label>
-                                <input type="password" class="usr-form-input" id="pwd-new" required minlength="8">
+                        <div class="st-field-group">
+                            <label class="st-field-label">Type your new password *</label>
+                            <input type="password" class="st-field-input" id="pwd-input-new" required minlength="8">
+                        </div>
+
+                        <div class="st-field-group">
+                            <label class="st-field-label">Retype your new password *</label>
+                            <div class="st-input-show-wrap">
+                                <input type="password" class="st-field-input" id="pwd-input-retype" required minlength="8">
+                                <button type="button" class="st-btn-show-pwd" id="btn-show-retype-pwd">Show</button>
                             </div>
+                        </div>
 
-                            <div class="usr-form-group">
-                                <label class="usr-form-label">Confirm New Password</label>
-                                <input type="password" class="usr-form-input" id="pwd-confirm" required minlength="8">
-                            </div>
+                        <label class="st-checkbox-item">
+                            <input type="checkbox" id="chk-require-relogin" checked>
+                            <span class="st-checkbox-custom"></span>
+                            <span class="st-checkbox-label">Require all devices to sign in with new password</span>
+                        </label>
 
-                            <button type="submit" class="usr-btn usr-btn-primary">Update Password</button>
-                        </form>
+                        <div style="margin-top:20px;">
+                            <button type="submit" class="st-btn-save-pwd-disabled" id="btn-submit-save-pwd">Save password</button>
+                        </div>
+
+                        <div style="margin-top:16px;">
+                            <a href="#" class="st-link-forgot-pwd" id="link-forgot-pwd">Forgot password</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 15: Passkeys -->
+            <div id="subview-passkeys" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-passkeys">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Passkeys</h2>
+                    <p class="st-subview-desc">With passkeys you don't need to remember complex passwords. We recommend using your device's unlock methods like fingerprint and Face ID for added security.</p>
+
+                    <p class="st-subview-footnote" style="margin-top: 16px; margin-bottom: 24px;">To know more about adding and removing passkeys, <a href="#" onclick="event.preventDefault(); alert('Passkey support guide');">click here</a>.</p>
+
+                    <div>
+                        <button type="button" class="st-btn-outline-pill" id="btn-create-passkey">Create a passkey</button>
                     </div>
                 </div>
+            </div>
 
-            </main>
+            <!-- FORM SUB-VIEW 16: Active Sessions -->
+            <div id="subview-active-sessions" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-active-sessions">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Active sessions</h2>
+
+                    <div class="st-info-callout-box">
+                        <p>The locations listed below are an estimate of where the IP address may be located within your country, region and city. The accuracy of the look-up varies by providers and the location of the device. This should only be used as a rough guideline.</p>
+                    </div>
+
+                    <h4 class="st-session-summary-title">You're signed in to 3 sessions</h4>
+                    <div class="st-session-sub-header">Other active sessions</div>
+
+                    <div style="margin-top: 16px; margin-bottom: 24px;">
+                        <button type="button" class="st-btn-blue-pill" style="width:100%;" id="btn-end-all-sessions">End these sessions</button>
+                    </div>
+
+                    <div class="st-session-list" id="session-items-wrap">
+                        <!-- Session 1 -->
+                        <div class="st-session-card">
+                            <div class="st-session-top-row">
+                                <span class="st-session-time">Last accessed 1 day ago</span>
+                                <button type="button" class="st-link-end-session" data-session-id="s1">End</button>
+                            </div>
+                            <div class="st-session-details">
+                                <p class="st-session-detail-line"><strong>Details:</strong></p>
+                                <p class="st-session-detail-line">Hyderabad, Telangana, India<br><span class="st-meta-light">(Approximate location)</span></p>
+                                <p class="st-session-detail-line">LinkedIn on Android 12</p>
+                                <p class="st-session-detail-line">Mobile applications using this session<br>LinkedIn Mobile<br>LinkedIn Learning</p>
+                                <p class="st-session-detail-line">IP Address:<br>2401:4900:8f6f:1000:0:0:0:0</p>
+                                <p class="st-session-detail-line">IP Address Owner:<br>Bharti Airtel Limited</p>
+                            </div>
+                        </div>
+
+                        <!-- Session 2 -->
+                        <div class="st-session-card">
+                            <div class="st-session-top-row">
+                                <span class="st-session-time">Last accessed 1 day ago</span>
+                                <button type="button" class="st-link-end-session" data-session-id="s2">End</button>
+                            </div>
+                            <div class="st-session-details">
+                                <p class="st-session-detail-line"><strong>Details:</strong></p>
+                                <p class="st-session-detail-line">Hyderabad, Telangana, India<br><span class="st-meta-light">(Approximate location)</span></p>
+                                <p class="st-session-detail-line">Chrome on Windows 10</p>
+                                <p class="st-session-detail-line">IP Address:<br>2401:4900:8939:b000:0:0:0:0</p>
+                                <p class="st-session-detail-line">IP Address Owner:<br>Bharti Airtel Limited</p>
+                            </div>
+                        </div>
+
+                        <!-- Session 3 -->
+                        <div class="st-session-card">
+                            <div class="st-session-top-row">
+                                <span class="st-session-time">Last accessed 1 month ago</span>
+                                <button type="button" class="st-link-end-session" data-session-id="s3">End</button>
+                            </div>
+                            <div class="st-session-details">
+                                <p class="st-session-detail-line"><strong>Details:</strong></p>
+                                <p class="st-session-detail-line">Secunderābād, Telangana, India<br><span class="st-meta-light">(Approximate location)</span></p>
+                                <p class="st-session-detail-line">Chrome Mobile on Android 10</p>
+                                <p class="st-session-detail-line">IP Address:<br>2401:4900:6570:6a00:0:0:0:0</p>
+                                <p class="st-session-detail-line">IP Address Owner:<br>Bharti Airtel Limited</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- FORM SUB-VIEW 17: Remembered Devices -->
+            <div id="subview-remembered-devices" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-remembered-devices">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Remembered devices</h2>
+                    <h4 class="st-subview-subtitle">1 device remember your password</h4>
+
+                    <div style="margin-top: 16px; margin-bottom: 16px;">
+                        <button type="button" class="st-link-blue-action" id="btn-remove-all-remembered">Remove all devices</button>
+                    </div>
+
+                    <div class="st-device-item-card" id="remembered-device-item-1">
+                        <div class="st-device-info-col">
+                            <h4 class="st-device-title">Edge on Windows 10</h4>
+                            <p class="st-device-meta">Hyderabad, Telangana, India<br><span class="st-meta-light">(Approximate location)</span></p>
+                            <p class="st-device-date">January 30, 2026</p>
+                        </div>
+                        <button type="button" class="st-link-remove-btn" id="btn-remove-device-1">Remove</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORM SUB-VIEW 18: Two-factor Authentication -->
+            <div id="subview-two-factor" class="st-subview-panel" style="display:none;">
+                <button type="button" class="st-back-link" id="btn-back-2fa">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <h2 class="st-subview-title">Two-factor authentication</h2>
+
+                    <div class="st-toggle-row">
+                        <span class="st-toggle-label">Two factor authentication</span>
+                        <div class="st-toggle-control">
+                            <span class="st-toggle-state-text" id="2fa-state-text">On</span>
+                            <label class="st-switch">
+                                <input type="checkbox" id="chk-2fa-status" checked>
+                                <span class="st-slider round"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="st-2fa-divider"></div>
+
+                    <p class="st-subview-desc" style="line-height:1.5;">We'll send a authentication code to your phone number ending in 4158. This number cannot be deleted while being used for two-factor authentication. Services that have been granted access to your LinkedIn profile remain active and can be managed via your <a href="#" onclick="event.preventDefault(); alert('Permitted Services settings');">Permitted Services</a> setting.</p>
+
+                    <div class="st-security-prompt-box">
+                        <h5 class="st-prompt-title">Sign-in security prompt</h5>
+                        <p class="st-prompt-desc">If you have push notifications enabled on your device, LinkedIn will send a prompt to verify your sign in before your chosen method of two-factor authentication.</p>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <a href="#" class="st-link-blue-bold" id="btn-change-2fa-method">Change authentication method</a>
+                    </div>
+
+                    <div style="margin-top: 16px;">
+                        <a href="#" class="st-link-blue-bold" id="btn-learn-2fa">Learn more about two-factor authentication</a>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- LINKEDIN STYLE FOOTER -->
+    <footer class="st-page-footer">
+        <div class="st-footer-links-row">
+            <a href="#">Help Center</a>
+            <a href="#">Professional Community Policies</a>
+            <a href="#">Privacy Policy</a>
+            <a href="#">Accessibility</a>
+            <a href="#">Recommendation Transparency</a>
+        </div>
+        <div class="st-footer-links-row">
+            <a href="#">User Agreement</a>
+            <a href="#">End User License Agreement</a>
+        </div>
+        <div class="st-footer-brand">
+            <span>HirrApp</span>
+        </div>
+    </footer>
+
+    <!-- INTERACTIVE EDIT SETTING MODAL -->
+    <div class="st-detail-modal-overlay" id="st-detail-modal" style="display:none;">
+        <div class="st-detail-modal-card">
+            <div class="st-detail-modal-header">
+                <h3 id="st-modal-item-title">Edit Setting</h3>
+                <button class="st-detail-modal-close" id="btn-close-detail-modal">&times;</button>
+            </div>
+            <div class="st-detail-modal-body" id="st-modal-item-body">
+                <!-- Dynamic Content Loaded Here -->
+            </div>
         </div>
     </div>
 

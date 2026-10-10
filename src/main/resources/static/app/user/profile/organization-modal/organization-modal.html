@@ -1,0 +1,129 @@
+<!-- ==========================================
+     Organization Modal Template
+     File: src/main/resources/static/app/user/profile/organization-modal/organization-modal.html
+   ========================================== -->
+
+<div class="org-modal-backdrop" id="modal-organization" style="display: none;">
+    <div class="org-modal-container">
+        <div class="org-modal-header">
+            <h2 class="org-modal-title">Add organization</h2>
+            <button class="org-modal-close-btn" id="btn-close-organization" title="Close">&times;</button>
+        </div>
+
+        <form id="form-organization">
+            <div class="org-modal-body">
+                <p class="org-required-note">* Indicates required</p>
+
+                <div class="org-form-group">
+                    <label for="org-name">Organization name*</label>
+                    <input type="text" id="org-name" class="org-input" placeholder="Ex: IEEE Computer Society" required maxlength="255">
+                    <span class="org-counter-hint" id="org-name-counter">0/255</span>
+                </div>
+
+                <div class="org-form-group">
+                    <label for="org-position">Position held</label>
+                    <input type="text" id="org-position" class="org-input" placeholder="Ex: Senior Member / Vice President" maxlength="1000">
+                    <span class="org-counter-hint" id="org-position-counter">0/1,000</span>
+                </div>
+
+                <div class="org-form-group">
+                    <label for="org-associated">Associated with</label>
+                    <div class="org-select-wrapper">
+                        <select id="org-associated" class="org-select">
+                            <option value="">Please select</option>
+                            <option value="CloudTech Systems">CloudTech Systems</option>
+                            <option value="InnovateHQ">InnovateHQ</option>
+                            <option value="Indian Institute of Science">Indian Institute of Science (IISc Bengaluru)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="org-form-group org-checkbox-row">
+                    <label class="org-checkbox-label">
+                        <input type="checkbox" id="org-ongoing-check">
+                        <span>Membership ongoing</span>
+                    </label>
+                </div>
+
+                <div class="org-form-group">
+                    <label>Start date</label>
+                    <div class="org-date-pair">
+                        <div class="org-select-wrapper">
+                            <select id="org-start-month" class="org-select">
+                                <option value="">Month</option>
+                                <option value="January">January</option>
+                                <option value="February">February</option>
+                                <option value="March">March</option>
+                                <option value="April">April</option>
+                                <option value="May">May</option>
+                                <option value="June">June</option>
+                                <option value="July">July</option>
+                                <option value="August">August</option>
+                                <option value="September">September</option>
+                                <option value="October">October</option>
+                                <option value="November">November</option>
+                                <option value="December">December</option>
+                            </select>
+                        </div>
+                        <div class="org-select-wrapper">
+                            <select id="org-start-year" class="org-select">
+                                <option value="">Year</option>
+                                <option value="2026">2026</option>
+                                <option value="2025">2025</option>
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                                <option value="2022">2022</option>
+                                <option value="2021">2021</option>
+                                <option value="2020">2020</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="org-form-group" id="org-end-group">
+                    <label>End date</label>
+                    <div class="org-date-pair">
+                        <div class="org-select-wrapper">
+                            <select id="org-end-month" class="org-select">
+                                <option value="">Month</option>
+                                <option value="January">January</option>
+                                <option value="February">February</option>
+                                <option value="March">March</option>
+                                <option value="April">April</option>
+                                <option value="May">May</option>
+                                <option value="June">June</option>
+                                <option value="July">July</option>
+                                <option value="August">August</option>
+                                <option value="September">September</option>
+                                <option value="October">October</option>
+                                <option value="November">November</option>
+                                <option value="December">December</option>
+                            </select>
+                        </div>
+                        <div class="org-select-wrapper">
+                            <select id="org-end-year" class="org-select">
+                                <option value="">Year</option>
+                                <option value="2026">2026</option>
+                                <option value="2025">2025</option>
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                                <option value="2022">2022</option>
+                                <option value="2021">2021</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="org-form-group">
+                    <label for="org-desc">Description</label>
+                    <textarea id="org-desc" class="org-textarea" rows="4" maxlength="2000"></textarea>
+                    <span class="org-counter-hint" id="org-desc-counter">0/2,000</span>
+                </div>
+            </div>
+
+            <div class="org-modal-footer">
+                <button type="submit" class="org-btn-save">Save</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,162 @@
+<!-- FORM SUB-VIEW: Hibernate Account (Multi-step Flow) -->
+<div id="subview-hibernate-account" class="st-subview-panel" style="display:none;">
+    <button type="button" class="st-back-link" id="btn-back-hibernate">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span>Back</span>
+    </button>
+
+    <!-- STEP 1: Overview & Rules -->
+    <div class="st-subview-card" id="hibernate-step-1">
+        <h2 class="st-subview-title">Hibernate account</h2>
+        <p class="st-subview-desc">Hibernating your account deactivates it temporarily. You can reactivate it anytime after 24 hours by logging back in. <a href="#" onclick="event.preventDefault(); alert('Hibernation info');">Learn more</a></p>
+
+        <div class="st-hibernate-section">
+            <h4 class="st-hibernate-sec-title">What happens to your profile and previous activity on LinkedIn</h4>
+            <ul class="st-hibernate-bullet-list">
+                <li>Your profile won't be visible to anyone, including your connections.</li>
+                <li>Your previous activity will remain intact, but your profile photo and name will be removed from it.</li>
+                <li>Others won't be able to find or message you.</li>
+            </ul>
+        </div>
+
+        <div class="st-hibernate-section">
+            <h4 class="st-hibernate-sec-title">What happens to your associated subscriptions and licenses</h4>
+            <ul class="st-hibernate-bullet-list">
+                <li><strong>Premium subscription</strong> - Active subscriptions will be canceled automatically as soon as you hibernate your account. If you choose to reactivate your subscription, discounted pricing may no longer be honored. If you purchased your Premium subscription via Apple, it'll be automatically canceled as soon as you hibernate your account. However, you must also cancel the subscription directly with Apple to prevent future billing.</li>
+                <li><strong>LinkedIn Sales Solutions (LSS) and LinkedIn Talent Solutions (LTS) licenses</strong> - Your licenses will stay active when you reactivate your account, unless an admin revokes access. We encourage you to inform your organization's LSS and LTS admins about your account hibernation so that they can take appropriate action on your licenses.</li>
+            </ul>
+        </div>
+
+        <div class="st-hibernate-actions-row">
+            <button type="button" class="st-btn-blue-pill" id="btn-start-hibernate">Hibernate</button>
+            <a href="#" class="st-link-gray-support" id="btn-contact-support">Contact Support</a>
+        </div>
+    </div>
+
+    <!-- STEP 2: Reason Selection -->
+    <div class="st-subview-card" id="hibernate-step-2" style="display:none;">
+        <h2 class="st-subview-title">Hibernate account</h2>
+        <h4 class="st-subview-subtitle">Everyone needs a break once in a while.</h4>
+        <p class="st-subview-desc">Hibernating your account is the best option if you'd like to temporarily hide your LinkedIn profile and activity but not close your account</p>
+
+        <div class="st-form-section">
+            <label class="st-form-sec-label">Tell us why you want to hibernate your account (optional)</label>
+            <div class="st-radio-list">
+                <label class="st-radio-item">
+                    <input type="radio" name="hibernate_reason" value="break">
+                    <span class="st-radio-custom"></span>
+                    <span class="st-radio-label-text">I need a break</span>
+                </label>
+                <label class="st-radio-item">
+                    <input type="radio" name="hibernate_reason" value="emails">
+                    <span class="st-radio-custom"></span>
+                    <span class="st-radio-label-text">I'm getting too many emails</span>
+                </label>
+                <label class="st-radio-item">
+                    <input type="radio" name="hibernate_reason" value="privacy">
+                    <span class="st-radio-custom"></span>
+                    <span class="st-radio-label-text">I have a privacy concern</span>
+                </label>
+                <label class="st-radio-item">
+                    <input type="radio" name="hibernate_reason" value="safety">
+                    <span class="st-radio-custom"></span>
+                    <span class="st-radio-label-text">I have a safety concern</span>
+                </label>
+                <label class="st-radio-item">
+                    <input type="radio" name="hibernate_reason" value="other">
+                    <span class="st-radio-custom"></span>
+                    <span class="st-radio-label-text">Other</span>
+                </label>
+            </div>
+        </div>
+
+        <p class="st-feedback-note">We value your feedback, but please note that we aren't able to respond to comments about your account submitted in this form. If you have a question or request about your account that requires attention, please contact us <a href="#">here</a></p>
+
+        <textarea class="st-textarea-feedback" rows="4"></textarea>
+
+        <div style="margin-top:16px;">
+            <button type="button" class="st-btn-blue-pill" id="btn-next-hibernate-step2">Next</button>
+        </div>
+
+        <!-- FAQ Box -->
+        <div class="st-faq-box">
+            <h4 class="st-faq-heading">FAQs</h4>
+            <div class="st-faq-item">
+                <h5>How will others see my account?</h5>
+                <p>Your profile image and name will be removed and replaced with a generic icon and "A LinkedIn member" respectively.</p>
+                <div class="st-faq-member-badge">
+                    <div class="st-faq-avatar-placeholder">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#94A3B8"><path d="M12 2a5 5 0 1 0 5 5 5 5 0 0 0-5-5zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+                    </div>
+                    <span>A LinkedIn member</span>
+                </div>
+            </div>
+            <div class="st-faq-item">
+                <h5>What happens to my content and comments?</h5>
+                <p>All of your content, comments, articles, etc. will not be seen by other members. Only your messages and recommendations will remain attributed to "A LinkedIn member".</p>
+            </div>
+            <div class="st-faq-item">
+                <h5>Can people still access my profile?</h5>
+                <p>No, your profile will not be available for others to view.</p>
+            </div>
+            <div class="st-faq-item">
+                <h5>How do I reinstate my account?</h5>
+                <p>Logging back into LinkedIn.com will take your account out of hibernation.</p>
+            </div>
+            <p class="st-faq-footer">Visit our <a href="#">Help Center</a> to learn more about hibernation.</p>
+        </div>
+    </div>
+
+    <!-- STEP 3: Password Confirmation -->
+    <div class="st-subview-card" id="hibernate-step-3" style="display:none;">
+        <h2 class="st-subview-title">Hibernate account</h2>
+        <h4 class="st-subview-subtitle">Last step before hibernating your account</h4>
+        <p class="st-subview-desc">Hibernating your account means you'll not have access to your profile and any mentions of you will not be present on our site.</p>
+
+        <div class="st-user-confirm-card">
+            <img class="st-confirm-avatar" id="hibernate-user-avatar" src="/assets/default-avatar.png" alt="Avatar" onerror="this.src='https://ui-avatars.com/api/?name=Yashwanth+R&background=0A66C2&color=fff'">
+            <div class="st-confirm-user-info">
+                <h4 id="hibernate-user-name">Koram Yashwanth Reddy</h4>
+                <p id="hibernate-user-headline">Hyderabad, Telangana | Technology, Information and Internet</p>
+            </div>
+        </div>
+
+        <div class="st-form-group-pwd">
+            <label class="st-field-label">For your security, enter your password to make this change</label>
+            <label class="st-form-sec-label">Password</label>
+            <input type="password" class="st-field-input" id="hibernate-pwd-input">
+        </div>
+
+        <div style="margin-top:20px;">
+            <button type="button" class="st-btn-blue-pill" id="btn-confirm-hibernate-final">Hibernate account</button>
+        </div>
+
+        <!-- FAQ Box -->
+        <div class="st-faq-box">
+            <h4 class="st-faq-heading">FAQs</h4>
+            <div class="st-faq-item">
+                <h5>How will others see my account?</h5>
+                <p>Your profile image and name will be removed and replaced with a generic icon and "A LinkedIn member" respectively.</p>
+                <div class="st-faq-member-badge">
+                    <div class="st-faq-avatar-placeholder">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#94A3B8"><path d="M12 2a5 5 0 1 0 5 5 5 5 0 0 0-5-5zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+                    </div>
+                    <span>A LinkedIn member</span>
+                </div>
+            </div>
+            <div class="st-faq-item">
+                <h5>What happens to my content and comments?</h5>
+                <p>All of your content, comments, articles, etc. will not be seen by other members. Only your messages and recommendations will remain attributed to "A LinkedIn member".</p>
+            </div>
+            <div class="st-faq-item">
+                <h5>Can people still access my profile?</h5>
+                <p>No, your profile will not be available for others to view.</p>
+            </div>
+            <div class="st-faq-item">
+                <h5>How do I reinstate my account?</h5>
+                <p>Logging back into LinkedIn.com will take your account out of hibernation.</p>
+            </div>
+            <p class="st-faq-footer">Visit our <a href="#">Help Center</a> to learn more about hibernation.</p>
+        </div>
+    </div>
+</div>

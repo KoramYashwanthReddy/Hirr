@@ -1,0 +1,801 @@
+/* Resume Template Editor & Live Canvas Workspace - Exact Reference Design */
+
+body.te-body {
+    background-color: #F4F2EE !important;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    color: #0F172A !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+.te-page-wrapper {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px 24px 48px 24px;
+    box-sizing: border-box;
+}
+
+/* TOP TOOLBAR & CONTROL PANEL */
+.te-top-control-bar {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.te-top-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.te-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #0A66C2;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.te-back-btn:hover {
+    color: #004182;
+}
+
+.te-doc-title-input {
+    font-size: 15px;
+    font-weight: 600;
+    color: #0F172A;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 4px 8px;
+    outline: none;
+    background: transparent;
+    transition: all 0.15s ease;
+}
+
+.te-doc-title-input:hover, .te-doc-title-input:focus {
+    border-color: #CBD5E1;
+    background: #F8FAFC;
+}
+
+.te-saved-badge {
+    background: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.te-top-center {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.te-ats-score-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.te-ats-score-badge {
+    background: #EFF6FF;
+    color: #0A66C2;
+    border: 1px solid #BFDBFE;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+}
+
+.te-color-pickers {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.te-color-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s ease;
+}
+
+.te-color-dot:hover {
+    transform: scale(1.15);
+}
+
+.te-color-dot.active {
+    border-color: #0F172A;
+}
+
+.te-zoom-select {
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #334155;
+    background: #FFFFFF;
+    outline: none;
+    cursor: pointer;
+}
+
+.te-btn-preview-toggle {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    border-radius: 6px;
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.te-top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.te-btn-download-pdf {
+    background: #0A66C2;
+    color: #FFFFFF !important;
+    border: none;
+    border-radius: 6px;
+    height: 32px;
+    padding: 0 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s ease;
+}
+
+.te-btn-download-pdf:hover {
+    background: #004182;
+}
+
+/* SECTION TABS ROW */
+.te-tabs-bar {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-bottom: 14px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    overflow-x: auto;
+}
+
+.te-tab-btn {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #64748B;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.te-tab-btn:hover {
+    background: #F8FAFC;
+    color: #0F172A;
+}
+
+.te-tab-btn.active {
+    background: #EFF6FF;
+    color: #0A66C2;
+    font-weight: 600;
+}
+
+.te-tab-btn.copilot {
+    color: #7C3AED;
+    margin-left: auto;
+    font-weight: 600;
+}
+
+.te-tab-btn.copilot:hover {
+    background: #F5F3FF;
+}
+
+/* SPLIT 2-COLUMN WORKSPACE */
+.te-workspace-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    gap: 16px;
+    align-items: start;
+}
+
+@media (max-width: 1100px) {
+    .te-workspace-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* LEFT COLUMN: INTERACTIVE FORM EDITOR */
+.te-editor-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.te-section-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    transition: border-color 0.15s ease;
+}
+
+.te-section-card:hover {
+    border-color: #CBD5E1;
+}
+
+.te-card-header-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.te-card-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.te-sec-num-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #0A66C2;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.te-sec-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0;
+}
+
+.te-card-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.te-btn-ai-enhance {
+    background: #F5F3FF;
+    border: 1px solid #DDD6FE;
+    color: #7C3AED;
+    border-radius: 6px;
+    height: 26px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.te-btn-add-item {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    color: #0A66C2;
+    border-radius: 6px;
+    height: 26px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.te-chevron-icon {
+    color: #94A3B8;
+    transition: transform 0.2s ease;
+}
+
+.te-card-body {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #F1F5F9;
+}
+
+/* Form Inputs Grid */
+.te-form-grid-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.te-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.te-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.te-input {
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    color: #0F172A;
+    background: #FFFFFF;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.te-input:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.1);
+}
+
+.te-textarea {
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    color: #0F172A;
+    background: #FFFFFF;
+    outline: none;
+    resize: vertical;
+    min-height: 80px;
+    font-family: inherit;
+    line-height: 1.45;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.te-textarea:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.1);
+}
+
+.te-char-counter {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+/* Position Entry Card */
+.te-position-card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.te-pos-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.te-pos-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.te-pos-badge {
+    background: #DCFCE7;
+    color: #166534;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 8px;
+}
+
+/* Skill Chips Input & Row */
+.te-skill-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.te-skills-tags-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.te-skill-editable-chip {
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.te-skill-remove {
+    cursor: pointer;
+    color: #94A3B8;
+    font-weight: 700;
+    transition: color 0.15s ease;
+}
+
+.te-skill-remove:hover {
+    color: #EF4444;
+}
+
+/* Floating Bottom AI Copilot Bar */
+.te-copilot-bar {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    margin-top: 6px;
+}
+
+.te-copilot-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: #334155;
+}
+
+.te-copilot-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #EFF6FF;
+    color: #0A66C2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.te-btn-save-draft {
+    background: #0A66C2;
+    color: #FFFFFF !important;
+    border: none;
+    border-radius: 6px;
+    height: 32px;
+    padding: 0 18px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* RIGHT COLUMN: LIVE DOCUMENT CANVAS */
+.te-preview-col {
+    position: sticky;
+    top: 16px;
+}
+
+.te-canvas-wrapper {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.te-canvas-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.te-canvas-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #64748B;
+    text-transform: uppercase;
+}
+
+.te-synced-badge {
+    background: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 8px;
+}
+
+/* A4 LIVE RESUME SHEET */
+.te-live-resume-sheet {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+    padding: 28px 32px;
+    box-sizing: border-box;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #1E293B;
+    min-height: 680px;
+}
+
+.te-live-name {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0A66C2;
+    margin: 0 0 2px 0;
+    letter-spacing: -0.02em;
+}
+
+.te-live-role {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin: 0 0 10px 0;
+}
+
+.te-live-contacts-line {
+    font-size: 10.5px;
+    color: #64748B;
+    margin-bottom: 12px;
+    line-height: 1.4;
+}
+
+.te-live-sec-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #0F172A;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border-bottom: 1px solid #CBD5E1;
+    padding-bottom: 2px;
+    margin: 12px 0 6px 0;
+}
+
+.te-live-text {
+    font-size: 11px;
+    color: #334155;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.te-live-bullets {
+    margin: 4px 0 0 0;
+    padding-left: 14px;
+    font-size: 10.5px;
+    color: #334155;
+    line-height: 1.45;
+}
+
+.te-live-bullets li {
+    margin-bottom: 3px;
+}
+
+.te-mini-chip {
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-right: 4px;
+    margin-bottom: 4px;
+}
+
+/* Bottom Match Banner under Canvas */
+.te-canvas-match-banner {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #1E3A8A;
+}
+
+.te-btn-highlight {
+    background: #FFFFFF;
+    border: 1px solid #BFDBFE;
+    color: #0A66C2;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.te-btn-highlight.active {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border-color: #0A66C2;
+}
+
+/* ACCORDION COLLAPSE STATE */
+.te-section-card.collapsed .te-card-body {
+    display: none !important;
+}
+
+.te-section-card.collapsed .te-chevron-icon {
+    transform: rotate(180deg);
+}
+
+/* KEYWORD HIGHLIGHT GLOW */
+.te-kw-highlight {
+    background-color: #FEF08A;
+    color: #854D0E;
+    font-weight: 700;
+    border-radius: 3px;
+    padding: 0 4px;
+    box-shadow: 0 0 0 1px #FDE047;
+}
+
+/* FULL SCREEN PREVIEW MODAL */
+.te-preview-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.te-preview-modal-backdrop.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.te-preview-modal-container {
+    background: #FFFFFF;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 900px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+}
+
+.te-preview-modal-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #F8FAFC;
+}
+
+.te-preview-modal-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.te-btn-modal-close {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    color: #64748B;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+}
+
+.te-preview-modal-body {
+    padding: 24px;
+    overflow-y: auto;
+    background: #F1F5F9;
+    display: flex;
+    justify-content: center;
+}
+
+/* TOAST NOTIFICATION ENGINE */
+.te-toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.te-toast {
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 10px 16px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: teToastIn 0.25s ease forwards;
+}
+
+.te-toast.success {
+    border-left: 4px solid #22C55E;
+}
+
+.te-toast.info {
+    border-left: 4px solid #3B82F6;
+}
+
+@keyframes teToastIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}

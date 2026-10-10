@@ -1,0 +1,295 @@
+/* Report Job Modal Styles - Pixel Perfect LinkedIn Design */
+
+.rjm-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.rjm-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.rjm-dialog {
+    background: #FFFFFF;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 560px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: translateY(16px);
+    transition: transform 0.2s cubic-bezier(0.1, 0.9, 0.2, 1);
+    box-sizing: border-box;
+}
+
+.rjm-overlay.active .rjm-dialog {
+    transform: translateY(0);
+}
+
+/* Modal Header */
+.rjm-header {
+    padding: 20px 24px 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid #EAEAEA;
+}
+
+.rjm-title {
+    font-size: 20px;
+    font-weight: 700 !important;
+    color: rgba(0, 0, 0, 0.9) !important;
+    margin: 0;
+    line-height: 1.3;
+    padding-right: 16px;
+}
+
+.rjm-close-btn {
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: rgba(0, 0, 0, 0.6);
+    transition: background 0.15s ease, color 0.15s ease;
+    flex-shrink: 0;
+}
+
+.rjm-close-btn:hover {
+    background: rgba(0, 0, 0, 0.08);
+    color: rgba(0, 0, 0, 0.9);
+}
+
+/* Modal Body */
+.rjm-body {
+    padding: 0;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+/* List Item Options (Step 1 & Infringement) */
+.rjm-option-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.rjm-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 24px;
+    border-bottom: 1px solid #F0F0F0;
+    background: #FFFFFF;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s ease;
+}
+
+.rjm-list-item:last-child {
+    border-bottom: none;
+}
+
+.rjm-list-item:hover {
+    background: #F9FAFB;
+}
+
+.rjm-item-text-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 16px;
+}
+
+.rjm-item-title {
+    font-size: 15px;
+    font-weight: 600 !important;
+    color: rgba(0, 0, 0, 0.88) !important;
+}
+
+.rjm-item-sub {
+    font-size: 12.5px;
+    color: rgba(0, 0, 0, 0.6) !important;
+    line-height: 1.4;
+}
+
+.rjm-arrow-icon {
+    color: rgba(0, 0, 0, 0.65);
+    flex-shrink: 0;
+    transition: transform 0.15s ease;
+}
+
+.rjm-list-item:hover .rjm-arrow-icon {
+    transform: translateX(3px);
+    color: rgba(0, 0, 0, 0.9);
+}
+
+/* Radio Group Options (Steps 2, 3, 4) */
+.rjm-radio-group {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 24px;
+}
+
+.rjm-radio-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid #F3F4F6;
+    cursor: pointer;
+}
+
+.rjm-radio-option:last-child {
+    border-bottom: none;
+}
+
+.rjm-custom-radio {
+    width: 22px;
+    height: 22px;
+    border: 2px solid rgba(0, 0, 0, 0.5);
+    border-radius: 50%;
+    margin-top: 2px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.15s ease;
+}
+
+.rjm-radio-input {
+    display: none;
+}
+
+.rjm-radio-input:checked + .rjm-custom-radio {
+    border-color: #0A66C2;
+}
+
+.rjm-radio-input:checked + .rjm-custom-radio::after {
+    content: '';
+    width: 12px;
+    height: 12px;
+    background: #0A66C2;
+    border-radius: 50%;
+}
+
+.rjm-radio-content {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.rjm-radio-title {
+    font-size: 14.5px;
+    font-weight: 600 !important;
+    color: rgba(0, 0, 0, 0.88) !important;
+}
+
+.rjm-radio-sub {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.58) !important;
+    line-height: 1.4;
+}
+
+/* Divider Row in Broken/Incorrect Form */
+.rjm-special-divider {
+    height: 1px;
+    background: #EAEAEA;
+    margin: 8px 0;
+}
+
+/* Modal Footer Buttons */
+.rjm-footer {
+    padding: 16px 24px 20px 24px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid #EAEAEA;
+}
+
+.rjm-btn-back {
+    background: #FFFFFF;
+    border: 1px solid rgba(0, 0, 0, 0.7);
+    border-radius: 20px;
+    padding: 7px 22px;
+    font-size: 14px;
+    font-weight: 600 !important;
+    color: rgba(0, 0, 0, 0.75) !important;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.rjm-btn-back:hover {
+    background: rgba(0, 0, 0, 0.04);
+    border-color: rgba(0, 0, 0, 0.9);
+}
+
+.rjm-btn-submit {
+    background: #0A66C2;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 24px;
+    font-size: 14px;
+    font-weight: 600 !important;
+    color: #FFFFFF !important;
+    cursor: pointer;
+    transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.rjm-btn-submit:hover:not(:disabled) {
+    background: #004182;
+}
+
+.rjm-btn-submit:disabled {
+    background: #E5E7EB;
+    color: #9CA3AF !important;
+    cursor: not-allowed;
+}
+
+/* Success View Styling */
+.rjm-success-box {
+    padding: 36px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.rjm-success-icon {
+    width: 60px;
+    height: 60px;
+    background: #DEF7EC;
+    color: #03543F;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+
+.rjm-success-msg {
+    font-size: 14px;
+    color: rgba(0, 0, 0, 0.65);
+    margin: 8px 0 24px 0;
+    line-height: 1.5;
+    max-width: 420px;
+}

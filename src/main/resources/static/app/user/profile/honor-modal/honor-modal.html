@@ -1,0 +1,115 @@
+<!-- ==========================================
+     Honor & Award Modal Template
+     File: src/main/resources/static/app/user/profile/honor-modal/honor-modal.html
+   ========================================== -->
+
+<div class="hnr-modal-backdrop" id="modal-honor" style="display: none;">
+    <div class="hnr-modal-container">
+        <div class="hnr-modal-header">
+            <h2 class="hnr-modal-title">Add honors & awards</h2>
+            <button class="hnr-modal-close-btn" id="btn-close-honor" title="Close">&times;</button>
+        </div>
+
+        <form id="form-honor">
+            <div class="hnr-modal-body">
+                <p class="hnr-required-note">* Indicates required</p>
+
+                <div class="hnr-form-group">
+                    <label for="hnr-title">Title*</label>
+                    <input type="text" id="hnr-title" class="hnr-input" placeholder="Ex: Global Technical Excellence & Innovation Award" required maxlength="255">
+                    <span class="hnr-counter-hint" id="hnr-title-counter">0/255</span>
+                </div>
+
+                <div class="hnr-form-group">
+                    <label for="hnr-associated">Associated with</label>
+                    <div class="hnr-select-wrapper">
+                        <select id="hnr-associated" class="hnr-select">
+                            <option value="">Please select</option>
+                            <option value="CloudTech Systems">CloudTech Systems</option>
+                            <option value="InnovateHQ">InnovateHQ</option>
+                            <option value="Indian Institute of Science">Indian Institute of Science (IISc Bengaluru)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="hnr-form-group">
+                    <label for="hnr-issuer">Issuer</label>
+                    <input type="text" id="hnr-issuer" class="hnr-input" placeholder="Ex: Executive Leadership Board" maxlength="255">
+                    <span class="hnr-counter-hint" id="hnr-issuer-counter">0/255</span>
+                </div>
+
+                <div class="hnr-form-group">
+                    <label>Issue date</label>
+                    <div class="hnr-date-pair">
+                        <div class="hnr-select-wrapper">
+                            <select id="hnr-month" class="hnr-select">
+                                <option value="">Month</option>
+                                <option value="January">January</option>
+                                <option value="February">February</option>
+                                <option value="March">March</option>
+                                <option value="April">April</option>
+                                <option value="May">May</option>
+                                <option value="June">June</option>
+                                <option value="July">July</option>
+                                <option value="August">August</option>
+                                <option value="September">September</option>
+                                <option value="October">October</option>
+                                <option value="November">November</option>
+                                <option value="December">December</option>
+                            </select>
+                        </div>
+                        <div class="hnr-select-wrapper">
+                            <select id="hnr-year" class="hnr-select">
+                                <option value="">Year</option>
+                                <option value="2026">2026</option>
+                                <option value="2025">2025</option>
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                                <option value="2022">2022</option>
+                                <option value="2021">2021</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hnr-form-group">
+                    <label for="hnr-desc">Description</label>
+                    <textarea id="hnr-desc" class="hnr-textarea" rows="4" maxlength="2000"></textarea>
+                    <span class="hnr-counter-hint" id="hnr-desc-counter">0/2,000</span>
+                </div>
+
+                <!-- Media Section -->
+                <div class="hnr-form-group hnr-media-section">
+                    <label class="hnr-media-heading">Media</label>
+                    <p class="hnr-media-subtext">Add media like images, documents, sites or presentations (up to 50). <a href="#" class="hnr-media-link">Learn more about media file types supported</a></p>
+                    
+                    <!-- Hidden File Input -->
+                    <input type="file" id="hnr-media-file-input" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx" style="display: none;">
+
+                    <!-- Media Items Container -->
+                    <div id="hnr-media-container" class="hnr-media-list"></div>
+
+                    <!-- Add Media Button -->
+                    <button type="button" class="hnr-btn-add-media" id="btn-hnr-add-media">+ Add media</button>
+
+                    <!-- Inline Media Form -->
+                    <div class="hnr-custom-media-row" id="hnr-custom-media-row" style="display: none;">
+                        <input type="text" id="hnr-custom-media-title" class="hnr-input-sm" placeholder="Media title or file name...">
+                        <button type="button" class="hnr-btn-sm-upload" id="btn-hnr-upload-file">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Upload file
+                        </button>
+                        <span class="hnr-media-file-status" id="hnr-media-file-status">No file chosen</span>
+                        <button type="button" class="hnr-btn-sm-add" id="btn-hnr-confirm-media">Add</button>
+                        <button type="button" class="hnr-btn-sm-cancel" id="btn-hnr-cancel-media">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hnr-modal-footer">
+                <button type="submit" class="hnr-btn-save">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+

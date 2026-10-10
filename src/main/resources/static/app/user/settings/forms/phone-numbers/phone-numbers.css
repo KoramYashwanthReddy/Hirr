@@ -1,0 +1,63 @@
+/* Phone Numbers Component Styling */
+.st-phone-item-box {
+    margin-top: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.st-phone-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.st-phone-number-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #000000e6;
+}
+
+.st-link-remove-btn {
+    background: transparent;
+    border: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #0a66c2;
+    cursor: pointer;
+}
+
+.st-link-remove-btn:hover {
+    text-decoration: underline;
+}
+
+.st-phone-primary-meta {
+    font-size: 0.82rem;
+    color: #666666;
+    margin-top: 4px;
+    margin-bottom: 16px;
+}
+
+.st-phone-pwd-toggle-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.st-phone-toggle-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.st-phone-toggle-title {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #000000e6;
+}
+
+.st-phone-toggle-sub {
+    font-size: 0.78rem;
+    color: #666666;
+    margin-top: 2px;
+}

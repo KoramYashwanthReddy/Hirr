@@ -63,7 +63,24 @@ public class UserPreferenceResponse {
     private boolean digestEnabled;
     private DigestFrequency digestFrequency;
 
+    private String demoGender;
+    private String demoDisability;
+    private boolean identityVerified;
+    private boolean workEmailVerified;
+    private String themeMode;
+    private boolean soundEffectsEnabled;
+    private String profilePhotoVisibility;
+    private String preferredFeedView;
+    private String unfollowedPeople;
+    private boolean contactsSyncEnabled;
+    private String subscriptionType;
+    private boolean microsoftConnected;
+    private boolean hibernated;
+    private String hibernateReason;
+    private String hibernateFeedback;
+
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+
     private LocalDateTime createdAt;
 
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")

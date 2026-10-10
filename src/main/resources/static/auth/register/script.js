@@ -439,16 +439,40 @@ document.getElementById('btnResend').addEventListener('click', async () => {
 /* ─────────────────────────────────────────────────────────
    OAUTH SSO HANDLERS
 ───────────────────────────────────────────────────────── */
+let isRegisterSsoSubmitting = false;
+
 async function handleOAuth(provider) {
+    if (isRegisterSsoSubmitting) return;
+    isRegisterSsoSubmitting = true;
+
+    const ssoBtns = ['btnGoogle', 'btnApple', 'btnMs'].map(id => document.getElementById(id)).filter(Boolean);
+    ssoBtns.forEach(b => {
+        b.disabled = true;
+        b.style.pointerEvents = 'none';
+        b.style.opacity = '0.5';
+    });
+
     try {
+        if (!authApi || typeof authApi.startOAuth !== 'function') {
+            window.location.href = `/api/auth/oauth/${provider}/url`;
+            return;
+        }
         const res = await authApi.startOAuth(provider);
         if (res && res.data && res.data.authUrl) {
             window.location.href = res.data.authUrl;
+        } else if (res && res.authUrl) {
+            window.location.href = res.authUrl;
         } else {
-            throw new Error('No redirect URL returned from server.');
+            window.location.href = `/api/auth/oauth/${provider}/url`;
         }
     } catch (err) {
         showError(regError, err.message || `Failed to start ${provider} authentication.`);
+        isRegisterSsoSubmitting = false;
+        ssoBtns.forEach(b => {
+            b.disabled = false;
+            b.style.pointerEvents = 'auto';
+            b.style.opacity = '1';
+        });
     }
 }
 document.getElementById('btnGoogle').addEventListener('click', () => handleOAuth('google'));

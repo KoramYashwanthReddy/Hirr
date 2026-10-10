@@ -27,12 +27,31 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         String templatePath = getTemplatePath(emailType);
         String templateContent = loadTemplate(templatePath);
 
-        if (variables == null || variables.isEmpty()) {
-            return templateContent;
+        Map<String, Object> safeVars = new ConcurrentHashMap<>(variables != null ? variables : Map.of());
+
+        // Alias & default mapping for general template placeholders
+        if (!safeVars.containsKey("name") && safeVars.containsKey("userName")) safeVars.put("name", safeVars.get("userName"));
+        if (!safeVars.containsKey("userName") && safeVars.containsKey("name")) safeVars.put("userName", safeVars.get("name"));
+
+        if (!safeVars.containsKey("noticeTitle") && safeVars.containsKey("title")) safeVars.put("noticeTitle", safeVars.get("title"));
+        if (!safeVars.containsKey("title") && safeVars.containsKey("noticeTitle")) safeVars.put("title", safeVars.get("noticeTitle"));
+
+        if (!safeVars.containsKey("toEmail") && safeVars.containsKey("recipientEmail")) safeVars.put("toEmail", safeVars.get("recipientEmail"));
+        if (!safeVars.containsKey("toEmail") && safeVars.containsKey("email")) safeVars.put("toEmail", safeVars.get("email"));
+
+        if (!safeVars.containsKey("htmlMessage") && safeVars.containsKey("message")) {
+            String msg = String.valueOf(safeVars.get("message"));
+            safeVars.put("htmlMessage", "<p style=\"margin:0; font-size:14.5px; color:#475569; line-height:1.65;\">" + escapeHtml(msg) + "</p>");
         }
 
+        if (!safeVars.containsKey("noticeRef")) safeVars.put("noticeRef", "NTF-" + (System.currentTimeMillis() % 100000));
+        if (!safeVars.containsKey("noticePriority")) safeVars.put("noticePriority", "Standard");
+        if (!safeVars.containsKey("releaseNotesUrl")) safeVars.put("releaseNotesUrl", "/app/user/notifications/notifications.html");
+        if (!safeVars.containsKey("statusPageUrl")) safeVars.put("statusPageUrl", "/app/user/dashboard/dashboard.html");
+        if (!safeVars.containsKey("supportUrl")) safeVars.put("supportUrl", "/app/user/help/help.html");
+
         String rendered = templateContent;
-        for (Map.Entry<String, Object> entry : variables.entrySet()) {
+        for (Map.Entry<String, Object> entry : safeVars.entrySet()) {
             String key = entry.getKey();
             String placeholder = "{{" + key + "}}";
             String rawValue = entry.getValue() != null ? String.valueOf(entry.getValue()) : "";
@@ -42,6 +61,9 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             String finalValue = isRawHtmlKey ? rawValue : escapeHtml(rawValue);
             rendered = rendered.replace(placeholder, finalValue);
         }
+
+        // Cleanly strip any remaining unreplaced {{...}} placeholders so raw template tags never leak
+        rendered = rendered.replaceAll("\\{\\{[a-zA-Z0-9_]+\\}\\}", "");
 
         return rendered;
     }
@@ -123,6 +145,23 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case DOCUMENT_REJECTED -> "HirrApp — Verification Document Update Requested";
             case COMPANY_APPROVED, COMPANY_ACTIVATED -> "HirrApp — Company Workspace Approved & Activated!";
             case COMPANY_REJECTED -> "HirrApp — Company Verification Update";
+            case PAYMENT_CONFIRMATION -> "Payment Receipt & Confirmation — HirrApp";
+            case PAYMENT_FAILED -> "Action Required: Payment Attempt Failed — HirrApp";
+            case PAYMENT_ACTION_REQUIRED -> "Action Required: Billing Verification Needed — HirrApp";
+            case INVOICE_ISSUED -> "New Invoice Issued — HirrApp";
+            case INVOICE_AVAILABLE -> "Your Invoice is Available — HirrApp";
+            case RENEWAL_REMINDER -> "Upcoming Subscription Renewal Reminder — HirrApp";
+            case RENEWAL_CONFIRMATION -> "Subscription Renewed Successfully — HirrApp";
+            case RENEWAL_FAILED -> "Subscription Renewal Failed — HirrApp";
+            case SUBSCRIPTION_ACTIVATED -> "Subscription Activated — HirrApp";
+            case SUBSCRIPTION_UPDATED -> "Subscription Updated — HirrApp";
+            case CANCELLATION_SCHEDULED -> "Subscription Cancellation Scheduled — HirrApp";
+            case CANCELLATION_COMPLETED -> "Subscription Cancellation Completed — HirrApp";
+            case SUBSCRIPTION_EXPIRED -> "Subscription Expired — HirrApp";
+            case GRACE_PERIOD_STARTED -> "Grace Period Started: Payment Update Needed — HirrApp";
+            case REFUND_REQUESTED -> "Refund Request Received — HirrApp";
+            case REFUND_PROCESSED -> "Refund Processed — HirrApp";
+            case REFUND_FAILED -> "Refund Processing Failed — HirrApp";
             case GENERAL -> variables != null && variables.get("subject") != null
                     ? String.valueOf(variables.get("subject")).trim()
                     : "Hyrr Notification";
@@ -157,7 +196,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case ROLE_ACTIVATION_RESUME -> "templates/email/role-activation-resume.html";
             case ROLE_ACTIVATED -> "templates/email/role-activated.html";
             case INVITED_USER_ACCOUNT_CREATED -> "templates/email/invited-user-account-created.html";
-            case GENERAL -> "templates/email/general.html";
+            default -> "templates/email/general.html";
         };
     }
 

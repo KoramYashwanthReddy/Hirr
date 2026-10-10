@@ -1,0 +1,58 @@
+/* Dark Mode & Profile Photo Radio Selector CSS (Green Accent #01754F) */
+.st-radio-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.st-radio-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    color: rgba(0, 0, 0, 0.85);
+}
+
+.st-radio-item input[type="radio"] {
+    display: none;
+}
+
+.st-radio-custom {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #94A3B8;
+    border-radius: 50%;
+    display: inline-block;
+    position: relative;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+}
+
+.st-radio-item input[type="radio"]:checked + .st-radio-custom {
+    border-color: #01754F;
+    background: #FFFFFF;
+}
+
+.st-radio-item input[type="radio"]:checked + .st-radio-custom::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: #01754F;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.st-radio-label-text {
+    font-weight: 500;
+}
+
+.st-radio-note {
+    font-size: 0.78rem;
+    color: rgba(0, 0, 0, 0.6);
+    margin-top: 16px;
+}

@@ -1,0 +1,27 @@
+<!-- FORM SUB-VIEW: Preferred Feed View -->
+<div id="subview-preferred-feed-view" class="st-subview-panel" style="display:none;">
+    <button type="button" class="st-back-link" id="btn-back-feed-view">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span>Back</span>
+    </button>
+
+    <div class="st-subview-card">
+        <h2 class="st-subview-title">Preferred feed view</h2>
+        <p class="st-subview-desc">Select your preferred feed view.</p>
+
+        <div class="st-radio-list">
+            <label class="st-radio-item">
+                <input type="radio" name="feed_view_opt" value="relevant" checked>
+                <span class="st-radio-custom"></span>
+                <span class="st-radio-label-text">Most relevant posts (Recommended)</span>
+            </label>
+            <label class="st-radio-item">
+                <input type="radio" name="feed_view_opt" value="recent">
+                <span class="st-radio-custom"></span>
+                <span class="st-radio-label-text">Most recent posts</span>
+            </label>
+        </div>
+
+        <p class="st-subview-footnote">The first option means LinkedIn will use data from your profile and activity to rank feed content based on your interests. The second option means LinkedIn won't use your profile and activity data, and instead show content in reverse chronological order. This will become your default feed view. You can change your feed preferences again anytime. <a href="#" onclick="event.preventDefault(); alert('Feed preferences guide');">Learn more</a></p>
+    </div>
+</div>

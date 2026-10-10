@@ -859,6 +859,252 @@ CREATE INDEX IF NOT EXISTS idx_reg_email_verif_hash ON company_registration_emai
 CREATE INDEX IF NOT EXISTS idx_reg_email_verif_token ON company_registration_email_verifications (verification_session_token);
 CREATE INDEX IF NOT EXISTS idx_reg_email_verif_status ON company_registration_email_verifications (status);
 
+-- ============================================================
+-- 45. BILLING SUBSCRIPTION PLANS TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_subscription_plans (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    code VARCHAR(100) NOT NULL UNIQUE,
+    description VARCHAR(1000),
+    audience VARCHAR(30) NOT NULL,
+    billing_interval VARCHAR(30) NOT NULL,
+    price NUMERIC(12, 2) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    trial_period_days INTEGER DEFAULT 0,
+    features_json TEXT,
+    feature_limits_json TEXT,
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    display_order INTEGER DEFAULT 1,
+    effective_date TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by VARCHAR(100),
+    updated_by VARCHAR(100)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_plan_code ON billing_subscription_plans (code);
+CREATE INDEX IF NOT EXISTS idx_plan_audience_status ON billing_subscription_plans (audience, status);
+
+-- ============================================================
+-- 46. BILLING ADD-ON PRODUCTS TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_addon_products (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    code VARCHAR(100) NOT NULL UNIQUE,
+    description VARCHAR(1000),
+    audience VARCHAR(30) NOT NULL,
+    category VARCHAR(50),
+    price NUMERIC(12, 2) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    billing_type VARCHAR(30) NOT NULL DEFAULT 'ONE_TIME',
+    quantity_units INTEGER DEFAULT 1,
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_addon_code ON billing_addon_products (code);
+
+-- ============================================================
+-- 47. BILLING SUBSCRIPTIONS TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_subscriptions (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT,
+    user_id BIGINT,
+    plan_id BIGINT NOT NULL,
+    subscriber_type VARCHAR(30) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    billing_interval VARCHAR(30) NOT NULL,
+    current_price NUMERIC(12, 2) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    start_date TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    renewal_date TIMESTAMP WITHOUT TIME ZONE,
+    trial_expiration_date TIMESTAMP WITHOUT TIME ZONE,
+    next_billing_date TIMESTAMP WITHOUT TIME ZONE,
+    payment_status VARCHAR(30) DEFAULT 'PAID',
+    auto_renew BOOLEAN DEFAULT TRUE,
+    canceled_at TIMESTAMP WITHOUT TIME ZONE,
+    cancellation_reason VARCHAR(500),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_sub_company ON billing_subscriptions (company_id);
+CREATE INDEX IF NOT EXISTS idx_sub_user ON billing_subscriptions (user_id);
+CREATE INDEX IF NOT EXISTS idx_sub_status ON billing_subscriptions (status);
+
+-- ============================================================
+-- 48. BILLING PAYMENT TRANSACTIONS TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_payment_transactions (
+    id BIGSERIAL PRIMARY KEY,
+    transaction_no VARCHAR(100) NOT NULL UNIQUE,
+    customer_id BIGINT NOT NULL,
+    customer_type VARCHAR(30) NOT NULL,
+    customer_name VARCHAR(150),
+    customer_email VARCHAR(150),
+    transaction_type VARCHAR(30) NOT NULL,
+    plan_id BIGINT,
+    addon_id BIGINT,
+    amount NUMERIC(12, 2) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    provider VARCHAR(30) NOT NULL DEFAULT 'RAZORPAY',
+    provider_order_id VARCHAR(100),
+    provider_payment_id VARCHAR(100),
+    provider_signature VARCHAR(255),
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    failure_reason VARCHAR(500),
+    raw_response_json TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tx_no ON billing_payment_transactions (transaction_no);
+CREATE INDEX IF NOT EXISTS idx_tx_provider_order ON billing_payment_transactions (provider_order_id);
+CREATE INDEX IF NOT EXISTS idx_tx_provider_payment ON billing_payment_transactions (provider_payment_id);
+CREATE INDEX IF NOT EXISTS idx_tx_status ON billing_payment_transactions (status);
+
+-- ============================================================
+-- 49. BILLING INVOICES TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_invoices (
+    id BIGSERIAL PRIMARY KEY,
+    invoice_number VARCHAR(100) NOT NULL UNIQUE,
+    subscription_id BIGINT,
+    transaction_id BIGINT,
+    company_id BIGINT,
+    user_id BIGINT,
+    customer_name VARCHAR(150) NOT NULL,
+    customer_email VARCHAR(150) NOT NULL,
+    billing_address VARCHAR(500),
+    invoice_date TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    due_date TIMESTAMP WITHOUT TIME ZONE,
+    subtotal NUMERIC(12, 2) NOT NULL,
+    tax_amount NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    total_amount NUMERIC(12, 2) NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    tax_rate NUMERIC(5, 2) DEFAULT 0.00,
+    tax_label VARCHAR(50) DEFAULT 'GST',
+    payment_status VARCHAR(30) NOT NULL DEFAULT 'PAID',
+    status VARCHAR(30) NOT NULL DEFAULT 'ISSUED',
+    line_items_json TEXT,
+    pdf_url VARCHAR(500),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_invoice_no ON billing_invoices (invoice_number);
+CREATE INDEX IF NOT EXISTS idx_invoice_status ON billing_invoices (status);
+
+-- ============================================================
+-- 50. BILLING REFUNDS TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_refunds (
+    id BIGSERIAL PRIMARY KEY,
+    refund_no VARCHAR(100) NOT NULL UNIQUE,
+    transaction_id BIGINT NOT NULL,
+    transaction_no VARCHAR(100),
+    customer_id BIGINT NOT NULL,
+    customer_type VARCHAR(30) NOT NULL,
+    customer_name VARCHAR(150),
+    customer_email VARCHAR(150),
+    amount NUMERIC(12, 2) NOT NULL,
+    requested_amount NUMERIC(12, 2),
+    refunded_amount NUMERIC(12, 2),
+    currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+    provider_refund_id VARCHAR(100),
+    reason VARCHAR(500) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PROCESSING',
+    cancellation_policy VARCHAR(50) DEFAULT 'CANCEL_IMMEDIATELY',
+    admin_notes VARCHAR(1000),
+    failure_reason VARCHAR(500),
+    requested_by_user_id BIGINT,
+    initiated_by VARCHAR(100),
+    processed_by VARCHAR(100),
+    requested_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at TIMESTAMP WITHOUT TIME ZONE,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_refund_no ON billing_refunds (refund_no);
+CREATE INDEX IF NOT EXISTS idx_refund_tx_id ON billing_refunds (transaction_id);
+CREATE INDEX IF NOT EXISTS idx_refund_status ON billing_refunds (status);
+
+-- ============================================================
+-- 51. BILLING SETTINGS TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_settings (
+    id BIGSERIAL PRIMARY KEY,
+    setting_key VARCHAR(100) NOT NULL UNIQUE,
+    setting_value TEXT,
+    category VARCHAR(50) NOT NULL,
+    is_secret BOOLEAN DEFAULT FALSE,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_by VARCHAR(100)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_setting_key ON billing_settings (setting_key);
+
+-- ============================================================
+-- 52. BILLING AUDIT LOGS TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_audit_logs (
+    id BIGSERIAL PRIMARY KEY,
+    event_id VARCHAR(100),
+    actor_id BIGINT,
+    actor_email VARCHAR(100) NOT NULL,
+    actor_role VARCHAR(50),
+    action VARCHAR(100) NOT NULL,
+    target_entity VARCHAR(100),
+    target_entity_id VARCHAR(100),
+    safe_summary VARCHAR(500),
+    reason VARCHAR(500),
+    ip_address VARCHAR(45),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_billing_audit_created ON billing_audit_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_billing_audit_action ON billing_audit_logs (action);
+
+-- ============================================================
+-- 53. BILLING ADD-ON PURCHASES TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_addon_purchases (
+    id BIGSERIAL PRIMARY KEY,
+    account_id BIGINT NOT NULL,
+    audience VARCHAR(30) NOT NULL,
+    addon_id BIGINT NOT NULL,
+    addon_code VARCHAR(100) NOT NULL,
+    total_credits INTEGER NOT NULL,
+    remaining_credits INTEGER NOT NULL,
+    expires_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_addon_purch_account ON billing_addon_purchases (account_id, audience);
+
+-- ============================================================
+-- 54. BILLING CREDIT LEDGER TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS billing_credit_ledger (
+    id BIGSERIAL PRIMARY KEY,
+    account_id BIGINT NOT NULL,
+    audience VARCHAR(30) NOT NULL,
+    action_type VARCHAR(50) NOT NULL,
+    credits_amount INTEGER NOT NULL,
+    balance_after INTEGER NOT NULL,
+    description VARCHAR(255),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_credit_ledger_account ON billing_credit_ledger (account_id, audience);
+
+
+
 
 
 

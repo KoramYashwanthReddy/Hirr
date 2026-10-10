@@ -1,2 +1,1444 @@
-/* Billing Feature Styles */
-.sa-billing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+/* ==========================================
+   HYRR SUPER ADMIN - BILLING & SUBSCRIPTIONS
+   Clean, refined modern UI styling
+   ========================================== */
+
+.sa-content {
+    background-color: #f4f2ee !important;
+}
+
+.sa-billing-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 100%;
+}
+
+/* ------------------------------------------
+   Header Action Buttons & Title Row
+   ------------------------------------------ */
+.sa-billing-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.sa-billing-header-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-billing-title {
+    font-size: 1.625rem;
+    font-weight: 600;
+    color: #0F172A;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.sa-billing-desc {
+    font-size: 0.84375rem;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+.sa-billing-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Create Plan Primary Button */
+.sa-btn-create-plan {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border: none;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
+}
+
+.sa-btn-create-plan:hover {
+    background-color: #1D4ED8;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+}
+
+/* Billing Settings Secondary Button */
+.sa-btn-billing-settings {
+    background-color: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+}
+
+.sa-btn-billing-settings:hover {
+    background-color: #F8FAFC;
+    border-color: #94A3B8;
+}
+
+/* ------------------------------------------
+   1. KPI Summary Cards Grid (4 Columns)
+   ------------------------------------------ */
+.sa-billing-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+@media (max-width: 1100px) {
+    .sa-billing-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .sa-billing-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sa-kpi-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sa-kpi-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.sa-kpi-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sa-kpi-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sa-kpi-icon-blue {
+    background-color: #EFF6FF;
+    color: #2563EB;
+}
+
+.sa-kpi-icon-red {
+    background-color: #FEF2F2;
+    color: #DC2626;
+}
+
+.sa-kpi-icon-purple {
+    background-color: #F3E8FF;
+    color: #7C3AED;
+}
+
+.sa-kpi-meta {
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-kpi-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #64748B;
+    line-height: 1.2;
+}
+
+.sa-kpi-value {
+    font-size: 1.875rem;
+    font-weight: 600;
+    color: #0F172A;
+    line-height: 1.2;
+    margin-top: 6px;
+    letter-spacing: -0.02em;
+}
+
+.sa-kpi-subtext {
+    font-size: 0.75rem;
+    color: #94A3B8;
+    margin-top: 4px;
+    font-weight: 400;
+}
+
+/* ------------------------------------------
+   2. Active Subscription Card Widget
+   ------------------------------------------ */
+.sa-active-sub-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.sa-active-sub-header {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin-bottom: 16px;
+}
+
+.sa-active-sub-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.sa-active-sub-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.sa-active-crown-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: #EFF6FF;
+    color: #2563EB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sa-active-sub-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-active-sub-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sa-active-plan-name {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.sa-status-badge-active {
+    background-color: #ECFDF5;
+    color: #059669;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 9999px;
+    line-height: 1.3;
+}
+
+.sa-active-validity {
+    font-size: 0.8125rem;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.sa-active-details-link {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #2563EB;
+    text-decoration: none;
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: color 0.15s ease;
+}
+
+.sa-active-details-link:hover {
+    color: #1D4ED8;
+    text-decoration: underline;
+}
+
+.sa-active-sub-metrics {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    flex-wrap: wrap;
+}
+
+.sa-metric-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-metric-label-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #64748B;
+    font-size: 0.78125rem;
+    font-weight: 500;
+}
+
+.sa-metric-value {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin-top: 4px;
+}
+
+.sa-btn-manage-sub {
+    background-color: #FFFFFF;
+    border: 1px solid #2563EB;
+    color: #2563EB;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    padding: 8px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.sa-btn-manage-sub:hover {
+    background-color: #EFF6FF;
+    border-color: #1D4ED8;
+    color: #1D4ED8;
+}
+
+/* ------------------------------------------
+   3. Subscription Plans & Filter Tabs Bar
+   ------------------------------------------ */
+.sa-plans-section {
+    margin-top: 4px;
+}
+
+.sa-plans-section-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.sa-plans-header-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #0F172A;
+    letter-spacing: -0.01em;
+}
+
+.sa-plans-header-desc {
+    font-size: 0.84375rem;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.sa-plans-filter-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    padding: 4px;
+    border-radius: 10px;
+}
+
+.sa-plan-tab {
+    background: transparent;
+    border: none;
+    font-size: 0.78125rem;
+    font-weight: 600;
+    color: #64748B;
+    padding: 6px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.sa-plan-tab:hover {
+    color: #0F172A;
+}
+
+.sa-plan-tab.active {
+    background-color: #2563EB;
+    color: #FFFFFF;
+}
+
+.sa-plans-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+@media (max-width: 1200px) {
+    .sa-plans-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 680px) {
+    .sa-plans-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sa-plan-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    transition: all 0.2s ease;
+}
+
+.sa-plan-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+
+.sa-plan-card-current {
+    border: 2px solid #2563EB !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+}
+
+.sa-plan-badge-current {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background-color: #2563EB;
+    color: #FFFFFF;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 6px;
+    line-height: 1.2;
+}
+
+.sa-plan-badge-popular {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background-color: #10B981;
+    color: #FFFFFF;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 6px;
+    line-height: 1.2;
+}
+
+.sa-plan-icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+}
+
+.sa-plan-icon-blue { background-color: #EFF6FF; color: #2563EB; }
+.sa-plan-icon-green { background-color: #ECFDF5; color: #059669; }
+
+.sa-plan-name {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.sa-plan-tagline {
+    font-size: 0.78125rem;
+    color: #64748B;
+    margin-top: 4px;
+    margin-bottom: 16px;
+    min-height: 36px;
+    line-height: 1.35;
+}
+
+.sa-plan-pricing-row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 16px;
+}
+
+.sa-plan-price {
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: #0F172A;
+    line-height: 1;
+    letter-spacing: -0.02em;
+}
+
+.sa-plan-period {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #64748B;
+}
+
+.sa-plan-features {
+    list-style: none;
+    margin: 0 0 24px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+}
+
+.sa-feature-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+    color: #334155;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.sa-check-icon-blue { color: #2563EB; flex-shrink: 0; }
+.sa-check-icon-green { color: #10B981; flex-shrink: 0; }
+
+.sa-btn-current-plan {
+    width: 100%;
+    background-color: #EFF6FF;
+    color: #2563EB;
+    border: none;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: default;
+    text-align: center;
+}
+
+.sa-btn-choose-solid {
+    width: 100%;
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border: none;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    text-align: center;
+}
+
+.sa-btn-choose-solid:hover {
+    background-color: #1D4ED8;
+}
+
+.sa-btn-choose-outline {
+    width: 100%;
+    background-color: #FFFFFF;
+    color: #2563EB;
+    border: 1px solid #2563EB;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+
+.sa-btn-choose-outline:hover {
+    background-color: #EFF6FF;
+    border-color: #1D4ED8;
+    color: #1D4ED8;
+}
+
+/* ------------------------------------------
+   4. Custom Plan Banner & Invoices
+   ------------------------------------------ */
+.sa-custom-plan-banner {
+    background-color: #F0F7FF;
+    border: 1px solid #DBEAFE;
+    border-radius: 12px;
+    padding: 16px 24px;
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.sa-custom-plan-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.sa-info-icon-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    color: #2563EB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sa-custom-plan-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-custom-plan-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.sa-custom-plan-desc {
+    font-size: 0.8125rem;
+    color: #475569;
+    margin-top: 2px;
+}
+
+.sa-btn-contact-sales {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #0F172A;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.sa-btn-contact-sales:hover {
+    background-color: #F8FAFC;
+    border-color: #94A3B8;
+}
+
+.sa-invoices-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    margin-top: 8px;
+}
+
+.sa-invoices-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.sa-invoices-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.sa-invoices-view-all {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #2563EB;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: color 0.15s ease;
+}
+
+.sa-invoices-view-all:hover {
+    color: #1D4ED8;
+    text-decoration: underline;
+}
+
+.sa-invoices-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.sa-invoices-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.sa-invoices-table th {
+    padding: 10px 14px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid #E2E8F0;
+    background-color: #F8FAFC;
+}
+
+.sa-invoices-table td {
+    padding: 14px;
+    font-size: 0.8125rem;
+    color: #334155;
+    border-bottom: 1px solid #F1F5F9;
+    font-weight: 500;
+    vertical-align: middle;
+}
+
+.sa-invoice-no-cell {
+    font-weight: 600 !important;
+    color: #0F172A !important;
+}
+
+.sa-status-pill-paid {
+    background-color: #ECFDF5;
+    color: #059669;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.sa-download-link {
+    color: #2563EB;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.sa-download-link:hover {
+    color: #1D4ED8;
+    text-decoration: underline;
+}
+
+
+/* ==========================================
+   5. CREATE SUBSCRIPTION PLAN MODAL WIZARD
+   ========================================== */
+.sa-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.sa-modal-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.sa-modal-dialog {
+    background: #FFFFFF;
+    width: 940px;
+    max-width: 95vw;
+    max-height: 90vh;
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: scale(0.96);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sa-modal-backdrop.open .sa-modal-dialog {
+    transform: scale(1);
+}
+
+/* Modal Header */
+.sa-modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sa-modal-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #0F172A;
+    line-height: 1.2;
+}
+
+.sa-modal-subtitle {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.sa-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 1.4rem;
+    color: #94A3B8;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.sa-modal-close-btn:hover {
+    background-color: #F1F5F9;
+    color: #0F172A;
+}
+
+/* Modal Body Layout (3 Columns) */
+.sa-modal-body {
+    display: grid;
+    grid-template-columns: 220px 1fr 270px;
+    flex: 1;
+    overflow: hidden;
+    max-height: calc(90vh - 130px);
+}
+
+@media (max-width: 880px) {
+    .sa-modal-body {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+    }
+}
+
+/* 1. Left Stepper Column */
+.sa-stepper-col {
+    background-color: #F8FAFC;
+    border-right: 1px solid #E2E8F0;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sa-step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.sa-step-item:hover {
+    background-color: #F1F5F9;
+}
+
+.sa-step-item.active {
+    background-color: #EFF6FF !important;
+}
+
+.sa-step-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background-color: #CBD5E1;
+    color: #FFFFFF;
+    font-size: 0.78125rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.sa-step-item.active .sa-step-circle {
+    background-color: #2563EB;
+}
+
+.sa-step-meta {
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-step-title {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #64748B;
+    line-height: 1.2;
+}
+
+.sa-step-item.active .sa-step-title {
+    color: #2563EB;
+    font-weight: 600;
+}
+
+.sa-step-desc {
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: #94A3B8;
+    margin-top: 2px;
+}
+
+/* 2. Middle Form Column (Smooth Custom Scrollbar) */
+.sa-wizard-form-col {
+    padding: 24px 28px;
+    overflow-y: auto;
+    max-height: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 #F8FAFC;
+}
+
+.sa-wizard-form-col::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sa-wizard-form-col::-webkit-scrollbar-track {
+    background: #F8FAFC;
+}
+
+.sa-wizard-form-col::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 4px;
+}
+
+.sa-wizard-step-view {
+    display: none;
+}
+
+.sa-wizard-step-view.active {
+    display: block;
+    animation: saModalFadeIn 0.2s ease-out;
+}
+
+@keyframes saModalFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.sa-step-heading-group {
+    margin-bottom: 20px;
+}
+
+.sa-step-heading {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.sa-step-subheading {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+/* Form Controls */
+.sa-form-group {
+    margin-bottom: 18px;
+}
+
+.sa-form-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #334155;
+    margin-bottom: 6px;
+}
+
+.sa-required {
+    color: #DC2626;
+}
+
+.sa-form-input,
+.sa-form-select,
+.sa-form-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.84375rem;
+    font-weight: 400;
+    color: #0F172A;
+    outline: none;
+    font-family: inherit;
+    transition: all 0.15s ease;
+    box-sizing: border-box;
+}
+
+.sa-form-input:focus,
+.sa-form-select:focus,
+.sa-form-textarea:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.sa-form-textarea {
+    min-height: 84px;
+    resize: vertical;
+}
+
+.sa-textarea-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 4px;
+}
+
+.sa-char-count {
+    font-size: 0.72rem;
+    color: #94A3B8;
+}
+
+.sa-form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+/* Plan Type Radio Cards */
+.sa-plan-type-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sa-radio-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #FFFFFF;
+    transition: all 0.15s ease;
+    position: relative;
+}
+
+.sa-radio-card input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.sa-radio-custom-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #CBD5E1;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.sa-radio-card.active .sa-radio-custom-dot {
+    border-color: #2563EB;
+    background-color: #2563EB;
+}
+
+.sa-radio-card.active .sa-radio-custom-dot::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #FFFFFF;
+}
+
+.sa-radio-card.active {
+    border: 2px solid #2563EB !important;
+    background-color: #F8FAFC !important;
+}
+
+.sa-radio-icon-box {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sa-radio-icon-purple { background: #F3E8FF; color: #7C3AED; }
+.sa-radio-icon-blue { background: #EFF6FF; color: #2563EB; }
+.sa-radio-icon-green { background: #ECFDF5; color: #059669; }
+
+.sa-radio-card-meta {
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-radio-card-title {
+    font-size: 0.84375rem;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.sa-radio-card-desc {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: #64748B;
+}
+
+/* Dynamic Features List */
+.sa-features-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.sa-features-hint {
+    font-size: 0.72rem;
+    color: #64748B;
+}
+
+.sa-dynamic-features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.sa-dynamic-feature-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sa-feature-row-bullet {
+    color: #2563EB;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+}
+
+.sa-feature-input {
+    flex: 1;
+    padding: 8px 12px;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.8125rem;
+    color: #0F172A;
+    outline: none;
+    transition: all 0.15s ease;
+}
+
+.sa-feature-input:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.sa-btn-remove-feature {
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    font-size: 1.2rem;
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.sa-btn-remove-feature:hover {
+    background-color: #FEF2F2;
+    color: #DC2626;
+}
+
+.sa-btn-add-feature-row {
+    background-color: #EFF6FF;
+    color: #2563EB;
+    border: 1px dashed #BFDBFE;
+    font-size: 0.78125rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.sa-btn-add-feature-row:hover {
+    background-color: #DBEAFE;
+    border-color: #2563EB;
+}
+
+/* Review Summary Card */
+.sa-review-summary-card {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sa-review-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.8125rem;
+}
+
+.sa-review-label {
+    color: #64748B;
+    font-weight: 500;
+}
+
+.sa-review-val {
+    color: #0F172A;
+    font-weight: 600;
+}
+
+/* 3. Right Live Preview Column (Sticky) */
+.sa-wizard-preview-col {
+    background-color: #F8FAFC;
+    border-left: 1px solid #E2E8F0;
+    padding: 24px 18px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+}
+
+.sa-preview-col-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.sa-preview-col-subtitle {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: #64748B;
+    margin-top: 2px;
+    margin-bottom: 16px;
+}
+
+.sa-live-preview-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+}
+
+.sa-preview-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background-color: #F3E8FF;
+    color: #7C3AED;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.sa-preview-plan-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.sa-preview-plan-desc {
+    font-size: 0.75rem;
+    color: #64748B;
+    margin-top: 4px;
+    margin-bottom: 16px;
+    line-height: 1.35;
+    min-height: 32px;
+}
+
+.sa-preview-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.sa-preview-price-amount {
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.sa-preview-price-period {
+    font-size: 0.78125rem;
+    color: #64748B;
+}
+
+.sa-preview-divider {
+    height: 1px;
+    background-color: #E2E8F0;
+    margin: 4px 0 14px 0;
+}
+
+.sa-preview-feature-list {
+    list-style: none;
+    margin: 0 0 20px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sa-preview-feature-list li {
+    font-size: 0.78125rem;
+    color: #334155;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.sa-preview-btn-action {
+    width: 100%;
+    background-color: #EFF6FF;
+    color: #2563EB;
+    border: none;
+    font-weight: 600;
+    font-size: 0.78125rem;
+    padding: 9px;
+    border-radius: 8px;
+    cursor: default;
+    text-align: center;
+}
+
+/* Modal Footer */
+.sa-modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #FFFFFF;
+}
+
+.sa-btn-wizard-cancel {
+    background-color: #F1F5F9;
+    color: #334155;
+    border: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.sa-btn-wizard-cancel:hover {
+    background-color: #E2E8F0;
+    color: #0F172A;
+}
+
+.sa-modal-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sa-btn-wizard-back {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.sa-btn-wizard-back:hover {
+    background-color: #F8FAFC;
+}
+
+.sa-btn-wizard-next {
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border: none;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 9px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.sa-btn-wizard-next:hover {
+    background-color: #1D4ED8;
+}

@@ -1,0 +1,169 @@
+<!-- ==========================================
+     Career Break Modal Template
+     File: src/main/resources/static/app/user/profile/career-break-modal/career-break-modal.html
+   ========================================== -->
+
+<div class="pf-modal-backdrop" id="modal-career-break" style="display: none;">
+    <div class="pf-modal-container cb-modal-box">
+        <div class="pf-modal-header cb-modal-header">
+            <h3 class="cb-modal-title">Add career break</h3>
+            <button type="button" class="pf-modal-close-btn" id="btn-close-career-break" aria-label="Close modal">&times;</button>
+        </div>
+
+        <form id="form-career-break">
+            <div class="pf-modal-body cb-modal-body">
+                
+                <!-- Row 1: Type & Location -->
+                <div class="cb-grid-2">
+                    <div class="cb-field-group">
+                        <label class="cb-label" for="cb-type">Type of break*</label>
+                        <div class="cb-select-wrap">
+                            <select id="cb-type" class="cb-select" required>
+                                <option value="" selected>Please select</option>
+                                <option value="Full-time research">Full-time research & study</option>
+                                <option value="Career transition">Career transition</option>
+                                <option value="Health & wellness">Health & wellness</option>
+                                <option value="Personal sabbatical">Personal sabbatical</option>
+                                <option value="Travel">Travel</option>
+                                <option value="Voluntary work">Voluntary work / Community service</option>
+                                <option value="Family care">Family care</option>
+                            </select>
+                            <svg class="cb-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="cb-field-group">
+                        <label class="cb-label" for="cb-location">Location</label>
+                        <input type="text" id="cb-location" class="cb-input" placeholder="Example: London, United Kingdom">
+                    </div>
+                </div>
+
+                <!-- Checkbox -->
+                <div class="cb-checkbox-row">
+                    <input type="checkbox" id="cb-current-check" checked>
+                    <label for="cb-current-check">I'm currently on this break</label>
+                </div>
+
+                <!-- Start Date & End Date -->
+                <div class="cb-grid-2">
+                    <div class="cb-field-group">
+                        <label class="cb-label">Start date*</label>
+                        <div class="cb-grid-2">
+                            <div class="cb-select-wrap">
+                                <select id="cb-start-month" class="cb-select">
+                                    <option value="" selected>Month</option>
+                                    <option value="January">January</option>
+                                    <option value="February">February</option>
+                                    <option value="March">March</option>
+                                    <option value="April">April</option>
+                                    <option value="May">May</option>
+                                    <option value="June">June</option>
+                                    <option value="July">July</option>
+                                    <option value="August">August</option>
+                                    <option value="September">September</option>
+                                    <option value="October">October</option>
+                                    <option value="November">November</option>
+                                    <option value="December">December</option>
+                                </select>
+                                <svg class="cb-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                            <div class="cb-select-wrap">
+                                <select id="cb-start-year" class="cb-select" required>
+                                    <option value="" selected>Year*</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2024">2024</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2022">2022</option>
+                                    <option value="2021">2021</option>
+                                    <option value="2020">2020</option>
+                                </select>
+                                <svg class="cb-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cb-field-group" id="cb-end-group" style="display: none;">
+                        <label class="cb-label">End date</label>
+                        <div class="cb-grid-2">
+                            <div class="cb-select-wrap">
+                                <select id="cb-end-month" class="cb-select">
+                                    <option value="" selected>Month</option>
+                                    <option value="January">January</option>
+                                    <option value="February">February</option>
+                                    <option value="March">March</option>
+                                    <option value="April">April</option>
+                                    <option value="May">May</option>
+                                    <option value="June">June</option>
+                                    <option value="July">July</option>
+                                    <option value="August">August</option>
+                                    <option value="September">September</option>
+                                    <option value="October">October</option>
+                                    <option value="November">November</option>
+                                    <option value="December">December</option>
+                                </select>
+                                <svg class="cb-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                            <div class="cb-select-wrap">
+                                <select id="cb-end-year" class="cb-select">
+                                    <option value="" selected>Year</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2024">2024</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2022">2022</option>
+                                    <option value="2021">2021</option>
+                                </select>
+                                <svg class="cb-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Highlights -->
+                <div class="cb-field-group">
+                    <label class="cb-label" for="cb-highlights">Highlights</label>
+                    <textarea id="cb-highlights" class="cb-textarea" rows="3" placeholder="Activities, growth, or goals you pursued" maxlength="2000"></textarea>
+                    <div class="cb-counter-row">
+                        <span id="cb-counter">0/2,000</span>
+                    </div>
+                </div>
+
+                <!-- Headline -->
+                <div class="cb-field-group">
+                    <label class="cb-label" for="cb-headline">Update your profile headline</label>
+                    <input type="text" id="cb-headline" class="cb-input" placeholder="Profile headline" maxlength="220">
+                    <span class="cb-field-subtext">Appears below your name at the top of your profile.</span>
+                </div>
+
+                <!-- Media Section -->
+                <div class="cb-section">
+                    <h4 class="cb-sec-title">Media</h4>
+                    <p class="cb-sec-sub">Add projects, presentations, or other work. <a href="#" class="cb-link">Learn more</a></p>
+                    
+                    <input type="file" id="cb-media-file-input" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx" style="display: none;">
+                    
+                    <div id="cb-media-container" class="cb-media-list"></div>
+                    
+                    <button type="button" class="cb-btn-add" id="btn-cb-add-media">+ Add media</button>
+
+                    <div class="cb-custom-media-row" id="cb-custom-media-row" style="display: none;">
+                        <input type="text" id="cb-custom-media-title" class="cb-input-sm" placeholder="Media title or file name...">
+                        <button type="button" class="cb-btn-sm-upload" id="btn-cb-upload-file">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Upload file
+                        </button>
+                        <span class="cb-media-file-status" id="cb-media-file-status">No file chosen</span>
+                        <button type="button" class="cb-btn-sm-add" id="btn-cb-confirm-media">Add</button>
+                        <button type="button" class="cb-btn-sm-cancel" id="btn-cb-cancel-media">Cancel</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="pf-modal-footer cb-modal-footer">
+                <button type="submit" class="cb-btn-save">Save</button>
+            </div>
+        </form>
+    </div>
+</div>

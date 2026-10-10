@@ -1,0 +1,46 @@
+<!-- ==========================================
+     Course Modal Template
+     File: src/main/resources/static/app/user/profile/course-modal/course-modal.html
+   ========================================== -->
+
+<div class="pf-modal-backdrop" id="modal-course" style="display: none;">
+    <div class="pf-modal-container pf-course-modal-box">
+        <div class="pf-modal-header">
+            <h2 class="pf-modal-title">Add course</h2>
+            <button class="pf-modal-close-btn" id="btn-close-course" title="Close">&times;</button>
+        </div>
+
+        <form id="form-course">
+            <div class="pf-modal-body">
+                <p class="pf-required-note">* Indicates required</p>
+
+                <div class="pf-form-group">
+                    <label for="crs-name">Course name*</label>
+                    <input type="text" id="crs-name" placeholder="Ex: World History" required maxlength="255">
+                    <span class="pf-counter-hint" id="crs-name-hint">0/255</span>
+                    <span class="pf-field-error" id="crs-name-error" style="display: none; color: #dc2626; font-size: 0.78rem; margin-top: 4px;">Course name is a required field</span>
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="crs-number">Number</label>
+                    <input type="text" id="crs-number" placeholder="Ex: HIST 101" maxlength="25">
+                    <span class="pf-counter-hint">0/25</span>
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="crs-associated">Associated with</label>
+                    <select id="crs-associated">
+                        <option value="">Please select</option>
+                        <option value="M.Tech in Distributed Systems">Indian Institute of Science (IISc Bengaluru)</option>
+                        <option value="B.E. in Computer Science">Visvesvaraya Technological University</option>
+                        <option value="CloudTech Systems">CloudTech Systems</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="pf-modal-footer">
+                <button type="submit" class="pf-btn-save-modal">Save</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -53,6 +53,57 @@ public class UserProfile {
     @Column(name = "phone", length = 30)
     private String phone;
 
+    @Column(name = "additional_name", length = 50)
+    private String additionalName;
+
+    @Column(name = "pronouns", length = 50)
+    private String pronouns;
+
+    @Column(name = "industry", length = 100)
+    private String industry;
+
+    @Column(name = "current_position", length = 100)
+    private String currentPosition;
+
+    @Column(name = "about_summary", columnDefinition = "TEXT")
+    private String aboutSummary;
+
+    @Column(name = "custom_url", length = 100)
+    private String customUrl;
+
+    @Column(name = "public_visibility")
+    @Builder.Default
+    private Boolean publicVisibility = true;
+
+    @Column(name = "share_updates")
+    @Builder.Default
+    private Boolean shareUpdates = true;
+
+    @Column(name = "recruiter_signal")
+    @Builder.Default
+    private Boolean recruiterSignal = true;
+
+    @Column(name = "website_url", length = 255)
+    private String websiteUrl;
+
+    @Column(name = "website_type", length = 50)
+    private String websiteType;
+
+    @Column(name = "instant_messaging", length = 100)
+    private String instantMessaging;
+
+    @Column(name = "birthday_month", length = 20)
+    private String birthdayMonth;
+
+    @Column(name = "birthday_day", length = 10)
+    private String birthdayDay;
+
+    @Column(name = "phone_type", length = 20)
+    private String phoneType;
+
+    @Column(name = "cover_photo_url", columnDefinition = "TEXT")
+    private String coverPhotoUrl;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

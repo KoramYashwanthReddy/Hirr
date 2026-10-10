@@ -61,4 +61,21 @@ public class UserPreferenceRequest {
 
     private Boolean digestEnabled;
     private DigestFrequency digestFrequency;
+
+    private String demoGender;
+    private String demoDisability;
+    private Boolean identityVerified;
+    private Boolean workEmailVerified;
+    private String themeMode;
+    private Boolean soundEffectsEnabled;
+    private String profilePhotoVisibility;
+    private String preferredFeedView;
+    private String unfollowedPeople;
+    private Boolean contactsSyncEnabled;
+    private String subscriptionType;
+    private Boolean microsoftConnected;
+    private Boolean hibernated;
+    private String hibernateReason;
+    private String hibernateFeedback;
 }
+

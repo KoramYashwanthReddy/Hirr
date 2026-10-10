@@ -1,15 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Browse Jobs — HirrApp</title>
+    <title>Jobs — HirrApp Candidate Portal</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
     <script>
-        (function() {
+        (function () {
             var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
             if (!token) window.location.replace('/auth/login/');
+
+            var hash = window.location.hash || '';
+            var storedView = sessionStorage.getItem('active_job_view');
+            var storedJobId = sessionStorage.getItem('active_job_id');
+            if (hash.indexOf('job=') !== -1 || storedView === 'split' || storedJobId) {
+                document.documentElement.classList.add('preload-split-view');
+                var addSplitClass = function () {
+                    if (document.body) document.body.classList.add('is-split-view');
+                };
+                if (document.body) {
+                    addSplitClass();
+                } else {
+                    document.addEventListener('DOMContentLoaded', addSplitClass);
+                }
+            }
         })();
     </script>
 
@@ -22,44 +38,977 @@
     <link rel="stylesheet" href="/app/user/style.css">
     <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="jobs.css">
+    <link rel="stylesheet" href="/app/user/jobs/preferences-modal/preferences-modal.css">
+    <link rel="stylesheet" href="/app/user/jobs/open-to-work-modal/open-to-work-modal.css">
+    <link rel="stylesheet" href="/app/user/jobs/job-alerts-modal/job-alerts-modal.css">
+    <link rel="stylesheet" href="/app/user/jobs/edit-job-alert-modal/edit-job-alert-modal.css">
+    <link rel="stylesheet" href="/app/user/jobs/preferences-match-modal/preferences-match-modal.css">
 </head>
-<body>
 
-    <div class="usr-app-layout">
-        <div id="user-sidebar"></div>
+<body class="lk-jobs-body">
 
-        <div class="usr-main-wrapper">
-            <div id="user-topbar"></div>
+    <!-- Top Navigation Header -->
+    <div id="user-topbar"></div>
 
-            <main class="usr-content">
-                <div class="usr-page-header">
-                    <div>
-                        <h1 class="usr-page-title">Explore Open Positions</h1>
-                        <p class="usr-page-subtitle">Find your next role among verified companies on HirrApp.</p>
-                    </div>
-                </div>
+    <!-- Fixed Sticky Search & Filter Header Bar (Between Top Navigation and Jobs Content) -->
+    <div class="lk-sticky-subnav-bar" id="lk-sticky-subnav-bar">
+        <div class="lk-sticky-subnav-inner">
+            <!-- Quick Search Input -->
+            <div class="lk-sticky-search-input-wrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="sticky-search-input" placeholder="Search by title, skill, or company..." onkeyup="if(event.key==='Enter') window.triggerHeaderFilterSearch()">
+            </div>
 
-                <!-- Search & Filters -->
-                <div class="usr-card" style="padding:16px 24px; margin-bottom:24px;">
-                    <div style="display:flex; gap:16px; flex-wrap:wrap;">
-                        <div class="usr-search-box" style="flex:1; min-width:260px;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                            <input type="text" id="job-query-input" placeholder="Search by job title, skill, or keyword...">
+            <!-- Filter Pills Row -->
+            <div class="lk-sticky-filter-pills-row">
+                <!-- Date Posted Filter Pill + Popover Dropdown -->
+                <div class="lk-subnav-pill-wrapper">
+                    <button class="lk-subnav-pill" id="pill-date-posted" onclick="window.toggleDatePostedDropdown(event)">
+                        <span id="txt-date-posted">Date posted</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <!-- Popover Dropdown Card (Image 2) -->
+                    <div class="lk-date-posted-popover" id="lk-date-posted-popover" style="display: none;" onclick="event.stopPropagation()">
+                        <div class="lk-popover-options-group">
+                            <label class="lk-popover-radio-item">
+                                <input type="radio" name="datePostedOption" value="month" checked>
+                                <span class="lk-custom-radio-circle"></span>
+                                <span class="lk-radio-label-text">Past month</span>
+                            </label>
+                            <label class="lk-popover-radio-item">
+                                <input type="radio" name="datePostedOption" value="week">
+                                <span class="lk-custom-radio-circle"></span>
+                                <span class="lk-radio-label-text">Past week</span>
+                            </label>
+                            <label class="lk-popover-radio-item">
+                                <input type="radio" name="datePostedOption" value="24h">
+                                <span class="lk-custom-radio-circle"></span>
+                                <span class="lk-radio-label-text">Past 24 hours</span>
+                            </label>
                         </div>
-                        <button class="usr-btn usr-btn-primary" id="btn-search-jobs">Search Jobs</button>
+
+                        <div class="lk-popover-divider"></div>
+
+                        <div class="lk-popover-actions-row">
+                            <button class="lk-btn-popover-reset" onclick="window.resetDatePostedFilter(event)">Reset</button>
+                            <button class="lk-btn-popover-apply" onclick="window.applyDatePostedFilter(event)">Show results</button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Jobs Cards Grid -->
-                <div class="usr-jobs-grid" id="jobs-container">
-                    <p style="grid-column: 1/-1; text-align:center; color:#64748B; padding:40px;">Loading open positions...</p>
+                <button class="lk-subnav-pill active" id="pill-easy-apply" onclick="window.toggleSubnavFilter('easy', this)">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                    Easy Apply
+                </button>
+                <button class="lk-subnav-pill" id="pill-under-10" onclick="window.toggleSubnavFilter('under10', this)">
+                    Under 10 applicants
+                </button>
+                <button class="lk-subnav-pill" id="pill-workplace" onclick="window.toggleSubnavFilter('hybrid', this)">
+                    Workplace: Hybrid / Remote
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <button class="lk-subnav-pill" id="pill-experience" onclick="window.toggleSubnavFilter('experience', this)">
+                    Experience level: Lead / Staff
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <button class="lk-subnav-pill clear-pill" onclick="window.resetSubnavFilters()">
+                    Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="split-view-container" class="lk-split-container" style="display: none;">
+        <!-- Left Job Stream Column (390px) -->
+        <aside class="lk-split-left-col">
+            <div class="lk-split-left-header">
+                <button class="lk-split-back-btn" onclick="window.exitSplitView()" title="Back to jobs overview">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    <span>Back to jobs</span>
+                </button>
+                <div class="lk-split-header-top-row">
+                    <h3 id="split-stream-title" class="lk-split-stream-title">Jobs based on your preferences</h3>
+                </div>
+                <div class="lk-split-header-bottom-row">
+                    <span class="lk-sub-count" id="split-stream-count">156 results</span>
+                </div>
+            </div>
+            <div class="lk-split-jobs-stream" id="split-jobs-stream">
+                <!-- Dynamically populated job cards stream -->
+            </div>
+        </aside>
+
+        <!-- Right Job Detailed Panel -->
+        <main class="lk-split-right-col" id="split-job-detail-panel">
+            <!-- Dynamically populated selected job detail content -->
+        </main>
+    </div>
+
+    <!-- Skeleton Loading Screen (Full Shimmer Plan Cards) -->
+    <div id="jobs-skeleton-view" class="lk-main-container" style="display: none;">
+        <!-- LEFT COLUMN SKELETON -->
+        <aside class="lk-col-left">
+            <div class="lk-card" style="padding: 0 0 16px 0;">
+                <div class="jobs-skeleton-box" style="height: 84px; width: 100%; border-radius: 12px 12px 0 0;"></div>
+                <div style="padding: 0 16px; text-align: center;">
+                    <div class="jobs-skeleton-box" style="width: 84px; height: 84px; border-radius: 50%; margin: -42px auto 12px auto; border: 3.5px solid #fff;"></div>
+                    <div class="jobs-skeleton-box" style="height: 18px; width: 140px; margin: 0 auto 8px auto;"></div>
+                    <div class="jobs-skeleton-box" style="height: 12px; width: 180px; margin: 0 auto 6px auto;"></div>
+                    <div class="jobs-skeleton-box" style="height: 12px; width: 110px; margin: 0 auto 16px auto;"></div>
+                    <div class="jobs-skeleton-box" style="height: 1px; width: 100%; margin: 12px 0;"></div>
+                    <div class="jobs-skeleton-box" style="height: 14px; width: 100%; margin-bottom: 10px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 14px; width: 100%; margin-bottom: 10px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 14px; width: 80%; margin-bottom: 14px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 1px; width: 100%; margin: 12px 0;"></div>
+                    <div class="jobs-skeleton-box" style="height: 38px; width: 100%; border-radius: 20px; margin-top: 10px;"></div>
+                </div>
+            </div>
+            <div class="lk-card" style="padding: 16px;">
+                <div class="jobs-skeleton-box" style="height: 14px; width: 60%; margin-bottom: 10px;"></div>
+                <div class="jobs-skeleton-box" style="height: 12px; width: 100%; margin-bottom: 6px;"></div>
+                <div class="jobs-skeleton-box" style="height: 12px; width: 90%;"></div>
+            </div>
+        </aside>
+
+        <!-- CENTER COLUMN SKELETON -->
+        <div class="lk-col-center">
+            <div class="lk-card" style="padding: 16px; margin-bottom: 16px;">
+                <div class="jobs-skeleton-box" style="height: 44px; width: 100%; border-radius: 8px;"></div>
+            </div>
+            <div class="jobs-skeleton-box" style="height: 20px; width: 220px; margin-bottom: 14px;"></div>
+
+            <!-- Skeleton Job Item 1 -->
+            <div class="lk-card" style="padding: 18px; margin-bottom: 14px;">
+                <div style="display: flex; gap: 14px; margin-bottom: 14px;">
+                    <div class="jobs-skeleton-box" style="width: 48px; height: 48px; border-radius: 8px; flex-shrink: 0;"></div>
+                    <div style="flex: 1;">
+                        <div class="jobs-skeleton-box" style="height: 18px; width: 65%; margin-bottom: 8px;"></div>
+                        <div class="jobs-skeleton-box" style="height: 14px; width: 40%; margin-bottom: 6px;"></div>
+                        <div class="jobs-skeleton-box" style="height: 12px; width: 30%;"></div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+                    <div class="jobs-skeleton-box" style="height: 24px; width: 90px; border-radius: 12px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 24px; width: 120px; border-radius: 12px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 24px; width: 80px; border-radius: 12px;"></div>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <div class="jobs-skeleton-box" style="height: 34px; width: 100px; border-radius: 18px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 34px; width: 70px; border-radius: 18px;"></div>
+                </div>
+            </div>
+
+            <!-- Skeleton Job Item 2 -->
+            <div class="lk-card" style="padding: 18px; margin-bottom: 14px;">
+                <div style="display: flex; gap: 14px; margin-bottom: 14px;">
+                    <div class="jobs-skeleton-box" style="width: 48px; height: 48px; border-radius: 8px; flex-shrink: 0;"></div>
+                    <div style="flex: 1;">
+                        <div class="jobs-skeleton-box" style="height: 18px; width: 75%; margin-bottom: 8px;"></div>
+                        <div class="jobs-skeleton-box" style="height: 14px; width: 45%; margin-bottom: 6px;"></div>
+                        <div class="jobs-skeleton-box" style="height: 12px; width: 35%;"></div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+                    <div class="jobs-skeleton-box" style="height: 24px; width: 95px; border-radius: 12px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 24px; width: 110px; border-radius: 12px;"></div>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <div class="jobs-skeleton-box" style="height: 34px; width: 100px; border-radius: 18px;"></div>
+                    <div class="jobs-skeleton-box" style="height: 34px; width: 70px; border-radius: 18px;"></div>
+                </div>
+            </div>
+
+            <!-- Section 2 Recent Searches Skeleton -->
+            <div class="lk-card" style="padding: 16px; margin-bottom: 16px;">
+                <div class="jobs-skeleton-box" style="height: 18px; width: 180px; margin-bottom: 12px;"></div>
+                <div class="jobs-skeleton-box" style="height: 14px; width: 60%; margin-bottom: 8px;"></div>
+                <div class="jobs-skeleton-box" style="height: 14px; width: 50%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Default 3-Column Overview Container -->
+    <div id="default-jobs-view" class="lk-main-container" style="display: flex; opacity: 1;">
+
+        <!-- LEFT COLUMN: Profile & Navigation -->
+        <aside class="lk-col-left">
+            <!-- Card 1: User Profile Header Card -->
+            <div class="lk-card lk-profile-card" onclick="window.location.href='/app/user/profile/profile.html'" style="cursor: pointer;">
+                <div class="lk-profile-banner" id="page-user-banner-el">
+                    <span class="lk-premium-tag">PREMIUM</span>
+                </div>
+                <div class="lk-profile-content">
+                    <div class="lk-profile-avatar-wrapper">
+                        <div class="lk-profile-avatar" id="page-user-avatar"></div>
+                    </div>
+                    <div class="lk-profile-name-row">
+                        <h2 class="lk-profile-name" id="page-user-name"></h2>
+                        <svg class="lk-verified-badge" width="16" height="16" viewBox="0 0 24 24" fill="#0A66C2">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+                        </svg>
+                    </div>
+                    <p class="lk-profile-headline" id="page-user-headline"></p>
+                    <p class="lk-profile-location" id="page-user-location"></p>
+                </div>
+            </div>
+
+            <!-- Card 2: Navigation Links Card -->
+            <div class="lk-card lk-profile-quicklinks-card" style="margin-top: 12px;">
+                <div class="lk-sidebar-links-list">
+                    <a href="javascript:void(0)" onclick="window.showSavedJobsView()" class="lk-sidebar-link-item">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                            <span>Saved jobs</span>
+                        </span>
+                        <span class="lk-sidebar-count" id="sidebar-count-saved">14</span>
+                    </a>
+                    <a href="javascript:void(0)" onclick="window.openPreferencesModal(event)" class="lk-sidebar-link-item">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                            <span>Preferences</span>
+                        </span>
+                    </a>
+                    <a href="/app/user/applications/applications.html" class="lk-sidebar-link-item">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+                            <span>My applications</span>
+                        </span>
+                        <span class="lk-sidebar-count" id="sidebar-count-applications">6</span>
+                    </a>
+                    <a href="#" class="lk-sidebar-link-item">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z"/></svg>
+                            <span>Job alerts</span>
+                        </span>
+                        <span class="lk-sidebar-count" id="sidebar-count-alerts">4</span>
+                    </a>
+                    <a href="/app/user/resume-builder/resume-builder.html" class="lk-sidebar-link-item" style="background: #EFF6FF; border-radius: 8px;">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                            <span style="color: #0A66C2; font-weight: 600;">Resume Builder &amp; ATS Hub</span>
+                        </span>
+                        <span style="background: #0A66C2; color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 6px; border-radius: 6px;">NEW</span>
+                    </a>
+                    <a href="#" class="lk-sidebar-link-item highlight">
+                        <span class="lk-sidebar-link-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="#D97706" stroke="#D97706" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            <span style="color: #D97706; font-weight: 600;">Premium career insights</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Compact Sidebar Footer -->
+            <div class="usr-compact-footer-container" style="margin-top: 12px;"></div>
+        </aside>
+
+        <!-- CENTER COLUMN: Jobs Feed Sections -->
+        <main class="lk-col-center">
+
+            <!-- Card 1: Premium Jobs Card (Reference Image Match) -->
+            <div class="lk-card lk-premium-section-card">
+                <div class="lk-premium-sec-header">
+                    <div class="lk-prem-header-content">
+                        <div class="lk-prem-top-label">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="#D97706"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                            <span>Premium</span>
+                        </div>
+                        <h3 class="lk-prem-main-heading">Jobs where you're more likely to hear back</h3>
+                        <p class="lk-prem-sub">Based on your profile, the job criteria, and recruiter responses to similar applicants</p>
+                    </div>
                 </div>
 
-            </main>
+                <div class="lk-jobs-feed-list">
+                    <!-- Item 1: HCLTech -->
+                    <div class="lk-job-list-item" onclick="window.enterSplitView('hcl-1', 'premium')">
+                        <button class="lk-list-dismiss-btn" onclick="event.stopPropagation(); this.closest('.lk-job-list-item').remove()">✕</button>
+                        <div class="lk-job-item-left">
+                            <div class="lk-job-logo-box hcltech">HCLTech</div>
+                            <div class="lk-job-item-details">
+                                <div class="lk-job-item-title-row">
+                                    <h3 class="lk-job-item-title">Java Software Engineer</h3>
+                                    <svg class="lk-verified-badge" width="15" height="15" viewBox="0 0 24 24" fill="#0F172A"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                </div>
+                                <p class="lk-job-item-company">HCLTech • Hyderabad (On-site)</p>
+                                <div class="lk-job-item-alumni">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                    <span>10 school alumni work here</span>
+                                </div>
+                                <div class="lk-job-item-meta">
+                                    <span>21 hours ago</span>
+                                    <span class="lk-meta-dot">•</span>
+                                    <span class="lk-early-applicant-text">Be an early applicant</span>
+                                    <span class="lk-meta-dot">•</span>
+                                    <span class="lk-linkedin-easy-apply">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#0A66C2"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10h2v7H7v-7zm1-3a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 3h2v1.1c.4-.7 1.2-1.3 2.3-1.3 2.1 0 2.7 1.4 2.7 3.3V17h-2v-3.2c0-1.1-.3-1.8-1.2-1.8-.8 0-1.2.6-1.4 1.1V17h-2v-7z" fill="#FFF"/></svg>
+                                        <span>Easy Apply</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Item 2: TCS Hyderabad -->
+                    <div class="lk-job-list-item" onclick="window.enterSplitView('tcs-1', 'premium')">
+                        <button class="lk-list-dismiss-btn" onclick="event.stopPropagation(); this.closest('.lk-job-list-item').remove()">✕</button>
+                        <div class="lk-job-item-left">
+                            <div class="lk-job-logo-box tcs">
+                                <span class="tcs-sub">TATA CONSULTANCY SERVICES</span>
+                                <span class="tcs-main">tcs</span>
+                            </div>
+                            <div class="lk-job-item-details">
+                                <div class="lk-job-item-title-row">
+                                    <h3 class="lk-job-item-title">Java Software Engineer</h3>
+                                    <svg class="lk-verified-badge" width="15" height="15" viewBox="0 0 24 24" fill="#0F172A"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                </div>
+                                <p class="lk-job-item-company">Tata Consultancy Services • Hyderabad (On-site)</p>
+                                <div class="lk-job-item-alumni active-review">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                    <span>Actively reviewing applicants</span>
+                                </div>
+                                <div class="lk-job-item-meta">
+                                    <span>2 weeks ago</span>
+                                    <span class="lk-meta-dot">•</span>
+                                    <span class="lk-linkedin-easy-apply">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#0A66C2"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10h2v7H7v-7zm1-3a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 3h2v1.1c.4-.7 1.2-1.3 2.3-1.3 2.1 0 2.7 1.4 2.7 3.3V17h-2v-3.2c0-1.1-.3-1.8-1.2-1.8-.8 0-1.2.6-1.4 1.1V17h-2v-7z" fill="#FFF"/></svg>
+                                        <span>Easy Apply</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Item 3: TCS Greater Hyderabad -->
+                    <div class="lk-job-list-item" onclick="window.enterSplitView('tcs-2', 'premium')">
+                        <button class="lk-list-dismiss-btn" onclick="event.stopPropagation(); this.closest('.lk-job-list-item').remove()">✕</button>
+                        <div class="lk-job-item-left">
+                            <div class="lk-job-logo-box tcs">
+                                <span class="tcs-sub">TATA CONSULTANCY SERVICES</span>
+                                <span class="tcs-main">tcs</span>
+                            </div>
+                            <div class="lk-job-item-details">
+                                <div class="lk-job-item-title-row">
+                                    <h3 class="lk-job-item-title">Java Software Engineer</h3>
+                                    <svg class="lk-verified-badge" width="15" height="15" viewBox="0 0 24 24" fill="#0F172A"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                </div>
+                                <p class="lk-job-item-company">Tata Consultancy Services • Greater Hyderabad Area (On-site)</p>
+                                <div class="lk-job-item-alumni active-review">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                    <span>Actively reviewing applicants</span>
+                                </div>
+                                <div class="lk-job-item-meta">
+                                    <span>3 weeks ago</span>
+                                    <span class="lk-meta-dot">•</span>
+                                    <span class="lk-linkedin-easy-apply">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#0A66C2"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10h2v7H7v-7zm1-3a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 3h2v1.1c.4-.7 1.2-1.3 2.3-1.3 2.1 0 2.7 1.4 2.7 3.3V17h-2v-3.2c0-1.1-.3-1.8-1.2-1.8-.8 0-1.2.6-1.4 1.1V17h-2v-7z" fill="#FFF"/></svg>
+                                        <span>Easy Apply</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lk-recent-footer">
+                    <button class="lk-recent-toggle-btn" onclick="window.enterSplitView('hcl-1', 'premium')">
+                        <span>Show all</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card 2: Recent Job Searches Card (Image Reference Match) -->
+            <div class="lk-card lk-recent-card">
+                <div class="lk-recent-header">
+                    <h3 class="lk-recent-title">Recent job searches</h3>
+                    <button class="lk-clear-btn" id="btn-clear-history">Clear</button>
+                </div>
+                <div class="lk-recent-list" id="lk-recent-list">
+                    <!-- Item 1 -->
+                    <div class="lk-recent-item" onclick="window.applyRecentSearch('entry-level software engineer', 'Greater Hyderabad Area')">
+                        <div class="lk-recent-item-left">
+                            <div class="lk-recent-icon-wrap">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                            <div class="lk-recent-info">
+                                <div class="lk-recent-query">entry-level software engineer</div>
+                                <div class="lk-recent-sub">Greater Hyderabad Area</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Item 2 -->
+                    <div class="lk-recent-item" onclick="window.applyRecentSearch('Junior Software Engineer', 'India')">
+                        <div class="lk-recent-item-left">
+                            <div class="lk-recent-icon-wrap">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                            <div class="lk-recent-info">
+                                <div class="lk-recent-query">Junior Software Engineer</div>
+                                <div class="lk-recent-sub">India</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Item 3 -->
+                    <div class="lk-recent-item" onclick="window.applyRecentSearch('Junior Java Developer', 'Bengaluru, Karnataka, India')">
+                        <div class="lk-recent-item-left">
+                            <div class="lk-recent-icon-wrap">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="#334155" stroke="none"><path d="M12 22a2.98 2.98 0 0 0 2.818-2H9.182A2.98 2.98 0 0 0 12 22zm7-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C8.64 5.36 7 7.92 7 11v5l-2 2v1h14v-1l-2-2z"/></svg>
+                            </div>
+                            <div class="lk-recent-info">
+                                <div class="lk-recent-query">Junior Java Developer</div>
+                                <div class="lk-recent-sub">Bengaluru, Karnataka, India • 40 kilometers</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Item 4 -->
+                    <div class="lk-recent-item lk-recent-extra-item" onclick="window.applyRecentSearch('Junior Java Developer', 'Hyderabad, Telangana, India')">
+                        <div class="lk-recent-item-left">
+                            <div class="lk-recent-icon-wrap">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="#334155" stroke="none"><path d="M12 22a2.98 2.98 0 0 0 2.818-2H9.182A2.98 2.98 0 0 0 12 22zm7-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C8.64 5.36 7 7.92 7 11v5l-2 2v1h14v-1l-2-2z"/></svg>
+                            </div>
+                            <div class="lk-recent-info">
+                                <div class="lk-recent-query">Junior Java Developer</div>
+                                <div class="lk-recent-sub">Hyderabad, Telangana, India • 40 kilometers</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Item 5 -->
+                    <div class="lk-recent-item lk-recent-extra-item" onclick="window.applyRecentSearch('Software Engineer', 'India')">
+                        <div class="lk-recent-item-left">
+                            <div class="lk-recent-icon-wrap">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                            <div class="lk-recent-info">
+                                <div class="lk-recent-query">Software Engineer</div>
+                                <div class="lk-recent-sub">India</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lk-recent-footer">
+                    <button class="lk-recent-toggle-btn" id="btn-toggle-recent-searches" onclick="window.toggleRecentSearches()">
+                        <span id="txt-recent-toggle">Show less</span>
+                        <svg id="svg-recent-toggle" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card 4: Jobs based on your preferences -->
+            <div class="lk-card lk-recommended-card">
+                <div class="lk-recommended-header">
+                    <div>
+                        <h2 class="lk-rec-title">Jobs based on your preferences</h2>
+                        <p class="lk-rec-subtitle">Based on your profile, activity, and search history</p>
+                    </div>
+                </div>
+
+                <!-- Dynamic Jobs Feed List -->
+                <div class="lk-jobs-feed-list" id="jobs-container">
+                    <!-- Dynamic Job List Items Rendered Here -->
+                </div>
+
+                <button class="lk-show-all-footer-btn" onclick="window.enterSplitView('dine-1', 'recommended')">Show all ➔</button>
+            </div>
+
+            <!-- Card 5: More jobs for you -->
+            <div class="lk-card lk-more-jobs-card">
+                <div class="lk-recommended-header">
+                    <div>
+                        <h2 class="lk-rec-title">More jobs for you</h2>
+                        <p class="lk-rec-subtitle">Based on your profile, preferences, and activity, like saves, searches, and views</p>
+                    </div>
+                </div>
+
+                <div class="lk-jobs-feed-list" id="more-jobs-container">
+                    <!-- Additional jobs feed rendered here -->
+                </div>
+
+                <button class="lk-show-all-footer-btn" onclick="window.enterSplitView('uber-1', 'more')">Show all ➔</button>
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- Saved Jobs View Container (Matches User Reference Screenshot) -->
+    <div id="saved-jobs-view" class="lk-saved-container" style="display: none;">
+        <!-- Left/Center Main Column: Saved Jobs Feed -->
+        <main class="lk-saved-col-center">
+            <!-- Header Card -->
+            <div class="lk-card lk-saved-header-card">
+                <div class="lk-saved-header-top">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+                            <h1 class="lk-saved-title">Saved Jobs</h1>
+                            <span class="lk-saved-count-pill" id="saved-count-pill">4 Saved Roles</span>
+                        </div>
+                        <p class="lk-saved-desc">Manage and track opportunities you have bookmarked for easy application.</p>
+                    </div>
+                </div>
+                <div class="lk-saved-filter-bar">
+                    <div class="lk-saved-tab-pills">
+                        <button class="lk-saved-tab-pill active" onclick="window.filterSavedTab('all', this)">All Saved (4)</button>
+                        <button class="lk-saved-tab-pill" onclick="window.filterSavedTab('applied', this)">Applied (0)</button>
+                        <button class="lk-saved-tab-pill" onclick="window.filterSavedTab('drafts', this)">Drafts (2)</button>
+                    </div>
+                    <div class="lk-saved-sort-wrapper">
+                        <label>Sort by:</label>
+                        <select class="lk-saved-sort-select" onchange="window.sortSavedJobs(this.value)">
+                            <option value="recent">Recently Saved ▾</option>
+                            <option value="closing">Closing Soon</option>
+                            <option value="company">Company Name</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Saved Jobs Feed Container -->
+            <div class="lk-saved-jobs-feed" id="saved-jobs-container">
+                <!-- Dynamically Populated Saved Job Cards -->
+            </div>
+        </main>
+
+        <!-- Right Sidebar Column: Preferences, Tracking & Recommendations -->
+        <aside class="lk-saved-col-right">
+            <!-- Job Alert Preferences Card -->
+            <div class="lk-card lk-sidebar-preference-card">
+                <div class="lk-pref-head">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <h3>Job Alert Preferences</h3>
+                </div>
+                <p class="lk-pref-desc">Get notified daily with high-match positions based on your saved titles, target compensation, and locations.</p>
+                <div class="lk-pref-row">
+                    <span>Frequency</span>
+                    <strong>Daily Digest</strong>
+                </div>
+                <div class="lk-pref-row">
+                    <span>Target Roles</span>
+                    <strong>Lead / Staff Distribut...</strong>
+                </div>
+                <button class="lk-btn-outline-full" onclick="alert('Opening Job Alert Settings modal...')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Manage Job Alerts
+                </button>
+            </div>
+
+            <!-- Track Applications Card -->
+            <div class="lk-card lk-sidebar-track-card">
+                <div class="lk-track-head">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        <h3>Track Applications</h3>
+                    </div>
+                    <span class="lk-badge-active-green">8 active</span>
+                </div>
+                <p class="lk-track-desc">You have 8 submitted applications undergoing recruiter review and technical interview scheduling.</p>
+                <div class="lk-track-stat-row">
+                    <span>Awaiting review</span>
+                    <strong>5</strong>
+                </div>
+                <div class="lk-track-stat-row">
+                    <span>In screening rounds</span>
+                    <strong>3</strong>
+                </div>
+                <a href="/app/user/applications/applications.html" class="lk-btn-light-full">View My Applications →</a>
+            </div>
+
+            <!-- Suggested Based On Your Saves Card -->
+            <div class="lk-card lk-sidebar-suggested-card">
+                <div class="lk-suggested-head">
+                    <h3>Suggested based on your saves</h3>
+                    <span class="lk-badge-ai">AI Match</span>
+                </div>
+                <div class="lk-suggested-list">
+                    <div class="lk-suggested-item">
+                        <div>
+                            <strong>Senior Staff Cloud Platform Architect</strong>
+                            <p>Snowflake • Bengaluru (Hybrid)</p>
+                            <span class="lk-sug-salary">₹80L - ₹1.2Cr PA</span>
+                        </div>
+                        <button class="lk-btn-icon-save" onclick="window.saveSuggestedJob(this, 'sug-1', 'Senior Staff Cloud Platform Architect')" title="Save">Save</button>
+                    </div>
+                    <div class="lk-suggested-item">
+                        <div>
+                            <strong>Principal Infrastructure Reliability Lead</strong>
+                            <p>Databricks • Remote India</p>
+                            <span class="lk-sug-salary">₹85L - ₹1.3Cr PA</span>
+                        </div>
+                        <button class="lk-btn-icon-save" onclick="window.saveSuggestedJob(this, 'sug-2', 'Principal Infrastructure Reliability Lead')" title="Save">Save</button>
+                    </div>
+                    <div class="lk-suggested-item">
+                        <div>
+                            <strong>Head of Distributed Systems & Compute</strong>
+                            <p>Razorpay • Bengaluru</p>
+                            <span class="lk-sug-salary">₹1.1Cr - ₹1.6Cr PA</span>
+                        </div>
+                        <button class="lk-btn-icon-save" onclick="window.saveSuggestedJob(this, 'sug-3', 'Head of Distributed Systems & Compute')" title="Save">Save</button>
+                    </div>
+                </div>
+                <a href="/app/user/jobs/jobs.html" class="lk-suggested-more-link">Explore more recommendations →</a>
+            </div>
+
+            <!-- Sidebar Footer Links -->
+            <div class="usr-compact-footer-container"></div>
+        </aside>
+    </div>
+
+    <div id="user-footer"></div>
+
+    <!-- Preferences Modal Template (LinkedIn Style Match) -->
+    <div id="pref-modal-overlay" class="pref-modal-overlay" onclick="window.closePreferencesModal(event)">
+        <div class="pref-modal-container" onclick="event.stopPropagation()">
+            <div class="pref-modal-header">
+                <h2 class="pref-modal-title">Preferences</h2>
+                <button class="pref-modal-close-btn" onclick="window.closePreferencesModal(event)" aria-label="Close preferences">✕</button>
+            </div>
+
+            <div class="pref-modal-body">
+                <!-- Section 1: My interests -->
+                <div class="pref-section-group">
+                    <h3 class="pref-section-heading">My interests</h3>
+                    
+                    <div class="pref-option-item" onclick="window.openOpenToWorkModal(event)">
+                        <div class="pref-option-item-left">
+                            <div class="pref-option-title">Open to work</div>
+                            <div class="pref-option-subtitle" id="pref-open-to-work-sub">Job preference visible to everyone</div>
+                        </div>
+                        <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </div>
+
+                    <div class="pref-option-item" onclick="window.openJobAlertsModal(event)">
+                        <div class="pref-option-item-left">
+                            <div class="pref-option-title">Job alerts</div>
+                            <div class="pref-option-subtitle" id="pref-job-alerts-sub">Manage your active job alerts</div>
+                        </div>
+                        <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </div>
+                </div>
+
+                <!-- Section 2: My qualifications -->
+                <div class="pref-section-group">
+                    <h3 class="pref-section-heading">My qualifications</h3>
+                    
+                    <div class="pref-option-item" onclick="alert('Opening Resumes and application data...')">
+                        <div class="pref-option-item-left">
+                            <div class="pref-option-title">Resumes and application data</div>
+                            <div class="pref-option-subtitle">Privately share your skills and experience with recruiters</div>
+                        </div>
+                        <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </div>
+
+                    <div class="pref-option-item" onclick="alert('Opening AI-powered resume drafts...')">
+                        <div class="pref-option-item-left">
+                            <div class="pref-option-title">AI-powered resume drafts</div>
+                            <div class="pref-option-subtitle">Private to you</div>
+                        </div>
+                        <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </div>
+                </div>
+
+                <!-- Section 3: My verifications -->
+                <div class="pref-section-group">
+                    <h3 class="pref-section-heading">My verifications</h3>
+                    
+                    <div class="pref-option-item" onclick="window.location.href='/app/user/settings/settings.html#verifications'">
+                        <div class="pref-option-item-left">
+                            <div class="pref-option-title">Verifications</div>
+                            <div class="pref-option-subtitle">Hirers can see your verification on your profile</div>
+                        </div>
+                        <svg class="pref-option-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Job Preferences / Open To Work Modal Template (LinkedIn Style Match) -->
+    <div id="otw-modal-overlay" class="otw-modal-overlay" onclick="window.closeOpenToWorkModal(event)">
+        <div class="otw-modal-container" onclick="event.stopPropagation()">
+            <div class="otw-modal-header">
+                <h2 class="otw-modal-title">Edit job preferences</h2>
+                <button class="otw-modal-close-btn" onclick="window.closeOpenToWorkModal(event)" aria-label="Close modal">✕</button>
+            </div>
+
+            <div class="otw-modal-body">
+                <div class="otw-field-required-note">* Indicates required</div>
+
+                <!-- Field 1: Job titles -->
+                <div class="otw-field-group">
+                    <label class="otw-field-label">Job titles*</label>
+                    <div class="otw-chips-wrap" id="otw-job-titles-container">
+                        <button class="otw-chip-outline-btn" onclick="window.addJobTitlePrompt()">+ Add title</button>
+                    </div>
+                </div>
+
+                <!-- Field 2: Location types -->
+                <div class="otw-field-group">
+                    <label class="otw-field-label">Location types*</label>
+                    <div class="otw-chips-wrap" id="otw-work-modes-container">
+                        <span class="otw-chip-outline-btn otw-mode-chip" data-mode="On-site" onclick="window.toggleModeChip(this)">On-site +</span>
+                        <span class="otw-chip-outline-btn otw-mode-chip" data-mode="Hybrid" onclick="window.toggleModeChip(this)">Hybrid +</span>
+                        <span class="otw-chip-outline-btn otw-mode-chip" data-mode="Remote" onclick="window.toggleModeChip(this)">Remote +</span>
+                    </div>
+                </div>
+
+                <!-- Field 3: Locations -->
+                <div class="otw-field-group">
+                    <label class="otw-field-label">Locations*</label>
+                    <div class="otw-chips-wrap" id="otw-locations-container">
+                        <button class="otw-chip-outline-btn" onclick="window.addLocationPrompt()">+ Add location</button>
+                    </div>
+                </div>
+
+                <!-- Field 4: Notice period -->
+                <div class="otw-field-group">
+                    <label class="otw-field-label">Notice period</label>
+                    <select class="otw-select-input" id="otw-notice-period">
+                        <option value="" selected>Select notice period</option>
+                        <option value="immediate">Immediately available</option>
+                        <option value="15days">15 days</option>
+                        <option value="1month">1 month</option>
+                        <option value="2months">2 months</option>
+                        <option value="3months">3 months</option>
+                    </select>
+                    <div class="otw-field-subtitle">Only visible to recruiters</div>
+                </div>
+
+                <!-- Field 5: Expected annual salary -->
+                <div class="otw-field-group">
+                    <label class="otw-field-label">Expected annual salary</label>
+                    <select class="otw-select-input" id="otw-expected-salary">
+                        <option value="" selected>Select expected salary</option>
+                        <option value="3L">₹ 3+ Lakhs</option>
+                        <option value="5L">₹ 5+ Lakhs</option>
+                        <option value="10L">₹ 10+ Lakhs</option>
+                        <option value="15L">₹ 15+ Lakhs</option>
+                        <option value="25L">₹ 25+ Lakhs</option>
+                        <option value="45L">₹ 45+ Lakhs</option>
+                    </select>
+                    <div class="otw-field-subtitle">Only visible to recruiters</div>
+                </div>
+
+                <!-- Field 6: Start date -->
+                <div class="otw-field-group">
+                    <label class="otw-field-label">Start date</label>
+                    <label class="otw-radio-option">
+                        <input type="radio" name="start_date" value="immediate">
+                        <span class="otw-radio-label">Immediately, I am actively applying</span>
+                    </label>
+                    <label class="otw-radio-option">
+                        <input type="radio" name="start_date" value="flexible" checked>
+                        <span class="otw-radio-label">Flexible, I am casually looking</span>
+                    </label>
+                </div>
+
+                <!-- Field 7: Employment types -->
+                <div class="otw-field-group">
+                    <label class="otw-field-label">Employment types</label>
+                    <div class="otw-chips-wrap" id="otw-emp-types-container">
+                        <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Full-time" onclick="window.toggleEmpChip(this)">Full-time +</span>
+                        <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Part-time" onclick="window.toggleEmpChip(this)">Part-time +</span>
+                        <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Contract" onclick="window.toggleEmpChip(this)">Contract +</span>
+                        <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Internship" onclick="window.toggleEmpChip(this)">Internship +</span>
+                        <span class="otw-chip-outline-btn otw-emp-chip" data-emp="Temporary" onclick="window.toggleEmpChip(this)">Temporary +</span>
+                    </div>
+                </div>
+
+                <!-- Field 8: Visibility (who can view you're open to work)* -->
+                <div class="otw-field-group">
+                    <label class="otw-field-label">Visibility (who can view you're open to work)*</label>
+                    
+                    <div class="otw-visibility-option" onclick="window.selectVisibilityOption(this)">
+                        <input type="radio" name="visibility" value="recruiters">
+                        <div class="otw-visibility-content">
+                            <div class="otw-visibility-title">Recruiters only</div>
+                            <div class="otw-visibility-desc">Shown only to people using recruiter tools. We try not to include recruiters at your current company, but can't guarantee full privacy.</div>
+                        </div>
+                    </div>
+
+                    <div class="otw-visibility-option selected" onclick="window.selectVisibilityOption(this)">
+                        <input type="radio" name="visibility" value="everyone" checked>
+                        <div class="otw-visibility-content">
+                            <div class="otw-visibility-title">Everyone on LinkedIn</div>
+                            <div class="otw-visibility-desc">Adds the #OpenToWork photo frame and shows your status to all members, including people at your current company.</div>
+                        </div>
+                    </div>
+
+                    <div class="otw-visibility-option" onclick="window.selectVisibilityOption(this)">
+                        <input type="radio" name="visibility" value="private">
+                        <div class="otw-visibility-content">
+                            <div class="otw-visibility-title">Visible only to you</div>
+                            <div class="otw-visibility-desc">Your preferences are not shared and are only used to help tailor your job recommendations.</div>
+                        </div>
+                    </div>
+
+                    <a href="#" class="otw-privacy-link" onclick="alert('Learn more about privacy settings...')">Learn more about your privacy</a>
+                </div>
+            </div>
+
+            <div class="otw-modal-footer">
+                <button class="otw-btn-delete" onclick="window.deleteOpenToWorkPreferences()">Delete</button>
+                <div class="otw-footer-right">
+                    <button class="otw-btn-back" onclick="window.backToPreferencesModal()">Back</button>
+                    <button class="otw-btn-save" onclick="window.saveOpenToWorkPreferences()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manage Job Alerts Modal Template (LinkedIn Style Match) -->
+    <div id="ja-modal-overlay" class="ja-modal-overlay" onclick="window.closeJobAlertsModal(event)">
+        <div class="ja-modal-container" onclick="event.stopPropagation()">
+            <div class="ja-modal-header">
+                <h2 class="ja-modal-title">Manage job alerts</h2>
+                <button class="ja-modal-close-btn" onclick="window.closeJobAlertsModal(event)" aria-label="Close modal">✕</button>
+            </div>
+
+            <div class="ja-modal-body">
+                <div class="ja-alert-list" id="ja-alert-list">
+                    <div style="padding: 32px; text-align: center; color: #64748B;">
+                        <p style="margin: 0; font-size: 14px; font-weight: 600;">No active job alerts configured.</p>
+                        <span style="font-size: 12px; color: #94A3B8;">Create job alerts when searching for positions to get notified.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ja-modal-footer">
+                <button class="ja-footer-toggle-btn" id="btn-toggle-job-alerts" onclick="window.toggleJobAlertsList()">
+                    <span id="txt-ja-toggle">Show less</span>
+                    <svg id="svg-ja-toggle" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <div class="ja-footer-bottom-row">
+                    <button class="ja-btn-done" onclick="window.closeJobAlertsModal(event)">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Job Alert Modal Template (LinkedIn Style Match) -->
+    <div id="eja-modal-overlay" class="eja-modal-overlay" onclick="window.closeEditJobAlertModal(event)">
+        <div class="eja-modal-container" onclick="event.stopPropagation()">
+            <div class="eja-modal-header">
+                <h2 class="eja-modal-title">Edit job alert</h2>
+                <button class="eja-modal-close-btn" onclick="window.closeEditJobAlertModal(event)" aria-label="Close modal">✕</button>
+            </div>
+
+            <div class="eja-modal-body">
+                <!-- Alert Preview Card -->
+                <div class="eja-alert-summary">
+                    <div class="eja-briefcase-icon-box">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>
+                    </div>
+                    <div class="eja-alert-summary-details">
+                        <h3 class="eja-alert-summary-title" id="eja-target-title">Junior Java Developer</h3>
+                        <div class="eja-alert-summary-location" id="eja-target-location">Hyderabad, Telangana, India (within 25 miles)</div>
+                    </div>
+                </div>
+
+                <div class="eja-divider"></div>
+
+                <!-- Alert Frequency -->
+                <div class="eja-section">
+                    <h4 class="eja-section-title">Alert frequency</h4>
+                    <div class="eja-radio-group">
+                        <label class="eja-radio-option">
+                            <input type="radio" name="eja_frequency" value="daily" checked>
+                            <span class="eja-radio-custom"></span>
+                            <span class="eja-radio-label">Daily</span>
+                        </label>
+                        <label class="eja-radio-option">
+                            <input type="radio" name="eja_frequency" value="weekly">
+                            <span class="eja-radio-custom"></span>
+                            <span class="eja-radio-label">Weekly</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Notification Type -->
+                <div class="eja-section">
+                    <h4 class="eja-section-title">Notification type</h4>
+                    <div class="eja-radio-group">
+                        <label class="eja-radio-option">
+                            <input type="radio" name="eja_notification" value="email_and_notification" checked>
+                            <span class="eja-radio-custom"></span>
+                            <span class="eja-radio-label">Email and notification</span>
+                        </label>
+                        <label class="eja-radio-option">
+                            <input type="radio" name="eja_notification" value="email">
+                            <span class="eja-radio-custom"></span>
+                            <span class="eja-radio-label">Email</span>
+                        </label>
+                        <label class="eja-radio-option">
+                            <input type="radio" name="eja_notification" value="notification">
+                            <span class="eja-radio-custom"></span>
+                            <span class="eja-radio-label">Notification</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="eja-modal-footer">
+                <button class="eja-btn-delete" onclick="window.deleteCurrentJobAlert()">Delete job alert</button>
+                <div class="eja-footer-right-btns">
+                    <button class="eja-btn-back" onclick="window.backToJobAlertsModal()">Back</button>
+                    <button class="eja-btn-save" onclick="window.saveJobAlertChanges()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preferences Match Modal Template (LinkedIn Style Match) -->
+    <div id="pm-modal-overlay" class="pm-modal-overlay" onclick="window.closePreferencesMatchModal(event)">
+        <div class="pm-modal-container" onclick="event.stopPropagation()">
+            <div class="pm-modal-header">
+                <h2 class="pm-modal-title">Preferences match</h2>
+                <button class="pm-modal-close-btn" onclick="window.closePreferencesMatchModal(event)" aria-label="Close modal">✕</button>
+            </div>
+
+            <div class="pm-modal-body">
+                <div class="pm-subhead-row">
+                    <h3 class="pm-section-title">Preferences</h3>
+                    <button class="pm-edit-btn" onclick="window.openEditPreferencesFromMatch()" title="Edit preferences">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    </button>
+                </div>
+
+                <div class="pm-items-list">
+                    <!-- Item 1: Salary match (gray checkmark circle) -->
+                    <div class="pm-match-item">
+                        <div class="pm-check-circle pm-circle-gray">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <span class="pm-match-text" id="pm-salary-text">1.3M INR/yr - 1.7M INR/yr</span>
+                    </div>
+
+                    <!-- Item 2: Workplace match (green checkmark circle) -->
+                    <div class="pm-match-item">
+                        <div class="pm-check-circle pm-circle-green">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <span class="pm-match-text" id="pm-workplace-text">On-site</span>
+                    </div>
+
+                    <!-- Item 3: Job type match (green checkmark circle) -->
+                    <div class="pm-match-item">
+                        <div class="pm-check-circle pm-circle-green">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <span class="pm-match-text" id="pm-type-text">Full-time</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     <script type="module" src="jobs.js"></script>
 </body>
+
 </html>

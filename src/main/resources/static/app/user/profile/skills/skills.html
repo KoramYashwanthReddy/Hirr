@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skills | HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="../skill-modal/skill-modal.css">
+    <link rel="stylesheet" href="../discard-modal/discard-modal.css">
+    <link rel="stylesheet" href="skills.css">
+</head>
+<body class="sk-body">
+
+    <!-- Topbar Header -->
+    <div id="user-topbar"></div>
+
+    <!-- Main 2-Column Container -->
+    <div class="sk-main-container">
+        <div class="sk-layout-grid">
+
+            <!-- Left Main Column: Skills View Card -->
+            <main class="sk-main-col">
+                <div class="sk-card">
+                    
+                    <!-- Page Header -->
+                    <div class="sk-header">
+                        <div class="sk-header-left">
+                            <a href="/app/user/profile/profile.html" class="sk-back-btn" title="Back to profile">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                            </a>
+                            <h1 class="sk-title">Skills</h1>
+                        </div>
+                        <div class="sk-header-actions" style="position: relative;">
+                            <button type="button" class="sk-btn-icon" id="btn-skills-more-options" title="More options">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                            </button>
+                            <button type="button" class="sk-btn-icon" id="btn-open-add-skill" title="Add skill">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            </button>
+
+                            <!-- Three Dots Dropdown Menu -->
+                            <div class="sk-more-dropdown" id="sk-more-dropdown" style="display: none;">
+                                <button type="button" class="sk-dropdown-item" id="btn-dropdown-reorder">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg>
+                                    <span>Sort / Reorder skills</span>
+                                </button>
+                                <button type="button" class="sk-dropdown-item" id="btn-dropdown-assessment">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                                    <span>Take skill assessment</span>
+                                </button>
+                                <button type="button" class="sk-dropdown-item" id="btn-dropdown-share">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 1 2 2h12a2 2 0 0 1 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                                    <span>Share skills profile</span>
+                                </button>
+                                <button type="button" class="sk-dropdown-item" id="btn-dropdown-export">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    <span>Export skills data</span>
+                                </button>
+                                <div class="sk-dropdown-divider"></div>
+                                <button type="button" class="sk-dropdown-item danger" id="btn-dropdown-reset">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                    <span>Reset skills list</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category Pills -->
+                    <div class="sk-pills-bar">
+                        <button class="sk-pill active" data-filter="all">All</button>
+                        <button class="sk-pill" data-filter="industry">Industry Knowledge</button>
+                        <button class="sk-pill" data-filter="tools">Tools &amp; Technologies</button>
+                    </div>
+
+                    <!-- Skills List -->
+                    <div class="sk-list-container" id="sk-skills-list-container">
+                        <!-- Skill 1 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">Maven</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Smart Examination Monitor(SEM)</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 2 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">Spring Boot</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Smart Examination Monitor(SEM)</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 3 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">Spring Security</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Smart Examination Monitor(SEM)</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 4 -->
+                        <div class="sk-item-row" data-cat="industry">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">REST APIs</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Smart Examination Monitor(SEM)</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 5 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">JPA/Hibernate</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Smart Examination Monitor(SEM)</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 6 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">MySQL</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Smart Examination Monitor(SEM)</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 7 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">HTML</h3>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 8 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">JavaScript</h3>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 9 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">Java Database Connectivity (JDBC)</h3>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 10 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">GitHub</h3>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 11 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">Git</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Smart Examination Monitor(SEM)</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 12 -->
+                        <div class="sk-item-row" data-cat="industry">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">Object-oriented Languages</h3>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 13 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">Java</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                    <span>Loyola Academy, Secunderabad</span>
+                                </div>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Smart Examination Monitor(SEM)</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 14 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">Python (Programming Language)</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                    <span>Loyola Academy, Secunderabad</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 15 -->
+                        <div class="sk-item-row" data-cat="tools">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">SQL</h3>
+                                <div class="sk-item-assoc">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                    <span>Loyola Academy, Secunderabad</span>
+                                </div>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                        <!-- Skill 16 -->
+                        <div class="sk-item-row" data-cat="industry">
+                            <div class="sk-item-content">
+                                <h3 class="sk-item-name">Web Development</h3>
+                            </div>
+                            <button class="sk-action-btn" title="Edit skill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                        </div>
+
+                    </div>
+                </div>
+            </main>
+
+            <!-- Right Sidebar: Suggested Connections -->
+            <aside class="sk-sidebar-col">
+                <div class="sk-card sk-sidebar-card">
+                    <div class="sk-sidebar-header">
+                        <div>
+                            <h3 class="sk-sidebar-title">Who your viewers also viewed</h3>
+                            <span class="sk-sub-label">Private to you</span>
+                        </div>
+                    </div>
+                    <div class="sk-sidebar-user-list">
+                        <div class="sk-user-item">
+                            <div class="sk-avatar-circle" style="background:#0A66C2; color:#fff;">SV</div>
+                            <div class="sk-user-info">
+                                <div class="sk-user-name">S Venkata Subrahmanyeswararao</div>
+                                <div class="sk-user-headline">Associate Software Engineer at AppTrim Technologies</div>
+                                <button class="sk-btn-connect">+ Connect</button>
+                            </div>
+                        </div>
+                        <div class="sk-user-item">
+                            <div class="sk-avatar-circle" style="background:#059669; color:#fff;">SB</div>
+                            <div class="sk-user-info">
+                                <div class="sk-user-name">SAI HARSHITHA BANKA</div>
+                                <div class="sk-user-headline">Actively seeking for job opportunities</div>
+                                <button class="sk-btn-connect">+ Connect</button>
+                            </div>
+                        </div>
+                        <div class="sk-user-item">
+                            <div class="sk-avatar-circle" style="background:#7C3AED; color:#fff;">MA</div>
+                            <div class="sk-user-info">
+                                <div class="sk-user-name">Mahesh Addula</div>
+                                <div class="sk-user-headline">Desktop Support Engineer</div>
+                                <button class="sk-btn-connect">+ Connect</button>
+                            </div>
+                        </div>
+                        <div class="sk-user-item">
+                            <div class="sk-avatar-circle" style="background:#D97706; color:#fff;">VB</div>
+                            <div class="sk-user-info">
+                                <div class="sk-user-name">Varun Bommera</div>
+                                <div class="sk-user-headline">SDE 1 at Capgemini</div>
+                                <button class="sk-btn-connect">+ Connect</button>
+                            </div>
+                        </div>
+                        <div class="sk-user-item">
+                            <div class="sk-avatar-circle" style="background:#0F172A; color:#fff;">RK</div>
+                            <div class="sk-user-info">
+                                <div class="sk-user-name">Roshan Kumar</div>
+                                <div class="sk-user-headline">Senior Software Engineer</div>
+                                <button class="sk-btn-connect">+ Connect</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sk-sidebar-footer">
+                        <button class="sk-btn-show-more">Show more v</button>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </div>
+
+    <!-- Skill Modal Container -->
+    <div id="pf-skill-modal-container"></div>
+
+    <!-- Global User Footer -->
+    <div id="user-footer"></div>
+
+    <script type="module" src="skills.js"></script>
+</body>
+</html>

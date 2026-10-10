@@ -1,0 +1,314 @@
+/* ==========================================================================
+   Company Life Tab Module CSS
+   File: /app/user/view-company/tabs/life/life.css
+   ========================================================================== */
+
+.co-life-tab-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* 1. LIFE HERO HEADER & PHOTO GALLERY CARD */
+.co-life-hero-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.co-life-hero-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 6px;
+}
+
+.co-life-hero-subtitle {
+    font-size: 0.88rem;
+    color: #475569;
+    line-height: 1.5;
+    margin: 0 0 16px;
+}
+
+/* Photo Gallery Grid */
+.co-life-photo-gallery {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    grid-template-rows: repeat(2, 140px);
+    gap: 10px;
+    margin-bottom: 16px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+@media (max-width: 640px) {
+    .co-life-photo-gallery {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+    }
+}
+
+.co-gallery-item-large {
+    grid-row: span 2;
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.co-gallery-item-small {
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.co-gallery-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.co-gallery-item-large:hover .co-gallery-img,
+.co-gallery-item-small:hover .co-gallery-img {
+    transform: scale(1.04);
+}
+
+.co-gallery-caption {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(15, 23, 42, 0.85));
+    color: #FFFFFF;
+    padding: 12px 14px 8px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+/* Quote Callout */
+.co-life-quote-box {
+    background: #F8FAFC;
+    border-left: 3px solid #0A66C2;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-top: 12px;
+}
+
+.co-life-quote-text {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #1E293B;
+    font-style: italic;
+    line-height: 1.45;
+    margin: 0 0 4px;
+}
+
+.co-life-quote-author {
+    font-size: 0.75rem;
+    color: #64748B;
+    font-weight: 600;
+}
+
+/* 2. WORK AT COMPANY / CULTURE PILLARS GRID */
+.co-life-pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+    .co-life-pillars-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.co-pillar-card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 16px;
+    transition: all 0.15s ease;
+}
+
+.co-pillar-card:hover {
+    border-color: #0A66C2;
+    background: #FFFFFF;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+}
+
+.co-pillar-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+}
+
+.co-pillar-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 6px;
+}
+
+.co-pillar-desc {
+    font-size: 0.8rem;
+    color: #475569;
+    line-height: 1.45;
+    margin: 0;
+}
+
+/* 3. CAMPUS & HIGHLIGHT PHOTO CARDS (4 GRID) */
+.co-campus-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+    .co-campus-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.co-campus-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.co-campus-card-img {
+    width: 100%;
+    height: 140px;
+    object-fit: cover;
+}
+
+.co-campus-card-body {
+    padding: 12px 14px;
+}
+
+.co-campus-card-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 4px;
+}
+
+.co-campus-card-desc {
+    font-size: 0.78rem;
+    color: #64748B;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* 4. DIVERSITY & ERG BADGES */
+.co-dei-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.co-dei-badge {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #1E293B;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    padding: 5px 12px;
+    border-radius: 16px;
+}
+
+/* 5. BENEFITS GRID (4 COLS) */
+.co-benefits-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+}
+
+@media (max-width: 768px) {
+    .co-benefits-grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.co-benefit-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 14px 12px;
+}
+
+.co-benefit-box-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 4px;
+}
+
+.co-benefit-box-desc {
+    font-size: 0.75rem;
+    color: #64748B;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* 6. ARTICLES / BLOGS LIST */
+.co-life-blogs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.co-life-blog-item {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    transition: background 0.15s ease;
+}
+
+.co-life-blog-item:hover {
+    background: #FFFFFF;
+}
+
+.co-life-blog-img {
+    width: 70px;
+    height: 52px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.co-life-blog-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #0F172A;
+    text-decoration: none;
+    line-height: 1.35;
+    margin: 0 0 2px;
+    display: block;
+}
+
+.co-life-blog-title:hover {
+    color: #0A66C2;
+}
+
+.co-life-blog-meta {
+    font-size: 0.72rem;
+    color: #64748B;
+}

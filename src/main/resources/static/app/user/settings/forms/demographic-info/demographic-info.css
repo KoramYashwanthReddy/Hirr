@@ -1,0 +1,131 @@
+/* Demographic Info Form CSS */
+.st-subview-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.st-back-link {
+    background: transparent;
+    border: none;
+    color: rgba(0, 0, 0, 0.7);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    margin-bottom: 4px;
+}
+
+.st-back-link:hover {
+    color: #0A66C2;
+}
+
+.st-subview-card {
+    background: #FFFFFF;
+    border: 1px solid #E0E0E0;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.st-subview-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 8px 0;
+}
+
+.st-subview-desc {
+    font-size: 0.84rem;
+    color: rgba(0, 0, 0, 0.6);
+    line-height: 1.5;
+    margin: 0 0 16px 0;
+}
+
+.st-btn-outline-pill {
+    background: #FFFFFF;
+    border: 1px solid #0A66C2;
+    color: #0A66C2;
+    padding: 6px 16px;
+    border-radius: 16px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 24px;
+}
+
+.st-form-section {
+    margin-bottom: 24px;
+}
+
+.st-form-sec-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 6px 0;
+}
+
+.st-form-sec-label {
+    font-size: 0.82rem;
+    color: rgba(0, 0, 0, 0.7);
+    margin-bottom: 8px;
+    display: block;
+}
+
+.st-form-sec-select {
+    width: 100%;
+    max-width: 480px;
+    padding: 10px 12px;
+    border: 1px solid #94A3B8;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    color: rgba(0, 0, 0, 0.9);
+    outline: none;
+    box-sizing: border-box;
+}
+
+.st-info-callout-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+}
+
+.st-info-callout-box h5 {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 4px 0;
+}
+
+.st-info-callout-box p {
+    font-size: 0.8rem;
+    color: rgba(0, 0, 0, 0.6);
+    line-height: 1.45;
+    margin: 0;
+}
+
+.st-btn-agree-save {
+    background: #E2E8F0;
+    color: #94A3B8;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.st-btn-agree-save.active {
+    background: #0A66C2;
+    color: #FFFFFF;
+}
+
+.st-btn-agree-save.active:hover {
+    background: #004182;
+}

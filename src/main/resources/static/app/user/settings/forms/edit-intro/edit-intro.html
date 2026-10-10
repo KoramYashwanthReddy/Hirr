@@ -1,0 +1,59 @@
+<div class="st-edit-intro-modal-backdrop" id="edit-intro-modal" style="display:none;">
+    <div class="st-edit-intro-card">
+        <div class="st-edit-intro-header">
+            <h3>Edit intro</h3>
+            <button class="st-edit-intro-close" id="btn-close-edit-intro">&times;</button>
+        </div>
+        <div class="st-edit-intro-body">
+            <div class="st-form-row-2col">
+                <div class="st-field-group">
+                    <label class="st-field-label">First name</label>
+                    <input type="text" class="st-field-input" id="intro-firstname" value="Koram">
+                </div>
+                <div class="st-field-group">
+                    <label class="st-field-label">Last name</label>
+                    <input type="text" class="st-field-input" id="intro-lastname" value="Yashwanth Reddy">
+                </div>
+            </div>
+
+            <div class="st-field-group">
+                <label class="st-field-label">Additional name</label>
+                <input type="text" class="st-field-input" id="intro-addname" placeholder="">
+            </div>
+
+            <div class="st-field-group">
+                <label class="st-field-label">Pronouns</label>
+                <div class="st-select-wrapper">
+                    <select class="st-field-select" id="intro-pronouns">
+                        <option value="He/Him" selected>He/Him</option>
+                        <option value="She/Her">She/Her</option>
+                        <option value="They/Them">They/Them</option>
+                        <option value="Custom">Custom</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="st-field-group">
+                <label class="st-field-label">Headline</label>
+                <div class="st-textarea-wrap">
+                    <textarea class="st-field-textarea" id="intro-headline" rows="3">Java Developer | Spring Boot Developer | SQL | MySQL | Backend Development | Software Engineer</textarea>
+                    <div class="st-textarea-footer">
+                        <button type="button" class="st-btn-pill-opt">💡 Show me options</button>
+                        <span class="st-char-counter"><span id="intro-char-count">94</span>/220</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="st-field-group">
+                <label class="st-field-label">Country/Region</label>
+                <div class="st-input-search-wrap">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" class="st-field-input-search" id="intro-country" value="India">
+                </div>
+            </div>
+        </div>
+        <div class="st-edit-intro-footer">
+            <button class="st-btn-save-blue" id="btn-save-edit-intro">Save</button>
+        </div>
+    </div>
+</div>

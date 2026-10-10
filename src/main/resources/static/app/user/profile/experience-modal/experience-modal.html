@@ -1,0 +1,272 @@
+<!-- Add / Edit Experience Modal -->
+<div class="pf-modal-backdrop" id="modal-experience" style="display: none;">
+    <div class="pf-modal-container exp-modal-box">
+        
+        <!-- Header -->
+        <div class="pf-modal-header exp-modal-header">
+            <h3 class="exp-modal-title" id="exp-modal-title-text">Add a role to your profile</h3>
+            <button type="button" class="pf-modal-close-btn" id="btn-close-experience" aria-label="Close modal">&times;</button>
+        </div>
+
+        <!-- Notification Banner -->
+        <div class="exp-notify-banner">
+            <div class="exp-notify-text-box">
+                <h4 class="exp-notify-title">Notify network</h4>
+                <p class="exp-notify-sub">Notify your network of key profile changes and work anniversaries. <a href="#" class="exp-link">Learn more</a></p>
+            </div>
+            
+            <div class="exp-toggle-wrap">
+                <span class="exp-toggle-lbl">On</span>
+                <label class="exp-switch">
+                    <input type="checkbox" id="exp-notify-toggle" checked>
+                    <span class="exp-slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Form Body -->
+        <form id="form-edit-experience">
+            <div class="pf-modal-body exp-modal-body">
+                
+                <!-- Row 1: Job title & Organization -->
+                <div class="exp-grid-2">
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-job-title">Job title*</label>
+                        <input type="text" id="exp-job-title" class="exp-input" placeholder="Example: Senior Product Manager">
+                        <span class="exp-error-text" id="exp-title-error" style="display: none;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#FFF" stroke-width="2"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="#FFF" stroke-width="2"/></svg>
+                            Job title is a required field
+                        </span>
+                    </div>
+
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-organization">Organization*</label>
+                        <input type="text" id="exp-organization" class="exp-input" placeholder="Example: Microsoft">
+                        <span class="exp-error-text" id="exp-org-error" style="display: none;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#FFF" stroke-width="2"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="#FFF" stroke-width="2"/></svg>
+                            Organization is a required field
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Row 2: Location & Location type -->
+                <div class="exp-grid-2">
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-location">Location</label>
+                        <input type="text" id="exp-location" class="exp-input" placeholder="City or region">
+                    </div>
+
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-location-type">Location type</label>
+                        <div class="exp-select-wrap">
+                            <select id="exp-location-type" class="exp-select">
+                                <option value="" selected>Please select</option>
+                                <option value="On-site">On-site</option>
+                                <option value="Hybrid">Hybrid</option>
+                                <option value="Remote">Remote</option>
+                            </select>
+                            <svg class="exp-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 3: Employment type & Where did you find this job -->
+                <div class="exp-grid-2">
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-employment-type">Employment type</label>
+                        <div class="exp-select-wrap">
+                            <select id="exp-employment-type" class="exp-select">
+                                <option value="" selected>Please select</option>
+                                <option value="Full-time">Full-time</option>
+                                <option value="Part-time">Part-time</option>
+                                <option value="Self-employed">Self-employed</option>
+                                <option value="Freelance">Freelance</option>
+                                <option value="Contract">Contract</option>
+                                <option value="Internship">Internship</option>
+                            </select>
+                            <svg class="exp-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-source">Where did you find this job</label>
+                        <div class="exp-select-wrap">
+                            <select id="exp-source" class="exp-select">
+                                <option value="" selected>Please select</option>
+                                <option value="Hirr / CareerTrack">Hirr / CareerTrack</option>
+                                <option value="Company website">Company website</option>
+                                <option value="Referral">Referral</option>
+                                <option value="Recruiter">Recruiter</option>
+                                <option value="Job board">Job board</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <svg class="exp-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checkbox -->
+                <div class="exp-checkbox-row">
+                    <input type="checkbox" id="exp-current-work" checked>
+                    <label for="exp-current-work">I currently work here</label>
+                </div>
+
+                <!-- Start Date -->
+                <div class="exp-grid-2">
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-start-month">Start month</label>
+                        <div class="exp-select-wrap">
+                            <select id="exp-start-month" class="exp-select">
+                                <option value="January">January</option>
+                                <option value="February">February</option>
+                                <option value="March">March</option>
+                                <option value="April">April</option>
+                                <option value="May">May</option>
+                                <option value="June">June</option>
+                                <option value="July">July</option>
+                                <option value="August">August</option>
+                                <option value="September">September</option>
+                                <option value="October" selected>October</option>
+                                <option value="November">November</option>
+                                <option value="December">December</option>
+                            </select>
+                            <svg class="exp-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-start-year">Start year*</label>
+                        <div class="exp-select-wrap">
+                            <select id="exp-start-year" class="exp-select">
+                                <option value="2026" selected>2026</option>
+                                <option value="2025">2025</option>
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                                <option value="2022">2022</option>
+                                <option value="2021">2021</option>
+                                <option value="2020">2020</option>
+                                <option value="2019">2019</option>
+                                <option value="2018">2018</option>
+                            </select>
+                            <svg class="exp-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- End Date (hidden when currently work here is checked) -->
+                <div class="exp-grid-2" id="exp-end-date-group" style="display: none;">
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-end-month">End month</label>
+                        <div class="exp-select-wrap">
+                            <select id="exp-end-month" class="exp-select">
+                                <option value="" selected>Month</option>
+                                <option value="January">January</option>
+                                <option value="February">February</option>
+                                <option value="March">March</option>
+                                <option value="April">April</option>
+                                <option value="May">May</option>
+                                <option value="June">June</option>
+                                <option value="July">July</option>
+                                <option value="August">August</option>
+                                <option value="September">September</option>
+                                <option value="October">October</option>
+                                <option value="November">November</option>
+                                <option value="December">December</option>
+                            </select>
+                            <svg class="exp-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="exp-field-group">
+                        <label class="exp-label" for="exp-end-year">End year</label>
+                        <div class="exp-select-wrap">
+                            <select id="exp-end-year" class="exp-select">
+                                <option value="" selected>Year</option>
+                                <option value="2026">2026</option>
+                                <option value="2025">2025</option>
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                            </select>
+                            <svg class="exp-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Highlights Section -->
+                <div class="exp-section">
+                    <h4 class="exp-sec-title">Highlights</h4>
+                    
+                    <div class="exp-textarea-wrap">
+                        <textarea id="exp-highlights-input" class="exp-textarea" rows="4" maxlength="2000" placeholder="Projects, problems you solved, or results you achieved"></textarea>
+                        
+                        <div class="exp-textarea-footer-row">
+                            <button type="button" class="exp-btn-proofread" id="btn-exp-proofread">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="#C57600"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                <span>Proofread</span>
+                            </button>
+                            
+                            <div class="exp-premium-chip">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="#C57600"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                <span>Premium</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="exp-sub-info-row">
+                        <span class="exp-ai-note">Unlock writing assistance with 20 words</span>
+                        <span class="exp-counter" id="exp-counter">0/2,000</span>
+                    </div>
+                </div>
+
+                <!-- Skills Section -->
+                <div class="exp-section">
+                    <h4 class="exp-sec-title">Skills</h4>
+                    <p class="exp-sec-sub">Add skills to show what you do best.</p>
+                    <div id="exp-skills-container" class="exp-pills-wrap"></div>
+                    <button type="button" class="exp-btn-add" id="btn-exp-add-skill">+ Add skill</button>
+                    
+                    <div class="exp-custom-row" id="exp-custom-skill-row" style="display: none;">
+                        <input type="text" id="exp-custom-skill-input" class="exp-input-sm" placeholder="Skill name...">
+                        <button type="button" class="exp-btn-sm-add" id="btn-exp-confirm-skill">Add</button>
+                        <button type="button" class="exp-btn-sm-cancel" id="btn-exp-cancel-skill">Cancel</button>
+                    </div>
+                </div>
+
+                <!-- Media Section -->
+                <div class="exp-section">
+                    <h4 class="exp-sec-title">Media</h4>
+                    <p class="exp-sec-sub">Add projects, presentations, or other work. <a href="#" class="exp-link">Learn more</a></p>
+                    
+                    <input type="file" id="exp-media-file-input" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx" style="display: none;">
+                    
+                    <div id="exp-media-container" class="exp-media-list"></div>
+                    
+                    <button type="button" class="exp-btn-add" id="btn-exp-add-media">+ Add media</button>
+
+                    <div class="exp-custom-media-row" id="exp-custom-media-row" style="display: none;">
+                        <input type="text" id="exp-custom-media-title" class="exp-input-sm" placeholder="Media title or file name...">
+                        <button type="button" class="exp-btn-sm-upload" id="btn-exp-upload-file">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Upload file
+                        </button>
+                        <span class="exp-media-file-status" id="exp-media-file-status">No file chosen</span>
+                        <button type="button" class="exp-btn-sm-add" id="btn-exp-confirm-media">Add</button>
+                        <button type="button" class="exp-btn-sm-cancel" id="btn-exp-cancel-media">Cancel</button>
+                    </div>
+                </div>
+
+                <!-- Career Break Link -->
+                <div class="exp-career-break-row">
+                    <a href="#" class="exp-career-break-link" id="btn-exp-career-break">Add a career break instead</a>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="pf-modal-footer exp-modal-footer">
+                <button type="submit" class="exp-btn-save" id="btn-save-experience">Save</button>
+            </div>
+        </form>
+
+    </div>
+</div>

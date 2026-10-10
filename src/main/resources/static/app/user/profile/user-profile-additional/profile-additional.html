@@ -1,0 +1,119 @@
+<!-- ==========================================
+     User Profile Additional Component Template
+     File: src/main/resources/static/app/user/profile/user-profile-additional/profile-additional.html
+     Sections: Courses, Recommendations, Volunteer Experience, Publications, Patents, Honors & Awards, Test Scores & Languages, Organizations & Causes
+   ========================================== -->
+
+<div class="pf-additional-module-wrap" id="pf-additional-wrap">
+
+    <!-- Connected Apps -->
+    <div class="pf-card pf-connected-apps-card" id="sec-connected-apps" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Connected Apps & Developer Accounts</h2>
+            <button class="pf-icon-btn" id="btn-add-connected-app" title="Connect account">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-connected-apps-container"></div>
+    </div>
+
+    <!-- 8. Courses -->
+    <div class="pf-card pf-courses-card" id="sec-courses" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Courses</h2>
+            <button class="pf-icon-btn" id="btn-add-courses" title="Add course">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-courses-container"></div>
+    </div>
+
+    <!-- 9. Recommendations -->
+    <div class="pf-card pf-recommendations-card" id="sec-recommendations" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Recommendations</h2>
+            <button class="pf-icon-btn" id="btn-add-recommendations" title="Request recommendation">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-recommendations-container"></div>
+    </div>
+
+    <!-- 10. Volunteer Experience -->
+    <div class="pf-card pf-volunteer-card" id="sec-volunteer" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Volunteer Experience</h2>
+            <button class="pf-icon-btn" id="btn-add-volunteer" title="Add volunteer experience">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-volunteer-container"></div>
+    </div>
+
+    <!-- 11. Publications -->
+    <div class="pf-card pf-publications-card" id="sec-publications" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Publications</h2>
+            <button class="pf-icon-btn" id="btn-add-publications" title="Add publication">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-publications-container"></div>
+    </div>
+
+    <!-- 12. Patents -->
+    <div class="pf-card pf-patents-card" id="sec-patents" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Patents</h2>
+            <button class="pf-icon-btn" id="btn-add-patents" title="Add patent">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-patents-container"></div>
+    </div>
+
+    <!-- 13. Honors & Awards -->
+    <div class="pf-card pf-honors-card" id="sec-honors" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Honors & Awards</h2>
+            <button class="pf-icon-btn" id="btn-add-honors" title="Add honor/award">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-honors-container"></div>
+    </div>
+
+    <!-- 14. Test Scores & Languages -->
+    <div class="pf-card pf-scores-lang-card" id="sec-test-scores" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Test Scores & Languages</h2>
+            <button class="pf-icon-btn" id="btn-add-test-scores" title="Add test score or language">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-test-scores-container"></div>
+    </div>
+
+    <!-- 15. Organizations -->
+    <div class="pf-card pf-orgs-causes-card" id="sec-organizations" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Organizations</h2>
+            <button class="pf-icon-btn" id="btn-add-organizations" title="Add organization">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-organizations-container"></div>
+    </div>
+
+    <!-- 16. Causes -->
+    <div class="pf-card pf-causes-card" id="sec-causes" style="display: none;">
+        <div class="pf-card-header">
+            <h2 class="pf-card-title">Causes you care about</h2>
+            <button class="pf-icon-btn" id="btn-add-causes" title="Edit causes">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+        </div>
+        <div class="pf-section-list" id="pf-causes-container"></div>
+    </div>
+
+</div><!-- /#pf-additional-wrap -->

@@ -592,7 +592,7 @@ export const superAdminApi = {
             if (location && location !== 'ALL') url += `&location=${encodeURIComponent(location)}`;
             if (jobType && jobType !== 'ALL') url += `&jobType=${encodeURIComponent(jobType)}`;
             const res = await apiClient.request(url, { method: 'GET' });
-            if (res && res.success && res.data && Array.isArray(res.data.content)) {
+            if (res && res.success && res.data) {
                 return res;
             }
         } catch (e) {

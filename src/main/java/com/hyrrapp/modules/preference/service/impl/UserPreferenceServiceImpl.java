@@ -225,7 +225,24 @@ public class UserPreferenceServiceImpl implements UserPreferenceService {
         if (pref.isDigestEnabled() && pref.getDigestFrequency() == DigestFrequency.NONE) {
             throw new BadRequestException("digestFrequency must not be NONE when digestEnabled is true");
         }
+
+        if (req.getDemoGender() != null || !isPatch) pref.setDemoGender(req.getDemoGender());
+        if (req.getDemoDisability() != null || !isPatch) pref.setDemoDisability(req.getDemoDisability());
+        if (req.getIdentityVerified() != null || !isPatch) pref.setIdentityVerified(Boolean.TRUE.equals(req.getIdentityVerified()));
+        if (req.getWorkEmailVerified() != null || !isPatch) pref.setWorkEmailVerified(Boolean.TRUE.equals(req.getWorkEmailVerified()));
+        if (req.getThemeMode() != null || !isPatch) pref.setThemeMode(req.getThemeMode() != null ? req.getThemeMode() : "off");
+        if (req.getSoundEffectsEnabled() != null || !isPatch) pref.setSoundEffectsEnabled(Boolean.TRUE.equals(req.getSoundEffectsEnabled()));
+        if (req.getProfilePhotoVisibility() != null || !isPatch) pref.setProfilePhotoVisibility(req.getProfilePhotoVisibility() != null ? req.getProfilePhotoVisibility() : "all");
+        if (req.getPreferredFeedView() != null || !isPatch) pref.setPreferredFeedView(req.getPreferredFeedView() != null ? req.getPreferredFeedView() : "relevant");
+        if (req.getUnfollowedPeople() != null || !isPatch) pref.setUnfollowedPeople(req.getUnfollowedPeople());
+        if (req.getContactsSyncEnabled() != null || !isPatch) pref.setContactsSyncEnabled(Boolean.TRUE.equals(req.getContactsSyncEnabled()));
+        if (req.getSubscriptionType() != null || !isPatch) pref.setSubscriptionType(req.getSubscriptionType() != null ? req.getSubscriptionType() : "FREE");
+        if (req.getMicrosoftConnected() != null || !isPatch) pref.setMicrosoftConnected(Boolean.TRUE.equals(req.getMicrosoftConnected()));
+        if (req.getHibernated() != null || !isPatch) pref.setHibernated(Boolean.TRUE.equals(req.getHibernated()));
+        if (req.getHibernateReason() != null || !isPatch) pref.setHibernateReason(req.getHibernateReason());
+        if (req.getHibernateFeedback() != null || !isPatch) pref.setHibernateFeedback(req.getHibernateFeedback());
     }
+
 
     private void validateTimezone(String timezoneStr) {
         try {

@@ -1,0 +1,220 @@
+/* ==========================================
+   Organization Modal Stylesheet
+   File: src/main/resources/static/app/user/profile/organization-modal/organization-modal.css
+   ========================================== */
+
+#modal-organization.org-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.org-modal-container {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 650px;
+    border-radius: 12px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: 90vh;
+    animation: orgModalSlideIn 0.25s ease-out;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@keyframes orgModalSlideIn {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.org-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.org-modal-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #000000;
+}
+
+.org-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    color: #666666;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.org-modal-close-btn:hover {
+    background: #F3F4F6;
+    color: #111827;
+}
+
+.org-modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-sizing: border-box;
+}
+
+.org-required-note {
+    font-size: 12px;
+    color: #666666;
+    margin: 0 0 2px 0;
+}
+
+.org-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.org-form-group label {
+    font-size: 14px;
+    font-weight: 400;
+    color: #666666;
+}
+
+.org-input,
+.org-select,
+.org-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid #666666;
+    border-radius: 4px;
+    color: #000000;
+    background: #FFFFFF;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.org-input:focus,
+.org-select:focus,
+.org-textarea:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 1px #0A66C2;
+}
+
+.org-select-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.org-select-wrapper::after {
+    content: "";
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid #666666;
+    pointer-events: none;
+}
+
+.org-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    cursor: pointer;
+}
+
+.org-checkbox-row {
+    margin: 2px 0;
+}
+
+.org-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #000000;
+    cursor: pointer;
+    user-select: none;
+}
+
+.org-checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #0A66C2;
+    cursor: pointer;
+}
+
+.org-date-pair {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.org-date-pair .org-select-wrapper {
+    flex: 1;
+}
+
+.org-textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.org-counter-hint {
+    display: block;
+    text-align: right;
+    font-size: 12px;
+    color: #666666;
+    margin-top: 4px;
+}
+
+.org-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 16px 24px;
+    border-top: 1px solid #E5E7EB;
+    background: #FFFFFF;
+}
+
+.org-btn-save {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 24px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.org-btn-save:hover {
+    background: #004182;
+}

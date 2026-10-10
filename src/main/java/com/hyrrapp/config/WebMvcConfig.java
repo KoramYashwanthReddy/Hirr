@@ -193,7 +193,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/app/user.html", "/app/user/index.html");
 
         String[] userModules = {
-            "dashboard", "applications", "jobs", "interviews", "profile", "settings", "notifications"
+            "dashboard", "applications", "jobs", "interviews", "profile", "settings", "notifications", "upgrade"
         };
         for (String module : userModules) {
             String targetView = "/app/user/" + module + "/index.html";

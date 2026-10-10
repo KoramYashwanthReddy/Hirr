@@ -473,8 +473,11 @@ function executeFilterLogic(searchVal, indVal, verifVal, statusVal) {
     });
 
     companyCurrentPage = 1;
-    renderCompaniesTable();
-    renderCompaniesGrid();
+    if (currentCompanyView === 'list') {
+        renderCompaniesTable();
+    } else {
+        renderCompaniesGrid();
+    }
     updateIndustryChart();
 }
 
@@ -489,7 +492,10 @@ window.switchCompanyView = function(view) {
 
     if (view === 'grid') {
         if (gridContainer) gridContainer.style.display = 'grid';
-        if (tableWrapper) tableWrapper.classList.add('hidden');
+        if (tableWrapper) {
+            tableWrapper.classList.add('hidden');
+            tableWrapper.style.display = 'none';
+        }
         if (btnGrid) {
             btnGrid.classList.add('active');
             btnGrid.style.background = '#FFFFFF';
@@ -504,9 +510,13 @@ window.switchCompanyView = function(view) {
             btnList.style.border = 'none';
             btnList.style.boxShadow = 'none';
         }
+        renderCompaniesGrid();
     } else {
         if (gridContainer) gridContainer.style.display = 'none';
-        if (tableWrapper) tableWrapper.classList.remove('hidden');
+        if (tableWrapper) {
+            tableWrapper.classList.remove('hidden');
+            tableWrapper.style.display = 'block';
+        }
         if (btnList) {
             btnList.classList.add('active');
             btnList.style.background = '#FFFFFF';
@@ -521,6 +531,7 @@ window.switchCompanyView = function(view) {
             btnGrid.style.border = 'none';
             btnGrid.style.boxShadow = 'none';
         }
+        renderCompaniesTable();
     }
 };
 
@@ -764,15 +775,21 @@ window.goToCompanyPage = function(page) {
     const totalPages = Math.max(1, Math.ceil(filteredCompaniesList.length / companyPageSize));
     if (page < 1 || page > totalPages) return;
     companyCurrentPage = page;
-    renderCompaniesTable();
-    renderCompaniesGrid();
+    if (currentCompanyView === 'list') {
+        renderCompaniesTable();
+    } else {
+        renderCompaniesGrid();
+    }
 };
 
 window.changeCompanyPageSize = function(size) {
     companyPageSize = parseInt(size, 10) || 10;
     companyCurrentPage = 1;
-    renderCompaniesTable();
-    renderCompaniesGrid();
+    if (currentCompanyView === 'list') {
+        renderCompaniesTable();
+    } else {
+        renderCompaniesGrid();
+    }
 };
 
 function renderCompaniesPagination(totalPages, totalItems) {

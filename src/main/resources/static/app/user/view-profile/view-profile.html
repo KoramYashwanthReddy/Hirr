@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <!-- Standalone View-Profile CSS in local directory -->
+    <link rel="stylesheet" href="view-profile.css">
+</head>
+<body class="pf-body">
+
+    <!-- Topbar Navigation -->
+    <div id="user-topbar"></div>
+
+    <!-- Main Content Grid Container -->
+    <div class="pf-main-container">
+
+        <!-- LEFT MAIN COLUMN -->
+        <main class="pf-col-left">
+
+            <!-- 1. HERO PROFILE CARD -->
+            <div class="pf-card pf-hero-card" id="vp-hero-card">
+                <div class="pf-hero-banner clickable-cover" id="vp-cover-banner" title="Click to view cover photo">
+                    <div class="vp-cover-hover-overlay">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                        <span>View Cover Photo</span>
+                    </div>
+                </div>
+                <div class="pf-hero-body">
+                    <div class="pf-avatar-row">
+                        <div class="pf-avatar-wrapper clickable-avatar" id="vp-avatar-wrapper" title="Click to view profile photo">
+                            <div class="pf-avatar-circle" id="vp-avatar-img"></div>
+                            <div class="vp-avatar-hover-overlay">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            </div>
+                            <span class="pf-status-dot" title="Verified Candidate" id="vp-status-dot" style="display:none;"></span>
+                        </div>
+                    </div>
+
+                    <div class="pf-hero-name-row">
+                        <h1 class="pf-user-name" id="vp-user-name">Loading Profile...</h1>
+                        <svg class="pf-verified-badge" id="vp-verified-badge" width="18" height="18" viewBox="0 0 24 24" fill="#0A66C2" title="Verified Candidate" style="display:none;">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                        <span class="pf-pronouns" id="vp-pronouns"></span>
+                    </div>
+
+                    <p class="pf-user-headline" id="vp-user-headline"></p>
+
+                    <p class="pf-user-location" id="vp-user-location-row" style="display:none;">
+                        <span id="vp-location-pin-wrap" style="display: inline-flex; align-items: center; gap: 4px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span id="vp-location"></span>
+                            <span class="pf-dot-sep" style="margin: 0 4px;">•</span>
+                        </span>
+                        <a href="#" class="pf-link-btn" id="vp-contact-info-link">Contact info</a>
+                    </p>
+
+                    <!-- Open to Work Indicator -->
+                    <div class="pf-open-work-box" id="vp-open-work-card" style="display:none;">
+                        <div class="pf-open-header">
+                            <span class="pf-open-title">✓ Open to work</span>
+                            <span class="pf-badge-pill green">Verified Candidate</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="pf-actions-row" id="vp-actions-row">
+                        <button class="pf-btn pf-btn-primary" id="vp-btn-follow">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:6px;">
+                                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                            </svg>
+                            <span id="vp-follow-text">Follow</span>
+                        </button>
+                        <a href="#" class="pf-btn pf-btn-secondary" id="vp-btn-message">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                            </svg>
+                            Message
+                        </a>
+                        <a href="/app/user/profile/profile.html" class="pf-btn pf-btn-outline" id="vp-btn-edit-profile" style="display:none;">
+                            Edit Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. ABOUT CARD -->
+            <div class="pf-card pf-about-card" id="vp-about-card">
+                <div class="pf-card-header">
+                    <h2 class="pf-card-title">About</h2>
+                </div>
+                <div class="pf-about-text" id="vp-about-text">
+                    Loading summary...
+                </div>
+            </div>
+
+            <!-- 3. EXPERIENCE CARD -->
+            <div class="pf-card pf-experience-card" id="vp-experience-card">
+                <div class="pf-card-header">
+                    <h2 class="pf-card-title">Experience</h2>
+                </div>
+                <div class="pf-timeline" id="vp-experience-list"></div>
+            </div>
+
+            <!-- 4. EDUCATION CARD -->
+            <div class="pf-card pf-education-card" id="vp-education-card">
+                <div class="pf-card-header">
+                    <h2 class="pf-card-title">Education</h2>
+                </div>
+                <div class="pf-section-list" id="vp-education-list"></div>
+            </div>
+
+            <!-- 5. LICENSES & CERTIFICATIONS CARD -->
+            <div class="pf-card pf-certifications-card" id="vp-certifications-card">
+                <div class="pf-card-header">
+                    <h2 class="pf-card-title">Licenses &amp; Certifications</h2>
+                </div>
+                <div class="pf-cert-list" id="vp-certifications-list"></div>
+            </div>
+
+            <!-- 6. PROJECTS CARD -->
+            <div class="pf-card pf-projects-card" id="vp-projects-card">
+                <div class="pf-card-header">
+                    <h2 class="pf-card-title">Projects</h2>
+                </div>
+                <div class="pf-section-list" id="vp-projects-list"></div>
+            </div>
+
+            <!-- 7. SKILLS CARD -->
+            <div class="pf-card pf-skills-card" id="vp-skills-card">
+                <div class="pf-card-header">
+                    <h2 class="pf-card-title">Skills</h2>
+                </div>
+                <div class="pf-skills-list" id="vp-skills-list"></div>
+            </div>
+
+            <!-- 8. RECOMMENDATIONS CARD -->
+            <div class="pf-card pf-recommendations-card" id="vp-recommendations-card">
+                <div class="pf-card-header">
+                    <h2 class="pf-card-title">Recommendations</h2>
+                </div>
+                <div class="pf-section-list" id="vp-recommendations-list"></div>
+            </div>
+
+            <!-- 9. HONORS & AWARDS CARD -->
+            <div class="pf-card pf-honors-card" id="vp-honors-card">
+                <div class="pf-card-header">
+                    <h2 class="pf-card-title">Honors &amp; Awards</h2>
+                </div>
+                <div class="pf-section-list" id="vp-honors-list"></div>
+            </div>
+
+            <!-- 10. VOLUNTEER EXPERIENCE CARD -->
+            <div class="pf-card pf-volunteer-card" id="vp-volunteer-card">
+                <div class="pf-card-header">
+                    <h2 class="pf-card-title">Volunteer Experience</h2>
+                </div>
+                <div class="pf-section-list" id="vp-volunteer-list"></div>
+            </div>
+
+        </main>
+
+        <!-- RIGHT SIDEBAR COLUMN -->
+        <aside class="pf-col-right">
+
+            <!-- PEOPLE ALSO VIEWED CARD -->
+            <div class="pf-card pf-sidebar-card">
+                <div class="pf-card-header">
+                    <h3 class="pf-sidebar-title">People Also Viewed</h3>
+                </div>
+                <div class="pf-people-list" id="vp-side-viewed-list">
+                    <p style="font-size:0.85rem; color:#64748B;">Loading profiles...</p>
+                </div>
+            </div>
+
+            <!-- PUBLIC PROFILE URL SHARE CARD -->
+            <div class="pf-card pf-sidebar-card">
+                <div class="pf-card-header">
+                    <h3 class="pf-sidebar-title">Public Profile Link</h3>
+                </div>
+                <div class="vp-copy-link-box">
+                    <span class="vp-url-text" id="vp-vanity-url">--</span>
+                    <button class="pf-btn pf-btn-outline" id="vp-btn-copy-url" style="height: 30px; padding: 0 12px; font-size: 0.8rem;">Copy</button>
+                </div>
+            </div>
+
+            <!-- ACCOUNT VERIFICATION STATUS -->
+            <div class="pf-card pf-sidebar-card">
+                <div class="pf-card-header">
+                    <h3 class="pf-sidebar-title">Profile Status</h3>
+                </div>
+                <div style="font-size:0.85rem; color:#475569; line-height:1.5;">
+                    <span style="color:#16A34A; font-weight:700;">✓ Verified Member</span>
+                    <p style="margin-top:6px; color:#64748B;">Profile data retrieved directly from HirrApp platform database.</p>
+                </div>
+            </div>
+
+        </aside>
+
+    </div>
+
+    <!-- PHOTO PREVIEW MODAL POPUP -->
+    <div class="vp-modal-backdrop" id="vp-photo-modal">
+        <div class="vp-modal-card">
+            <div class="vp-modal-header">
+                <h3 class="vp-modal-title" id="vp-modal-title">Profile Photo</h3>
+                <button class="vp-modal-close" id="vp-modal-close" title="Close modal">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="vp-modal-body">
+                <div class="vp-preview-box" id="vp-modal-image-container">
+                    <!-- Photo or Cover dynamic content -->
+                </div>
+            </div>
+            <div class="vp-modal-footer">
+                <span class="vp-modal-caption" id="vp-modal-caption"></span>
+                <button class="pf-btn pf-btn-secondary" id="vp-modal-close-btn" style="height:32px; font-size:0.85rem; padding:0 14px;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global User Footer -->
+    <div id="user-footer"></div>
+
+    <script type="module" src="view-profile.js"></script>
+</body>
+</html>
+

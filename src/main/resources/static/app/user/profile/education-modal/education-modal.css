@@ -1,0 +1,285 @@
+/* ==========================================
+   Education Modal CSS
+   ========================================== */
+
+#modal-education.pf-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+#modal-education.pf-modal-backdrop.active {
+    opacity: 1;
+    visibility: visible;
+    display: flex !important;
+}
+
+.edu-modal-box {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 840px;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: eduSlideIn 0.25s ease-out;
+}
+
+@keyframes eduSlideIn {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.edu-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.edu-modal-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1F2937;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.edu-notify-banner {
+    background: #F0FDF4;
+    border-bottom: 1px solid #DCFCE7;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.edu-notify-text-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.edu-notify-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #166534;
+}
+
+.edu-notify-sub {
+    margin: 0;
+    font-size: 12.5px;
+    color: #15803D;
+    line-height: 1.4;
+}
+
+.edu-link {
+    color: #0A66C2;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.edu-link:hover {
+    text-decoration: underline;
+}
+
+.edu-toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.edu-toggle-lbl {
+    font-size: 13px;
+    font-weight: 600;
+    color: #166534;
+}
+
+.edu-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+}
+
+.edu-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.edu-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #9CA3AF;
+    transition: 0.3s;
+    border-radius: 24px;
+}
+
+.edu-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.3s;
+    border-radius: 50%;
+}
+
+input:checked + .edu-slider {
+    background-color: #057642;
+}
+
+input:checked + .edu-slider:before {
+    transform: translateX(20px);
+}
+
+.edu-modal-body {
+    padding: 18px 24px;
+    max-height: 55vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.edu-required-text {
+    font-size: 12px;
+    color: #6B7280;
+}
+
+.edu-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.edu-label {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #4B5563;
+}
+
+.edu-sublabel {
+    font-size: 12px;
+    font-weight: 500;
+    color: #6B7280;
+}
+
+.edu-input, .edu-select, .edu-textarea {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid #4B5563;
+    border-radius: 6px;
+    color: #1F2937;
+    background: #FFFFFF;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s ease;
+}
+
+.edu-input:focus, .edu-select:focus, .edu-textarea:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 1px #0A66C2;
+}
+
+.edu-input.is-error {
+    border-color: #DC2626 !important;
+}
+
+.edu-error-text {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #DC2626;
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+.edu-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.edu-select-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.edu-select-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.edu-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 36px;
+    cursor: pointer;
+}
+
+.edu-select-arrow {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: #4B5563;
+}
+
+.edu-textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.edu-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 14px 24px;
+    border-top: 1px solid #E5E7EB;
+    background: #FFFFFF;
+}
+
+.edu-btn-save {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 8px 24px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.edu-btn-save:hover {
+    background-color: #004182;
+}

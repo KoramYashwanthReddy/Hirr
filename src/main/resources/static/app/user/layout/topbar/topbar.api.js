@@ -9,12 +9,27 @@ export const topbarApi = {
             return null;
         }
     },
-    async getNotificationCount() {
+    async getUnreadNotificationCount() {
         try {
-            const res = await apiClient.request('/api/notifications', { method: 'GET' });
-            return res.data ? (res.data.totalElements || 0) : 0;
+            const res = await apiClient.request('/api/notifications/unread-count', { method: 'GET' });
+            if (res && res.data && typeof res.data.count === 'number') {
+                return res.data.count;
+            }
+            return 0;
+        } catch {
+            return 0;
+        }
+    },
+    async getMessagingCount() {
+        try {
+            const res = await apiClient.request('/api/dashboard/summary', { method: 'GET' });
+            if (res && res.data && typeof res.data.upcomingInterviews === 'number') {
+                return res.data.upcomingInterviews;
+            }
+            return 0;
         } catch {
             return 0;
         }
     }
 };
+

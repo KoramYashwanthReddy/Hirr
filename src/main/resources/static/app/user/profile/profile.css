@@ -1,51 +1,2720 @@
-/* Candidate Profile Page Styles */
-.usr-profile-header-card {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    padding: 32px;
-    background: #FFFFFF;
-    border: 1px solid var(--usr-border);
-    border-radius: var(--usr-radius);
-    margin-bottom: 24px;
+/* Candidate Profile Page Specific Styles */
+body.pf-body {
+    background-color: #F4F2EE;
+    color: rgba(0, 0, 0, 0.9);
+    font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
 }
 
-.usr-profile-big-avatar {
-    width: 80px;
-    height: 80px;
+.pf-main-container {
+    max-width: 1280px;
+    margin: 16px auto 32px;
+    padding: 0 24px;
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.pf-col-left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pf-col-right {
+    width: 325px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: sticky;
+    top: 68px;
+    align-self: flex-start;
+}
+
+/* Card Base */
+.pf-card {
+    background: #FFFFFF;
+    border: 1px solid #E0E0E0;
+    border-radius: 8px;
+    padding: 16px 20px;
+    position: relative;
+}
+
+.pf-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.pf-card-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pf-card-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pf-private-tag {
+    font-size: 0.8rem;
+    color: rgba(0, 0, 0, 0.5);
+    font-weight: 400;
+}
+
+.pf-link-btn {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #0A66C2;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.pf-link-btn:hover {
+    text-decoration: underline;
+}
+
+.pf-icon-btn {
+    background: transparent;
+    border: none;
+    color: rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+    padding: 4px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #2563EB, #1D4ED8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+}
+
+.pf-icon-btn:hover {
+    background: rgba(0, 0, 0, 0.06);
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pf-divider {
+    height: 1px;
+    background: #EFEFEF;
+    margin: 12px 0;
+}
+
+/* CARD 1: HERO PROFILE CARD */
+.pf-hero-card {
+    padding: 0;
+    overflow: visible;
+    position: relative;
+}
+
+.pf-hero-banner {
+    height: 130px;
+    position: relative;
+    overflow: visible;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+}
+
+.pf-hero-banner-img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    background: #0F172A;
+    z-index: 1;
+}
+
+.pf-hero-banner-transform {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #0A66C2 0%, #004182 100%);
+    background-size: cover;
+    background-position: center;
+    transition: transform 0.15s ease, filter 0.15s ease, background 0.3s ease;
+    transform-origin: center center;
+}
+
+.pf-edit-banner-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: #FFFFFF;
+    color: #0A66C2;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    width: 32px;
+    height: 32px;
+    z-index: 15;
+}
+
+.pf-edit-banner-btn:hover {
+    background: #F8FAFC;
+}
+
+.pf-hero-body {
+    padding: 0 20px 20px 20px;
+}
+
+.pf-avatar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: -65px;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 10;
+}
+
+.pf-avatar-wrapper {
+    position: relative;
+    width: 124px;
+    height: 124px;
+    z-index: 10;
+    cursor: pointer;
+}
+
+.pf-avatar-add-btn {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2px solid #0A66C2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    transition: transform 0.15s ease, background 0.15s ease;
+    z-index: 12;
+}
+
+.pf-avatar-add-btn:hover {
+    transform: scale(1.1);
+    background: #EFF6FF;
+}
+
+.pf-avatar-circle {
+    width: 124px;
+    height: 124px;
+    border-radius: 50%;
+    background: #1E293B;
     color: #FFFFFF;
-    font-size: 2rem;
+    font-size: 2.3rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 4px solid #FFFFFF;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    background-size: cover;
+    background-position: center;
+    transition: all 0.2s ease;
+}
+
+.pf-avatar-circle.open-to-work-ring {
+    border: 4px solid #057642;
+    box-shadow: 0 0 0 3px #10B981, 0 4px 12px rgba(16, 185, 129, 0.35);
+}
+
+.pf-status-dot {
+    position: absolute;
+    bottom: 11px;
+    right: 11px;
+    width: 20px;
+    height: 20px;
+    background: #10B981;
+    border: 3.5px solid #FFFFFF;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    z-index: 15;
+    pointer-events: none;
+    transition: all 0.2s ease;
+}
+
+.pf-edit-profile-btn {
+    width: 32px;
+    height: 32px;
+}
+
+.pf-hero-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pf-user-name {
+    font-size: 1.45rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0;
+}
+
+.pf-pronouns {
+    font-size: 0.85rem;
+    color: rgba(0, 0, 0, 0.5);
+    font-weight: 400;
+}
+
+.pf-user-headline {
+    font-size: 0.96rem;
+    font-weight: 400;
+    color: rgba(0, 0, 0, 0.85);
+    margin: 4px 0 8px 0;
+    line-height: 1.35;
+}
+
+.pf-user-location {
+    font-size: 0.84rem;
+    color: rgba(0, 0, 0, 0.6);
+    margin: 0 0 6px 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pf-dot-sep {
+    color: rgba(0, 0, 0, 0.4);
+}
+
+.pf-meta-stats-row {
+    font-size: 0.85rem;
+    color: #0A66C2;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+/* Open to work banner */
+.pf-open-work-box {
+    background: #F3F7FB;
+    border: 1px solid #E0EBF5;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    position: relative;
+}
+
+.pf-edit-open-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+.pf-open-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.pf-open-title {
+    font-size: 0.90rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pf-open-sub {
+    font-size: 0.82rem;
+    color: rgba(0, 0, 0, 0.7);
+    margin: 0 0 6px 0;
+    line-height: 1.3;
+}
+
+/* Action Buttons */
+.pf-actions-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.pf-btn {
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 6px 18px;
+    border-radius: 16px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s ease;
+}
+
+.pf-btn-primary {
+    background: #0A66C2;
+    color: #FFFFFF;
+}
+
+.pf-btn-primary:hover {
+    background: #004182;
+}
+
+.pf-btn-outline {
+    background: transparent;
+    color: #0A66C2;
+    border: 1px solid #0A66C2;
+}
+
+.pf-btn-outline:hover {
+    background: #EFF6FF;
+}
+
+.pf-btn-secondary {
+    background: transparent;
+    color: rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(0, 0, 0, 0.6);
+}
+
+.pf-btn-secondary:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.pf-more-dropdown-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.pf-btn-more {
+    background: transparent;
+    color: rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(0, 0, 0, 0.6);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pf-btn-more:hover,
+.pf-btn-more.active {
+    background: rgba(0, 0, 0, 0.08);
+    border-color: rgba(0, 0, 0, 0.85);
+    color: #0F172A;
+}
+
+.pf-more-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 9999;
+    min-width: 275px;
+    background: #FFFFFF;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px -4px rgba(0, 0, 0, 0.16), 0 4px 12px -2px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 6px 0;
+    display: flex;
+    flex-direction: column;
+    animation: pfDropdownFade 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pfDropdownFade {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.pf-more-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 11px 18px;
+    background: transparent;
+    border: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.85);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.pf-more-item:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.pf-more-item svg {
+    width: 19px;
+    height: 19px;
+    color: rgba(0, 0, 0, 0.65);
+    flex-shrink: 0;
+    transition: color 0.12s ease;
+}
+
+.pf-more-item:hover svg {
+    color: #0A66C2;
+}
+
+/* CARD 2: ANALYTICS */
+.pf-analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.pf-analytic-item {
+    background: #F8FAFC;
+    border: 1px solid #F1F5F9;
+    border-radius: 6px;
+    padding: 10px 12px;
+}
+
+.pf-analytic-num {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pf-analytic-label {
+    font-size: 0.82rem;
+    color: rgba(0, 0, 0, 0.6);
+    margin: 2px 0;
+}
+
+.pf-analytic-trend.green {
+    font-size: 0.76rem;
+    color: #10B981;
+    font-weight: 600;
+}
+
+.pf-analytic-sub {
+    font-size: 0.76rem;
+    color: rgba(0, 0, 0, 0.5);
+}
+
+/* CARD 3: ABOUT */
+.pf-about-text {
+    font-size: 0.88rem;
+    color: rgba(0, 0, 0, 0.8);
+    line-height: 1.5;
+    margin: 0 0 12px 0;
+}
+
+.pf-competencies-title {
+    font-size: 0.70rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: rgba(0, 0, 0, 0.5);
+    margin-bottom: 8px;
+}
+
+.pf-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pf-chip {
+    background: #F1F5F9;
+    border-radius: 12px;
+    padding: 4px 12px;
+    font-size: 0.80rem;
+    color: rgba(0, 0, 0, 0.75);
+    font-weight: 500;
+}
+
+/* CARD 4: EXPERIENCE */
+.pf-timeline {
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-timeline-item {
+    display: flex;
+    gap: 12px;
+}
+
+.pf-exp-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.pf-exp-logo.blue-bg {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+.pf-exp-logo.purple-bg {
+    background: #F3E8FF;
+    color: #9333EA;
+}
+
+.pf-exp-role {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 2px 0;
+}
+
+.pf-exp-company {
+    font-size: 0.84rem;
+    color: rgba(0, 0, 0, 0.8);
+    margin: 0 0 2px 0;
+}
+
+.pf-exp-dates {
+    font-size: 0.78rem;
+    color: rgba(0, 0, 0, 0.5);
+    margin: 0 0 8px 0;
+}
+
+.pf-exp-bullets {
+    margin: 0 0 8px 0;
+    padding-left: 14px;
+    font-size: 0.84rem;
+    color: rgba(0, 0, 0, 0.75);
+    line-height: 1.45;
+}
+
+.pf-exp-bullets li {
+    margin-bottom: 4px;
+}
+
+.pf-skills-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pf-skill-pill {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 0.76rem;
+    color: rgba(0, 0, 0, 0.7);
+    font-weight: 500;
+}
+
+/* CARD 5: EDUCATION */
+.pf-edu-item {
+    display: flex;
+    gap: 12px;
+}
+
+.pf-edu-logo.amber-bg {
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
+    background: #FEF3C7;
+    color: #D97706;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pf-edu-school {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 2px 0;
+}
+
+.pf-edu-degree {
+    font-size: 0.84rem;
+    color: rgba(0, 0, 0, 0.8);
+    margin: 0 0 2px 0;
+}
+
+.pf-edu-dates {
+    font-size: 0.78rem;
+    color: rgba(0, 0, 0, 0.5);
+    margin: 0 0 4px 0;
+}
+
+.pf-edu-activities {
+    font-size: 0.80rem;
+    color: rgba(0, 0, 0, 0.6);
+    margin: 0;
+}
+
+/* CARD 6: CERTIFICATIONS */
+.pf-cert-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.pf-cert-item {
+    display: flex;
+    gap: 12px;
+}
+
+.pf-cert-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pf-cert-logo.orange-bg {
+    background: #FFEDD5;
+    color: #EA580C;
+}
+
+.pf-cert-logo.blue-bg {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+.pf-cert-title {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 2px 0;
+}
+
+.pf-cert-issuer {
+    font-size: 0.82rem;
+    color: rgba(0, 0, 0, 0.7);
+    margin: 0 0 2px 0;
+}
+
+.pf-cert-id {
+    font-size: 0.78rem;
+    color: rgba(0, 0, 0, 0.5);
+    margin: 0 0 4px 0;
+}
+
+.pf-cert-link {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0A66C2;
+    text-decoration: none;
+}
+
+.pf-cert-link:hover {
+    text-decoration: underline;
+}
+
+/* CARD 7: SKILLS */
+.pf-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pf-skills-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pf-skill-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid #F1F5F9;
+    border-radius: 6px;
+    background: #F8FAFC;
+}
+
+.pf-skill-name {
+    font-size: 0.90rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+    margin: 0 0 2px 0;
+}
+
+.pf-skill-meta {
+    font-size: 0.78rem;
+    color: rgba(0, 0, 0, 0.5);
+    margin: 0;
+}
+
+.pf-badge-pill {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 12px;
+}
+
+.pf-badge-pill.green {
+    background: #ECFDF5;
+    color: #047857;
+}
+
+.pf-badge-pill.blue {
+    background: #EFF6FF;
+    color: #1D4ED8;
+}
+
+.pf-badge-pill.gray {
+    background: #F1F5F9;
+    color: #475569;
+}
+
+/* RIGHT SIDEBAR STYLES */
+.pf-sidebar-card {
+    padding: 14px 16px;
+}
+
+.pf-sidebar-title {
+    font-size: 0.90rem;
+    font-weight: 600;
+    margin: 0;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pf-url-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+
+.pf-url-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 0.80rem;
+    color: rgba(0, 0, 0, 0.7);
+    outline: none;
+}
+
+.pf-copy-btn {
+    background: transparent;
+    border: none;
+    color: #0A66C2;
+    cursor: pointer;
+    padding: 2px;
+}
+
+.pf-lang-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.80rem;
+}
+
+.pf-lang-label {
+    color: rgba(0, 0, 0, 0.6);
+}
+
+.pf-lang-val {
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.8);
+    cursor: pointer;
+}
+
+/* Preferences */
+.pf-pref-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pf-pref-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.80rem;
+}
+
+.pf-pref-label {
+    color: rgba(0, 0, 0, 0.6);
+}
+
+.pf-pref-highlight {
+    background: #FEF3C7;
+    color: #92400E;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.pf-pref-val {
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+}
+
+/* Resume Doc Box */
+.pf-resume-doc-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+
+.pf-pdf-icon {
+    width: 32px;
+    height: 32px;
+    background: #FEE2E2;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pf-resume-info {
+    flex: 1;
+}
+
+.pf-resume-name {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pf-resume-sub {
+    font-size: 0.72rem;
+    color: rgba(0, 0, 0, 0.5);
+}
+
+.pf-ats-note {
+    font-size: 0.78rem;
+    color: rgba(0, 0, 0, 0.6);
+    margin: 0;
+    line-height: 1.35;
+}
+
+/* People also viewed */
+.pf-people-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pf-person-item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.pf-person-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pf-person-avatar.dark {
+    background: #1E293B;
+    color: #FFFFFF;
+}
+
+.pf-person-avatar.blue {
+    background: #0A66C2;
+    color: #FFFFFF;
+}
+
+.pf-person-avatar.green {
+    background: #057642;
+    color: #FFFFFF;
+}
+
+.pf-person-name {
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin: 0 0 1px 0;
+    color: rgba(0, 0, 0, 0.9);
+}
+
+.pf-person-role {
+    font-size: 0.76rem;
+    color: rgba(0, 0, 0, 0.6);
+    margin: 0 0 6px 0;
+}
+
+.pf-btn-connect {
+    background: transparent;
+    border: 1px solid rgba(0, 0, 0, 0.6);
+    color: rgba(0, 0, 0, 0.75);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.pf-btn-connect:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+/* Page Footer */
+.pf-footer {
+    background: #FFFFFF;
+    border-top: 1px solid #E0E0E0;
+    padding: 16px 24px;
+    margin-top: 24px;
+}
+
+.pf-footer-inner {
+    max-width: 1128px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    color: rgba(0, 0, 0, 0.6);
+}
+
+.pf-footer-links {
+    display: flex;
+    gap: 16px;
+}
+
+.pf-footer-links a {
+    color: rgba(0, 0, 0, 0.6);
+    text-decoration: none;
+}
+
+.pf-footer-links a:hover {
+    color: #0A66C2;
+    text-decoration: underline;
+}
+
+/* MODAL OVERLAY STYLES */
+.pf-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.pf-modal-backdrop.active {
+    display: flex;
+}
+
+.pf-modal-container {
+    background: #FFFFFF;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 820px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    animation: pfModalSlideIn 0.2s ease-out;
+}
+
+.pf-modal-sm {
+    max-width: 480px;
+}
+
+@keyframes pfModalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.pf-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.pf-modal-header h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0;
+}
+
+.pf-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 1.4rem;
+    color: #64748B;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 4px;
+}
+
+.pf-modal-close-btn:hover {
+    color: #0F172A;
+}
+
+.pf-modal-body {
+    padding: 18px 20px;
+    max-height: 55vh;
+    overflow-y: auto;
+}
+
+.pf-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid #F1F5F9;
+}
+
+.pf-form-group {
+    margin-bottom: 14px;
+}
+
+.pf-form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.pf-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 4px;
+}
+
+.pf-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #0F172A;
+    outline: none;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.pf-input:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.15);
+}
+
+/* Menu Options List in Modals */
+.pf-menu-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 20px 20px;
+}
+
+.pf-menu-option-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pf-menu-option-btn:hover {
+    background: #EFF6FF;
+    border-color: #0A66C2;
+}
+
+.pf-menu-option-btn strong {
+    font-size: 0.85rem;
+    color: #0F172A;
+    display: block;
+    margin-bottom: 2px;
+}
+
+.pf-menu-option-btn p {
+    font-size: 0.72rem;
+    color: #64748B;
+    margin: 0;
+}
+
+.pf-menu-option-btn span {
+    font-size: 1.1rem;
+    color: #0A66C2;
+}
+
+/* Enhance items */
+.pf-enhance-item {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+.pf-enhance-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.pf-enhance-badge.green {
+    background: #ECFDF5;
+    color: #047857;
+}
+
+.pf-enhance-item h4 {
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin: 6px 0 2px 0;
+}
+
+.pf-enhance-item p {
+    font-size: 0.75rem;
+    color: #64748B;
+    margin: 0;
+}
+
+.pf-ats-score-preview {
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 0.75rem;
+    color: #166534;
+    margin-top: 10px;
+}
+
+@media (max-width: 850px) {
+    .pf-main-container {
+        flex-direction: column;
+    }
+
+    .pf-col-right {
+        width: 100%;
+    }
+
+    .pf-analytics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+body {
+    background-color: #F4F2EE !important;
+}
+
+/* Main Column Preferences Card */
+.pf-prefs-main-card {
+    padding: 20px 24px;
+    margin-bottom: 16px;
+}
+
+.pf-card-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pf-pref-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px 24px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #F1F5F9;
+}
+
+@media (max-width: 640px) {
+    .pf-pref-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.pf-pref-grid-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pf-pref-grid-item .pf-pref-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.55);
+}
+
+.pf-pref-grid-item .pf-pref-val {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+}
+
+.pf-pref-grid-item .pf-pref-highlight {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #92400E;
+    background: #FEF3C7;
+    padding: 2px 8px;
+    border-radius: 4px;
+    width: fit-content;
+}
+
+/* Main Column Resume Card */
+.pf-resume-main-card {
+    padding: 20px 24px;
+    margin-bottom: 16px;
+}
+
+/* Hero Premium Badge */
+.pf-hero-premium-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #854D0E;
+    background: #FDF8EE;
+    border: 1px solid #F3E4C8;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+/* Right Sidebar Premium Card */
+.pf-premium-sidebar-card {
+    background: #FAF8F5;
+    border: 1px solid #EAE5DB;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.pf-premium-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.pf-premium-badge-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #C57600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.pf-premium-top-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #15803D;
+    background: #DCFCE7;
+    border: 1px solid #BBF7D0;
+    padding: 2px 7px;
+    border-radius: 10px;
+}
+
+.pf-premium-card-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #1F2937;
+    margin: 0 0 4px 0;
+}
+
+.pf-premium-card-sub {
+    font-size: 0.72rem;
+    color: #6B7280;
+    line-height: 1.35;
+    margin: 0 0 12px 0;
+}
+
+.pf-premium-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.pf-pstat-mini-box {
+    background: #FFFFFF;
+    border: 1px solid #EBE7DF;
+    border-radius: 6px;
+    padding: 8px 4px;
+    text-align: center;
+}
+
+.pf-pstat-mini-val {
+    display: block;
+    font-size: 0.88rem;
     font-weight: 800;
+    color: #1F2937;
+}
+
+.pf-pstat-mini-lbl {
+    display: block;
+    font-size: 0.62rem;
+    color: #6B7280;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.pf-premium-perks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.pf-perk-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: #374151;
+    line-height: 1.35;
+}
+
+.pf-perk-item svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.pf-perk-item strong {
+    color: #1F2937;
+}
+
+.pf-btn-premium-insight {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #FFFFFF;
+    border: 1px solid #EAE5DB;
+    color: #854D0E;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.pf-btn-premium-insight:hover {
+    background: #FDF8EE;
+    border-color: #F3E4C8;
+}
+
+/* Cover Edit Popover Dropdown Menu */
+.pf-hero-banner {
+    position: relative;
+}
+
+.pf-cover-popover-menu {
+    position: absolute;
+    top: 48px;
+    right: 16px;
+    width: 320px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 8px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    animation: popoverFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes popoverFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.pf-cover-popover-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease;
+}
+
+.pf-cover-popover-item:hover {
+    background: #F3F4F6;
+}
+
+.pf-cover-popover-icon {
+    color: rgba(0, 0, 0, 0.75);
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.pf-cover-popover-text {
+    flex: 1;
+}
+
+.pf-cover-popover-title {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #1F2937;
+    line-height: 1.3;
+}
+
+.pf-cover-popover-sub {
+    font-size: 11.5px;
+    color: #6B7280;
+    margin: 3px 0 0 0;
+    line-height: 1.3;
+}
+
+.pf-premium-gold-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #B45309;
+}
+
+.pf-gold-sq {
+    width: 9px;
+    height: 9px;
+    background: linear-gradient(135deg, #F59E0B, #D97706);
+    border-radius: 2px;
+}
+
+/* LinkedIn Cover Photo Modal Styling */
+.pf-cover-photo-modal {
+    width: 680px;
+    max-width: 92vw;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.pf-cover-modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.pf-cover-modal-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-cover-modal-body {
+    padding: 0;
+    background: #000000;
+}
+
+.pf-cover-modal-preview {
+    width: 100%;
+    height: 220px;
+    background: linear-gradient(135deg, #0A66C2 0%, #004182 100%);
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+.pf-cover-edit-controls {
+    padding: 16px 20px;
+    background: #FFFFFF;
+    border-top: 1px solid #E5E7EB;
+}
+
+.pf-cover-modal-actions {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 16px 20px;
+    background: #FFFFFF;
+    border-top: 1px solid #E5E7EB;
+}
+
+.pf-cover-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px 24px;
+    border-radius: 8px;
+    transition: background 0.15s ease;
+}
+
+.pf-cover-action-btn:hover {
+    background: #F3F4F6;
+}
+
+.pf-cover-action-icon {
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-.usr-form-group {
+.pf-cover-action-btn span {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.pf-cover-action-btn:hover span {
+    color: #0A66C2;
+}
+
+/* LinkedIn Image Editor Modal Styling */
+.pf-edit-image-modal {
+    width: 820px;
+    max-width: 94vw;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.pf-edit-image-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.pf-edit-image-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-edit-image-body {
+    display: flex;
+    height: 380px;
+}
+
+.pf-edit-image-left {
+    flex: 1;
+    background: #9E9E9E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+}
+
+.pf-edit-canvas-wrap {
+    width: 100%;
+    height: 140px;
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.pf-edit-image-preview {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #0A66C2 0%, #004182 100%);
+    background-size: cover;
+    background-position: center;
+    transition: transform 0.1s ease, filter 0.1s ease;
+}
+
+.pf-edit-image-right {
+    width: 280px;
+    background: #FFFFFF;
+    border-left: 1px solid #E5E7EB;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 20px;
+}
+
+.pf-edit-tabs {
+    display: flex;
+    gap: 16px;
+    border-bottom: 1px solid #E5E7EB;
+    margin-bottom: 20px;
+}
+
+.pf-edit-tab {
+    background: transparent;
+    border: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #6B7280;
+    padding: 8px 0;
+    cursor: pointer;
+    position: relative;
+}
+
+.pf-edit-tab.active {
+    color: #1F2937;
+}
+
+.pf-edit-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #1F2937;
+}
+
+.pf-toolbar-row {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.pf-tool-btn {
+    background: transparent;
+    border: none;
+    color: #4B5563;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+}
+
+.pf-tool-btn:hover {
+    background: #F3F4F6;
+    color: #1F2937;
+}
+
+.pf-slider-group {
     margin-bottom: 18px;
 }
 
-.usr-form-label {
+.pf-slider-label {
     display: block;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #334155;
-    margin-bottom: 6px;
+    font-size: 12.5px;
+    color: #4B5563;
+    margin-bottom: 8px;
 }
 
-.usr-form-input {
+.pf-range-slider {
     width: 100%;
-    padding: 10px 14px;
-    border: 1px solid #CBD5E1;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    outline: none;
-    box-sizing: border-box;
+    accent-color: #1F2937;
+    cursor: pointer;
 }
 
-.usr-form-input:focus {
-    border-color: #2563EB;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+.pf-edit-image-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 14px 20px;
+    background: #FFFFFF;
+    border-top: 1px solid #E5E7EB;
 }
+
+.pf-filters-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.pf-filter-chip {
+    padding: 8px 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    background: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    cursor: pointer;
+}
+
+.pf-filter-chip.active,
+.pf-filter-chip:hover {
+    border-color: #0A66C2;
+    color: #0A66C2;
+    background: #F0F7FF;
+}
+
+/* LinkedIn Add Cover Image Gallery Modal Styling */
+.pf-add-cover-modal {
+    width: 840px;
+    max-width: 94vw;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.pf-add-cover-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.pf-add-cover-header h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-add-cover-body {
+    padding: 20px 24px;
+    max-height: 72vh;
+    overflow-y: auto;
+}
+
+.pf-upload-own-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.pf-section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0 0 4px 0;
+}
+
+.pf-section-sub {
+    font-size: 13px;
+    color: #6B7280;
+    margin: 0;
+}
+
+.pf-upload-single-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 18px;
+    border: 1px solid #374151;
+    border-radius: 20px;
+    background: #FFFFFF;
+    color: #374151;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.pf-upload-single-btn:hover {
+    background: #F3F4F6;
+    border-color: #111827;
+    color: #111827;
+}
+
+.pf-section-divider {
+    height: 1px;
+    background: #E5E7EB;
+    margin: 18px 0 20px 0;
+}
+
+.pf-choose-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.pf-powered-by {
+    font-size: 12.5px;
+    color: #6B7280;
+}
+
+.pf-powered-by strong {
+    color: #374151;
+}
+
+.pf-cover-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px 20px;
+}
+
+.pf-cover-grid-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.pf-cover-grid-item input[type="radio"] {
+    display: none;
+}
+
+.pf-radio-circle {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #9CA3AF;
+    border-radius: 50%;
+    flex-shrink: 0;
+    position: relative;
+    transition: all 0.15s ease;
+    background: #FFFFFF;
+}
+
+.pf-cover-grid-item:hover .pf-radio-circle {
+    border-color: #0A66C2;
+}
+
+.pf-cover-grid-item input[type="radio"]:checked+.pf-radio-circle {
+    border-color: #0A66C2;
+    background: #FFFFFF;
+}
+
+.pf-cover-grid-item input[type="radio"]:checked+.pf-radio-circle::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 8px;
+    height: 8px;
+    background: #0A66C2;
+    border-radius: 50%;
+}
+
+.pf-cover-thumb {
+    flex: 1;
+    height: 52px;
+    border-radius: 8px;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pf-cover-grid-item:hover .pf-cover-thumb {
+    transform: scale(1.02);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.pf-cover-grid-item input[type="radio"]:checked~.pf-cover-thumb {
+    box-shadow: 0 0 0 2px #0A66C2, 0 4px 12px rgba(10, 102, 194, 0.2);
+}
+
+.pf-add-cover-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 24px;
+    background: #FFFFFF;
+    border-top: 1px solid #E5E7EB;
+}
+
+.pf-add-cover-footer-left {
+    font-size: 13px;
+    color: #6B7280;
+}
+
+.pf-btn-save-cover {
+    padding: 6px 24px;
+    font-size: 14px;
+    border-radius: 18px;
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.pf-btn-save-cover:hover:not(:disabled) {
+    background: #004182;
+}
+
+.pf-btn-save-cover:disabled {
+    background: #E5E7EB;
+    color: #9CA3AF;
+    cursor: not-allowed;
+}
+
+/* LinkedIn Add to Profile Modal Styling */
+.pf-add-profile-modal {
+    width: 480px;
+    max-width: 92vw;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.pf-add-profile-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.pf-add-profile-header h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-add-profile-body {
+    padding: 10px 14px 16px;
+    max-height: 74vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pf-add-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 14px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease;
+    width: 100%;
+}
+
+.pf-add-item-row:hover {
+    background: #F3F4F6;
+}
+
+.pf-add-item-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.pf-add-item-icon {
+    color: #4B5563;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+}
+
+.pf-add-item-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #1F2937;
+}
+
+.pf-add-item-plus {
+    color: #4B5563;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.pf-add-item-row:hover .pf-add-item-label,
+.pf-add-item-row:hover .pf-add-item-icon,
+.pf-add-item-row:hover .pf-add-item-plus {
+    color: #111827;
+}
+
+.pf-add-group-header {
+    font-size: 15px;
+    font-weight: 700;
+    color: #374151;
+    margin: 16px 0 6px 14px;
+}
+
+/* Profile Photo Modal Styling */
+.pf-profile-photo-modal {
+    width: 580px;
+    max-width: 92vw;
+    padding: 0;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.pf-profile-photo-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.pf-profile-photo-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-profile-photo-body {
+    background: #0F172A;
+    padding: 44px 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.pf-avatar-preview-circle {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: #1E293B;
+    color: #FFFFFF;
+    font-size: 3.5rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 4px solid #FFFFFF;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    background-size: cover;
+    background-position: center;
+    transition: all 0.2s ease;
+}
+
+.pf-profile-photo-actions {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 16px 20px;
+    background: #FFFFFF;
+    border-top: 1px solid #E5E7EB;
+}
+
+/* LinkedIn Add Photo Welcome Modal Styling */
+.pf-add-photo-modal {
+    width: 600px;
+    max-width: 94vw;
+    padding: 0;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.pf-add-photo-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.pf-add-photo-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-add-photo-body {
+    padding: 32px 36px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.pf-add-photo-headline {
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0 0 24px 0;
+}
+
+.pf-add-photo-graphic {
+    margin-bottom: 24px;
+}
+
+.pf-graphic-bg-circle {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: #EFECE6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+.pf-add-photo-desc {
+    font-size: 13.5px;
+    color: #4B5563;
+    line-height: 1.5;
+    margin: 0;
+    max-width: 480px;
+}
+
+.pf-add-photo-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 24px;
+    background: #FFFFFF;
+    border-top: 1px solid #E5E7EB;
+}
+
+.pf-btn-use-camera {
+    padding: 7px 20px;
+    border-radius: 20px;
+    border: 1px solid #0A66C2;
+    background: #FFFFFF;
+    color: #0A66C2;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pf-btn-use-camera:hover {
+    background: #EFF6FF;
+}
+
+.pf-btn-upload-photo {
+    padding: 8px 22px;
+    border-radius: 20px;
+    border: none;
+    background: #0A66C2;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.pf-btn-upload-photo:hover {
+    background: #004182;
+}
+
+/* Drag and Drop Zone Styling */
+.pf-drag-drop-badge {
+    margin-top: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: #6B7280;
+    padding: 6px 16px;
+    border: 1px dashed #CBD5E1;
+    border-radius: 20px;
+    background: #F8FAFC;
+    transition: all 0.2s ease;
+    user-select: none;
+    cursor: pointer;
+}
+
+.pf-drag-drop-badge:hover {
+    background: #F1F5F9;
+    border-color: #0A66C2;
+    color: #0A66C2;
+}
+
+.pf-add-photo-modal.drag-over {
+    border: 2px dashed #0A66C2 !important;
+    background: #F0F7FF !important;
+    box-shadow: 0 0 0 4px rgba(10, 102, 194, 0.2), 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.pf-add-photo-modal.drag-over .pf-drag-drop-badge {
+    border-color: #0A66C2;
+    background: #FFFFFF;
+    color: #0A66C2;
+    font-weight: 600;
+}
+
+/* ==========================================
+   LINKEDIN PROFILE SECTIONS CSS
+   ========================================== */
+
+.pf-section-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.pf-section-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.pf-item-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.pf-item-icon.blue-bg {
+    background: #EBF4FF;
+    color: #0A66C2;
+}
+
+.pf-item-icon.green-bg {
+    background: #F0FDF4;
+    color: #16A34A;
+}
+
+.pf-item-icon.amber-bg {
+    background: #FEF3C7;
+    color: #D97706;
+}
+
+.pf-item-icon.purple-bg {
+    background: #F3E8FF;
+    color: #9333EA;
+}
+
+.pf-item-icon.teal-bg {
+    background: #E6FFFA;
+    color: #0D9488;
+}
+
+.pf-item-icon.rose-bg {
+    background: #FFE4E6;
+    color: #E11D48;
+}
+
+.pf-item-icon.indigo-bg {
+    background: #E0E7FF;
+    color: #4F46E5;
+}
+
+.pf-item-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.pf-item-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-item-sub {
+    font-size: 0.84rem;
+    color: #4B5563;
+    margin: 0;
+}
+
+.pf-item-meta {
+    font-size: 0.78rem;
+    color: #6B7280;
+    margin: 0 0 4px 0;
+}
+
+.pf-item-desc {
+    font-size: 0.84rem;
+    color: #374151;
+    line-height: 1.45;
+    margin: 4px 0 0 0;
+}
+
+/* Featured Section Grid */
+.pf-featured-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.pf-featured-card {
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    background: #FAFAFA;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pf-featured-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.pf-featured-header {
+    background: #0A66C2;
+    color: #FFFFFF;
+    padding: 12px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pf-featured-header.article-bg {
+    background: #0A66C2;
+}
+
+.pf-featured-header.project-bg {
+    background: #16A34A;
+}
+
+.pf-featured-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pf-featured-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+    line-height: 1.35;
+}
+
+.pf-featured-snippet {
+    font-size: 0.82rem;
+    color: #4B5563;
+    line-height: 1.4;
+    margin: 0;
+}
+
+.pf-featured-footer {
+    font-size: 0.76rem;
+    color: #6B7280;
+    margin-top: 4px;
+}
+
+/* Recommendations Card */
+.pf-recommendation-item {
+    display: flex;
+    gap: 14px;
+    background: #FFFFFF;
+}
+
+.pf-rec-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.pf-rec-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin: 0;
+}
+
+.pf-rec-role {
+    font-size: 0.82rem;
+    color: #6B7280;
+    margin: 0 0 6px 0;
+}
+
+.pf-rec-text {
+    font-size: 0.84rem;
+    color: #374151;
+    line-height: 1.45;
+    font-style: italic;
+    background: #F8FAFC;
+    padding: 10px 14px;
+    border-left: 3px solid #0A66C2;
+    border-radius: 0 6px 6px 0;
+    margin: 0;
+}
+
+/* Test Scores & Languages Grid */
+.pf-scores-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.pf-score-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pf-score-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1F2937;
+}
+
+.pf-score-val {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0A66C2;
+}
+
+.pf-score-date {
+    font-size: 0.76rem;
+    color: #6B7280;
+}
+
+/* ==========================================
+   Skeleton Loading Animation Styles
+   ========================================== */
+#pf-skeleton-view {
+    width: 100%;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+#pf-main-profile-view {
+    transition: opacity 0.3s ease;
+}
+
+.pf-skeleton-card {
+    padding: 20px;
+    overflow: hidden;
+}
+
+.pf-skeleton-box {
+    background: #EBECEF;
+    background: linear-gradient(90deg, #EBECEF 25%, #F5F6F8 50%, #EBECEF 75%);
+    background-size: 200% 100%;
+    animation: pf-skeleton-shimmer 1.5s infinite ease-in-out;
+    border-radius: 4px;
+}
+
+@keyframes pf-skeleton-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.pf-skeleton-banner {
+    height: 180px;
+    border-radius: 8px 8px 0 0;
+    margin: -20px -20px 0 -20px;
+    width: calc(100% + 40px);
+}
+
+.pf-skeleton-hero-body {
+    padding-top: 16px;
+    position: relative;
+}
+
+.pf-skeleton-avatar {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 4px solid #FFFFFF;
+    margin-top: -70px;
+    margin-bottom: 16px;
+}
+
+.pf-skeleton-line {
+    height: 16px;
+    margin-bottom: 12px;
+}
+
+.pf-sk-title {
+    height: 24px;
+    width: 260px;
+}
+
+.pf-sk-sub {
+    width: 380px;
+}
+
+.pf-sk-loc {
+    width: 200px;
+}
+
+.pf-sk-card-title {
+    height: 20px;
+    width: 140px;
+    margin-bottom: 16px;
+}
+
+.pf-sk-text-full {
+    width: 100%;
+}
+
+.pf-sk-text-34 {
+    width: 75%;
+}
+
+.pf-sk-text-half {
+    width: 50%;
+}
+
+.pf-skeleton-btns {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.pf-sk-btn {
+    height: 36px;
+    width: 110px;
+    border-radius: 18px;
+}
+
+.pf-sk-btn-full {
+    height: 40px;
+    width: 100%;
+    border-radius: 20px;
+    margin-top: 16px;
+}
+
+.pf-skeleton-item-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    align-items: flex-start;
+}
+
+.pf-sk-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.pf-skeleton-item-details {
+    flex: 1;
+}
+
+.pf-skeleton-chips-row {
+    display: flex;
+    gap: 8px;
+}
+
+.pf-sk-chip {
+    height: 32px;
+    width: 90px;
+    border-radius: 16px;
+}
+
+/* DARK THEME OVERRIDES FOR USER PROFILE PAGE & MODALS */
+[data-theme="dark"] body.pf-body,
+html.dark-theme body.pf-body {
+    background-color: #12171B !important;
+    color: rgba(255, 255, 255, 0.9) !important;
+}
+
+[data-theme="dark"] .pf-card,
+html.dark-theme .pf-card,
+[data-theme="dark"] .pf-modal-content,
+html.dark-theme .pf-modal-content,
+[data-theme="dark"] .pf-modal-container,
+html.dark-theme .pf-modal-container {
+    background-color: #1D2226 !important;
+    border-color: #38434D !important;
+    color: rgba(255, 255, 255, 0.9) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-theme="dark"] .pf-card-title,
+html.dark-theme .pf-card-title,
+[data-theme="dark"] .pf-profile-name,
+html.dark-theme .pf-profile-name,
+[data-theme="dark"] .pf-item-title,
+html.dark-theme .pf-item-title,
+[data-theme="dark"] .pf-modal-header h3,
+html.dark-theme .pf-modal-header h3,
+[data-theme="dark"] h1, html.dark-theme h1,
+[data-theme="dark"] h2, html.dark-theme h2,
+[data-theme="dark"] h3, html.dark-theme h3,
+[data-theme="dark"] h4, html.dark-theme h4 {
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+[data-theme="dark"] .pf-item-sub,
+html.dark-theme .pf-item-sub,
+[data-theme="dark"] .pf-private-tag,
+html.dark-theme .pf-private-tag,
+[data-theme="dark"] .pf-profile-headline,
+html.dark-theme .pf-profile-headline,
+[data-theme="dark"] p, html.dark-theme p,
+[data-theme="dark"] span, html.dark-theme span {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+[data-theme="dark"] .pf-modal-header,
+html.dark-theme .pf-modal-header,
+[data-theme="dark"] .pf-modal-footer,
+html.dark-theme .pf-modal-footer,
+[data-theme="dark"] .pf-item-row,
+html.dark-theme .pf-item-row {
+    border-color: #2D3741 !important;
+}
+
+[data-theme="dark"] .pf-icon-btn,
+html.dark-theme .pf-icon-btn {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+[data-theme="dark"] .pf-icon-btn:hover,
+html.dark-theme .pf-icon-btn:hover {
+    background-color: #293138 !important;
+    color: #FFFFFF !important;
+}
+
+[data-theme="dark"] input, html.dark-theme input,
+[data-theme="dark"] select, html.dark-theme select,
+[data-theme="dark"] textarea, html.dark-theme textarea {
+    background-color: #293138 !important;
+    border-color: #38434D !important;
+    color: #FFFFFF !important;
+}

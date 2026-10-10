@@ -1,0 +1,21 @@
+/* Manage Premium Component Styling */
+.st-premium-subtitle {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #000000e6;
+    margin-top: 16px;
+    margin-bottom: 8px;
+}
+
+.st-link-blue-bold {
+    display: inline-block;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #0a66c2;
+    text-decoration: none;
+    margin-top: 16px;
+}
+
+.st-link-blue-bold:hover {
+    text-decoration: underline;
+}

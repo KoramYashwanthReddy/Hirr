@@ -45,15 +45,8 @@
 .usr-brand-icon {
     width: 34px;
     height: 34px;
-    background: linear-gradient(135deg, #2563EB, #3B82F6);
     border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 1.1rem;
-    color: #FFFFFF;
-    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+    object-fit: contain;
 }
 
 .usr-brand-text {

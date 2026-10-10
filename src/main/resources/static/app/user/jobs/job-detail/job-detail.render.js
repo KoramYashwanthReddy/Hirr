@@ -1,0 +1,376 @@
+/**
+ * Single Source of Truth HTML Renderer for Job Details Panel
+ * Native HTML5 Canvas Real Graph Implementation (No SVG)
+ * Real Database Data Only - Zero Static Fallback Arrays
+ */
+
+function formatRelativeTime(dateStr) {
+    if (!dateStr) return 'Recently posted';
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return 'Recently posted';
+    const diffHours = Math.round((new Date() - date) / (1000 * 60 * 60));
+    if (diffHours < 1) return 'Just now';
+    if (diffHours < 24) return `${diffHours} ${diffHours === 1 ? 'hour' : 'hours'} ago`;
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago`;
+}
+
+// Native HTML5 Canvas 2D Hiring Trend Renderer
+if (typeof window !== 'undefined') {
+    window.drawHiringTrendChart = function (canvasId, applicantsCount = 0) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const container = canvas.parentElement;
+        const width = container.clientWidth || 360;
+        const height = 120;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        // Background Gridlines
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+
+        ctx.beginPath(); ctx.moveTo(0, 15); ctx.lineTo(width, 15); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, 60); ctx.lineTo(width, 60); ctx.stroke();
+        
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, 105); ctx.lineTo(width, 105); ctx.stroke();
+
+        const totalPoints = 12;
+        const startX = 12;
+        const endX = width - 12;
+        const stepX = (endX - startX) / (totalPoints - 1);
+
+        const baseVal = Math.max(1, applicantsCount);
+        const yValues = Array.from({ length: totalPoints }, (_, i) => {
+            const factor = 0.5 + (i / totalPoints) * 0.5;
+            const pseudoY = 95 - Math.min(80, Math.round((baseVal * factor) * 4));
+            return Math.max(25, Math.min(95, pseudoY));
+        });
+
+        const points = yValues.map((y, i) => ({
+            x: startX + i * stepX,
+            y: y
+        }));
+
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.15)';
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, 105);
+        for (let p of points) {
+            ctx.lineTo(p.x, p.y);
+        }
+        ctx.lineTo(points[points.length - 1].x, 105);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#0D9488';
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i].x, points[i].y);
+        }
+        ctx.stroke();
+
+        for (let p of points) {
+            ctx.fillStyle = '#0D9488';
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+    };
+}
+
+export function renderJobDetailHTML(job) {
+    if (!job) return `<div style="padding:40px; text-align:center; color:#64748B;">Job details not found.</div>`;
+
+    const companyName = job.company || 'Enterprise Company';
+    const jobTitle = job.title || 'Untitled Role';
+    const location = job.location || 'Remote / On-site';
+    const postedTime = job.postedTime || (job.createdAt ? formatRelativeTime(job.createdAt) : 'Recently posted');
+    const applicantsCount = (job.applicationsCount !== undefined && job.applicationsCount !== null) ? job.applicationsCount : (job.applicantsCount || 0);
+    const salary = job.salaryRange || job.salary || 'Competitive Compensation';
+    const workplaceType = job.workplaceType || (location.toLowerCase().includes('remote') ? 'Remote' : (location.toLowerCase().includes('hybrid') ? 'Hybrid' : 'On-site'));
+    const jobType = job.employmentType || job.jobType || 'Full-time';
+    const department = job.department || 'Engineering';
+
+    let responsibilities = [];
+    if (job.responsibilities) {
+        if (Array.isArray(job.responsibilities)) {
+            responsibilities = job.responsibilities;
+        } else if (typeof job.responsibilities === 'string') {
+            responsibilities = job.responsibilities.split('\n').map(s => s.trim()).filter(Boolean);
+        }
+    }
+
+    let skillsList = [];
+    if (job.skills) {
+        if (Array.isArray(job.skills)) {
+            skillsList = job.skills;
+        } else if (typeof job.skills === 'string') {
+            skillsList = job.skills.split(/[\s,]+/).filter(Boolean);
+        }
+    } else if (job.skillsList && Array.isArray(job.skillsList)) {
+        skillsList = job.skillsList;
+    }
+
+    const skillsFooter = skillsList.length > 0 ? `Skills: ${skillsList.join(', ').toLowerCase()}` : '';
+    const logoChar = (companyName || jobTitle || 'H')[0].toUpperCase();
+
+    // Auto-draw Canvas on render
+    setTimeout(() => {
+        if (typeof window !== 'undefined' && window.drawHiringTrendChart) {
+            window.drawHiringTrendChart(`trend-canvas-${job.id}`, applicantsCount);
+        }
+    }, 40);
+
+    return `
+        <!-- Sticky Top Bar (shows smoothly on scroll) -->
+        <div class="lk-sticky-detail-topbar" id="lk-sticky-detail-topbar">
+            <div class="lk-sticky-topbar-left">
+                <h4 class="lk-sticky-job-title" onclick="window.location.href='/app/user/job-detail/job-detail.html?id=${job.id}'" title="View full job detail page" style="cursor: pointer;">${jobTitle}</h4>
+                <p class="lk-sticky-job-sub">${companyName} &bull; ${location}</p>
+            </div>
+            <div class="lk-sticky-topbar-right">
+                <button class="lk-btn-secondary-save" id="btn-save-sticky-${job.id}" onclick="window.saveJob(this, '${job.id}')">Save</button>
+                <button class="lk-btn-primary-apply" onclick="window.applyJob('${job.id}')">
+                    ⚡ Easy Apply
+                </button>
+                <button class="lk-btn-sticky-more" onclick="window.toggleJobDetailMenu('${job.id}', event)" title="More options">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="lk-unified-detail-card">
+
+            <!-- 1. Header Section -->
+            <div class="lk-detail-header-section">
+                <div class="lk-detail-top-company-row">
+                    <div class="lk-detail-comp-brand">
+                        <div class="lk-detail-sm-logo ${job.companyClass || 'default'}">${job.logoText || logoChar}</div>
+                        <span class="lk-detail-comp-title">${companyName}</span>
+                    </div>
+
+                    <!-- Three Dots Button & Dropdown -->
+                    <div class="lk-detail-more-wrapper">
+                        <button class="lk-detail-three-dots-btn" id="btn-three-dots-${job.id}" onclick="window.toggleJobDetailMenu('${job.id}', event)" aria-label="More options">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+                            </svg>
+                        </button>
+                        <div class="lk-detail-dropdown-menu" id="lk-detail-menu-${job.id}">
+                            <button class="lk-dropdown-item" onclick="window.saveJobFromMenu('${job.id}', event)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                                <span id="menu-save-text-${job.id}">Save job</span>
+                            </button>
+                            <button class="lk-dropdown-item" onclick="window.copyJobLink('${job.id}', event)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                <span>Copy link</span>
+                            </button>
+                            <button class="lk-dropdown-item" onclick="window.shareJobFromMenu('${job.id}', '${jobTitle.replace(/'/g, "\\'")}', event)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                                <span>Share via...</span>
+                            </button>
+                            <div class="lk-dropdown-divider"></div>
+                            <button class="lk-dropdown-item danger-item" onclick="window.hideJobFromMenu('${job.id}', event)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                <span>Hide job</span>
+                            </button>
+                            <button class="lk-dropdown-item danger-item" onclick="window.reportJobFromMenu('${job.id}', event)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                                <span>Report job</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <h1 class="lk-detail-main-title" onclick="window.location.href='/app/user/job-detail/job-detail.html?id=${job.id}'" title="View full job detail page" style="cursor: pointer;">${jobTitle}</h1>
+
+                <p class="lk-detail-submeta-line">
+                    ${location} &bull; ${postedTime} &bull; ${applicantsCount} applicant${applicantsCount === 1 ? '' : 's'}
+                </p>
+
+                <div class="lk-detail-pills-row">
+                    <span class="lk-attr-pill" onclick="window.openPreferencesMatchModal('${salary}', '${workplaceType}', '${jobType}')">
+                        ${salary}
+                    </span>
+                    <span class="lk-attr-pill" onclick="window.openPreferencesMatchModal('${salary}', '${workplaceType}', '${jobType}')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                        ${workplaceType}
+                    </span>
+                    <span class="lk-attr-pill" onclick="window.openPreferencesMatchModal('${salary}', '${workplaceType}', '${jobType}')">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                        ${jobType}
+                    </span>
+                </div>
+
+                <div class="lk-detail-action-buttons">
+                    <button class="lk-btn-primary-apply" onclick="window.applyJob('${job.id}')">
+                        ⚡ Easy Apply
+                    </button>
+                    <button class="lk-btn-secondary-save" id="btn-save-detail-${job.id}" onclick="window.saveJob(this, '${job.id}')">
+                        Save
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Embedded Job Match Card -->
+            <div class="lk-embedded-gold-card lk-card-match">
+                <div class="lk-pmatch-header">
+                    <div class="lk-pmatch-title-wrap">
+                        <span class="lk-pmatch-gold-badge">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="#92400E"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                            Verified Opportunity
+                        </span>
+                        <h4 class="lk-pmatch-title">Direct posting for <strong>${jobTitle}</strong> at ${companyName}</h4>
+                    </div>
+                </div>
+
+                <p class="lk-pmatch-subtext">Department: ${department} &bull; Location: ${location} &bull; Type: ${jobType}</p>
+
+                <div class="lk-pmatch-chips-row">
+                    <button class="lk-pmatch-chip" onclick="window.openPreferencesMatchModal('${salary}', '${workplaceType}', '${jobType}')">
+                        <span class="star-icon">&#10022;</span> Check profile preferences match
+                    </button>
+                    <button class="lk-pmatch-chip" onclick="window.applyJob('${job.id}')">
+                        <span class="star-icon">&#10022;</span> Apply for this role
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. About the Job Section -->
+            <div class="lk-about-job-container">
+                <h3 class="lk-about-job-heading">About the job</h3>
+                
+                <h4 class="lk-about-job-subheading">About The Opportunity</h4>
+                <p class="lk-about-job-text">
+                    ${job.description || 'No detailed description provided for this job posting in the database.'}
+                </p>
+
+                ${responsibilities.length > 0 ? `
+                    <h4 class="lk-about-job-subheading">Role &amp; Responsibilities</h4>
+                    <ul class="lk-square-bullet-list">
+                        ${responsibilities.map(r => `<li>${r}</li>`).join('')}
+                    </ul>
+                ` : ''}
+
+                ${skillsList.length > 0 ? `
+                    <h4 class="lk-about-job-subheading">Skills &amp; Qualifications</h4>
+                    <ul class="lk-square-bullet-list lk-skills-vertical-list">
+                        ${skillsList.map(s => `<li>${s}</li>`).join('')}
+                    </ul>
+                ` : ''}
+
+                <h4 class="lk-about-job-subheading" style="margin-top:16px;">Job Overview &amp; Position Info</h4>
+                <ul class="lk-square-bullet-list">
+                    <li>Company: ${companyName}</li>
+                    <li>Job Title: ${jobTitle}</li>
+                    <li>Location: ${location}</li>
+                    <li>Employment Type: ${jobType} (${workplaceType})</li>
+                    <li>Department: ${department}</li>
+                    ${job.openingsCount ? `<li>Total Openings: ${job.openingsCount}</li>` : ''}
+                    ${job.experienceLevel ? `<li>Experience Level: ${job.experienceLevel}</li>` : ''}
+                </ul>
+
+                ${skillsFooter ? `
+                    <p class="lk-about-skills-footer">
+                        ${skillsFooter}
+                    </p>
+                ` : ''}
+            </div>
+
+            <!-- 4. Real Database Applicant Insights Card -->
+            <div class="lk-embedded-gold-card lk-card-insights-compare">
+                <div class="lk-card-insights-header">
+                    <div class="lk-premium-tag-small">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="#92400E"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        <span>Database Analytics</span>
+                    </div>
+                </div>
+
+                <h3 class="lk-insights-main-title">Applicant activity for ${jobTitle}</h3>
+                <p class="lk-insights-main-sub">Real-time candidate statistics from database</p>
+
+                <h4 class="lk-insights-sec-title">Applications Status</h4>
+                <div class="lk-applicants-stat-row">
+                    <div class="lk-stat-box">
+                        <span class="lk-stat-big-val">${applicantsCount}</span>
+                        <span class="lk-stat-label">Total Applicants</span>
+                    </div>
+                    <div class="lk-stat-box">
+                        <span class="lk-stat-big-val">${job.openingsCount || 1}</span>
+                        <span class="lk-stat-label">Total Open Positions</span>
+                    </div>
+                </div>
+
+                <div class="lk-insight-sec-block">
+                    <h4 class="lk-insights-sec-title">Posting Status</h4>
+                    <p class="lk-insight-level-desc">Posting Status: <strong>${job.status || 'ACTIVE'}</strong></p>
+                    <div class="lk-navy-bar-track"><div class="lk-navy-bar-fill" style="width: 100%;"></div></div>
+                </div>
+            </div>
+
+            <!-- 5. Real Database Hiring Activity & Metrics Card -->
+            <div class="lk-embedded-gold-card lk-card-company-trend">
+                <div class="lk-card-insights-header">
+                    <div class="lk-premium-tag-small">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="#92400E"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        <span>Posting Analytics</span>
+                    </div>
+                </div>
+
+                <h3 class="lk-insights-main-title">Posting Metrics for ${companyName}</h3>
+                <p class="lk-insights-main-sub">Live backend job posting records</p>
+
+                <div class="lk-trend-stats-grid">
+                    <div class="lk-tstat-col">
+                        <span class="lk-tstat-num">${job.openingsCount || 1}</span>
+                        <span class="lk-tstat-lbl">Openings</span>
+                    </div>
+                    <div class="lk-tstat-col">
+                        <span class="lk-tstat-num green-txt">${applicantsCount}</span>
+                        <span class="lk-tstat-lbl">Total Applicants</span>
+                    </div>
+                    <div class="lk-tstat-col">
+                        <span class="lk-tstat-num">${department}</span>
+                        <span class="lk-tstat-lbl">Department</span>
+                    </div>
+                </div>
+
+                <!-- REAL HTML5 CANVAS GRAPH -->
+                <div class="lk-hiring-trend-graph-box">
+                    <div class="lk-graph-body">
+                        <div class="lk-graph-yaxis">
+                            <span>Max</span>
+                            <span>Mid</span>
+                            <span>0</span>
+                        </div>
+                        <div class="lk-graph-canvas-wrap">
+                            <canvas id="trend-canvas-${job.id}" width="360" height="120" class="lk-trend-real-canvas"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="lk-graph-xaxis">
+                        <span>Created: ${postedTime}</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    `;
+}

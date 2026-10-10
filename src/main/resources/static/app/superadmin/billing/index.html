@@ -31,40 +31,1556 @@
             <header class="sa-topbar"></header>
 
             <main class="sa-content">
-                <div class="sa-page-header">
-                    <div>
-                        <h1 class="sa-page-title">Platform Billing & Subscriptions</h1>
-                        <p class="sa-page-desc">High-level enterprise billing visibility, MRR metrics, and subscription plan monitoring.</p>
+                <div class="sa-billing-container">
+                    
+                    <!-- Page Header with Action Buttons -->
+                    <div class="sa-billing-header-row">
+                        <div class="sa-billing-header-text">
+                            <h1 class="sa-billing-title">Billing &amp; Subscriptions</h1>
+                            <p class="sa-billing-desc">Manage subscription plans, view invoices and billing history.</p>
+                        </div>
+                        <div class="sa-billing-header-actions">
+                            <button class="sa-btn-create-plan" id="btn-open-create-modal">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                Create Plan
+                            </button>
+                            <button class="sa-btn-billing-settings" id="btn-billing-settings">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 1 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                                </svg>
+                                Billing Settings
+                            </button>
+                        </div>
                     </div>
+
+                    <!-- 1. KPI Summary Cards Grid -->
+                    <div class="sa-billing-kpi-grid">
+                        <!-- Total Companies -->
+                        <div class="sa-kpi-card">
+                            <div class="sa-kpi-top">
+                                <div class="sa-kpi-icon-box sa-kpi-icon-blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="9" cy="7" r="4"></circle>
+                                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                    </svg>
+                                </div>
+                                <div class="sa-kpi-meta">
+                                    <span class="sa-kpi-label">Total Companies</span>
+                                </div>
+                            </div>
+                            <div class="sa-kpi-value" id="kpi-companies">12</div>
+                            <div class="sa-kpi-subtext">Active companies</div>
+                        </div>
+
+                        <!-- Total Users -->
+                        <div class="sa-kpi-card">
+                            <div class="sa-kpi-top">
+                                <div class="sa-kpi-icon-box sa-kpi-icon-blue">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="12" cy="7" r="4"></circle>
+                                    </svg>
+                                </div>
+                                <div class="sa-kpi-meta">
+                                    <span class="sa-kpi-label">Total Users</span>
+                                </div>
+                            </div>
+                            <div class="sa-kpi-value" id="kpi-users">248</div>
+                            <div class="sa-kpi-subtext">Registered users</div>
+                        </div>
+
+                        <!-- Pending Invoices -->
+                        <div class="sa-kpi-card">
+                            <div class="sa-kpi-top">
+                                <div class="sa-kpi-icon-box sa-kpi-icon-red">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                        <polyline points="10 9 9 9 8 9"></polyline>
+                                    </svg>
+                                </div>
+                                <div class="sa-kpi-meta">
+                                    <span class="sa-kpi-label">Pending Invoices</span>
+                                </div>
+                            </div>
+                            <div class="sa-kpi-value" id="kpi-pending-invoices">2</div>
+                            <div class="sa-kpi-subtext">Awaiting payment</div>
+                        </div>
+
+                        <!-- Total Revenue -->
+                        <div class="sa-kpi-card">
+                            <div class="sa-kpi-top">
+                                <div class="sa-kpi-icon-box sa-kpi-icon-purple">
+                                    <span style="font-size: 1.2rem; font-weight: 700; line-height: 1;">₹</span>
+                                </div>
+                                <div class="sa-kpi-meta">
+                                    <span class="sa-kpi-label">Total Revenue</span>
+                                </div>
+                            </div>
+                            <div class="sa-kpi-value" id="kpi-revenue">₹148,900</div>
+                            <div class="sa-kpi-subtext">This month</div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Active Subscription Card -->
+                    <div class="sa-active-sub-card">
+                        <div class="sa-active-sub-header">Active Subscription</div>
+                        <div class="sa-active-sub-content">
+                            <!-- Left -->
+                            <div class="sa-active-sub-left">
+                                <div class="sa-active-crown-box">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path>
+                                    </svg>
+                                </div>
+                                <div class="sa-active-sub-info">
+                                    <div class="sa-active-sub-title-row">
+                                        <span class="sa-active-plan-name" id="active-plan-name">Professional Plan</span>
+                                        <span class="sa-status-badge-active" id="active-plan-status">Active</span>
+                                    </div>
+                                    <span class="sa-active-validity" id="active-plan-validity">Valid until Nov 30, 2026</span>
+                                    <a href="#" class="sa-active-details-link" id="btn-view-plan-details">
+                                        View plan details &rarr;
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- Middle Metrics -->
+                            <div class="sa-active-sub-metrics">
+                                <!-- Companies -->
+                                <div class="sa-metric-col">
+                                    <div class="sa-metric-label-group">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
+                                        <span>Companies</span>
+                                    </div>
+                                    <span class="sa-metric-value" id="metric-companies">5 / 10</span>
+                                </div>
+
+                                <!-- Users -->
+                                <div class="sa-metric-col">
+                                    <div class="sa-metric-label-group">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                                        <span>Users</span>
+                                    </div>
+                                    <span class="sa-metric-value" id="metric-users">120 / 500</span>
+                                </div>
+
+                                <!-- Jobs -->
+                                <div class="sa-metric-col">
+                                    <div class="sa-metric-label-group">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+                                        <span>Jobs</span>
+                                    </div>
+                                    <span class="sa-metric-value" id="metric-jobs">Unlimited</span>
+                                </div>
+
+                                <!-- Storage -->
+                                <div class="sa-metric-col">
+                                    <div class="sa-metric-label-group">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                                        <span>Storage</span>
+                                    </div>
+                                    <span class="sa-metric-value" id="metric-storage">50 GB</span>
+                                </div>
+                            </div>
+
+                            <!-- Right Action -->
+                            <div class="sa-active-sub-right">
+                                <button class="sa-btn-manage-sub" id="btn-manage-subscription">Manage Subscription</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Subscription Plans Section -->
+                    <div class="sa-plans-section">
+                        <div class="sa-plans-section-top">
+                            <div>
+                                <h2 class="sa-plans-header-title">Subscription Plans</h2>
+                                <p class="sa-plans-header-desc">Choose a plan that fits your needs. You can upgrade or change your plan anytime.</p>
+                            </div>
+                            <!-- Filter Tabs Bar -->
+                            <div class="sa-plans-filter-tabs">
+                                <button class="sa-plan-tab active" data-tab="all" id="tab-all-plans">All Plans (<span id="count-all-plans">4</span>)</button>
+                                <button class="sa-plan-tab" data-tab="company">Company Plans</button>
+                                <button class="sa-plan-tab" data-tab="user">User Plans</button>
+                                <button class="sa-plan-tab" data-tab="addon">Add-ons</button>
+                            </div>
+                        </div>
+
+                        <!-- Plans Grid -->
+                        <div class="sa-plans-grid" id="plans-container">
+                            <!-- Populated via script.js -->
+                        </div>
+                    </div>
+
+                    <!-- 4. Need a Custom Plan Banner -->
+                    <div class="sa-custom-plan-banner">
+                        <div class="sa-custom-plan-left">
+                            <div class="sa-info-icon-circle">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                </svg>
+                            </div>
+                            <div class="sa-custom-plan-text">
+                                <span class="sa-custom-plan-title">Need a custom plan?</span>
+                                <span class="sa-custom-plan-desc">Contact our sales team for custom pricing and enterprise solutions.</span>
+                            </div>
+                        </div>
+                        <button class="sa-btn-contact-sales" id="btn-contact-sales">Contact Sales</button>
+                    </div>
+
+                    <!-- 5. Invoice Management Section -->
+                    <div class="sa-invoices-card" id="sa-invoices-section">
+                        <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <h2 class="sa-invoices-title">Tax Invoices &amp; Billing History</h2>
+                                <p class="sa-billing-desc">Monitor tax invoices, download PDF records, and manage void / resend operations.</p>
+                            </div>
+                            <!-- Search & Filter Controls -->
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                <input type="text" id="inv-search-input" placeholder="Search Invoice #, Customer, Email..." class="sa-form-input" style="width: 250px; padding: 6px 12px; font-size: 0.8125rem;">
+                                <select id="inv-status-filter" class="sa-form-select" style="width: 130px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Statuses</option>
+                                    <option value="PAID">Paid</option>
+                                    <option value="ISSUED">Issued</option>
+                                    <option value="OVERDUE">Overdue</option>
+                                    <option value="VOID">Voided</option>
+                                </select>
+                                <button class="sa-btn-billing-settings" id="btn-refresh-invoices" style="padding: 6px 12px; font-size: 0.8125rem;">Refresh</button>
+                            </div>
+                        </div>
+
+                        <!-- Summary Cards Row for Invoices -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; padding: 16px 24px 8px 24px;">
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase;">Total Invoices</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #0F172A; margin-top: 2px;" id="inv-stat-total">0</div>
+                            </div>
+                            <div style="background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #166534; font-weight: 600; text-transform: uppercase;">Paid Invoices</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #15803D; margin-top: 2px;" id="inv-stat-paid">0</div>
+                            </div>
+                            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #92400E; font-weight: 600; text-transform: uppercase;">Pending</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #B45309; margin-top: 2px;" id="inv-stat-pending">0</div>
+                            </div>
+                            <div style="background: #FEF2F2; border: 1px solid #FEE2E2; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #991B1B; font-weight: 600; text-transform: uppercase;">Overdue</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #DC2626; margin-top: 2px;" id="inv-stat-overdue">0</div>
+                            </div>
+                            <div style="background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #1E40AF; font-weight: 600; text-transform: uppercase;">Total Invoiced</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #2563EB; margin-top: 2px;" id="inv-stat-invoiced-amount">₹0</div>
+                            </div>
+                        </div>
+
+                        <!-- Invoices Table -->
+                        <div class="sa-invoices-table-wrapper">
+                            <table class="sa-invoices-table">
+                                <thead>
+                                    <tr>
+                                        <th>INVOICE #</th>
+                                        <th>DATE</th>
+                                        <th>CUSTOMER</th>
+                                        <th>SUBTOTAL</th>
+                                        <th>TAX (GST)</th>
+                                        <th>TOTAL AMOUNT</th>
+                                        <th>STATUS</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="invoices-table-body">
+                                    <!-- Populated via script.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 6. Payment Transactions & Audit Section -->
+                    <div class="sa-invoices-card" id="sa-transactions-section" style="margin-top: 10px;">
+                        <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <h2 class="sa-invoices-title">Payment Transactions &amp; Audit</h2>
+                                <p class="sa-billing-desc">Monitor payment transactions, gateway statuses, and execute refunds.</p>
+                            </div>
+                            <!-- Search & Filter Controls -->
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                <input type="text" id="tx-search-input" placeholder="Search Tx #, Order or Payment ID..." class="sa-form-input" style="width: 240px; padding: 6px 12px; font-size: 0.8125rem;">
+                                <select id="tx-status-filter" class="sa-form-select" style="width: 130px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Statuses</option>
+                                    <option value="SUCCEEDED">Succeeded</option>
+                                    <option value="PENDING">Pending</option>
+                                    <option value="FAILED">Failed</option>
+                                    <option value="REFUNDED">Refunded</option>
+                                </select>
+                                <select id="tx-type-filter" class="sa-form-select" style="width: 140px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Audiences</option>
+                                    <option value="COMPANY">Company</option>
+                                    <option value="INDIVIDUAL_USER">Individual</option>
+                                </select>
+                                <button class="sa-btn-billing-settings" id="btn-refresh-txs" style="padding: 6px 12px; font-size: 0.8125rem;">Refresh</button>
+                            </div>
+                        </div>
+
+                        <!-- Summary Cards Row for Transactions -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 16px 24px 8px 24px;">
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase;">Total Volume</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #0F172A; margin-top: 2px;" id="tx-stat-total">0</div>
+                            </div>
+                            <div style="background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #166534; font-weight: 600; text-transform: uppercase;">Gross Revenue</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #15803D; margin-top: 2px;" id="tx-stat-gross">₹0</div>
+                            </div>
+                            <div style="background: #FEF2F2; border: 1px solid #FEE2E2; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #991B1B; font-weight: 600; text-transform: uppercase;">Refunded Amount</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #DC2626; margin-top: 2px;" id="tx-stat-refunded">₹0</div>
+                            </div>
+                            <div style="background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #1E40AF; font-weight: 600; text-transform: uppercase;">Net Revenue</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #2563EB; margin-top: 2px;" id="tx-stat-net">₹0</div>
+                            </div>
+                        </div>
+
+                        <!-- Transactions Table -->
+                        <div class="sa-invoices-table-wrapper">
+                            <table class="sa-invoices-table">
+                                <thead>
+                                    <tr>
+                                        <th>TXN NUMBER</th>
+                                        <th>DATE</th>
+                                        <th>CUSTOMER TYPE</th>
+                                        <th>PROVIDER</th>
+                                        <th>AMOUNT</th>
+                                        <th>STATUS</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transactions-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 7. Refund Management Dashboard Section -->
+                    <div class="sa-invoices-card" id="sa-refunds-section" style="margin-top: 20px;">
+                        <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <h2 class="sa-invoices-title">Refund Management &amp; Approvals</h2>
+                                <p class="sa-billing-desc">Manage refund requests, full/partial executions, and gateway reconciliations.</p>
+                            </div>
+                            <!-- Search & Filter Controls -->
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                <input type="text" id="rf-search-input" placeholder="Search Refund #, Tx #, Customer..." class="sa-form-input" style="width: 240px; padding: 6px 12px; font-size: 0.8125rem;">
+                                <select id="rf-status-filter" class="sa-form-select" style="width: 140px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Statuses</option>
+                                    <option value="SUCCEEDED">Succeeded</option>
+                                    <option value="PROCESSING">Processing</option>
+                                    <option value="PENDING_APPROVAL">Pending Approval</option>
+                                    <option value="FAILED">Failed</option>
+                                    <option value="CANCELLED">Cancelled</option>
+                                </select>
+                                <select id="rf-type-filter" class="sa-form-select" style="width: 140px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Audiences</option>
+                                    <option value="COMPANY">Company</option>
+                                    <option value="INDIVIDUAL_USER">Individual</option>
+                                </select>
+                                <button class="sa-btn-billing-settings" id="btn-refresh-refunds" style="padding: 6px 12px; font-size: 0.8125rem;">Refresh</button>
+                            </div>
+                        </div>
+
+                        <!-- Summary Cards Row for Refunds -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 16px 24px 8px 24px;">
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase;">Total Requests</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #0F172A; margin-top: 2px;" id="rf-stat-total">0</div>
+                            </div>
+                            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #92400E; font-weight: 600; text-transform: uppercase;">Pending / Processing</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #B45309; margin-top: 2px;" id="rf-stat-pending">0</div>
+                            </div>
+                            <div style="background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #166534; font-weight: 600; text-transform: uppercase;">Succeeded</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #15803D; margin-top: 2px;" id="rf-stat-succeeded">0</div>
+                            </div>
+                            <div style="background: #FEF2F2; border: 1px solid #FEE2E2; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #991B1B; font-weight: 600; text-transform: uppercase;">Failed</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #DC2626; margin-top: 2px;" id="rf-stat-failed">0</div>
+                            </div>
+                            <div style="background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #1E40AF; font-weight: 600; text-transform: uppercase;">Successfully Refunded</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #2563EB; margin-top: 2px;" id="rf-stat-amount">₹0</div>
+                            </div>
+                        </div>
+
+                        <!-- Refund Table -->
+                        <div class="sa-invoices-table-wrapper">
+                            <table class="sa-invoices-table">
+                                <thead>
+                                    <tr>
+                                        <th>REFUND #</th>
+                                        <th>TXN #</th>
+                                        <th>CUSTOMER</th>
+                                        <th>TYPE</th>
+                                        <th>REASON</th>
+                                        <th>AMOUNT</th>
+                                        <th>STATUS</th>
+                                        <th>DATE</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="refunds-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 8. Payment Methods & Gateway Management Section -->
+                    <div class="sa-invoices-card" id="sa-payment-methods-section" style="margin-top: 20px;">
+                        <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <h2 class="sa-invoices-title">Payment Methods &amp; Gateway Management</h2>
+                                <p class="sa-billing-desc">Manage payment gateways, environment modes, supported payment methods, gateway health, and webhooks.</p>
+                            </div>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <span class="sa-status-badge-active" id="pm-active-env-badge" style="background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE;">TEST MODE</span>
+                                <button class="sa-btn-billing-settings" id="btn-refresh-pm" style="padding: 6px 12px; font-size: 0.8125rem;">Refresh Status</button>
+                            </div>
+                        </div>
+
+                        <div style="padding: 20px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+                            <!-- Card 1: Provider Configuration & Health -->
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                                    <div>
+                                        <h3 style="font-size: 1rem; font-weight: 700; color: #0F172A; margin: 0;">Razorpay Gateway</h3>
+                                        <span style="font-size: 0.75rem; color: #64748B;" id="pm-provider-key-id">Key ID: rzp_test_...</span>
+                                    </div>
+                                    <span style="display: inline-block; padding: 3px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; background: #DCFCE7; color: #166534;" id="pm-health-badge">HEALTHY</span>
+                                </div>
+
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; font-size: 0.8125rem;">
+                                    <div>
+                                        <span style="color: #64748B; display: block; font-size: 0.75rem;">Environment:</span>
+                                        <strong id="pm-env-text" style="color: #2563EB;">Test (Sandbox)</strong>
+                                    </div>
+                                    <div>
+                                        <span style="color: #64748B; display: block; font-size: 0.75rem;">Status:</span>
+                                        <strong id="pm-status-text" style="color: #166534;">CONFIGURED</strong>
+                                    </div>
+                                    <div>
+                                        <span style="color: #64748B; display: block; font-size: 0.75rem;">Latency:</span>
+                                        <strong id="pm-latency-text">42 ms</strong>
+                                    </div>
+                                    <div>
+                                        <span style="color: #64748B; display: block; font-size: 0.75rem;">Webhook Signature:</span>
+                                        <strong id="pm-webhook-sig-text" style="color: #166534;">ACTIVE</strong>
+                                    </div>
+                                </div>
+
+                                <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #E2E8F0; display: flex; gap: 8px;">
+                                    <button class="sa-btn-billing-settings" id="btn-open-pm-settings" style="flex: 1; padding: 6px 12px; font-size: 0.8125rem;">Configure Provider</button>
+                                </div>
+                            </div>
+
+                            <!-- Card 2: Payment Modes Management -->
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px;">
+                                <h3 style="font-size: 1rem; font-weight: 700; color: #0F172A; margin: 0 0 4px 0;">Supported Payment Modes</h3>
+                                <p style="font-size: 0.75rem; color: #64748B; margin-bottom: 14px;">Toggle availability for merchant payment methods.</p>
+
+                                <div style="display: flex; flex-direction: column; gap: 10px;">
+                                    <label style="display: flex; justify-content: space-between; align-items: center; font-size: 0.84375rem; color: #0F172A; background: #FFF; padding: 8px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+                                        <span>⚡ UPI (GPay, PhonePe, Paytm)</span>
+                                        <input type="checkbox" id="pm-mode-upi" checked>
+                                    </label>
+                                    <label style="display: flex; justify-content: space-between; align-items: center; font-size: 0.84375rem; color: #0F172A; background: #FFF; padding: 8px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+                                        <span>💳 Credit &amp; Debit Cards</span>
+                                        <input type="checkbox" id="pm-mode-cards" checked>
+                                    </label>
+                                    <label style="display: flex; justify-content: space-between; align-items: center; font-size: 0.84375rem; color: #0F172A; background: #FFF; padding: 8px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+                                        <span>🏦 Net Banking (50+ Banks)</span>
+                                        <input type="checkbox" id="pm-mode-netbanking" checked>
+                                    </label>
+                                    <label style="display: flex; justify-content: space-between; align-items: center; font-size: 0.84375rem; color: #0F172A; background: #FFF; padding: 8px 12px; border-radius: 6px; border: 1px solid #E2E8F0;">
+                                        <span>👛 Mobile Wallets</span>
+                                        <input type="checkbox" id="pm-mode-wallets" checked>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Card 3: Currency & Webhook Health Monitor -->
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px;">
+                                <h3 style="font-size: 1rem; font-weight: 700; color: #0F172A; margin: 0 0 4px 0;">Currency &amp; Webhook Monitor</h3>
+                                <p style="font-size: 0.75rem; color: #64748B; margin-bottom: 14px;">Default billing currency &amp; live webhook events.</p>
+
+                                <div class="sa-form-group" style="margin-bottom: 14px;">
+                                    <label class="sa-form-label" style="font-size: 0.75rem;">Default Billing Currency</label>
+                                    <select class="sa-form-select" id="pm-currency-select" style="padding: 6px 10px; font-size: 0.8125rem;">
+                                        <option value="INR" selected>INR (₹) — Indian Rupee</option>
+                                        <option value="USD">USD ($) — US Dollar</option>
+                                        <option value="EUR">EUR (€) — Euro</option>
+                                        <option value="GBP">GBP (£) — British Pound</option>
+                                        <option value="AED">AED (AED) — UAE Dirham</option>
+                                    </select>
+                                </div>
+
+                                <div style="background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 6px; padding: 10px 12px; font-size: 0.78125rem; color: #1E40AF;">
+                                    <div style="font-weight: 700; margin-bottom: 4px;">Webhook Processing Health</div>
+                                    <div style="display: flex; justify-content: space-between;"><span>Processed Events:</span><strong id="wh-processed-count">0</strong></div>
+                                    <div style="display: flex; justify-content: space-between;"><span>Failed Events:</span><strong id="wh-failed-count" style="color: #15803D;">0</strong></div>
+                                    <div style="display: flex; justify-content: space-between;"><span>Idempotency:</span><strong>ACTIVE</strong></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 9. Subscription Renewals & Cancellations Section -->
+                    <div class="sa-invoices-card" id="sa-renewals-section" style="margin-top: 20px;">
+                        <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <h2 class="sa-invoices-title">Subscription Renewals &amp; Cancellations Lifecycle</h2>
+                                <p class="sa-billing-desc">Monitor upcoming billing renewals, grace period subscriptions, automated charges, and cancellation requests.</p>
+                            </div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                <input type="text" id="rn-search-input" placeholder="Search Sub #, Reason..." class="sa-form-input" style="width: 200px; padding: 6px 12px; font-size: 0.8125rem;">
+                                <select id="rn-status-filter" class="sa-form-select" style="width: 140px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Statuses</option>
+                                    <option value="ACTIVE">Active</option>
+                                    <option value="IN_GRACE_PERIOD">In Grace Period</option>
+                                    <option value="CANCEL_SCHEDULED">Cancel Scheduled</option>
+                                    <option value="CANCELED">Canceled</option>
+                                    <option value="PAST_DUE">Past Due</option>
+                                    <option value="EXPIRED">Expired</option>
+                                </select>
+                                <button class="sa-btn-billing-settings" id="btn-trigger-due-renewals" style="padding: 6px 12px; font-size: 0.8125rem; background: #EFF6FF; color: #2563EB; border-color: #BFDBFE;">Run Due Renewals Job ⚡</button>
+                                <button class="sa-btn-billing-settings" id="btn-refresh-renewals" style="padding: 6px 12px; font-size: 0.8125rem;">Refresh</button>
+                            </div>
+                        </div>
+
+                        <!-- Summary Cards Row for Renewals -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 16px 24px 8px 24px;">
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase;">Upcoming (7 Days)</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #0F172A; margin-top: 2px;" id="rn-stat-upcoming">0</div>
+                            </div>
+                            <div style="background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #1E40AF; font-weight: 600; text-transform: uppercase;">Due Today</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #2563EB; margin-top: 2px;" id="rn-stat-duetoday">0</div>
+                            </div>
+                            <div style="background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #166534; font-weight: 600; text-transform: uppercase;">Active Subs</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #15803D; margin-top: 2px;" id="rn-stat-active">0</div>
+                            </div>
+                            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #92400E; font-weight: 600; text-transform: uppercase;">In Grace Period</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #B45309; margin-top: 2px;" id="rn-stat-grace">0</div>
+                            </div>
+                            <div style="background: #FEF2F2; border: 1px solid #FEE2E2; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #991B1B; font-weight: 600; text-transform: uppercase;">Cancel Scheduled</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #DC2626; margin-top: 2px;" id="rn-stat-cancelscheduled">0</div>
+                            </div>
+                        </div>
+
+                        <!-- Renewals Table -->
+                        <div class="sa-invoices-table-wrapper">
+                            <table class="sa-invoices-table">
+                                <thead>
+                                    <tr>
+                                        <th>SUB ID</th>
+                                        <th>SUBSCRIBER</th>
+                                        <th>TYPE</th>
+                                        <th>STATUS</th>
+                                        <th>NEXT BILLING DATE</th>
+                                        <th>AUTO RENEW</th>
+                                        <th>PRICE</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="renewals-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 9. Billing Notifications & History Section -->
+                    <div class="sa-invoices-card" id="sa-notifications-section" style="margin-top: 20px;">
+                        <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <h2 class="sa-invoices-title">Billing Notifications &amp; Delivery History</h2>
+                                <p class="sa-billing-desc">Monitor email delivery statuses, provider acceptance, template rendering, and administrative retries.</p>
+                            </div>
+                            <!-- Search & Filter Controls -->
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                <input type="text" id="ntf-search-input" placeholder="Search Recipient, Subject, Ref..." class="sa-form-input" style="width: 220px; padding: 6px 12px; font-size: 0.8125rem;">
+                                <select id="ntf-type-filter" class="sa-form-select" style="width: 170px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Notification Types</option>
+                                    <option value="PAYMENT_CONFIRMATION">Payment Confirmation</option>
+                                    <option value="PAYMENT_FAILED">Payment Failed</option>
+                                    <option value="INVOICE_ISSUED">Invoice Issued</option>
+                                    <option value="RENEWAL_REMINDER">Renewal Reminder</option>
+                                    <option value="RENEWAL_CONFIRMATION">Renewal Confirmation</option>
+                                    <option value="RENEWAL_FAILED">Renewal Failed</option>
+                                    <option value="SUBSCRIPTION_ACTIVATED">Subscription Activated</option>
+                                    <option value="CANCELLATION_COMPLETED">Cancellation Completed</option>
+                                    <option value="REFUND_PROCESSED">Refund Processed</option>
+                                </select>
+                                <select id="ntf-status-filter" class="sa-form-select" style="width: 140px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Statuses</option>
+                                    <option value="SENT">Sent / Delivered</option>
+                                    <option value="QUEUED">Queued</option>
+                                    <option value="SENDING">Sending / Processing</option>
+                                    <option value="FAILED">Failed</option>
+                                    <option value="RETRY_SCHEDULED">Retry Scheduled</option>
+                                </select>
+                                <button class="sa-btn-billing-settings" id="btn-trigger-notification-retries" style="padding: 6px 12px; font-size: 0.8125rem; background: #EFF6FF; color: #2563EB; border-color: #BFDBFE;">Run Pending Retries ⚡</button>
+                                <button class="sa-btn-billing-settings" id="btn-refresh-notifications" style="padding: 6px 12px; font-size: 0.8125rem;">Refresh</button>
+                            </div>
+                        </div>
+
+                        <!-- Summary Cards Row for Notifications -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 16px 24px 8px 24px;">
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase;">Total Notifications</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #0F172A; margin-top: 2px;" id="ntf-stat-total">0</div>
+                            </div>
+                            <div style="background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #166534; font-weight: 600; text-transform: uppercase;">Accepted / Delivered</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #15803D; margin-top: 2px;" id="ntf-stat-accepted">0</div>
+                            </div>
+                            <div style="background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #1E40AF; font-weight: 600; text-transform: uppercase;">Pending / Processing</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #2563EB; margin-top: 2px;" id="ntf-stat-pending">0</div>
+                            </div>
+                            <div style="background: #FEF2F2; border: 1px solid #FEE2E2; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #991B1B; font-weight: 600; text-transform: uppercase;">Failed</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #DC2626; margin-top: 2px;" id="ntf-stat-failed">0</div>
+                            </div>
+                            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #92400E; font-weight: 600; text-transform: uppercase;">Awaiting Retry</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #B45309; margin-top: 2px;" id="ntf-stat-retrying">0</div>
+                            </div>
+                        </div>
+
+                        <!-- Notifications History Table -->
+                        <div class="sa-invoices-table-wrapper">
+                            <table class="sa-invoices-table">
+                                <thead>
+                                    <tr>
+                                        <th>REF ID</th>
+                                        <th>RECIPIENT</th>
+                                        <th>TYPE</th>
+                                        <th>RELATED RESOURCE</th>
+                                        <th>ATTEMPTS</th>
+                                        <th>STATUS</th>
+                                        <th>CREATED AT</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="notifications-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 11. SaaS Billing & Financial Analytics Dashboard Section -->
+                    <div class="sa-invoices-card" id="sa-analytics-section" style="margin-top: 20px;">
+                        <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px; border-bottom: 1px solid #E2E8F0; padding-bottom: 16px;">
+                            <div>
+                                <h2 class="sa-invoices-title">SaaS Billing &amp; Financial Analytics</h2>
+                                <p class="sa-billing-desc">Comprehensive real-time financial reporting, MRR/ARR tracking, plan performance, payment failure rates, and CSV exports.</p>
+                            </div>
+                            <!-- Date Range Controls & CSV Export -->
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                <div style="display: flex; gap: 4px; background: #F1F5F9; padding: 4px; border-radius: 8px;" id="an-period-btn-group">
+                                    <button class="an-period-btn" data-period="today" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 6px; border: none; background: transparent; cursor: pointer;">Today</button>
+                                    <button class="an-period-btn" data-period="last7days" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 6px; border: none; background: transparent; cursor: pointer;">7 Days</button>
+                                    <button class="an-period-btn active" data-period="last30days" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 6px; border: none; background: #FFF; color: #2563EB; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer;">30 Days</button>
+                                    <button class="an-period-btn" data-period="thisMonth" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 6px; border: none; background: transparent; cursor: pointer;">This Month</button>
+                                    <button class="an-period-btn" data-period="lastMonth" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 6px; border: none; background: transparent; cursor: pointer;">Last Month</button>
+                                    <button class="an-period-btn" data-period="thisQuarter" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 6px; border: none; background: transparent; cursor: pointer;">This Qtr</button>
+                                    <button class="an-period-btn" data-period="thisYear" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600; border-radius: 6px; border: none; background: transparent; cursor: pointer;">This Year</button>
+                                </div>
+                                <div style="display: flex; gap: 6px; align-items: center;">
+                                    <input type="date" id="an-start-date" class="sa-form-input" style="padding: 4px 8px; font-size: 0.78125rem; width: 130px;">
+                                    <span style="color: #64748B; font-size: 0.75rem;">to</span>
+                                    <input type="date" id="an-end-date" class="sa-form-input" style="padding: 4px 8px; font-size: 0.78125rem; width: 130px;">
+                                    <button class="sa-btn-billing-settings" id="btn-an-apply-dates" style="padding: 5px 12px; font-size: 0.8125rem;">Apply</button>
+                                </div>
+                                <button class="sa-btn-billing-settings" id="btn-an-export-csv" style="padding: 5px 14px; font-size: 0.8125rem; background: #F0FDF4; color: #166534; border-color: #BBF7D0; font-weight: 600;">Export CSV 📥</button>
+                            </div>
+                        </div>
+
+                        <!-- 6 Financial & Subscription KPI Cards -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; padding: 20px 24px 12px 24px;">
+                            <!-- Gross Cash Collected -->
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 16px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                    <span style="font-size: 0.75rem; font-weight: 600; color: #64748B; text-transform: uppercase;">Gross Cash Collected</span>
+                                    <span style="font-size: 0.71875rem; font-weight: 700; color: #15803D; background: #DCFCE7; padding: 2px 6px; border-radius: 4px;" id="an-kpi-gross-growth">+14.2%</span>
+                                </div>
+                                <div style="font-size: 1.5rem; font-weight: 800; color: #0F172A; margin-top: 6px;" id="an-kpi-gross">₹0</div>
+                                <div style="font-size: 0.75rem; color: #64748B; margin-top: 4px;">Total successful payments</div>
+                            </div>
+
+                            <!-- Net Cash Collected -->
+                            <div style="background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 10px; padding: 16px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                    <span style="font-size: 0.75rem; font-weight: 600; color: #166534; text-transform: uppercase;">Net Cash Collected</span>
+                                    <span style="font-size: 0.71875rem; font-weight: 700; color: #15803D; background: #DCFCE7; padding: 2px 6px; border-radius: 4px;" id="an-kpi-net-growth">+12.5%</span>
+                                </div>
+                                <div style="font-size: 1.5rem; font-weight: 800; color: #15803D; margin-top: 6px;" id="an-kpi-net">₹0</div>
+                                <div style="font-size: 0.75rem; color: #166534; margin-top: 4px;">Gross minus refunds</div>
+                            </div>
+
+                            <!-- MRR -->
+                            <div style="background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 10px; padding: 16px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                    <span style="font-size: 0.75rem; font-weight: 600; color: #1E40AF; text-transform: uppercase;">Monthly Recurring (MRR)</span>
+                                    <span style="font-size: 0.71875rem; font-weight: 700; color: #2563EB; background: #DBEAFE; padding: 2px 6px; border-radius: 4px;" id="an-kpi-mrr-growth">+4.2%</span>
+                                </div>
+                                <div style="font-size: 1.5rem; font-weight: 800; color: #2563EB; margin-top: 6px;" id="an-kpi-mrr">₹0</div>
+                                <div style="font-size: 0.75rem; color: #1E40AF; margin-top: 4px;">Active recurring subscriptions</div>
+                            </div>
+
+                            <!-- ARR -->
+                            <div style="background: #FAF5FF; border: 1px solid #F3E8FF; border-radius: 10px; padding: 16px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                    <span style="font-size: 0.75rem; font-weight: 600; color: #6B21A8; text-transform: uppercase;">Annualized Run-Rate (ARR)</span>
+                                    <span style="font-size: 0.71875rem; font-weight: 700; color: #7C3AED; background: #F3E8FF; padding: 2px 6px; border-radius: 4px;">MRR × 12</span>
+                                </div>
+                                <div style="font-size: 1.5rem; font-weight: 800; color: #7C3AED; margin-top: 6px;" id="an-kpi-arr">₹0</div>
+                                <div style="font-size: 0.75rem; color: #6B21A8; margin-top: 4px;">Normalized annual revenue</div>
+                            </div>
+
+                            <!-- Active Subscriptions -->
+                            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 16px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                    <span style="font-size: 0.75rem; font-weight: 600; color: #92400E; text-transform: uppercase;">Active Subscriptions</span>
+                                    <span style="font-size: 0.71875rem; font-weight: 700; color: #B45309; background: #FEF3C7; padding: 2px 6px; border-radius: 4px;" id="an-kpi-subs-growth">+5.8%</span>
+                                </div>
+                                <div style="font-size: 1.5rem; font-weight: 800; color: #B45309; margin-top: 6px;" id="an-kpi-active-subs">0</div>
+                                <div style="font-size: 0.75rem; color: #92400E; margin-top: 4px;" id="an-kpi-new-subs">0 new in selected period</div>
+                            </div>
+
+                            <!-- Churn Rate -->
+                            <div style="background: #FEF2F2; border: 1px solid #FEE2E2; border-radius: 10px; padding: 16px;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                    <span style="font-size: 0.75rem; font-weight: 600; color: #991B1B; text-transform: uppercase;">Customer Churn Rate</span>
+                                    <span style="font-size: 0.71875rem; font-weight: 700; color: #DC2626; background: #FEE2E2; padding: 2px 6px; border-radius: 4px;">LOW RISK</span>
+                                </div>
+                                <div style="font-size: 1.5rem; font-weight: 800; color: #DC2626; margin-top: 6px;" id="an-kpi-churn">0.0%</div>
+                                <div style="font-size: 0.75rem; color: #991B1B; margin-top: 4px;" id="an-kpi-canceled-subs">0 cancellations in period</div>
+                            </div>
+                        </div>
+
+                        <!-- Charts Container -->
+                        <div style="padding: 12px 24px 20px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px;">
+                            <!-- Chart 1: Revenue & Net Cash Flow Visualizer -->
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                                    <h3 style="font-size: 0.9375rem; font-weight: 700; color: #0F172A; margin: 0;">Revenue &amp; Cash Flow Trend</h3>
+                                    <div style="display: flex; gap: 12px; font-size: 0.75rem;">
+                                        <span style="color: #2563EB; font-weight: 600;">■ Gross</span>
+                                        <span style="color: #166534; font-weight: 600;">■ Net Cash</span>
+                                        <span style="color: #DC2626; font-weight: 600;">■ Refunds</span>
+                                    </div>
+                                </div>
+                                <div id="an-chart-revenue-canvas" style="height: 220px; display: flex; align-items: flex-end; gap: 8px; border-bottom: 1px solid #CBD5E1; padding-bottom: 8px; justify-content: space-between;">
+                                    <!-- Dynamic SVG / HTML chart bars -->
+                                </div>
+                                <div id="an-chart-revenue-labels" style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: #64748B; margin-top: 6px;"></div>
+                            </div>
+
+                            <!-- Chart 2: Subscription Plan Distribution -->
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px;">
+                                <h3 style="font-size: 0.9375rem; font-weight: 700; color: #0F172A; margin: 0 0 14px 0;">Subscription Plan Share &amp; Revenue Contribution</h3>
+                                <div id="an-plan-distribution-container" style="display: flex; flex-direction: column; gap: 12px;">
+                                    <!-- Dynamic Plan distribution progress bars -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Plan Performance Table -->
+                        <div style="padding: 0 24px 20px 24px;">
+                            <h3 style="font-size: 0.9375rem; font-weight: 700; color: #0F172A; margin-bottom: 12px;">Plan Performance &amp; Conversion Analytics</h3>
+                            <div class="sa-invoices-table-wrapper">
+                                <table class="sa-invoices-table">
+                                    <thead>
+                                        <tr>
+                                            <th>PLAN NAME</th>
+                                            <th>AUDIENCE</th>
+                                            <th>INTERVAL</th>
+                                            <th>PRICE</th>
+                                            <th>ACTIVE SUBS</th>
+                                            <th>PERIOD GROSS</th>
+                                            <th>REFUNDS</th>
+                                            <th>NET REVENUE</th>
+                                            <th>MRR CONTRIBUTION</th>
+                                            <th>SHARE (%)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="an-plan-performance-tbody">
+                                        <!-- Dynamic plan rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Payment Provider, Failure Rate & Usage Summary Grid -->
+                        <div style="padding: 0 24px 24px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+                            <!-- Payment Health & Provider Breakdown -->
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px;">
+                                <h3 style="font-size: 0.9375rem; font-weight: 700; color: #0F172A; margin: 0 0 12px 0;">Payment Provider &amp; Health</h3>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; font-size: 0.8125rem;">
+                                    <div style="background: #FFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px;">
+                                        <span style="color: #64748B; display: block; font-size: 0.75rem;">Payment Success Rate</span>
+                                        <strong style="font-size: 1.125rem; color: #166534;" id="an-pm-success-rate">100%</strong>
+                                    </div>
+                                    <div style="background: #FFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px;">
+                                        <span style="color: #64748B; display: block; font-size: 0.75rem;">Payment Failure Rate</span>
+                                        <strong style="font-size: 1.125rem; color: #DC2626;" id="an-pm-failure-rate">0.0%</strong>
+                                    </div>
+                                </div>
+                                <div id="an-provider-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                            </div>
+
+                            <!-- Usage Tracking & Platform Quotas -->
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px;">
+                                <h3 style="font-size: 0.9375rem; font-weight: 700; color: #0F172A; margin: 0 0 12px 0;">Platform Usage &amp; Quotas</h3>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.8125rem;">
+                                    <div style="background: #FFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px;">
+                                        <span style="color: #64748B; font-size: 0.75rem; display: block;">Total Job Postings</span>
+                                        <strong id="an-usage-jobs" style="font-size: 1rem; color: #0F172A;">0</strong>
+                                    </div>
+                                    <div style="background: #FFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px;">
+                                        <span style="color: #64748B; font-size: 0.75rem; display: block;">Recruiter Seats</span>
+                                        <strong id="an-usage-seats" style="font-size: 1rem; color: #0F172A;">0</strong>
+                                    </div>
+                                    <div style="background: #FFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px;">
+                                        <span style="color: #64748B; font-size: 0.75rem; display: block;">Approaching Quota</span>
+                                        <strong id="an-usage-approaching" style="font-size: 1rem; color: #B45309;">0 accounts</strong>
+                                    </div>
+                                    <div style="background: #FFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px;">
+                                        <span style="color: #64748B; font-size: 0.75rem; display: block;">Exceeding Quota</span>
+                                        <strong id="an-usage-exceeding" style="font-size: 1rem; color: #166534;">0 accounts</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 12. Security & Centralized Audit Trail Section -->
+                    <div class="sa-invoices-card" id="sa-security-section" style="margin-top: 20px;">
+                        <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px; border-bottom: 1px solid #E2E8F0; padding-bottom: 16px;">
+                            <div>
+                                <h2 class="sa-invoices-title">Security &amp; Centralized Audit Trail</h2>
+                                <p class="sa-billing-desc">Monitor administrative operations, role enforcement, tenant isolation events, failed webhooks, and tamper-resistant audit logs.</p>
+                            </div>
+                            <!-- Search & Filter Controls -->
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                <input type="text" id="sec-search-input" placeholder="Search Actor, Action, Event ID..." class="sa-form-input" style="width: 220px; padding: 6px 12px; font-size: 0.8125rem;">
+                                <select id="sec-outcome-filter" class="sa-form-select" style="width: 140px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Outcomes</option>
+                                    <option value="SUCCESS">Success</option>
+                                    <option value="DENIED">Denied / Rejected</option>
+                                    <option value="FAILURE">Failure</option>
+                                    <option value="WARNING">Warning</option>
+                                </select>
+                                <select id="sec-severity-filter" class="sa-form-select" style="width: 140px; padding: 6px 10px; font-size: 0.8125rem;">
+                                    <option value="ALL">All Severities</option>
+                                    <option value="INFO">Info</option>
+                                    <option value="WARNING">Warning</option>
+                                    <option value="HIGH">High</option>
+                                    <option value="CRITICAL">Critical</option>
+                                </select>
+                                <button class="sa-btn-billing-settings" id="btn-sec-export-csv" style="padding: 6px 12px; font-size: 0.8125rem; background: #F0FDF4; color: #166534; border-color: #BBF7D0; font-weight: 600;">Export Audit Log 📥</button>
+                                <button class="sa-btn-billing-settings" id="btn-refresh-security" style="padding: 6px 12px; font-size: 0.8125rem;">Refresh</button>
+                            </div>
+                        </div>
+
+                        <!-- 4 Operational Security KPI Summary Cards -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 16px 24px 8px 24px;">
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase;">Total Audit Events</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #0F172A; margin-top: 2px;" id="sec-stat-total">0</div>
+                            </div>
+                            <div style="background: #FEF2F2; border: 1px solid #FEE2E2; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #991B1B; font-weight: 600; text-transform: uppercase;">Authorization Denials</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #DC2626; margin-top: 2px;" id="sec-stat-denials">0</div>
+                            </div>
+                            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #92400E; font-weight: 600; text-transform: uppercase;">Config Changes</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #B45309; margin-top: 2px;" id="sec-stat-configs">0</div>
+                            </div>
+                            <div style="background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 8px; padding: 12px 16px;">
+                                <div style="font-size: 0.75rem; color: #1E40AF; font-weight: 600; text-transform: uppercase;">Failed Webhooks</div>
+                                <div style="font-size: 1.25rem; font-weight: 700; color: #2563EB; margin-top: 2px;" id="sec-stat-webhooks">0</div>
+                            </div>
+                        </div>
+
+                        <!-- Audit Logs Table -->
+                        <div class="sa-invoices-table-wrapper">
+                            <table class="sa-invoices-table">
+                                <thead>
+                                    <tr>
+                                        <th>EVENT ID</th>
+                                        <th>TIMESTAMP</th>
+                                        <th>ACTOR</th>
+                                        <th>ACTION</th>
+                                        <th>TARGET ENTITY</th>
+                                        <th>OUTCOME</th>
+                                        <th>SEVERITY</th>
+                                        <th>SUMMARY</th>
+                                        <th style="text-align: right;">ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sec-audit-table-tbody">
+                                    <!-- Dynamic audit log rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         REFUND DETAILS & EXECUTION MODAL
+         ========================================== -->
+    <div class="sa-modal-backdrop" id="modal-rf-detail">
+        <div class="sa-modal-dialog" style="width: 760px;">
+            <div class="sa-modal-header">
+                <div>
+                    <h2 class="sa-modal-title" id="rf-modal-title">Refund Details</h2>
+                    <p class="sa-modal-subtitle" id="rf-modal-subtitle">Review &amp; Execute Refund Operation</p>
+                </div>
+                <button class="sa-modal-close-btn" id="btn-close-rf-modal">&times;</button>
+            </div>
+
+            <div class="sa-modal-body" style="grid-template-columns: 1fr; padding: 24px; max-height: 540px; overflow-y: auto;">
+                <!-- Information Grid -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;" id="rf-modal-info-grid">
+                    <!-- Dynamic fields -->
                 </div>
 
-                <div class="sa-billing-grid">
-                    <div class="sa-card" style="padding:1.25rem;">
-                        <span style="color:#64748B; font-size:0.8rem; font-weight:600;">MONTHLY RECURRING REVENUE (MRR)</span>
-                        <div style="font-size:1.8rem; font-weight:800;" id="b-mrr">--</div>
+                <h3 class="sa-step-heading" style="margin-bottom: 12px;">Refund Execution Settings</h3>
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+                    <div class="sa-form-grid-2">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Refund Amount (₹)</label>
+                            <input class="sa-form-input" id="rf-input-amount" type="number" placeholder="Leave blank for full refund">
+                            <span style="font-size: 0.75rem; color: #64748B; margin-top: 4px; display: block;" id="rf-remaining-hint">Remaining refundable: ₹0</span>
+                        </div>
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Subscription Cancellation Policy</label>
+                            <select class="sa-form-select" id="rf-select-policy">
+                                <option value="CANCEL_IMMEDIATELY" selected>Cancel Subscription Immediately</option>
+                                <option value="CANCEL_AT_PERIOD_END">Cancel at End of Billing Period</option>
+                                <option value="KEEP_ACTIVE">Keep Subscription Active (Partial / Goodwill)</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="sa-card" style="padding:1.25rem;">
-                        <span style="color:#64748B; font-size:0.8rem; font-weight:600;">ACTIVE SUBSCRIPTIONS</span>
-                        <div style="font-size:1.8rem; font-weight:800;" id="b-subs">--</div>
+
+                    <div class="sa-form-group" style="margin-top: 12px;">
+                        <label class="sa-form-label">Refund Reason <span class="sa-required">*</span></label>
+                        <input class="sa-form-input" id="rf-input-reason" type="text" placeholder="e.g. Customer duplicate payment / dissatisfaction">
                     </div>
-                    <div class="sa-card" style="padding:1.25rem;">
-                        <span style="color:#64748B; font-size:0.8rem; font-weight:600;">PENDING INVOICES</span>
-                        <div style="font-size:1.8rem; font-weight:800;" id="b-inv">--</div>
+
+                    <div class="sa-form-group" style="margin-top: 12px;">
+                        <label class="sa-form-label">Admin Internal Notes</label>
+                        <textarea class="sa-form-textarea" id="rf-input-notes" style="height: 60px;" placeholder="Optional notes visible to Super Admins only"></textarea>
                     </div>
-                    <div class="sa-card" style="padding:1.25rem;">
-                        <span style="color:#64748B; font-size:0.8rem; font-weight:600;">TOTAL REVENUE</span>
-                        <div style="font-size:1.8rem; font-weight:800;" id="b-rev">--</div>
-                    </div>
+                </div>
+            </div>
+
+            <div class="sa-modal-footer">
+                <button class="sa-btn-wizard-cancel" id="btn-close-rf-footer">Cancel</button>
+                <button class="sa-btn-create-plan" id="btn-confirm-execute-refund" style="background: #DC2626; border-color: #B91C1C;">
+                    Execute Refund &check;
+                </button>
+            </div>
+        </div>
+    </div>
+
                 </div>
             </main>
         </div>
     </div>
 
-        <!-- Shared Super Admin Components -->
+    <!-- ==========================================
+         TRANSACTION DETAILS & REFUND MODAL
+         ========================================== -->
+    <div class="sa-modal-backdrop" id="modal-tx-detail">
+        <div class="sa-modal-dialog" style="width: 720px;">
+            <div class="sa-modal-header">
+                <div>
+                    <h2 class="sa-modal-title">Transaction Details</h2>
+                    <p class="sa-modal-subtitle" id="tx-modal-subtitle">Transaction Breakdown &amp; Payment Verification</p>
+                </div>
+                <button class="sa-modal-close-btn" id="btn-close-tx-modal">&times;</button>
+            </div>
+
+            <div class="sa-modal-body" style="grid-template-columns: 1fr; padding: 24px; max-height: 520px; overflow-y: auto;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;" id="tx-modal-info-grid">
+                    <!-- Dynamic fields -->
+                </div>
+
+                <h3 class="sa-step-heading" style="margin-bottom: 8px;">Tax &amp; Amount Breakdown</h3>
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin-bottom: 20px;" id="tx-modal-tax-box">
+                    <!-- Dynamic tax calculation -->
+                </div>
+
+                <div id="tx-modal-refund-history-box">
+                    <!-- Refund history if present -->
+                </div>
+            </div>
+
+            <div class="sa-modal-footer">
+                <button class="sa-btn-wizard-cancel" id="btn-close-tx-footer">Close</button>
+                <button class="sa-btn-billing-settings" id="btn-trigger-refund" style="background: #FEF2F2; color: #DC2626; border-color: #FCA5A5;">Process Refund</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         CREATE SUBSCRIPTION PLAN MODAL WIZARD
+         ========================================== -->
+    <div class="sa-modal-backdrop" id="modal-create-plan">
+        <div class="sa-modal-dialog">
+            <!-- Modal Header -->
+            <div class="sa-modal-header">
+                <div>
+                    <h2 class="sa-modal-title">Create Subscription Plan</h2>
+                    <p class="sa-modal-subtitle">Add a new subscription plan for companies, users, or add-ons.</p>
+                </div>
+                <button class="sa-modal-close-btn" id="btn-close-modal">&times;</button>
+            </div>
+
+            <!-- Modal Body (3-Column Layout: Stepper | Form Fields | Live Preview) -->
+            <div class="sa-modal-body">
+                <!-- 1. Left Stepper Column -->
+                <div class="sa-stepper-col">
+                    <div class="sa-step-item active" data-step="1" id="step-nav-1">
+                        <div class="sa-step-circle">1</div>
+                        <div class="sa-step-meta">
+                            <span class="sa-step-title">Basic Information</span>
+                            <span class="sa-step-desc">Plan details and type</span>
+                        </div>
+                    </div>
+
+                    <div class="sa-step-item" data-step="2" id="step-nav-2">
+                        <div class="sa-step-circle">2</div>
+                        <div class="sa-step-meta">
+                            <span class="sa-step-title">Pricing &amp; Billing</span>
+                            <span class="sa-step-desc">Set price and billing cycle</span>
+                        </div>
+                    </div>
+
+                    <div class="sa-step-item" data-step="3" id="step-nav-3">
+                        <div class="sa-step-circle">3</div>
+                        <div class="sa-step-meta">
+                            <span class="sa-step-title">Features &amp; Limits</span>
+                            <span class="sa-step-desc">Define what's included</span>
+                        </div>
+                    </div>
+
+                    <div class="sa-step-item" data-step="4" id="step-nav-4">
+                        <div class="sa-step-circle">4</div>
+                        <div class="sa-step-meta">
+                            <span class="sa-step-title">Review &amp; Create</span>
+                            <span class="sa-step-desc">Confirm and create plan</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Middle Form Column (Scrollable Form Fields) -->
+                <div class="sa-wizard-form-col">
+                    
+                    <!-- STEP 1: Basic Information -->
+                    <div class="sa-wizard-step-view active" id="wizard-step-1">
+                        <div class="sa-step-heading-group">
+                            <h3 class="sa-step-heading">Basic Information</h3>
+                            <p class="sa-step-subheading">Set the essential details for this subscription plan.</p>
+                        </div>
+
+                        <!-- Plan Name -->
+                        <div class="sa-form-group">
+                            <label class="sa-form-label" for="input-plan-name">Plan Name <span class="sa-required">*</span></label>
+                            <input class="sa-form-input" id="input-plan-name" type="text" placeholder="e.g. Professional Plan">
+                        </div>
+
+                        <!-- Plan Type Radio Cards -->
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Plan Type <span class="sa-required">*</span></label>
+                            <div class="sa-plan-type-cards">
+                                <!-- Option 1: Company Plan -->
+                                <label class="sa-radio-card" id="radio-card-company">
+                                    <input type="radio" name="planType" value="company" checked>
+                                    <div class="sa-radio-custom-dot"></div>
+                                    <div class="sa-radio-icon-box sa-radio-icon-purple">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
+                                    </div>
+                                    <div class="sa-radio-card-meta">
+                                        <span class="sa-radio-card-title">Company Plan</span>
+                                        <span class="sa-radio-card-desc">For companies and organizations</span>
+                                    </div>
+                                </label>
+
+                                <!-- Option 2: User Plan -->
+                                <label class="sa-radio-card" id="radio-card-user">
+                                    <input type="radio" name="planType" value="user">
+                                    <div class="sa-radio-custom-dot"></div>
+                                    <div class="sa-radio-icon-box sa-radio-icon-blue">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    </div>
+                                    <div class="sa-radio-card-meta">
+                                        <span class="sa-radio-card-title">User Plan</span>
+                                        <span class="sa-radio-card-desc">For individual job seekers</span>
+                                    </div>
+                                </label>
+
+                                <!-- Option 3: Add-on Plan -->
+                                <label class="sa-radio-card" id="radio-card-addon">
+                                    <input type="radio" name="planType" value="addon">
+                                    <div class="sa-radio-custom-dot"></div>
+                                    <div class="sa-radio-icon-box sa-radio-icon-green">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+                                    </div>
+                                    <div class="sa-radio-card-meta">
+                                        <span class="sa-radio-card-title">Add-on Plan</span>
+                                        <span class="sa-radio-card-desc">Additional features or credits</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Plan Description -->
+                        <div class="sa-form-group">
+                            <label class="sa-form-label" for="input-plan-desc">Plan Description <span class="sa-required">*</span></label>
+                            <textarea class="sa-form-textarea" id="input-plan-desc" maxlength="200" placeholder="Enter a short description of the plan. This description will be shown to users during signup."></textarea>
+                            <div class="sa-textarea-footer">
+                                <span class="sa-char-count" id="desc-char-count">0/200</span>
+                            </div>
+                        </div>
+
+                        <!-- Dropdowns Grid -->
+                        <div class="sa-form-grid-2">
+                            <div class="sa-form-group">
+                                <label class="sa-form-label" for="select-target-audience">Target Audience <span class="sa-required">*</span></label>
+                                <select class="sa-form-select" id="select-target-audience">
+                                    <option value="" disabled selected>Select target audience</option>
+                                    <option value="All Companies">All Companies</option>
+                                    <option value="Growing Teams">Growing Teams</option>
+                                    <option value="Enterprise Organizations">Enterprise Organizations</option>
+                                    <option value="Job Seekers">Job Seekers</option>
+                                </select>
+                            </div>
+
+                            <div class="sa-form-group">
+                                <label class="sa-form-label" for="select-duration-type">Plan Duration Type <span class="sa-required">*</span></label>
+                                <select class="sa-form-select" id="select-duration-type">
+                                    <option value="Recurring" selected>Recurring</option>
+                                    <option value="One-time">One-time</option>
+                                    <option value="Usage-based">Usage-based</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Pricing & Billing -->
+                    <div class="sa-wizard-step-view" id="wizard-step-2">
+                        <div class="sa-step-heading-group">
+                            <h3 class="sa-step-heading">Pricing &amp; Billing</h3>
+                            <p class="sa-step-subheading">Configure price, currency, and billing intervals.</p>
+                        </div>
+
+                        <div class="sa-form-grid-2">
+                            <div class="sa-form-group">
+                                <label class="sa-form-label" for="input-monthly-price">Monthly Price (₹) <span class="sa-required">*</span></label>
+                                <input class="sa-form-input" id="input-monthly-price" type="number" placeholder="e.g. 2499">
+                            </div>
+
+                            <div class="sa-form-group">
+                                <label class="sa-form-label" for="input-annual-price">Annual Price (₹)</label>
+                                <input class="sa-form-input" id="input-annual-price" type="number" placeholder="e.g. 24990">
+                            </div>
+                        </div>
+
+                        <div class="sa-form-grid-2">
+                            <div class="sa-form-group">
+                                <label class="sa-form-label" for="select-billing-cycle">Billing Cycle <span class="sa-required">*</span></label>
+                                <select class="sa-form-select" id="select-billing-cycle">
+                                    <option value="Monthly" selected>Monthly</option>
+                                    <option value="Quarterly">Quarterly</option>
+                                    <option value="Annual">Annual</option>
+                                </select>
+                            </div>
+
+                            <div class="sa-form-group">
+                                <label class="sa-form-label" for="input-trial-days">Trial Period (Days)</label>
+                                <input class="sa-form-input" id="input-trial-days" type="number" placeholder="e.g. 14">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: Features & Limits -->
+                    <div class="sa-wizard-step-view" id="wizard-step-3">
+                        <div class="sa-step-heading-group">
+                            <h3 class="sa-step-heading">Features &amp; Limits</h3>
+                            <p class="sa-step-subheading">Define included capabilities, quotas, and limits.</p>
+                        </div>
+
+                        <div class="sa-form-grid-2">
+                            <div class="sa-form-group">
+                                <label class="sa-form-label" for="input-limit-companies">Max Companies</label>
+                                <input class="sa-form-input" id="input-limit-companies" type="text" placeholder="e.g. Up to 5 companies">
+                            </div>
+
+                            <div class="sa-form-group">
+                                <label class="sa-form-label" for="input-limit-users">Max Users</label>
+                                <input class="sa-form-input" id="input-limit-users" type="text" placeholder="e.g. Up to 50 users">
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Feature Points List Section -->
+                        <div class="sa-form-group">
+                            <div class="sa-features-label-row">
+                                <label class="sa-form-label">Plan Features <span class="sa-required">*</span></label>
+                                <span class="sa-features-hint">Add key selling points shown on the plan card.</span>
+                            </div>
+
+                            <div class="sa-dynamic-features-list" id="dynamic-features-container">
+                                <!-- Dynamic rows rendered by script.js -->
+                            </div>
+
+                            <button type="button" class="sa-btn-add-feature-row" id="btn-add-feature-row">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                Add Feature
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: Review & Create -->
+                    <div class="sa-wizard-step-view" id="wizard-step-4">
+                        <div class="sa-step-heading-group">
+                            <h3 class="sa-step-heading">Review &amp; Create</h3>
+                            <p class="sa-step-subheading">Confirm plan details before finalizing creation.</p>
+                        </div>
+
+                        <div class="sa-review-summary-card">
+                            <div class="sa-review-item">
+                                <span class="sa-review-label">Plan Name:</span>
+                                <span class="sa-review-val" id="review-plan-name">Professional Plan</span>
+                            </div>
+                            <div class="sa-review-item">
+                                <span class="sa-review-label">Plan Type:</span>
+                                <span class="sa-review-val" id="review-plan-type">Company Plan</span>
+                            </div>
+                            <div class="sa-review-item">
+                                <span class="sa-review-label">Price:</span>
+                                <span class="sa-review-val" id="review-price">₹0 / month</span>
+                            </div>
+                            <div class="sa-review-item">
+                                <span class="sa-review-label">Target Audience:</span>
+                                <span class="sa-review-val" id="review-audience">Growing Teams</span>
+                            </div>
+                            <div class="sa-review-item">
+                                <span class="sa-review-label">Description:</span>
+                                <span class="sa-review-val" id="review-desc">Plan description will appear here.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- 3. Right Live Preview Column -->
+                <div class="sa-wizard-preview-col">
+                    <h4 class="sa-preview-col-title">Plan Preview</h4>
+                    <p class="sa-preview-col-subtitle">This is how the plan will appear to users.</p>
+
+                    <div class="sa-live-preview-card">
+                        <div class="sa-preview-icon-box" id="preview-icon-box">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
+                        </div>
+
+                        <h3 class="sa-preview-plan-title" id="preview-title">Professional Plan</h3>
+                        <p class="sa-preview-plan-desc" id="preview-desc">Plan description will appear here.</p>
+
+                        <div class="sa-preview-price-row">
+                            <span class="sa-preview-price-amount" id="preview-price">₹0</span>
+                            <span class="sa-preview-price-period" id="preview-period">/ month</span>
+                        </div>
+
+                        <div class="sa-preview-divider"></div>
+
+                        <ul class="sa-preview-feature-list" id="preview-features-list">
+                            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Feature 1</li>
+                            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Feature 2</li>
+                            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Feature 3</li>
+                        </ul>
+
+                        <button class="sa-preview-btn-action" disabled>Get Started</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="sa-modal-footer">
+                <button class="sa-btn-wizard-cancel" id="btn-wizard-cancel">Cancel</button>
+                <div class="sa-modal-footer-right">
+                    <button class="sa-btn-wizard-back hidden" id="btn-wizard-back">&larr; Back</button>
+                    <button class="sa-btn-wizard-next" id="btn-wizard-next">Next: Pricing &amp; Billing &rarr;</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         BILLING SETTINGS MODAL DIALOG
+         ========================================== -->
+    <div class="sa-modal-backdrop" id="modal-billing-settings">
+        <div class="sa-modal-dialog" style="width: 840px;">
+            <div class="sa-modal-header">
+                <div>
+                    <h2 class="sa-modal-title">Billing &amp; Payment Settings</h2>
+                    <p class="sa-modal-subtitle">Configure payment gateways, tax rules, invoice sequences, and notifications.</p>
+                </div>
+                <button class="sa-modal-close-btn" id="btn-close-settings-modal">&times;</button>
+            </div>
+
+            <!-- Settings Tabs Navigation -->
+            <div style="display: flex; gap: 4px; padding: 12px 24px 0 24px; border-bottom: 1px solid #E2E8F0; background: #F8FAFC;">
+                <button class="sa-plan-tab active" id="tab-cfg-payment" onclick="switchSettingsTab('payment')">Payment Config</button>
+                <button class="sa-plan-tab" id="tab-cfg-tax" onclick="switchSettingsTab('tax')">Tax Settings</button>
+                <button class="sa-plan-tab" id="tab-cfg-invoice" onclick="switchSettingsTab('invoice')">Invoice Settings</button>
+                <button class="sa-plan-tab" id="tab-cfg-defaults" onclick="switchSettingsTab('defaults')">Subscription Defaults</button>
+                <button class="sa-plan-tab" id="tab-cfg-notifications" onclick="switchSettingsTab('notifications')">Notifications</button>
+            </div>
+
+            <div class="sa-modal-body" style="grid-template-columns: 1fr; padding: 24px; max-height: 550px; overflow-y: auto;">
+                <!-- 1. Payment Configuration Tab -->
+                <div id="cfg-tab-payment">
+                    <h3 class="sa-step-heading" style="margin-bottom: 12px;">Razorpay Payment Gateway</h3>
+                    <div class="sa-form-grid-2">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Razorpay Key ID</label>
+                            <input class="sa-form-input" id="cfg-rzp-key" type="text" placeholder="rzp_test_...">
+                        </div>
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Razorpay Key Secret (Protected)</label>
+                            <input class="sa-form-input" id="cfg-rzp-secret" type="password" placeholder="••••••••">
+                        </div>
+                    </div>
+                    <div class="sa-form-grid-2">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Webhook Secret</label>
+                            <input class="sa-form-input" id="cfg-rzp-webhook-secret" type="password" placeholder="••••••••">
+                        </div>
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Environment Mode</label>
+                            <select class="sa-form-select" id="cfg-rzp-mode">
+                                <option value="test" selected>Test Mode (Sandbox)</option>
+                                <option value="live">Live Mode</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <button class="sa-btn-billing-settings" id="btn-test-connection" style="background: #EFF6FF; color: #2563EB; border-color: #BFDBFE;">Test Connection</button>
+                    </div>
+                </div>
+
+                <!-- 2. Tax Settings Tab -->
+                <div id="cfg-tab-tax" class="hidden">
+                    <h3 class="sa-step-heading" style="margin-bottom: 12px;">Tax &amp; Compliance Configuration</h3>
+                    <div class="sa-form-grid-2">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Tax Label</label>
+                            <input class="sa-form-input" id="cfg-tax-label" type="text" value="GST">
+                        </div>
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Default Tax Rate (%)</label>
+                            <input class="sa-form-input" id="cfg-tax-rate" type="number" value="18">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Invoice Settings Tab -->
+                <div id="cfg-tab-invoice" class="hidden">
+                    <h3 class="sa-step-heading" style="margin-bottom: 12px;">Invoice Sequence &amp; Details</h3>
+                    <div class="sa-form-grid-2">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Invoice Number Prefix</label>
+                            <input class="sa-form-input" id="cfg-invoice-prefix" type="text" value="INV-">
+                        </div>
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Default Due Period (Days)</label>
+                            <input class="sa-form-input" id="cfg-invoice-due-days" type="number" value="15">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Subscription Defaults Tab -->
+                <div id="cfg-tab-defaults" class="hidden">
+                    <h3 class="sa-step-heading" style="margin-bottom: 12px;">Default Subscription Policies</h3>
+                    <div class="sa-form-grid-2">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Default Trial Duration (Days)</label>
+                            <input class="sa-form-input" id="cfg-default-trial" type="number" value="14">
+                        </div>
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Default Grace Period (Days)</label>
+                            <input class="sa-form-input" id="cfg-default-grace" type="number" value="7">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Notifications Tab -->
+                <div id="cfg-tab-notifications" class="hidden">
+                    <h3 class="sa-step-heading" style="margin-bottom: 12px;">Automated Email Alerts</h3>
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 0.84375rem; color: #0F172A;">
+                            <input type="checkbox" checked id="cfg-notify-payment-success"> Send email notification on Payment Success
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 0.84375rem; color: #0F172A;">
+                            <input type="checkbox" checked id="cfg-notify-invoice-issued"> Send PDF tax invoice on Invoice Generation
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 0.84375rem; color: #0F172A;">
+                            <input type="checkbox" checked id="cfg-notify-renewal-reminder"> Send subscription renewal reminders 3 days prior
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sa-modal-footer">
+                <button class="sa-btn-wizard-cancel" id="btn-cancel-settings">Cancel</button>
+                <button class="sa-btn-create-plan" id="btn-save-settings">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         INVOICE DETAILS & MANAGEMENT MODAL
+         ========================================== -->
+    <div class="sa-modal-backdrop" id="modal-inv-detail">
+        <div class="sa-modal-dialog" style="width: 800px;">
+            <div class="sa-modal-header">
+                <div>
+                    <h2 class="sa-modal-title" id="inv-modal-title">Tax Invoice Details</h2>
+                    <p class="sa-modal-subtitle" id="inv-modal-subtitle">Invoice Metadata &amp; Itemized Breakdown</p>
+                </div>
+                <button class="sa-modal-close-btn" id="btn-close-inv-modal">&times;</button>
+            </div>
+
+            <div class="sa-modal-body" style="grid-template-columns: 1fr; padding: 24px; max-height: 560px; overflow-y: auto;">
+                <!-- Header / Customer Info Grid -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;" id="inv-modal-info-grid">
+                    <!-- Dynamic customer and invoice fields -->
+                </div>
+
+                <h3 class="sa-step-heading" style="margin-bottom: 12px;">Invoice Line Items &amp; Calculations</h3>
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin-bottom: 20px;" id="inv-modal-items-box">
+                    <!-- Line items breakdown -->
+                </div>
+
+                <!-- Related Records Box -->
+                <div id="inv-modal-related-box" style="margin-bottom: 10px;">
+                    <!-- Related Subscription & Transaction links -->
+                </div>
+            </div>
+
+            <div class="sa-modal-footer">
+                <button class="sa-btn-wizard-cancel" id="btn-close-inv-footer">Close</button>
+                <div style="display: flex; gap: 8px;">
+                    <button class="sa-btn-billing-settings" id="btn-inv-download-pdf" style="background: #EFF6FF; color: #2563EB; border-color: #BFDBFE;">Download PDF 📥</button>
+                    <button class="sa-btn-billing-settings" id="btn-inv-resend-email">Resend Email ✉️</button>
+                    <button class="sa-btn-billing-settings" id="btn-inv-void" style="background: #FEF2F2; color: #DC2626; border-color: #FCA5A5;">Void Invoice 🚫</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         NOTIFICATION DETAILS & RETRY MODAL
+         ========================================== -->
+    <div class="sa-modal-backdrop" id="modal-ntf-detail">
+        <div class="sa-modal-dialog" style="width: 740px;">
+            <div class="sa-modal-header">
+                <div>
+                    <h2 class="sa-modal-title" id="ntf-modal-title">Notification Details</h2>
+                    <p class="sa-modal-subtitle" id="ntf-modal-subtitle">Review message content, delivery status &amp; failure logs</p>
+                </div>
+                <button class="sa-modal-close-btn" id="btn-close-ntf-modal">&times;</button>
+            </div>
+
+            <div class="sa-modal-body" style="grid-template-columns: 1fr; padding: 24px; max-height: 540px; overflow-y: auto;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;" id="ntf-modal-info-grid">
+                    <!-- Dynamic details -->
+                </div>
+
+                <h3 class="sa-step-heading" style="margin-bottom: 8px;">Rendered HTML Content Preview</h3>
+                <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; max-height: 220px; overflow-y: auto; margin-bottom: 20px;" id="ntf-modal-html-preview">
+                    <!-- HTML body -->
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                    <button class="sa-btn-wizard-cancel" id="btn-cancel-ntf-modal">Close</button>
+                    <button class="sa-btn-create-plan" id="btn-retry-ntf-modal" style="background: #2563EB;">Retry Sending Email ⚡</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         SECURITY AUDIT LOG DETAILS MODAL
+         ========================================== -->
+    <div class="sa-modal-backdrop" id="modal-sec-audit-detail">
+        <div class="sa-modal-dialog" style="width: 760px;">
+            <div class="sa-modal-header">
+                <div>
+                    <h2 class="sa-modal-title" id="sec-modal-title">Security Audit Event Details</h2>
+                    <p class="sa-modal-subtitle" id="sec-modal-subtitle">Event ID: SEC-AUD-0000</p>
+                </div>
+                <button class="sa-modal-close-btn" id="btn-close-sec-modal">&times;</button>
+            </div>
+
+            <div class="sa-modal-body" style="grid-template-columns: 1fr; padding: 24px; max-height: 540px; overflow-y: auto;">
+                <!-- Information Grid -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;" id="sec-modal-info-grid">
+                    <!-- Dynamic fields -->
+                </div>
+
+                <h3 class="sa-step-heading" style="margin-bottom: 8px;">Contextual Safe Metadata</h3>
+                <div style="background: #0F172A; border-radius: 8px; padding: 16px; color: #38BDF8; font-family: monospace; font-size: 0.8125rem; white-space: pre-wrap; overflow-x: auto; max-height: 200px;" id="sec-modal-json-preview">
+                    {}
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+                    <button class="sa-btn-wizard-cancel" id="btn-cancel-sec-modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
     <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
     <script src="/app/superadmin/components/topbar/topbar.js"></script>
     <script src="/app/superadmin/components/navigation.js"></script>
-    <script type="module" src="/app/superadmin/api.js"></script>
     <script src="api.js"></script>
     <script src="script.js"></script>
 </body>

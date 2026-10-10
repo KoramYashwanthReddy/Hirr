@@ -20,7 +20,8 @@ function renderSidebar() {
             <div class="usr-sidebar-header">
                 <div class="usr-brand-row">
                     <a href="/app/user/dashboard/dashboard.html" class="usr-brand-logo">
-                        <div class="usr-brand-icon">H</div>
+                        <img src="/assets/logo-icon-dark.svg" alt="Hirr Logo" class="usr-brand-icon logo-dark-mode">
+                        <img src="/assets/logo-icon.svg" alt="Hirr Logo" class="usr-brand-icon logo-light-mode">
                         <div class="usr-brand-text">
                             <span class="usr-brand-name">HIRRAPP</span>
                             <span class="usr-brand-role">CANDIDATE WORKSPACE</span>
@@ -69,11 +70,20 @@ function renderSidebar() {
                                     <span class="usr-nav-badge primary" id="sb-apps-badge">0</span>
                                 </a>
                             </li>
+                            <li class="usr-nav-item" data-path="/calendar/">
+                                <a href="/app/user/calendar/calendar.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                                        <span class="usr-nav-label">Interview Calendar</span>
+                                    </span>
+                                    <span class="usr-nav-badge warning">3</span>
+                                </a>
+                            </li>
                             <li class="usr-nav-item" data-path="/interviews/">
                                 <a href="/app/user/interviews/interviews.html" class="usr-nav-link">
                                     <span class="usr-nav-link-left">
-                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
-                                        <span class="usr-nav-label">Interviews</span>
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+                                        <span class="usr-nav-label">Interviews Prep</span>
                                     </span>
                                     <span class="usr-nav-badge warning" id="sb-interviews-badge">0</span>
                                 </a>

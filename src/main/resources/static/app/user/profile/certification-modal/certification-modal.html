@@ -1,0 +1,187 @@
+<!-- Add / Edit License & Certification Modal -->
+<div class="pf-modal-backdrop" id="modal-certification" style="display: none;">
+    <div class="pf-modal-container cert-modal-box">
+        
+        <!-- Header -->
+        <div class="pf-modal-header cert-modal-header">
+            <h3 class="cert-modal-title" id="cert-modal-title-text">Add license or certification</h3>
+            <button type="button" class="pf-modal-close-btn" id="btn-close-certification">&times;</button>
+        </div>
+
+        <!-- Form Body -->
+        <form id="form-edit-certification">
+            <div class="pf-modal-body cert-modal-body">
+                
+                <span class="cert-required-text">* Indicates required</span>
+
+                <!-- Field 1: Name -->
+                <div class="cert-field-group">
+                    <label class="cert-label" for="cert-name">Name*</label>
+                    <input type="text" id="cert-name" class="cert-input" placeholder="Ex: Microsoft certified network associate security">
+                    <span class="cert-error-text" id="cert-name-error" style="display: none;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#FFF" stroke-width="2"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="#FFF" stroke-width="2"/></svg>
+                        Name is a required field
+                    </span>
+                </div>
+
+                <!-- Field 2: Issuing organization -->
+                <div class="cert-field-group">
+                    <label class="cert-label" for="cert-org">Issuing organization*</label>
+                    <input type="text" id="cert-org" class="cert-input" placeholder="Ex: Microsoft">
+                    <span class="cert-error-text" id="cert-org-error" style="display: none;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#FFF" stroke-width="2"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="#FFF" stroke-width="2"/></svg>
+                        Issuing organization is a required field
+                    </span>
+                </div>
+
+                <!-- Field 3: Issue Date -->
+                <div class="cert-field-group">
+                    <label class="cert-label">Issue date</label>
+                    <div class="cert-grid-2">
+                        <div class="cert-select-col">
+                            <label class="cert-sublabel" for="cert-issue-month">Month</label>
+                            <div class="cert-select-wrap">
+                                <select id="cert-issue-month" class="cert-select">
+                                    <option value="" selected>Month</option>
+                                    <option value="Jan">January</option>
+                                    <option value="Feb">February</option>
+                                    <option value="Mar">March</option>
+                                    <option value="Apr">April</option>
+                                    <option value="May">May</option>
+                                    <option value="Jun">June</option>
+                                    <option value="Jul">July</option>
+                                    <option value="Aug">August</option>
+                                    <option value="Sep">September</option>
+                                    <option value="Oct">October</option>
+                                    <option value="Nov">November</option>
+                                    <option value="Dec">December</option>
+                                </select>
+                                <svg class="cert-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="cert-select-col">
+                            <label class="cert-sublabel" for="cert-issue-year">Year</label>
+                            <div class="cert-select-wrap">
+                                <select id="cert-issue-year" class="cert-select">
+                                    <option value="" selected>Year</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2024">2024</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2022">2022</option>
+                                    <option value="2021">2021</option>
+                                    <option value="2020">2020</option>
+                                </select>
+                                <svg class="cert-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Field 4: Expiration Date -->
+                <div class="cert-field-group">
+                    <label class="cert-label">Expiration date</label>
+                    <div class="cert-grid-2">
+                        <div class="cert-select-col">
+                            <label class="cert-sublabel" for="cert-exp-month">Month</label>
+                            <div class="cert-select-wrap">
+                                <select id="cert-exp-month" class="cert-select">
+                                    <option value="" selected>Month</option>
+                                    <option value="Jan">January</option>
+                                    <option value="Feb">February</option>
+                                    <option value="Mar">March</option>
+                                    <option value="Apr">April</option>
+                                    <option value="May">May</option>
+                                    <option value="Jun">June</option>
+                                    <option value="Jul">July</option>
+                                    <option value="Aug">August</option>
+                                    <option value="Sep">September</option>
+                                    <option value="Oct">October</option>
+                                    <option value="Nov">November</option>
+                                    <option value="Dec">December</option>
+                                </select>
+                                <svg class="cert-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="cert-select-col">
+                            <label class="cert-sublabel" for="cert-exp-year">Year</label>
+                            <div class="cert-select-wrap">
+                                <select id="cert-exp-year" class="cert-select">
+                                    <option value="" selected>Year</option>
+                                    <option value="2030">2030</option>
+                                    <option value="2029">2029</option>
+                                    <option value="2028">2028</option>
+                                    <option value="2027">2027</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2025">2025</option>
+                                </select>
+                                <svg class="cert-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Field 5: Credential ID -->
+                <div class="cert-field-group">
+                    <label class="cert-label" for="cert-cred-id">Credential ID</label>
+                    <input type="text" id="cert-cred-id" class="cert-input" maxlength="50" placeholder="">
+                    <div class="cert-counter-row">
+                        <span id="cert-cred-counter">0/50</span>
+                    </div>
+                </div>
+
+                <!-- Field 6: Credential URL -->
+                <div class="cert-field-group">
+                    <label class="cert-label" for="cert-cred-url">Credential URL</label>
+                    <input type="url" id="cert-cred-url" class="cert-input" placeholder="https://example.com/credential">
+                </div>
+
+                <!-- Skills Section -->
+                <div class="cert-section">
+                    <h4 class="cert-sec-title">Skills</h4>
+                    <p class="cert-sec-sub">Associate at least 1 skill to this license or certification. It'll also appear in your Skills section.</p>
+                    <div id="cert-skills-container" class="cert-skills-wrap"></div>
+                    <button type="button" class="cert-btn-add" id="btn-cert-add-skill">+ Add skill</button>
+                    
+                    <div class="cert-custom-skill-row" id="cert-custom-skill-row" style="display: none;">
+                        <input type="text" id="cert-custom-skill-input" class="cert-input-sm" placeholder="Skill name...">
+                        <button type="button" class="cert-btn-sm-add" id="btn-cert-confirm-skill">Add</button>
+                        <button type="button" class="cert-btn-sm-cancel" id="btn-cert-cancel-skill">Cancel</button>
+                    </div>
+                </div>
+
+                <!-- Media Section -->
+                <div class="cert-section">
+                    <h4 class="cert-sec-title">Media</h4>
+                    <p class="cert-sec-sub">Add media like images, documents, sites or presentations (up to 50). Learn more about <a href="#" class="cert-link">media file types supported</a></p>
+                    
+                    <input type="file" id="cert-media-file-input" accept="image/*,.pdf,.doc,.docx,.ppt,.pptx" style="display: none;">
+                    
+                    <div id="cert-media-container" class="cert-media-list"></div>
+                    
+                    <button type="button" class="cert-btn-add" id="btn-cert-add-media">+ Add media</button>
+
+                    <div class="cert-custom-media-row" id="cert-custom-media-row" style="display: none;">
+                        <input type="text" id="cert-custom-media-title" class="cert-input-sm" placeholder="Media title or file name...">
+                        <button type="button" class="cert-btn-sm-upload" id="btn-cert-upload-file">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Upload file
+                        </button>
+                        <span class="cert-media-file-status" id="cert-media-file-status">No file chosen</span>
+                        <button type="button" class="cert-btn-sm-add" id="btn-cert-confirm-media">Add</button>
+                        <button type="button" class="cert-btn-sm-cancel" id="btn-cert-cancel-media">Cancel</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="pf-modal-footer cert-modal-footer">
+                <button type="submit" class="cert-btn-save" id="btn-save-certification">Save</button>
+            </div>
+        </form>
+
+    </div>
+</div>

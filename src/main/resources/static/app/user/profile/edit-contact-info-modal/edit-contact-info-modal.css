@@ -1,0 +1,323 @@
+/* ==========================================
+   Edit Contact Info Modal CSS
+   ========================================== */
+
+#modal-edit-contact-info.pf-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+#modal-edit-contact-info.pf-modal-backdrop.active {
+    opacity: 1;
+    visibility: visible;
+    display: flex !important;
+}
+
+.eci-modal-box {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 820px;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: eciSlideIn 0.25s ease-out;
+}
+
+@keyframes eciSlideIn {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.eci-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.eci-modal-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #1F2937;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.eci-modal-body {
+    padding: 18px 24px;
+    max-height: 55vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.eci-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.eci-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #4B5563;
+}
+
+.eci-ext-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0A66C2;
+    text-decoration: none;
+    word-break: break-all;
+}
+
+.eci-ext-link:hover {
+    text-decoration: underline;
+}
+
+.eci-input, .eci-select, .eci-textarea {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid #4B5563;
+    border-radius: 6px;
+    color: #1F2937;
+    background: #FFFFFF;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.eci-input:focus, .eci-select:focus, .eci-textarea:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 1px #0A66C2;
+}
+
+.eci-select-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.eci-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 36px;
+    cursor: pointer;
+}
+
+.eci-select-arrow {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: #4B5563;
+}
+
+.eci-textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.eci-counter-row {
+    display: flex;
+    justify-content: flex-end;
+    font-size: 11.5px;
+    color: #6B7280;
+    margin-top: 2px;
+}
+
+.eci-birthday-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.eci-bday-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.eci-vis-row {
+    margin-top: 6px;
+}
+
+.eci-vis-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFFFFF;
+    border: 1px solid #9CA3AF;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #4B5563;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.eci-vis-pill:hover {
+    background-color: #F3F4F6;
+    border-color: #4B5563;
+}
+
+.eci-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding-top: 6px;
+    width: 100%;
+}
+
+.eci-sec-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1F2937;
+}
+
+.eci-dynamic-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.eci-dynamic-card {
+    position: relative;
+    background: #F9FAFB;
+    border: 1px solid #D1D5DB;
+    border-radius: 8px;
+    padding: 14px 16px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.eci-field-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+}
+
+.eci-field-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.eci-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.eci-card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.eci-btn-remove-card {
+    background: transparent;
+    border: none;
+    color: #9CA3AF;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+}
+
+.eci-btn-remove-card:hover {
+    color: #DC2626;
+    background-color: #FEE2E2;
+}
+
+.eci-btn-add {
+    background: #FFFFFF;
+    color: #0A66C2;
+    border: 1px solid #0A66C2;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 7px 18px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.eci-btn-add:hover {
+    background-color: #EBF4FF;
+    border-color: #004182;
+    color: #004182;
+}
+
+.eci-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 14px 24px;
+    border-top: 1px solid #E5E7EB;
+    background: #FFFFFF;
+}
+
+.eci-btn-back {
+    background: #FFFFFF;
+    color: #4B5563;
+    border: 1px solid #9CA3AF;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 7px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.eci-btn-back:hover {
+    background-color: #F3F4F6;
+    color: #1F2937;
+}
+
+.eci-btn-save {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 8px 22px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.eci-btn-save:hover {
+    background-color: #004182;
+}
+

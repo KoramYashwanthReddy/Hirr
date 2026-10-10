@@ -29,4 +29,22 @@ public interface EmailMessageRepository extends JpaRepository<EmailMessage, Long
     List<EmailMessage> findByStatusOrderByCreatedAtAsc(EmailStatus status, Pageable pageable);
 
     List<EmailMessage> findByRecipientEmailOrderByCreatedAtDesc(String recipientEmail);
+
+    long countByStatus(EmailStatus status);
+
+    long countByStatusIn(List<EmailStatus> statuses);
+
+    List<EmailMessage> findByStatusInAndAttemptCountLessThan(List<EmailStatus> statuses, int maxAttempts, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("SELECT e FROM EmailMessage e WHERE " +
+            "(:search IS NULL OR :search = '' OR LOWER(e.recipientEmail) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(e.subject) LIKE LOWER(CONCAT('%', :search, '%')) OR (e.idempotencyKey IS NOT NULL AND LOWER(e.idempotencyKey) LIKE LOWER(CONCAT('%', :search, '%')))) AND " +
+            "(:emailType IS NULL OR e.emailType = :emailType) AND " +
+            "(:status IS NULL OR e.status = :status) AND " +
+            "(:relatedResourceType IS NULL OR e.relatedResourceType = :relatedResourceType)")
+    Page<EmailMessage> filterNotifications(
+            @org.springframework.data.repository.query.Param("search") String search,
+            @org.springframework.data.repository.query.Param("emailType") EmailType emailType,
+            @org.springframework.data.repository.query.Param("status") EmailStatus status,
+            @org.springframework.data.repository.query.Param("relatedResourceType") String relatedResourceType,
+            Pageable pageable);
 }

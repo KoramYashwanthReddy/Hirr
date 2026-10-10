@@ -1,0 +1,10 @@
+/* Email Addresses Component Styling */
+.st-email-item-group {
+    margin-top: 16px;
+}
+
+.st-email-value-text {
+    font-size: 0.95rem;
+    color: #000000e6;
+    margin-top: 6px;
+}

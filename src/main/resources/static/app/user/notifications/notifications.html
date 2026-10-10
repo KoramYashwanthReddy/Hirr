@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Notifications — HirrApp</title>
+    <title>Notifications — HirrApp Candidate Portal</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
+    <!-- Auth Guard -->
     <script>
         (function() {
             var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
@@ -20,35 +21,97 @@
     <link rel="stylesheet" href="/css/reset.css">
     <link rel="stylesheet" href="/css/variables.css">
     <link rel="stylesheet" href="/app/user/style.css">
-    <link rel="stylesheet" href="/app/user/layout/sidebar/sidebar.css">
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="notifications.css">
 </head>
-<body>
+<body class="nt-body">
 
-    <div class="usr-app-layout">
-        <div id="user-sidebar"></div>
+    <!-- Topbar Navigation -->
+    <div id="user-topbar"></div>
 
-        <div class="usr-main-wrapper">
-            <div id="user-topbar"></div>
+    <!-- Main Container -->
+    <div class="nt-main-container">
 
-            <main class="usr-content">
-                <div class="usr-page-header">
+        <!-- LEFT SIDEBAR: MANAGE NOTIFICATIONS -->
+        <aside class="nt-col-left">
+            <div class="nt-card nt-sidebar-card">
+                <h3 class="nt-sidebar-title">Manage Notifications</h3>
+                <a href="#" class="nt-sidebar-link active">All Notifications</a>
+                <a href="#" class="nt-sidebar-link">Application Updates</a>
+                <a href="#" class="nt-sidebar-link">Job Alerts</a>
+                <a href="#" class="nt-sidebar-link">Network & Views</a>
+                <div class="nt-divider"></div>
+                <a href="/app/user/settings/settings.html" class="nt-sidebar-link pref">⚙️ Notification Settings</a>
+            </div>
+        </aside>
+
+        <!-- CENTER MAIN COLUMN: NOTIFICATION FEED -->
+        <main class="nt-col-center">
+
+            <!-- Card Header & Filter Chips -->
+            <div class="nt-card nt-header-card">
+                <div class="nt-header-title-row">
                     <div>
-                        <h1 class="usr-page-title">Notification Center</h1>
-                        <p class="usr-page-subtitle">Stay updated on your application status changes, interview invites, and system updates.</p>
+                        <h1 class="nt-page-title">Notifications</h1>
+                        <p class="nt-page-sub">Stay updated on role applications, recruiter messages, and profile views.</p>
                     </div>
+                    <button class="nt-mark-read-btn" id="btn-mark-all-read">Mark all as read</button>
                 </div>
 
-                <div class="usr-card" style="padding:0;">
-                    <div id="notif-list-container">
-                        <div style="padding:32px; text-align:center; color:#64748B;">Loading notifications...</div>
+                <!-- Filter Chips -->
+                <div class="nt-filter-chips">
+                    <button class="nt-chip active" data-filter="all">All (0)</button>
+                    <button class="nt-chip" data-filter="applications">Applications</button>
+                    <button class="nt-chip" data-filter="jobs">Jobs & Alerts</button>
+                    <button class="nt-chip" data-filter="network">Network & Endorsements</button>
+                    <button class="nt-chip" data-filter="unread">Unread (0)</button>
+                </div>
+            </div>
+
+            <!-- Notifications Feed Container -->
+            <div class="nt-card nt-feed-card">
+                <div class="nt-feed-list" id="nt-feed-container">
+                    <div style="padding:40px 20px; text-align:center; color:#64748B;">
+                        <div style="font-size:0.9rem;">Loading notifications...</div>
                     </div>
                 </div>
+            </div>
 
-            </main>
-        </div>
+        </main>
+
+        <!-- RIGHT SIDEBAR: NOTIFICATION SETTINGS & PREFERENCES -->
+        <aside class="nt-col-right">
+            <div class="nt-card nt-sidebar-card">
+                <h3 class="nt-sidebar-title">Notification Settings</h3>
+                <div class="nt-setting-row">
+                    <div>
+                        <div class="nt-setting-label">Email Digest</div>
+                        <div class="nt-setting-sub">Daily summary of top role matches</div>
+                    </div>
+                    <input type="checkbox" class="nt-toggle-input" checked>
+                </div>
+                <div class="nt-setting-row">
+                    <div>
+                        <div class="nt-setting-label">Recruiter InMails</div>
+                        <div class="nt-setting-sub">Instant push notifications</div>
+                    </div>
+                    <input type="checkbox" class="nt-toggle-input" checked>
+                </div>
+                <div class="nt-setting-row">
+                    <div>
+                        <div class="nt-setting-label">Application Status</div>
+                        <div class="nt-setting-sub">Real-time status changes</div>
+                    </div>
+                    <input type="checkbox" class="nt-toggle-input" checked>
+                </div>
+            </div>
+        </aside>
+
     </div>
+
+    <!-- Global User Footer -->
+    <div id="user-footer"></div>
 
     <script type="module" src="notifications.js"></script>
 </body>

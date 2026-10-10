@@ -1,0 +1,159 @@
+<!-- Edit Contact Info Modal -->
+<div class="pf-modal-backdrop" id="modal-edit-contact-info" style="display: none;">
+    <div class="pf-modal-container eci-modal-box">
+        
+        <!-- Header -->
+        <div class="pf-modal-header eci-modal-header">
+            <h3 class="eci-modal-title">Edit contact info</h3>
+            <button type="button" class="pf-modal-close-btn" id="btn-close-edit-contact-info">&times;</button>
+        </div>
+
+        <!-- Form Body -->
+        <form id="form-edit-contact-info">
+            <div class="pf-modal-body eci-modal-body">
+                
+                <!-- Profile URL (Read only with external icon) -->
+                <div class="eci-field-group">
+                    <label class="eci-label">Profile URL</label>
+                    <a href="https://hirrapp.com/in/koram-yashwanth-reddy" target="_blank" class="eci-ext-link">
+                        <span>https://hirrapp.com/in/koram-yashwanth-reddy</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    </a>
+                </div>
+
+                <!-- Email (Read only with external icon) -->
+                <div class="eci-field-group">
+                    <label class="eci-label">Email</label>
+                    <a href="mailto:koramyashwanthr@gmail.com" class="eci-ext-link">
+                        <span>koramyashwanthr@gmail.com</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    </a>
+                </div>
+
+                <!-- Phone Number -->
+                <div class="eci-field-group">
+                    <label class="eci-label" for="eci-phone">Phone number</label>
+                    <input type="text" id="eci-phone" class="eci-input" placeholder="" value="9876543210">
+                </div>
+
+                <!-- Phone Type -->
+                <div class="eci-field-group">
+                    <label class="eci-label" for="eci-phone-type">Phone type</label>
+                    <div class="eci-select-wrap">
+                        <select id="eci-phone-type" class="eci-select">
+                            <option value="Mobile" selected>Mobile</option>
+                            <option value="Work">Work</option>
+                            <option value="Home">Home</option>
+                        </select>
+                        <svg class="eci-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
+
+                <!-- Address -->
+                <div class="eci-field-group">
+                    <label class="eci-label" for="eci-address">Address</label>
+                    <textarea id="eci-address" class="eci-textarea" rows="3" maxlength="220" placeholder=""></textarea>
+                    <div class="eci-counter-row">
+                        <span id="eci-address-counter">0/220</span>
+                    </div>
+                </div>
+
+                <!-- Birthday -->
+                <div class="eci-field-group">
+                    <div class="eci-birthday-row">
+                        <div class="eci-bday-col">
+                            <label class="eci-label" for="eci-bday-month">Birthday</label>
+                            <div class="eci-select-wrap">
+                                <select id="eci-bday-month" class="eci-select">
+                                    <option value="January">January</option>
+                                    <option value="February">February</option>
+                                    <option value="March">March</option>
+                                    <option value="April">April</option>
+                                    <option value="May">May</option>
+                                    <option value="June">June</option>
+                                    <option value="July">July</option>
+                                    <option value="August" selected>August</option>
+                                    <option value="September">September</option>
+                                    <option value="October">October</option>
+                                    <option value="November">November</option>
+                                    <option value="December">December</option>
+                                </select>
+                                <svg class="eci-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="eci-bday-col">
+                            <label class="eci-label" for="eci-bday-day">Day</label>
+                            <div class="eci-select-wrap">
+                                <select id="eci-bday-day" class="eci-select">
+                                    <!-- Populated 1-31 -->
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3" selected>3</option>
+                                    <option value="4">4</option>
+                                    <option value="5">5</option>
+                                    <option value="6">6</option>
+                                    <option value="7">7</option>
+                                    <option value="8">8</option>
+                                    <option value="9">9</option>
+                                    <option value="10">10</option>
+                                    <option value="11">11</option>
+                                    <option value="12">12</option>
+                                    <option value="13">13</option>
+                                    <option value="14">14</option>
+                                    <option value="15">15</option>
+                                    <option value="16">16</option>
+                                    <option value="17">17</option>
+                                    <option value="18">18</option>
+                                    <option value="19">19</option>
+                                    <option value="20">20</option>
+                                    <option value="21">21</option>
+                                    <option value="22">22</option>
+                                    <option value="23">23</option>
+                                    <option value="24">24</option>
+                                    <option value="25">25</option>
+                                    <option value="26">26</option>
+                                    <option value="27">27</option>
+                                    <option value="28">28</option>
+                                    <option value="29">29</option>
+                                    <option value="30">30</option>
+                                    <option value="31">31</option>
+                                </select>
+                                <svg class="eci-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="eci-vis-row">
+                        <button type="button" class="eci-vis-pill" id="btn-toggle-bday-vis">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <span>Only you</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Website Section -->
+                <div class="eci-section">
+                    <h4 class="eci-sec-title">Website</h4>
+                    <div id="eci-website-list" class="eci-dynamic-list"></div>
+                    <button type="button" class="eci-btn-add" id="btn-add-website">+ Add website</button>
+                </div>
+
+                <!-- Instant Messaging Section -->
+                <div class="eci-section">
+                    <h4 class="eci-sec-title">Instant messaging</h4>
+                    <div id="eci-im-list" class="eci-dynamic-list"></div>
+                    <button type="button" class="eci-btn-add" id="btn-add-im">+ Add messaging option</button>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="pf-modal-footer eci-modal-footer">
+                <button type="button" class="eci-btn-back" id="btn-back-edit-contact-info">Back</button>
+                <button type="submit" class="eci-btn-save" id="btn-save-contact-info">Save</button>
+            </div>
+        </form>
+
+    </div>
+</div>

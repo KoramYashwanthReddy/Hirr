@@ -1,0 +1,67 @@
+/* Active Sessions Component Styling */
+.st-session-summary-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #000000e6;
+    margin-top: 20px;
+    margin-bottom: 12px;
+}
+
+.st-session-sub-header {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 12px;
+}
+
+.st-session-card {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 16px 0;
+}
+
+.st-session-card:last-child {
+    border-bottom: none;
+}
+
+.st-session-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.st-session-time {
+    font-size: 0.82rem;
+    color: #64748b;
+}
+
+.st-link-end-session {
+    background: transparent;
+    border: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #0a66c2;
+    cursor: pointer;
+}
+
+.st-link-end-session:hover {
+    text-decoration: underline;
+}
+
+.st-session-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: #334155;
+    line-height: 1.4;
+}
+
+.st-session-detail-line {
+    margin: 0;
+}
+
+.st-meta-light {
+    color: #64748b;
+    font-size: 0.8rem;
+}

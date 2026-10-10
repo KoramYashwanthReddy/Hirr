@@ -1,0 +1,57 @@
+<!-- ==========================================
+     Publication Modal Template
+     File: src/main/resources/static/app/user/profile/publication-modal/publication-modal.html
+   ========================================== -->
+
+<div class="pf-modal-backdrop" id="modal-publication" style="display: none;">
+    <div class="pf-modal-container pf-publication-modal-box">
+        <div class="pf-modal-header">
+            <h2 class="pf-modal-title">Add publication</h2>
+            <button class="pf-modal-close-btn" id="btn-close-publication" title="Close">&times;</button>
+        </div>
+
+        <form id="form-publication">
+            <div class="pf-modal-body">
+                <p class="pf-required-note">* Indicates required</p>
+
+                <div class="pf-form-group">
+                    <label for="pub-title">Title*</label>
+                    <input type="text" id="pub-title" placeholder="Ex: Giving and receiving feedback" required maxlength="255">
+                    <span class="pf-counter-hint">0/255</span>
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="pub-publisher">Publication/Publisher</label>
+                    <input type="text" id="pub-publisher" placeholder="Ex: Harvard Business Review" maxlength="255">
+                    <span class="pf-counter-hint">0/255</span>
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="pub-date">Publication date</label>
+                    <input type="date" id="pub-date">
+                </div>
+
+                <div class="pf-form-group">
+                    <label>Author</label>
+                    <p class="pf-field-subtext" style="margin-top:0;">You are an author. Add others that contributed to the publication.</p>
+                    <button type="button" class="pf-btn-add-media" id="btn-pub-add-author">+ Add author</button>
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="pub-url">Publication URL</label>
+                    <input type="url" id="pub-url" placeholder="https://example.com/paper">
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="pub-desc">Description</label>
+                    <textarea id="pub-desc" rows="3" maxlength="2000"></textarea>
+                    <span class="pf-counter-hint">0/2,000</span>
+                </div>
+            </div>
+
+            <div class="pf-modal-footer">
+                <button type="submit" class="pf-btn-save-modal">Save</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,28 @@
+<!-- Manage Job Alerts Modal Template (LinkedIn Style Match) -->
+<div id="ja-modal-overlay" class="ja-modal-overlay" onclick="window.closeJobAlertsModal(event)">
+    <div class="ja-modal-container" onclick="event.stopPropagation()">
+        <div class="ja-modal-header">
+            <h2 class="ja-modal-title">Manage job alerts</h2>
+            <button class="ja-modal-close-btn" onclick="window.closeJobAlertsModal(event)" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="ja-modal-body">
+            <div class="ja-alert-list" id="ja-alert-list">
+                <div style="padding: 32px; text-align: center; color: #64748B;">
+                    <p style="margin: 0; font-size: 14px; font-weight: 600;">No active job alerts configured.</p>
+                    <span style="font-size: 12px; color: #94A3B8;">Create job alerts when searching for positions to get notified.</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="ja-modal-footer">
+            <button class="ja-footer-toggle-btn" id="btn-toggle-job-alerts" onclick="window.toggleJobAlertsList()">
+                <span id="txt-ja-toggle">Show less</span>
+                <svg id="svg-ja-toggle" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+            </button>
+            <div class="ja-footer-bottom-row">
+                <button class="ja-btn-done" onclick="window.closeJobAlertsModal(event)">Done</button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -99,6 +99,7 @@ public class SecurityConfig {
                                 "/api/invitations/**",
                                 "/api/calendar/*/callback",
                                 "/api/skills/**",
+                                "/api/v1/search/**",
                                 "/ws/**",
                                 "/error",
                                 "/actuator/health",
@@ -114,7 +115,10 @@ public class SecurityConfig {
                                 "/api/admin/companies/**",
                                 "/api/admin/interviews/**",
                                 "/api/admin/communications/**",
-                                "/api/super-admin/companies/**"
+                                "/api/super-admin/companies/**",
+                                "/api/companies/**",
+                                "/api/v1/webhooks/payments/**",
+                                "/api/webhooks/payments/**"
                         ).permitAll()
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/super-admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
@@ -124,6 +128,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/hiring-manager/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "HIRING_MANAGER")
                         .requestMatchers("/api/interviewer/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER", "HIRING_MANAGER", "INTERVIEWER")
                         .requestMatchers("/api/users/**").authenticated()
+                        .requestMatchers("/api/jobs/**").authenticated()
                         .requestMatchers("/api/applications/**").authenticated()
                         .requestMatchers("/api/interviews/**").authenticated()
                         .requestMatchers("/api/dashboard/**").authenticated()

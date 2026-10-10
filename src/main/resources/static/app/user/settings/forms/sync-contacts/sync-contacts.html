@@ -1,0 +1,46 @@
+<!-- FORM SUB-VIEW: Sync Contacts -->
+<div id="subview-sync-contacts" class="st-subview-panel" style="display:none;">
+    <div class="st-sync-header-wrap">
+        <h2 class="st-subview-title">Manage synced sources</h2>
+        <p class="st-subview-desc">To learn more about our privacy and security practices, visit our <a href="#" onclick="event.preventDefault(); alert('Privacy Policy');">Privacy Policy</a> page. <a href="#" onclick="event.preventDefault(); alert('Help Center');">Learn more in the Help Center</a></p>
+    </div>
+
+    <div class="st-sync-contacts-card">
+        <div class="st-sync-card-header">
+            <h3>Contacts</h3>
+            <button type="button" class="st-btn-remove-all" id="btn-remove-all-contacts">Remove all</button>
+        </div>
+
+        <ul class="st-sync-source-list">
+            <li class="st-sync-source-item">
+                <div class="st-sync-source-brand">
+                    <span class="st-brand-logo google-g">G</span>
+                    <span class="st-brand-name">Google</span>
+                </div>
+            </li>
+            <li class="st-sync-source-item">
+                <div class="st-sync-source-brand">
+                    <svg class="st-brand-logo outlook-icon" width="20" height="20" viewBox="0 0 24 24" fill="#0072C6"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6" fill="none" stroke="#fff" stroke-width="2"/></svg>
+                    <span class="st-brand-name">Outlook - Personal</span>
+                </div>
+            </li>
+            <li class="st-sync-source-item">
+                <div class="st-sync-source-brand">
+                    <svg class="st-brand-logo outlook-icon" width="20" height="20" viewBox="0 0 24 24" fill="#0072C6"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6" fill="none" stroke="#fff" stroke-width="2"/></svg>
+                    <span class="st-brand-name">Outlook - Work</span>
+                </div>
+            </li>
+            <li class="st-sync-source-item">
+                <div class="st-sync-source-brand">
+                    <svg class="st-brand-logo phone-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                    <span class="st-brand-name">Phone contacts</span>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <button type="button" class="st-back-link st-sync-bottom-back" id="btn-back-sync-contacts">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span>Back to Manage Your Contacts</span>
+    </button>
+</div>

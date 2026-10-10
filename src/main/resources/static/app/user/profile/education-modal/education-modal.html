@@ -1,0 +1,180 @@
+<!-- Add / Edit Education Modal -->
+<div class="pf-modal-backdrop" id="modal-education" style="display: none;">
+    <div class="pf-modal-container edu-modal-box">
+        
+        <!-- Header -->
+        <div class="pf-modal-header edu-modal-header">
+            <h3 class="edu-modal-title" id="edu-modal-title-text">Add education</h3>
+            <button type="button" class="pf-modal-close-btn" id="btn-close-education">&times;</button>
+        </div>
+
+        <!-- Notification Banner -->
+        <div class="edu-notify-banner">
+            <div class="edu-notify-text-box">
+                <h4 class="edu-notify-title">Notify network</h4>
+                <p class="edu-notify-sub">Turn on to notify your network of key profile changes (such as new education) and work anniversaries. Learn more about <a href="#" class="edu-link">sharing profile changes</a>.</p>
+            </div>
+            
+            <div class="edu-toggle-wrap">
+                <span class="edu-toggle-lbl">On</span>
+                <label class="edu-switch">
+                    <input type="checkbox" id="edu-notify-toggle" checked>
+                    <span class="edu-slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Form Body -->
+        <form id="form-edit-education">
+            <div class="pf-modal-body edu-modal-body">
+                
+                <span class="edu-required-text">* Indicates required</span>
+
+                <!-- Field 1: School -->
+                <div class="edu-field-group">
+                    <label class="edu-label" for="edu-school">School*</label>
+                    <input type="text" id="edu-school" class="edu-input" placeholder="Ex: Boston University">
+                    <span class="edu-error-text" id="edu-school-error" style="display: none;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#FFF" stroke-width="2"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="#FFF" stroke-width="2"/></svg>
+                        School is a required field
+                    </span>
+                </div>
+
+                <!-- Field 2: Degree -->
+                <div class="edu-field-group">
+                    <label class="edu-label" for="edu-degree">Degree</label>
+                    <input type="text" id="edu-degree" class="edu-input" placeholder="Ex: Bachelor of Science">
+                </div>
+
+                <!-- Field 3: Field of study -->
+                <div class="edu-field-group">
+                    <label class="edu-label" for="edu-field">Field of study</label>
+                    <input type="text" id="edu-field" class="edu-input" placeholder="Ex: Business">
+                </div>
+
+                <!-- Field 4: Start Date (Month / Year) -->
+                <div class="edu-field-group">
+                    <label class="edu-label">Start date</label>
+                    <div class="edu-grid-2">
+                        <div class="edu-select-col">
+                            <label class="edu-sublabel" for="edu-start-month">Month</label>
+                            <div class="edu-select-wrap">
+                                <select id="edu-start-month" class="edu-select">
+                                    <option value="" selected>Month</option>
+                                    <option value="January">January</option>
+                                    <option value="February">February</option>
+                                    <option value="March">March</option>
+                                    <option value="April">April</option>
+                                    <option value="May">May</option>
+                                    <option value="June">June</option>
+                                    <option value="July">July</option>
+                                    <option value="August">August</option>
+                                    <option value="September">September</option>
+                                    <option value="October">October</option>
+                                    <option value="November">November</option>
+                                    <option value="December">December</option>
+                                </select>
+                                <svg class="edu-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="edu-select-col">
+                            <label class="edu-sublabel" for="edu-start-year">Year</label>
+                            <div class="edu-select-wrap">
+                                <select id="edu-start-year" class="edu-select">
+                                    <option value="" selected>Year</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2024">2024</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2022">2022</option>
+                                    <option value="2021">2021</option>
+                                    <option value="2020">2020</option>
+                                    <option value="2019">2019</option>
+                                    <option value="2018">2018</option>
+                                    <option value="2017">2017</option>
+                                    <option value="2016">2016</option>
+                                    <option value="2015">2015</option>
+                                    <option value="2014">2014</option>
+                                    <option value="2013">2013</option>
+                                    <option value="2012">2012</option>
+                                </select>
+                                <svg class="edu-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Field 5: End Date (Month / Year) -->
+                <div class="edu-field-group">
+                    <label class="edu-label">End date (or expected)</label>
+                    <div class="edu-grid-2">
+                        <div class="edu-select-col">
+                            <label class="edu-sublabel" for="edu-end-month">Month</label>
+                            <div class="edu-select-wrap">
+                                <select id="edu-end-month" class="edu-select">
+                                    <option value="" selected>Month</option>
+                                    <option value="January">January</option>
+                                    <option value="February">February</option>
+                                    <option value="March">March</option>
+                                    <option value="April">April</option>
+                                    <option value="May">May</option>
+                                    <option value="June">June</option>
+                                    <option value="July">July</option>
+                                    <option value="August">August</option>
+                                    <option value="September">September</option>
+                                    <option value="October">October</option>
+                                    <option value="November">November</option>
+                                    <option value="December">December</option>
+                                </select>
+                                <svg class="edu-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="edu-select-col">
+                            <label class="edu-sublabel" for="edu-end-year">Year</label>
+                            <div class="edu-select-wrap">
+                                <select id="edu-end-year" class="edu-select">
+                                    <option value="" selected>Year</option>
+                                    <option value="2030">2030</option>
+                                    <option value="2029">2029</option>
+                                    <option value="2028">2028</option>
+                                    <option value="2027">2027</option>
+                                    <option value="2026">2026</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2024">2024</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2022">2022</option>
+                                    <option value="2021">2021</option>
+                                    <option value="2020">2020</option>
+                                    <option value="2019">2019</option>
+                                    <option value="2018">2018</option>
+                                </select>
+                                <svg class="edu-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Field 6: Grade -->
+                <div class="edu-field-group">
+                    <label class="edu-label" for="edu-grade">Grade</label>
+                    <input type="text" id="edu-grade" class="edu-input" placeholder="Ex: First Class with Distinction">
+                </div>
+
+                <!-- Field 7: Activities -->
+                <div class="edu-field-group">
+                    <label class="edu-label" for="edu-activities">Activities and societies</label>
+                    <textarea id="edu-activities" class="edu-textarea" rows="3" placeholder="Ex: President of University Coding & Open Source Society, ACM ICPC Regional Qualifier"></textarea>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="pf-modal-footer edu-modal-footer">
+                <button type="submit" class="edu-btn-save" id="btn-save-education">Save</button>
+            </div>
+        </form>
+
+    </div>
+</div>

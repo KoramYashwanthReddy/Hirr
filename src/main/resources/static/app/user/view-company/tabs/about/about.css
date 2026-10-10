@@ -1,0 +1,364 @@
+/* ==========================================================================
+   Company Detailed About View Module CSS
+   File: /app/user/view-company/tabs/about/about.css
+   ========================================================================== */
+
+.co-about-tab-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Mission Statement Box */
+.co-mission-callout {
+    background: #F8FAFC;
+    border-left: 3px solid #0A66C2;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+}
+
+.co-mission-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #0A66C2;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+}
+
+.co-mission-text {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #0F172A;
+    font-style: italic;
+    line-height: 1.4;
+}
+
+.co-about-paragraph {
+    font-size: 0.82rem;
+    color: #475569;
+    line-height: 1.5;
+    margin: 0 0 12px;
+}
+
+/* Stats Grid */
+.co-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+    .co-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.co-stat-box {
+    background: #F8FAFC;
+    border: 1px solid #F1F5F9;
+    border-radius: 6px;
+    padding: 12px 10px;
+    text-align: center;
+}
+
+.co-stat-num {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #0A66C2;
+}
+
+.co-stat-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.co-stats-footer-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.76rem;
+    color: #475569;
+    margin-top: 10px;
+    line-height: 1.4;
+}
+
+/* Product Ecosystem Grid */
+.co-products-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+    .co-products-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.co-prod-card {
+    background: #F8FAFC;
+    border: 1px solid #F1F5F9;
+    border-radius: 6px;
+    padding: 10px 12px;
+}
+
+.co-prod-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.co-prod-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.84rem;
+    flex-shrink: 0;
+}
+
+.co-prod-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0;
+}
+
+.co-prod-desc {
+    font-size: 0.76rem;
+    color: #475569;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* Leadership Grid */
+.co-leadership-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+    .co-leadership-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.co-leader-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.co-leader-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 0.78rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.co-leader-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.co-leader-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0;
+}
+
+.co-leader-role {
+    font-size: 0.74rem;
+    color: #0A66C2;
+    font-weight: 500;
+    margin: 1px 0 0;
+}
+
+.co-leader-sub {
+    font-size: 0.68rem;
+    color: #64748B;
+    margin: 1px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Values Grid */
+.co-values-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+    .co-values-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.co-value-card {
+    background: #F8FAFC;
+    border: 1px solid #F1F5F9;
+    border-radius: 6px;
+    padding: 10px 12px;
+}
+
+.co-value-icon-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.co-value-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #0A66C2;
+    color: #FFFFFF;
+    font-size: 0.7rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.co-value-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0;
+}
+
+.co-value-desc {
+    font-size: 0.76rem;
+    color: #475569;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* Locations Grid */
+.co-locations-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+    .co-locations-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.co-loc-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 10px 12px;
+}
+
+.co-loc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.co-loc-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0;
+}
+
+.co-loc-tag {
+    background: #E8F0FE;
+    color: #0A66C2;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.co-loc-desc {
+    font-size: 0.74rem;
+    color: #475569;
+    line-height: 1.38;
+    margin: 0;
+}
+
+/* Sustainability Grid */
+.co-sustain-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+    .co-sustain-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.co-sustain-card {
+    background: #F8FAFC;
+    border: 1px solid #F1F5F9;
+    border-radius: 6px;
+    padding: 10px;
+    text-align: center;
+}
+
+.co-sustain-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 6px;
+    font-size: 0.88rem;
+}
+
+.co-sustain-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #0F172A;
+    margin: 0 0 3px;
+}
+
+.co-sustain-desc {
+    font-size: 0.72rem;
+    color: #64748B;
+    line-height: 1.35;
+    margin: 0;
+}

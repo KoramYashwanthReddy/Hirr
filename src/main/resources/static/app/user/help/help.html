@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help & Support Center — HirrApp Candidate Portal</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="/app/user/jobs/jobs.css">
+    <link rel="stylesheet" href="help.css">
+</head>
+<body class="lk-jobs-body">
+
+    <!-- Top Navigation Header -->
+    <div id="user-topbar"></div>
+
+    <main class="hlp-page-wrapper">
+        
+        <!-- Breadcrumb Navigation -->
+        <nav class="hlp-breadcrumb">
+            <a href="/app/user/dashboard/dashboard.html" class="hlp-bc-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                Home
+            </a>
+            <span class="hlp-bc-sep">&rsaquo;</span>
+            <span class="hlp-bc-item">Help & Support Center</span>
+            <span class="hlp-bc-sep">&rsaquo;</span>
+            <span class="hlp-bc-active">HirrApp Help Hub</span>
+        </nav>
+
+        <!-- Centered Hero Header Area -->
+        <section class="hlp-hero-centered">
+            <div class="hlp-hero-badge-pill">
+                <span class="hlp-badge-dot"></span>
+                PRIORITY CANDIDATE CARE &bull; LEVEL 2 ACTIVE
+            </div>
+            
+            <h1 class="hlp-hero-main-title">
+                How can we help you today, <span id="hlp-user-name">Yashwanth</span>?
+            </h1>
+            
+            <p class="hlp-hero-lead">
+                Search our knowledge repository for real-time application updates, ATS scoring algorithms, recruiter visibility settings, or reach our dedicated talent care advisors.
+            </p>
+
+            <!-- Search Bar Component -->
+            <div class="hlp-search-container">
+                <div class="hlp-search-box-card">
+                    <svg class="hlp-search-box-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="hlp-search-input" placeholder="Search articles, topics (e.g. ATS score, recruiter privacy, application status, billing)..." autocomplete="off">
+                    <button class="hlp-search-action-btn" id="hlp-search-btn">Find Answers</button>
+                </div>
+                
+                <div class="hlp-popular-searches">
+                    <span class="hlp-pop-label">POPULAR SEARCHES :</span>
+                    <button class="hlp-pop-pill" data-query="Application Tracker">Application Tracker</button>
+                    <button class="hlp-pop-pill" data-query="Apply for InMail">Apply for InMail</button>
+                    <button class="hlp-pop-pill" data-query="ATS Optimization">ATS Optimization</button>
+                    <button class="hlp-pop-pill" data-query="Reset Password">Reset Password</button>
+                    <button class="hlp-pop-pill" data-query="Delete Account">Delete Account</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Page Layout Grid (Left Content + Right Sidebar) -->
+        <div class="hlp-grid-layout">
+            
+            <!-- Left Main Column -->
+            <div class="hlp-col-main">
+
+                <!-- 6 Category Cards Grid -->
+                <div class="hlp-cat-cards-grid">
+                    
+                    <!-- Card 1 -->
+                    <div class="hlp-card-item" data-cat="applications">
+                        <div class="hlp-card-icon-box blue">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        </div>
+                        <h3>Applications & Job Tracking</h3>
+                        <p>Submittal confirmations, active Google & Uber status trackers, application withdrawal protocols, and live Google Meet/Zoom interview links.</p>
+                        <a href="#faqs" class="hlp-card-action-link">Explore 38 articles &rarr;</a>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="hlp-card-item" data-cat="profile">
+                        <div class="hlp-card-icon-box purple">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </div>
+                        <h3>Profile & Recruiter Visibility</h3>
+                        <p>Incognito browsing, 'Open to Work' granular visibility, ATS resume scanner diagnostics, and generating custom vanity profile links.</p>
+                        <a href="#faqs" class="hlp-card-action-link">Explore 34 articles &rarr;</a>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="hlp-card-item" data-cat="messaging">
+                        <div class="hlp-card-icon-box teal">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </div>
+                        <h3>Messaging & InMail</h3>
+                        <p>Managing recruiter communications, friend requests vs. following, automated follow-up sequences, and PDF portfolio attachments.</p>
+                        <a href="#faqs" class="hlp-card-action-link">Explore 19 articles &rarr;</a>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="hlp-card-item" data-cat="account">
+                        <div class="hlp-card-icon-box amber">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        </div>
+                        <h3>Account & Security</h3>
+                        <p>Hardware 2-Factor Authentication (2FA), primary corporate email routing, single sign-on (SSO), and active remote device sessions.</p>
+                        <a href="#faqs" class="hlp-card-action-link">Explore 22 articles &rarr;</a>
+                    </div>
+
+                    <!-- Card 5 -->
+                    <div class="hlp-card-item" data-cat="assessments">
+                        <div class="hlp-card-icon-box cyan">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+                        </div>
+                        <h3>Assessments & Certifications</h3>
+                        <p>Technical skill badges (System Design, React, Go), percentile benchmarks, camera proctoring verifications, and badge release timers.</p>
+                        <a href="#faqs" class="hlp-card-action-link">Explore 16 articles &rarr;</a>
+                    </div>
+
+                    <!-- Card 6 -->
+                    <div class="hlp-card-item" data-cat="enterprise">
+                        <div class="hlp-card-icon-box indigo">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                        </div>
+                        <h3>Enterprise & Premium Careers</h3>
+                        <p>HirrApp Executive Concierge benefits, salary comparison insights, recruiter direct-line tokens, and corporate reimbursement receipts.</p>
+                        <a href="#faqs" class="hlp-card-action-link">Explore 18 articles &rarr;</a>
+                    </div>
+
+                </div>
+
+                <!-- Trending Candidate Solutions & FAQs -->
+                <section class="hlp-content-block" id="faqs">
+                    <div class="hlp-block-header">
+                        <div>
+                            <h2 class="hlp-block-title">Trending Candidate Solutions & FAQs</h2>
+                            <p class="hlp-block-sub">Frequently consulted guidance by senior engineering candidates</p>
+                        </div>
+                        <span class="hlp-hourly-tag">&#8635; Updated Hourly</span>
+                    </div>
+
+                    <div class="hlp-faq-accordion-list" id="hlp-faq-container">
+                        <!-- Rendered by JS -->
+                    </div>
+                </section>
+
+                <!-- Support Ticket Management Section -->
+                <section class="hlp-content-block">
+                    <div class="hlp-block-header">
+                        <div>
+                            <div style="display:flex; align-items:center; gap:12px;">
+                                <h2 class="hlp-block-title">Your Support Tickets</h2>
+                                <span class="hlp-ticket-meta-pill">2 Active / 4 Total</span>
+                            </div>
+                            <p class="hlp-block-sub">Track resolution status and agent replies for <span class="hlp-user-name-inline">Yashwanth R.</span></p>
+                        </div>
+                        <button class="hlp-blue-btn-action" id="hlp-open-ticket-btn">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Submit a New Ticket
+                        </button>
+                    </div>
+
+                    <div class="hlp-tickets-list-wrapper" id="hlp-tickets-container">
+                        <!-- Rendered by JS -->
+                    </div>
+
+                    <div class="hlp-block-footer-row">
+                        <span class="hlp-foot-note">Showing recent requests for this quarter</span>
+                        <a href="#" class="hlp-foot-link">View all 4 support tickets &rarr;</a>
+                    </div>
+                </section>
+
+                <!-- Candidate Diagnostic Flow Section -->
+                <section class="hlp-content-block hlp-flow-block">
+                    <div class="hlp-block-header">
+                        <div>
+                            <span class="hlp-eyebrow-text">CANDIDATE DIAGNOSTIC FLOW</span>
+                            <h2 class="hlp-block-title">How HirrApp Dispatches Your Candidacy</h2>
+                        </div>
+                        <span class="hlp-sla-badge">Standard SLA: 100% Automated</span>
+                    </div>
+
+                    <div class="hlp-flow-grid">
+                        <div class="hlp-flow-step">
+                            <span class="hlp-step-num">01 / PARSING</span>
+                            <h4>Resume Vectoring</h4>
+                            <p>Extracts skills, stack depth, and years of experience.</p>
+                            <span class="hlp-step-badge green">&check; Verified (94 ATS)</span>
+                        </div>
+
+                        <div class="hlp-flow-step">
+                            <span class="hlp-step-num">02 / MATCHING</span>
+                            <h4>Recruiter Ingestion</h4>
+                            <p>Prioritizes verified candidates into hiring manager view.</p>
+                            <span class="hlp-step-badge green">&check; Active (Google/Uber)</span>
+                        </div>
+
+                        <div class="hlp-flow-step">
+                            <span class="hlp-step-num">03 / INVITATION</span>
+                            <h4>Direct InMail</h4>
+                            <p>Calendar link generated with guaranteed zero-spam audit.</p>
+                            <span class="hlp-step-badge blue">&#9889; Instant Sync</span>
+                        </div>
+
+                        <div class="hlp-flow-step">
+                            <span class="hlp-step-num">04 / INTERVIEW</span>
+                            <h4>Virtual Room</h4>
+                            <p>One-click video access and integrated coding sandbox.</p>
+                            <span class="hlp-step-badge gray">&#128197; Ready on schedule</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Bottom Feedback Banner -->
+                <div class="hlp-feedback-box">
+                    <div class="hlp-fb-left">
+                        <div class="hlp-fb-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+                        </div>
+                        <div>
+                            <h4>Did you find what you were searching for?</h4>
+                            <p>Your feedback helps our team train better automated candidate guidance.</p>
+                        </div>
+                    </div>
+                    <div class="hlp-fb-actions">
+                        <button class="hlp-btn-fb-outline" id="btn-fb-yes">&check; Yes, fully resolved</button>
+                        <button class="hlp-btn-fb-outline" id="btn-fb-no">&#9757; Still need assistance</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Sidebar Column -->
+            <aside class="hlp-col-sidebar">
+
+                <!-- Contact Support Box -->
+                <div class="hlp-sidebar-box">
+                    <div class="hlp-side-title-row">
+                        <h3>Contact Support</h3>
+                        <span class="hlp-live-pill"><span class="hlp-dot-green"></span> Available Now</span>
+                    </div>
+
+                    <!-- Live Chat Option -->
+                    <div class="hlp-contact-sub-card">
+                        <div class="hlp-sub-head">
+                            <div class="hlp-sub-icon blue">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            </div>
+                            <div>
+                                <strong>Live Chat Support</strong>
+                                <span class="hlp-sub-meta">Typical response: &lt; 2 mins</span>
+                            </div>
+                        </div>
+                        <p class="hlp-sub-desc">Direct connection with our senior candidate operations desk for real-time interview or profile triage.</p>
+                        <button class="hlp-blue-btn-full" id="btn-start-live-chat">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            Start Live Chat
+                        </button>
+                    </div>
+
+                    <div class="hlp-or-divider"><span>OR</span></div>
+
+                    <!-- Email Option -->
+                    <div class="hlp-contact-sub-card">
+                        <div class="hlp-sub-head">
+                            <div class="hlp-sub-icon purple">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            </div>
+                            <div>
+                                <strong>Email Support</strong>
+                                <span class="hlp-sub-email">support@hirrapp.com</span>
+                            </div>
+                        </div>
+                        <p class="hlp-sub-desc">Expected response within 4 hours. Perfect for documentation reviews and account verifications.</p>
+                        <button class="hlp-white-btn-full" onclick="window.location.href='mailto:support@hirrapp.com'">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            Send Support Email
+                        </button>
+                    </div>
+
+                    <!-- Advisory Call -->
+                    <div class="hlp-contact-sub-card border-left-accent">
+                        <div class="hlp-sub-head">
+                            <div class="hlp-sub-icon indigo">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                            </div>
+                            <div>
+                                <strong>Recruiter Advisory Call</strong>
+                            </div>
+                        </div>
+                        <p class="hlp-sub-desc">Available for candidates with 90+ ATS rating. Receive 1-on-1 resume feedback from an executive advisor.</p>
+                        <a href="#" class="hlp-text-action-link">Book 15-min Slot &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- System Status Widget -->
+                <div class="hlp-sidebar-box">
+                    <div class="hlp-side-title-row">
+                        <h3>System Status</h3>
+                        <span class="hlp-status-pill green">&check; All Operational</span>
+                    </div>
+
+                    <div class="hlp-status-list">
+                        <div class="hlp-status-row">
+                            <span>Application Dispatch Engine</span>
+                            <span class="hlp-status-val green">99.99% uptime</span>
+                        </div>
+                        <div class="hlp-status-row">
+                            <span>Recruiter InMail Delivery</span>
+                            <span class="hlp-status-val green">Operational</span>
+                        </div>
+                        <div class="hlp-status-row">
+                            <span>Video Interview Integrations</span>
+                            <span class="hlp-status-val green">Operational</span>
+                        </div>
+                        <div class="hlp-status-row">
+                            <span>ATS Vector Parser & Scoring</span>
+                            <span class="hlp-status-val green">Operational</span>
+                        </div>
+                    </div>
+
+                    <a href="#" class="hlp-side-footer-link">View live incidents & uptime status page &nearr;</a>
+                </div>
+
+                <!-- Candidate Community Widget -->
+                <div class="hlp-sidebar-box">
+                    <div class="hlp-side-title-row">
+                        <div>
+                            <h3>Candidate Community</h3>
+                            <span class="hlp-comm-sub">45,000+ Verified Members</span>
+                        </div>
+                    </div>
+                    <p class="hlp-comm-text">Collaborate with peers tackling Google, Uber, and Meta interviews. Benchmark salary offerings, review blind technical questions, and share profile strategies.</p>
+                    
+                    <div class="hlp-comm-avatars-row">
+                        <div class="hlp-avatar-group">
+                            <span class="hlp-avatar-circle">YR</span>
+                            <span class="hlp-avatar-circle p2">PS</span>
+                            <span class="hlp-avatar-circle p3">AK</span>
+                            <span class="hlp-avatar-more">+12k</span>
+                        </div>
+                        <a href="#" class="hlp-comm-join-btn">Join Discussion &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- SOC2 Compliance Note -->
+                <div class="hlp-sidebar-box hlp-security-box">
+                    <div class="hlp-sec-note-head">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <strong>SOC2 Type II & ISO 27001 Certified</strong>
+                    </div>
+                    <p>Candidate records, resumes, and video sessions are end-to-end encrypted.</p>
+                </div>
+
+            </aside>
+
+        </div>
+
+    </main>
+
+    <!-- Support Ticket Modal -->
+    <div class="hlp-modal-backdrop" id="hlp-ticket-modal">
+        <div class="hlp-modal-dialog">
+            <div class="hlp-modal-header">
+                <h3>Submit Candidate Support Ticket</h3>
+                <button class="hlp-modal-close-btn" id="hlp-close-modal-btn">&times;</button>
+            </div>
+            <form id="hlp-ticket-form" class="hlp-modal-body">
+                <div class="hlp-form-group">
+                    <label>Inquiry Category</label>
+                    <select id="t-cat" required>
+                        <option value="Resume Engine">Applications & Job Tracking</option>
+                        <option value="Profile Visibility">Profile & Recruiter Visibility</option>
+                        <option value="Interview Scheduling">Messaging & InMail</option>
+                        <option value="Account & 2FA">Account & Security</option>
+                        <option value="Assessments">Assessments & Certifications</option>
+                        <option value="Billing">Enterprise & Premium Careers</option>
+                    </select>
+                </div>
+                <div class="hlp-form-group">
+                    <label>Ticket Subject</label>
+                    <input type="text" id="t-subject" placeholder="e.g. ATS Resume parse error on .docx format" required>
+                </div>
+                <div class="hlp-form-group">
+                    <label>Priority Level</label>
+                    <select id="t-priority" required>
+                        <option value="Normal">Normal Inquiry</option>
+                        <option value="Urgent">Urgent - Interview Scheduled Today</option>
+                        <option value="High">High - Application Deadline Approaching</option>
+                    </select>
+                </div>
+                <div class="hlp-form-group">
+                    <label>Detailed Description</label>
+                    <textarea id="t-desc" rows="4" placeholder="Please describe what happened, steps to reproduce, or any error messages received..." required></textarea>
+                </div>
+                <div class="hlp-modal-footer">
+                    <button type="button" class="hlp-btn-cancel" id="hlp-cancel-modal-btn">Cancel</button>
+                    <button type="submit" class="hlp-btn-submit">Submit Ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- User Footer Component -->
+    <div id="user-footer"></div>
+
+    <script type="module" src="help.js"></script>
+</body>
+</html>

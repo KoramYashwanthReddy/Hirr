@@ -1,0 +1,5 @@
+/* Passkeys Component Styling */
+#subview-passkeys .st-btn-outline-pill {
+    padding: 8px 24px;
+    font-size: 0.9rem;
+}

@@ -56,21 +56,35 @@ document.addEventListener('DOMContentLoaded', async () => {
             body: JSON.stringify({ token: invitationToken })
         });
 
-        const initResult = await initRes.json();
-        if (!initRes.ok || !initResult.success) {
+        const initResult = await initRes.json().catch(() => null);
+
+        if (!initRes.ok || !initResult || !initResult.success) {
+            const errorMsg = (initResult && (initResult.message || initResult.error))
+                ? (initResult.message || initResult.error)
+                : `Role activation request failed with HTTP ${initRes.status}.`;
+
             if (initRes.status === 401 || initRes.status === 403) {
-                if (typeof window.storage !== 'undefined' && window.storage.clearAuth) {
-                    window.storage.clearAuth();
-                } else {
-                    localStorage.removeItem('token');
-                    localStorage.removeItem('auth_token');
-                    localStorage.removeItem('careertrack_token');
-                    localStorage.removeItem('hyrr_access_token');
-                }
-                window.location.href = `/auth/login/index.html?inviteToken=${encodeURIComponent(invitationToken || '')}`;
+                showAlert(`${errorMsg} Redirecting to login...`, 'error');
+                setTimeout(() => {
+                    if (typeof window.storage !== 'undefined' && window.storage.clearAuth) {
+                        window.storage.clearAuth();
+                    } else {
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('auth_token');
+                        localStorage.removeItem('careertrack_token');
+                        localStorage.removeItem('hyrr_access_token');
+                    }
+                    window.location.href = `/auth/login/index.html?inviteToken=${encodeURIComponent(invitationToken || '')}`;
+                }, 2500);
                 return;
             }
-            showAlert(initResult.message || 'Failed to initialize role activation onboarding.', 'error');
+
+            if (errorMsg.toLowerCase().includes('issued for') || errorMsg.toLowerCase().includes('switch accounts')) {
+                showMismatchAlert(errorMsg, invitationToken);
+                return;
+            }
+
+            showAlert(errorMsg, 'error');
             return;
         }
 
@@ -89,11 +103,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     } catch (err) {
         console.error('Failed to initiate role activation:', err);
-        showAlert('Network connection error. Please try refreshing.', 'error');
+        const detail = (err && err.message) ? err.message : 'Please check your connection and try refreshing.';
+        showAlert(`Unable to connect to server: ${detail}`, 'error');
     }
 
     function renderInitialProfile(data) {
-        headerCompanyName.textContent = data.companyName || 'HirrApp Organization';
+        const rawCompany = data.companyName || 'HirrApp Organization';
+        const formattedCompany = rawCompany.charAt(0).toUpperCase() + rawCompany.slice(1);
+        const badgeText = document.getElementById('companyBadgeText');
+        if (badgeText) {
+            badgeText.textContent = formattedCompany;
+        } else if (headerCompanyName) {
+            headerCompanyName.textContent = formattedCompany;
+        }
         document.getElementById('firstName').value = getFirstName(data.userName);
         document.getElementById('lastName').value = getLastName(data.userName);
         document.getElementById('email').value = data.userEmail || '';
@@ -113,7 +135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function getLastName(fullName) {
-        if (!fullName || !fullName.contains(' ')) return '';
+        if (!fullName || !fullName.includes(' ')) return '';
         return fullName.substring(fullName.indexOf(' ') + 1);
     }
 
@@ -224,7 +246,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Step Navigation
-    window.goToStep = function(stepNum) {
+    function goToStep(stepNum) {
         currentStep = stepNum;
 
         // Hide all panes
@@ -251,29 +273,47 @@ document.addEventListener('DOMContentLoaded', async () => {
             'Step 3 of 4: Role-Specific Details',
             'Step 4 of 4: Review & Confirmation'
         ];
-        currentStepLabel.textContent = stepTitles[currentStep - 1];
+        if (currentStepLabel) currentStepLabel.textContent = stepTitles[currentStep - 1];
         const pct = currentStep * 25;
-        progressPercentText.textContent = `${pct}% Complete`;
-        progressBarFill.style.width = `${pct}%`;
+        if (progressPercentText) progressPercentText.textContent = `${pct}% Complete`;
+        if (progressBarFill) progressBarFill.style.width = `${pct}%`;
 
         // Buttons state
-        btnBack.classList.toggle('hidden', currentStep === 1);
+        if (btnBack) btnBack.classList.toggle('hidden', currentStep === 1);
         if (currentStep === 4) {
-            btnContinue.classList.add('hidden');
-            btnConfirm.classList.remove('hidden');
+            if (btnContinue) btnContinue.classList.add('hidden');
+            if (btnConfirm) btnConfirm.classList.remove('hidden');
             renderReviewSummary();
         } else {
-            btnContinue.classList.remove('hidden');
-            btnConfirm.classList.add('hidden');
+            if (btnContinue) btnContinue.classList.remove('hidden');
+            if (btnConfirm) btnConfirm.classList.add('hidden');
         }
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
+    }
+    window.goToStep = goToStep;
+
+    let isStepActionRunning = false;
 
     btnContinue.addEventListener('click', async () => {
+        if (isStepActionRunning) return;
         if (!validateStep(currentStep)) return;
-        await saveStepData(currentStep, false);
-        goToStep(currentStep + 1);
+        isStepActionRunning = true;
+        btnContinue.disabled = true;
+        btnContinue.style.pointerEvents = 'none';
+        btnContinue.style.opacity = '0.7';
+
+        try {
+            await saveStepData(currentStep, false);
+            goToStep(currentStep + 1);
+        } catch (err) {
+            console.error('Error saving step data:', err);
+        } finally {
+            isStepActionRunning = false;
+            btnContinue.disabled = false;
+            btnContinue.style.pointerEvents = 'auto';
+            btnContinue.style.opacity = '1';
+        }
     });
 
     btnBack.addEventListener('click', () => {
@@ -283,8 +323,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     btnSaveDraft.addEventListener('click', async () => {
-        await saveStepData(currentStep, true);
-        showAlert('Draft progress saved successfully.', 'success');
+        if (isStepActionRunning) return;
+        isStepActionRunning = true;
+        btnSaveDraft.disabled = true;
+        btnSaveDraft.style.pointerEvents = 'none';
+        btnSaveDraft.style.opacity = '0.7';
+
+        try {
+            await saveStepData(currentStep, true);
+            showAlert('Draft progress saved successfully.', 'success');
+        } catch (err) {
+            console.error('Error saving draft:', err);
+        } finally {
+            isStepActionRunning = false;
+            btnSaveDraft.disabled = false;
+            btnSaveDraft.style.pointerEvents = 'auto';
+            btnSaveDraft.style.opacity = '1';
+        }
     });
 
     // Form Validation for step
@@ -471,6 +526,33 @@ document.addEventListener('DOMContentLoaded', async () => {
         statusAlert.textContent = msg;
         statusAlert.classList.remove('hidden');
     }
+
+    function showMismatchAlert(msg, inviteToken) {
+        statusAlert.className = 'alert-box error';
+        statusAlert.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <div><strong>Account Mismatch:</strong> ${escapeHtml(msg)}</div>
+                <div>
+                    <button type="button" class="btn btn-secondary" style="background:#FFFFFF; border:1px solid #CBD5E1; color:#0F172A; font-weight:600; padding:8px 16px; border-radius:6px; cursor:pointer;" onclick="switchAccountForInvite('${escapeHtml(inviteToken)}')">
+                        Switch Account & Sign In &rarr;
+                    </button>
+                </div>
+            </div>
+        `;
+        statusAlert.classList.remove('hidden');
+    }
+
+    window.switchAccountForInvite = function(inviteToken) {
+        if (typeof window.storage !== 'undefined' && window.storage.clearAuth) {
+            window.storage.clearAuth();
+        } else {
+            localStorage.removeItem('token');
+            localStorage.removeItem('auth_token');
+            localStorage.removeItem('careertrack_token');
+            localStorage.removeItem('hyrr_access_token');
+        }
+        window.location.href = `/auth/login/index.html?inviteToken=${encodeURIComponent(inviteToken || '')}`;
+    };
 
     function hideAlert() {
         statusAlert.classList.add('hidden');

@@ -1,0 +1,199 @@
+/* ==========================================
+   Test Score Modal Stylesheet
+   File: src/main/resources/static/app/user/profile/test-score-modal/test-score-modal.css
+   ========================================== */
+
+#modal-test-score.ts-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.ts-modal-container {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 650px;
+    border-radius: 12px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: 90vh;
+    animation: tsModalSlideIn 0.25s ease-out;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@keyframes tsModalSlideIn {
+    from { transform: translateY(16px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.ts-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid #E5E7EB;
+}
+
+.ts-modal-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #000000;
+}
+
+.ts-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    color: #666666;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.ts-modal-close-btn:hover {
+    background: #F3F4F6;
+    color: #111827;
+}
+
+.ts-modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-sizing: border-box;
+}
+
+.ts-required-note {
+    font-size: 12px;
+    color: #666666;
+    margin: 0 0 2px 0;
+}
+
+.ts-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.ts-form-group label {
+    font-size: 14px;
+    font-weight: 400;
+    color: #666666;
+}
+
+.ts-input,
+.ts-select,
+.ts-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid #666666;
+    border-radius: 4px;
+    color: #000000;
+    background: #FFFFFF;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ts-input:focus,
+.ts-select:focus,
+.ts-textarea:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 1px #0A66C2;
+}
+
+.ts-select-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.ts-select-wrapper::after {
+    content: "";
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid #666666;
+    pointer-events: none;
+}
+
+.ts-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    cursor: pointer;
+}
+
+.ts-date-pair {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.ts-date-pair .ts-select-wrapper {
+    flex: 1;
+}
+
+.ts-textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.ts-counter-hint {
+    display: block;
+    text-align: right;
+    font-size: 12px;
+    color: #666666;
+    margin-top: 4px;
+}
+
+.ts-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 16px 24px;
+    border-top: 1px solid #E5E7EB;
+    background: #FFFFFF;
+}
+
+.ts-btn-save {
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 24px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.ts-btn-save:hover {
+    background: #004182;
+}

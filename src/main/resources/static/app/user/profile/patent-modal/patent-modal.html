@@ -1,0 +1,71 @@
+<!-- ==========================================
+     Patent Modal Template
+     File: src/main/resources/static/app/user/profile/patent-modal/patent-modal.html
+   ========================================== -->
+
+<div class="pf-modal-backdrop" id="modal-patent" style="display: none;">
+    <div class="pf-modal-container pf-patent-modal-box">
+        <div class="pf-modal-header">
+            <h2 class="pf-modal-title">Add patent</h2>
+            <button class="pf-modal-close-btn" id="btn-close-patent" title="Close">&times;</button>
+        </div>
+
+        <form id="form-patent">
+            <div class="pf-modal-body">
+                <p class="pf-required-note">* Indicates required</p>
+
+                <div class="pf-form-group">
+                    <label for="pat-title">Patent title*</label>
+                    <input type="text" id="pat-title" placeholder="Ex: Technologies for ascribing..." required maxlength="255">
+                    <span class="pf-counter-hint">0/255</span>
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="pat-number">Patent or application number*</label>
+                    <input type="text" id="pat-number" placeholder="Ex: US 9229900" required maxlength="60">
+                    <span class="pf-counter-hint">0/60</span>
+                </div>
+
+                <div class="pf-form-group">
+                    <label>Inventor</label>
+                    <p class="pf-field-subtext" style="margin-top:0;">You are an inventor. Add others that contributed to the patent.</p>
+                    <button type="button" class="pf-btn-add-media" id="btn-pat-add-inventor">+ Add inventor</button>
+                </div>
+
+                <div class="pf-form-group">
+                    <label>Status</label>
+                    <div class="pf-radio-group">
+                        <label class="pf-radio-label">
+                            <input type="radio" name="pat-status" value="issued" checked>
+                            <span>Patent issued</span>
+                        </label>
+                        <label class="pf-radio-label">
+                            <input type="radio" name="pat-status" value="pending">
+                            <span>Patent pending</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="pat-date" id="pat-date-label">Issue date</label>
+                    <input type="date" id="pat-date">
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="pat-url">Patent URL</label>
+                    <input type="url" id="pat-url" placeholder="https://patents.google.com/patent/US11942019">
+                </div>
+
+                <div class="pf-form-group">
+                    <label for="pat-desc">Description</label>
+                    <textarea id="pat-desc" rows="3" maxlength="2000"></textarea>
+                    <span class="pf-counter-hint">0/2,000</span>
+                </div>
+            </div>
+
+            <div class="pf-modal-footer">
+                <button type="submit" class="pf-btn-save-modal">Save</button>
+            </div>
+        </form>
+    </div>
+</div>

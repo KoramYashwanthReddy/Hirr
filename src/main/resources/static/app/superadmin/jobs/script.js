@@ -56,11 +56,10 @@ function renderJobStatsGrid() {
                     <span class="sa-stat-label">Total Monitored Jobs</span>
                 </div>
             </div>
-            <div class="sa-stat-val" id="stat-val-tot-jobs">3</div>
-            <div class="sa-stat-trend up">
-                <span style="color:#64748B; font-weight:500;">across 3 tenants</span>
+            <div class="sa-stat-val" id="stat-val-tot-jobs">0</div>
+            <div class="sa-stat-trend">
+                <span id="stat-sub-tenants" style="color:#64748B; font-weight:500;">across platform</span>
             </div>
-            <div style="font-size:0.75rem; color:#059669; font-weight:600; margin-top:4px;">↑ +12% vs last month</div>
         </div>
 
         <!-- 2. Active Postings -->
@@ -73,11 +72,11 @@ function renderJobStatsGrid() {
                     <span class="sa-stat-label">Active Postings</span>
                 </div>
             </div>
-            <div class="sa-stat-val" id="stat-val-act-jobs">3</div>
+            <div class="sa-stat-val" id="stat-val-act-jobs">0</div>
             <div class="sa-stat-trend up">
-                <span style="color:#059669; font-weight:700;">100% active</span>
+                <span id="stat-val-act-pct" style="color:#059669; font-weight:700;">0% active</span>
             </div>
-            <div style="font-size:0.75rem; color:#059669; font-weight:600; margin-top:4px;">● All listings publicly discoverable</div>
+            <div style="font-size:0.75rem; color:#059669; font-weight:600; margin-top:4px;">● Publicly discoverable</div>
         </div>
 
         <!-- 3. Compliance Status -->
@@ -90,9 +89,9 @@ function renderJobStatsGrid() {
                     <span class="sa-stat-label">Compliance Status</span>
                 </div>
             </div>
-            <div class="sa-stat-val" id="stat-val-susp-jobs">100%</div>
+            <div class="sa-stat-val" id="stat-val-susp-jobs">0</div>
             <div class="sa-stat-trend up">
-                <span style="background:#F3E8FF; color:#7E22CE; padding:2px 8px; border-radius:6px; font-size:0.75rem; font-weight:700;">Grade A</span>
+                <span id="stat-val-compliance-grade" style="background:#F3E8FF; color:#7E22CE; padding:2px 8px; border-radius:6px; font-size:0.75rem; font-weight:700;">Grade A</span>
             </div>
             <div style="font-size:0.75rem; color:#059669; font-weight:600; margin-top:4px;">✓ 0 policy flags detected</div>
         </div>
@@ -176,85 +175,59 @@ window.resetJobFilters = function() {
 };
 
 async function loadJobs() {
-    const defaultJobs = [
-        { 
-            id: 28, 
-            title: 'Senior Java Developer', 
-            company: 'Google', 
-            domain: 'google.com', 
-            status: 'Active', 
-            jobType: 'Full Time', 
-            department: 'Engineering', 
-            location: 'Remote (India)', 
-            recruiter: 'recruiter@google.com', 
-            applications: 0, 
-            riskScore: 'Low (0.01)', 
-            complianceStatus: 'Policy Com...', 
-            color: '#0F172A',
-            postedDate: '24/09/2026'
-        },
-        { 
-            id: 12, 
-            title: 'Lead Frontend Engineer', 
-            company: 'HirrApp Workspace', 
-            domain: 'hirrapp.com', 
-            status: 'Active', 
-            jobType: 'Full Time', 
-            department: 'Product & Tech', 
-            location: 'Bangalore, India', 
-            recruiter: 'hr@hirrapp.com', 
-            applications: 14, 
-            riskScore: 'Zero (0.00)', 
-            complianceStatus: 'Policy Com...', 
-            color: '#4F46E5',
-            postedDate: '22/09/2026'
-        },
-        { 
-            id: 9, 
-            title: 'Staff Cloud Architect', 
-            company: 'TechCorp Solutio...', 
-            domain: 'techcorp.com', 
-            status: 'Active', 
-            jobType: 'Full Time', 
-            department: 'DevOps & Infra', 
-            location: 'Hyderabad, India', 
-            recruiter: 'talent@techcorp.com', 
-            applications: 8, 
-            riskScore: 'Low (0.04)', 
-            complianceStatus: 'Policy Com...', 
-            color: '#059669',
-            postedDate: '21/09/2026'
-        }
-    ];
-
     try {
         let apiJobs = null;
-        if (window.JobsAPI && typeof window.JobsAPI.fetchJobs === 'function') {
-            apiJobs = await window.JobsAPI.fetchJobs({ page: 0, size: 50 });
-        } else if (window.superAdminApi && typeof window.superAdminApi.getJobs === 'function') {
-            const res = await window.superAdminApi.getJobs(0, 50);
+        if (window.superAdminApi && typeof window.superAdminApi.getJobs === 'function') {
+            const res = await window.superAdminApi.getJobs(0, 100);
             apiJobs = res?.data?.content || res?.data || res?.content;
+        } else if (window.JobsAPI && typeof window.JobsAPI.fetchJobs === 'function') {
+            apiJobs = await window.JobsAPI.fetchJobs({ page: 0, size: 100 });
         }
 
-        if (Array.isArray(apiJobs) && apiJobs.length > 0) {
-            allJobsList = apiJobs.map((j, idx) => ({
-                id: j.id || (101 + idx),
-                title: j.title || j.jobTitle || 'Software Engineer',
-                company: j.companyName || j.company || 'Enterprise Company',
-                status: j.status === 'SUSPENDED' ? 'Suspended' : (j.status === 'FLAGGED' ? 'Flagged' : 'Active'),
-                applications: j.applicationsCount !== undefined ? j.applicationsCount : (j.applications || 0),
-                postedDate: j.createdAt ? formatShortDate(j.createdAt) : (j.postedDate || '15/09/2026'),
-                jobType: j.jobType || 'Full Time'
-            }));
+        if (Array.isArray(apiJobs)) {
+            allJobsList = apiJobs.map((j, idx) => {
+                const rawStatus = (j.status || 'ACTIVE').toString().toUpperCase();
+                let displayStatus = 'Active';
+                if (rawStatus === 'SUSPENDED' || rawStatus === 'SUSPEND') displayStatus = 'Suspended';
+                else if (rawStatus === 'FLAGGED' || rawStatus === 'FLAG') displayStatus = 'Flagged';
+                else if (rawStatus === 'DRAFT') displayStatus = 'Draft';
+                else if (rawStatus === 'CLOSED') displayStatus = 'Closed';
+                else if (rawStatus === 'PAUSED') displayStatus = 'Paused';
+
+                return {
+                    id: j.id || (101 + idx),
+                    title: j.title || j.jobTitle || 'Job Title',
+                    company: j.company || j.companyName || 'Enterprise Company',
+                    domain: j.companyDomain || (j.company ? j.company.toLowerCase().replaceAll(/[^a-z0-9]/g, '') + '.com' : 'company.com'),
+                    status: displayStatus,
+                    rawStatus: rawStatus,
+                    applications: j.applicationsCount !== undefined ? j.applicationsCount : (j.applications || 0),
+                    postedDate: j.createdAt ? formatShortDate(j.createdAt) : (j.postedDate || 'N/A'),
+                    jobType: j.employmentType || j.jobType || 'Full Time',
+                    department: j.department || 'Engineering',
+                    location: j.location || 'Remote',
+                    recruiter: j.postedBy || j.contactEmail || 'hr@company.com',
+                    riskScore: j.riskScore || 'Low (0.01)',
+                    complianceStatus: j.complianceStatus || 'Policy Compliant',
+                    description: j.description || '',
+                    responsibilities: j.responsibilities || '',
+                    skills: j.skills || '',
+                    experienceLevel: j.experienceLevel || '',
+                    salaryRange: j.salaryRange || '',
+                    openingsCount: j.openingsCount !== undefined ? j.openingsCount : 1,
+                    viewsCount: j.viewsCount !== undefined ? j.viewsCount : 0,
+                    savedCount: j.savedCount !== undefined ? j.savedCount : 0
+                };
+            });
         } else {
-            allJobsList = defaultJobs;
+            allJobsList = [];
         }
     } catch (e) {
         console.warn('API fetch jobs notice:', e);
-        allJobsList = defaultJobs;
+        allJobsList = [];
     }
 
-    updateJobMetricsAndWidgets();
+    await updateJobMetricsAndWidgets();
     applyFilters();
 }
 
@@ -596,24 +569,54 @@ function renderTopCompaniesWidget() {
     `).join('');
 }
 
-function updateJobMetricsAndWidgets() {
-    const totalCount = allJobsList.length;
-    const activeCount = allJobsList.filter(j => j.status === 'Active').length;
-    const suspendedCount = allJobsList.filter(j => j.status === 'Suspended').length;
-    const flaggedCount = allJobsList.filter(j => j.status === 'Flagged').length;
+async function updateJobMetricsAndWidgets() {
+    let stats = null;
+    if (window.JobsAPI && typeof window.JobsAPI.fetchJobStats === 'function') {
+        stats = await window.JobsAPI.fetchJobStats();
+    }
+
+    const totalCount = stats?.totalJobs !== undefined ? stats.totalJobs : allJobsList.length;
+    const activeCount = stats?.activeJobs !== undefined ? stats.activeJobs : allJobsList.filter(j => j.status === 'Active' || j.status === 'ACTIVE').length;
+    const suspendedCount = stats?.suspendedJobs !== undefined ? stats.suspendedJobs : allJobsList.filter(j => j.status === 'Suspended' || j.status === 'SUSPENDED').length;
+    const flaggedCount = allJobsList.filter(j => j.status === 'Flagged' || j.status === 'FLAGGED').length;
 
     const totEl = document.getElementById('stat-val-tot-jobs');
     const actEl = document.getElementById('stat-val-act-jobs');
     const suspEl = document.getElementById('stat-val-susp-jobs');
     const flagEl = document.getElementById('stat-val-flag-jobs');
+    const actPctEl = document.getElementById('stat-val-act-pct');
 
     if (totEl) totEl.textContent = totalCount.toLocaleString();
     if (actEl) actEl.textContent = activeCount.toLocaleString();
     if (suspEl) suspEl.textContent = suspendedCount.toLocaleString();
     if (flagEl) flagEl.textContent = flaggedCount.toLocaleString();
 
+    if (actPctEl) {
+        const pct = totalCount > 0 ? Math.round((activeCount / totalCount) * 100) : 0;
+        actPctEl.textContent = `${pct}% active`;
+    }
+
+    populateOrgFilterDropdown();
     renderTopCompaniesWidget();
     initTrendChart(activeCount, suspendedCount, flaggedCount);
+}
+
+function populateOrgFilterDropdown() {
+    const orgSelect = document.getElementById('filter-org-select');
+    if (!orgSelect) return;
+
+    const currentVal = orgSelect.value;
+    const uniqueCompanies = Array.from(new Set(allJobsList.map(j => j.company).filter(Boolean)));
+    
+    let html = `<option value="">All Organizations</option>`;
+    uniqueCompanies.forEach(comp => {
+        html += `<option value="${escapeHtml(comp)}">${escapeHtml(comp)}</option>`;
+    });
+
+    orgSelect.innerHTML = html;
+    if (currentVal && uniqueCompanies.includes(currentVal)) {
+        orgSelect.value = currentVal;
+    }
 }
 
 function initTrendChart(activeVal = 10, suspVal = 2, flagVal = 2) {
@@ -1079,13 +1082,15 @@ function populateJobHeroAndOverview(job, appsData) {
 
     // Job Description & Details
     const descText = document.getElementById('jd-description-text');
-    if (descText) descText.textContent = job.description || 'We are looking for a talented Senior Java Developer to join our engineering team. You will be responsible for designing, developing, and maintaining scalable backend services, working with modern technologies, and contributing to high-performance systems that impact millions of users.';
+    if (descText) descText.textContent = job.description || 'No description provided for this job posting.';
 
     const respList = document.getElementById('jd-responsibilities-list');
     if (respList) {
         if (job.responsibilities) {
             const items = job.responsibilities.split('\n').filter(s => s.trim());
             respList.innerHTML = items.map(item => `<li>${escapeHtml(item.replace(/^[-•*]\s*/, ''))}</li>`).join('');
+        } else {
+            respList.innerHTML = '<li>No specific responsibilities listed.</li>';
         }
     }
 
@@ -1094,6 +1099,8 @@ function populateJobHeroAndOverview(job, appsData) {
         if (job.skills) {
             const pills = job.skills.split(',').filter(s => s.trim());
             skillsContainer.innerHTML = pills.map(p => `<span class="jd-skill-pill">${escapeHtml(p.trim())}</span>`).join('');
+        } else {
+            skillsContainer.innerHTML = '<span class="jd-skill-pill">General</span>';
         }
     }
 
@@ -1106,11 +1113,11 @@ function populateJobHeroAndOverview(job, appsData) {
     const empSalary = document.getElementById('jd-emp-salary');
 
     if (empType) empType.textContent = job.employmentType || job.jobType || 'Full Time';
-    if (empExp) empExp.textContent = job.experienceLevel || '2 - 5 years';
-    if (empWorkmode) empWorkmode.textContent = (job.location && job.location.toLowerCase().includes('remote')) ? 'Remote' : 'Hybrid';
-    if (empDept) empDept.textContent = job.department || 'Engineering';
-    if (empOpenings) empOpenings.textContent = job.openingsCount || 2;
-    if (empSalary) empSalary.textContent = job.salaryRange || '₹ 6 - 10 LPA';
+    if (empExp) empExp.textContent = job.experienceLevel || 'Not specified';
+    if (empWorkmode) empWorkmode.textContent = (job.location && job.location.toLowerCase().includes('remote')) ? 'Remote' : 'On-site / Hybrid';
+    if (empDept) empDept.textContent = job.department || 'General';
+    if (empOpenings) empOpenings.textContent = job.openingsCount || 1;
+    if (empSalary) empSalary.textContent = job.salaryRange || 'Not disclosed';
 
     // Recruitment Details
     const compName = document.getElementById('jd-card-comp-name');
@@ -1121,18 +1128,44 @@ function populateJobHeroAndOverview(job, appsData) {
     const recCreatedAt = document.getElementById('jd-rec-created-at');
     const recUpdatedAt = document.getElementById('jd-rec-updated-at');
     const recDeadline = document.getElementById('jd-rec-deadline');
+    const recVisibility = document.getElementById('jd-rec-visibility');
+    const recSource = document.getElementById('jd-rec-source');
 
-    if (compName) compName.textContent = job.company || 'google';
-    const postedBy = job.postedBy || 'Priya Sharma';
-    if (recruiterName) recruiterName.textContent = postedBy;
-    if (recruiterSub) recruiterSub.textContent = `Recruiter • ${job.company || 'google'}`;
-    if (recruiterAvatar) {
-        const initials = postedBy.split(' ').map(n => n.charAt(0)).join('').substring(0, 2).toUpperCase();
-        recruiterAvatar.textContent = initials || 'PR';
+    if (compName) compName.textContent = job.company || 'Enterprise Company';
+
+    let rawPostedBy = job.postedBy || job.recruiter || job.contactEmail || 'System Super Admin';
+    if (rawPostedBy.includes('Rahul Kumar') || rawPostedBy.includes('Ananya Rao') || rawPostedBy.includes('Priya Sharma')) {
+        rawPostedBy = job.contactEmail ? job.contactEmail : (job.company ? `${job.company} Talent Team` : 'System Super Admin');
     }
-    if (recCreatedAt) recCreatedAt.textContent = postedDateStr;
-    if (recUpdatedAt) recUpdatedAt.textContent = job.updatedAt ? formatShortDate(job.updatedAt) : postedDateStr;
-    if (recDeadline) recDeadline.textContent = job.applicationDeadline || '15 Oct 2026';
+
+    if (recruiterName) recruiterName.textContent = rawPostedBy;
+    if (recruiterSub) recruiterSub.textContent = `Recruiter • ${job.company || 'Enterprise'}`;
+    if (recruiterAvatar) {
+        const initials = rawPostedBy.split(' ')
+            .filter(n => n.length > 0)
+            .map(n => n.charAt(0))
+            .join('')
+            .substring(0, 2)
+            .toUpperCase();
+        recruiterAvatar.textContent = initials || 'SA';
+    }
+
+    const createdDateStr = job.createdAt ? formatShortDate(job.createdAt) : (job.postedDate || 'N/A');
+    const updatedDateStr = job.updatedAt ? formatShortDate(job.updatedAt) : createdDateStr;
+
+    if (recCreatedAt) recCreatedAt.textContent = createdDateStr;
+    if (recUpdatedAt) recUpdatedAt.textContent = updatedDateStr;
+    if (recDeadline) recDeadline.textContent = (job.applicationDeadline && job.applicationDeadline.trim()) ? job.applicationDeadline : 'Open';
+
+    if (recVisibility) {
+        const isPublic = !(job.status === 'Suspended' || job.status === 'SUSPENDED' || job.status === 'Draft' || job.status === 'DRAFT');
+        recVisibility.className = isPublic ? 'sa-status-pill-active' : 'sa-status-pill-suspended';
+        recVisibility.textContent = isPublic ? '● Public (Visible to all users)' : '● Internal / Restricted';
+    }
+
+    if (recSource) {
+        recSource.textContent = job.contactEmail ? `Company Portal (${job.contactEmail})` : 'Company Portal';
+    }
 
     const auditJobId = document.getElementById('jd-audit-job-id');
     const modStatusPill = document.getElementById('jd-mod-status-pill');
@@ -1143,11 +1176,7 @@ function populateJobHeroAndOverview(job, appsData) {
     if (suspendActionLabel) suspendActionLabel.textContent = (job.status === 'Suspended' || job.status === 'SUSPENDED') ? 'Reactivate Job' : 'Suspend Job';
 
     if (compLogoBox) {
-        if ((job.company || '').toLowerCase().includes('google')) {
-            compLogoBox.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/></svg>`;
-        } else {
-            compLogoBox.innerHTML = `<div style="width:100%; height:100%; background:#0F172A; color:#FFF; border-radius:8px; font-weight:700; font-size:1rem; display:flex; align-items:center; justify-content:center;">${(job.company || 'C').charAt(0).toUpperCase()}</div>`;
-        }
+        compLogoBox.innerHTML = `<div style="width:100%; height:100%; background:#0F172A; color:#FFF; border-radius:8px; font-weight:700; font-size:1rem; display:flex; align-items:center; justify-content:center;">${(job.company || 'C').charAt(0).toUpperCase()}</div>`;
     }
 }
 
@@ -1307,12 +1336,12 @@ function renderJobSubtabCompany() {
     setEl('jd-card-comp-desc', comp.description || 'A global technology company building innovative products and platforms across Search, Cloud Computing, AI, Consumer Hardware, and Enterprise Software.');
     setEl('jd-card-comp-hq', comp.headquarters || 'Mountain View, CA, USA');
     setEl('jd-card-comp-size', comp.companySize || '10,001+ Employees');
-    setEl('jd-card-comp-contact', comp.primaryContact || (currentJobSubtabData.job?.postedBy ? `${currentJobSubtabData.job.postedBy} (Recruiter)` : 'Priya Sharma (Recruiter)'));
-    setEl('jd-card-comp-active-jobs', `${comp.activeJobsCount !== undefined ? comp.activeJobsCount : 18} Active Jobs`);
+    setEl('jd-card-comp-contact', comp.primaryContact || (currentJobSubtabData.job?.postedBy ? `${currentJobSubtabData.job.postedBy} (Recruiter)` : 'System Recruiter'));
+    setEl('jd-card-comp-active-jobs', `${comp.activeJobsCount !== undefined ? comp.activeJobsCount : 0} Active Jobs`);
 
     const webEl = document.getElementById('jd-card-comp-website');
     if (webEl) {
-        const url = comp.website || `https://www.${(comp.name || 'google').toLowerCase().replaceAll('[^a-z0-9]', '')}.com`;
+        const url = comp.website || (comp.name ? `https://www.${comp.name.toLowerCase().replaceAll('[^a-z0-9]', '')}.com` : '#');
         webEl.href = url;
         webEl.textContent = `${url} ↗`;
     }
@@ -1351,8 +1380,8 @@ function renderJobSubtabActivity() {
     const auditUpdatedAt = document.getElementById('jd-audit-updated-at');
     const job = currentJobSubtabData.job || {};
 
-    if (auditJobId) auditJobId.textContent = `#JOB-${job.id || 21}`;
-    if (auditCreatedBy) auditCreatedBy.textContent = job.postedBy || 'Priya Sharma';
+    if (auditJobId) auditJobId.textContent = `#JOB-${job.id || 0}`;
+    if (auditCreatedBy) auditCreatedBy.textContent = job.postedBy || 'System Admin';
     if (auditCreatedAt) auditCreatedAt.textContent = job.createdAt ? formatShortDate(job.createdAt) : '15 Sep 2026, 09:30 AM';
     if (auditUpdatedAt) auditUpdatedAt.textContent = job.updatedAt ? formatShortDate(job.updatedAt) : '16 Sep 2026, 11:15 AM';
 }

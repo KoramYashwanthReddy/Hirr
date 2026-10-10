@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Editor & Live Canvas — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="template-edit.css">
+</head>
+<body class="lk-jobs-body te-body">
+
+    <!-- Topbar Component Container -->
+    <div id="user-topbar"></div>
+
+    <main class="te-page-wrapper">
+
+        <!-- TOP TOOLBAR & CONTROL PANEL -->
+        <div class="te-top-control-bar">
+            <div class="te-top-left">
+                <a href="/app/user/resume-builder/resume-builder.html" class="te-back-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    <span>Templates</span>
+                </a>
+                <span style="color:#CBD5E1;">|</span>
+                <input type="text" class="te-doc-title-input" value="Executive Modern — Tech Lead v2.4" id="te-doc-title">
+                <span class="te-saved-badge">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>Saved to cloud</span>
+                </span>
+            </div>
+
+            <div class="te-top-center">
+                <div class="te-ats-score-box">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>ATS Score: <strong id="te-ats-score-val">98/100</strong></span>
+                    <span class="te-ats-score-badge" id="te-ats-score-badge">High Match</span>
+                </div>
+                <div class="te-color-pickers" id="te-color-pickers">
+                    <span class="te-color-dot active" data-color="#0A66C2" style="background:#0A66C2;" title="Classic Tech Blue"></span>
+                    <span class="te-color-dot" data-color="#0F172A" style="background:#0F172A;" title="Executive Navy"></span>
+                    <span class="te-color-dot" data-color="#166534" style="background:#166534;" title="Emerald Green"></span>
+                    <span class="te-color-dot" data-color="#92400E" style="background:#92400E;" title="Leadership Amber"></span>
+                </div>
+                <select class="te-zoom-select" id="te-zoom-select">
+                    <option value="1">100%</option>
+                    <option value="0.9">90%</option>
+                    <option value="1.1">110%</option>
+                    <option value="1.2">120%</option>
+                </select>
+                <button class="te-btn-preview-toggle" id="te-btn-preview">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>Preview</span>
+                </button>
+            </div>
+
+            <div class="te-top-right">
+                <button class="te-btn-download-pdf" id="te-btn-download">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Download PDF</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- SECTION TABS ROW -->
+        <div class="te-tabs-bar">
+            <button class="te-tab-btn active" data-tab="contact">Contact</button>
+            <button class="te-tab-btn" data-tab="summary">Summary</button>
+            <button class="te-tab-btn" data-tab="experience">Experience</button>
+            <button class="te-tab-btn" data-tab="skills">Skills</button>
+            <button class="te-tab-btn" data-tab="education">Education</button>
+            <button class="te-tab-btn copilot" id="te-btn-copilot">✨ Copilot Auto-Fill</button>
+        </div>
+
+        <!-- SPLIT 2-COLUMN WORKSPACE -->
+        <div class="te-workspace-grid">
+
+            <!-- LEFT COLUMN: INTERACTIVE FORM EDITOR -->
+            <div class="te-editor-col">
+
+                <!-- SECTION 1: Contact & Personal Identity -->
+                <div class="te-section-card" id="sec-contact">
+                    <div class="te-card-header-toggle">
+                        <div class="te-card-title-group">
+                            <span class="te-sec-num-badge">1</span>
+                            <h3 class="te-sec-title">Contact &amp; Personal Identity</h3>
+                        </div>
+                        <svg class="te-chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+                    </div>
+
+                    <div class="te-card-body">
+                        <div class="te-form-grid-2col">
+                            <div class="te-field-group">
+                                <label class="te-field-label">Full Legal Name</label>
+                                <input type="text" class="te-input" id="field-name" value="Yashwanth R.">
+                            </div>
+                            <div class="te-field-group">
+                                <label class="te-field-label">Target Professional Title</label>
+                                <input type="text" class="te-input" id="field-title" value="Staff Distributed Systems & Platform Architect">
+                            </div>
+                        </div>
+
+                        <div class="te-form-grid-2col">
+                            <div class="te-field-group">
+                                <label class="te-field-label">Email Address</label>
+                                <input type="email" class="te-input" id="field-email" value="yashwanth.dev@hyrr.app.io">
+                            </div>
+                            <div class="te-field-group">
+                                <label class="te-field-label">Phone Number</label>
+                                <input type="text" class="te-input" id="field-phone" value="+1 (415) 892-4190">
+                            </div>
+                        </div>
+
+                        <div class="te-field-group" style="margin-bottom: 10px;">
+                            <label class="te-field-label">Location</label>
+                            <input type="text" class="te-input" id="field-location" value="San Francisco, CA (Open to Remote)">
+                        </div>
+
+                        <div class="te-form-grid-2col">
+                            <div class="te-field-group">
+                                <label class="te-field-label">LinkedIn Profile URL</label>
+                                <input type="text" class="te-input" id="field-linkedin" value="linkedin.com/in/yashwanth-r-platform">
+                            </div>
+                            <div class="te-field-group">
+                                <label class="te-field-label">GitHub / Portfolio URL</label>
+                                <input type="text" class="te-input" id="field-github" value="github.com/yashwanth-sys">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 2: Executive Summary & Hook -->
+                <div class="te-section-card" id="sec-summary">
+                    <div class="te-card-header-toggle">
+                        <div class="te-card-title-group">
+                            <span class="te-sec-num-badge">2</span>
+                            <h3 class="te-sec-title">Executive Summary &amp; Hook</h3>
+                        </div>
+                        <div class="te-card-header-actions">
+                            <button class="te-btn-ai-enhance" id="te-btn-enhance">✨ Enhance with AI</button>
+                            <svg class="te-chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="te-card-body">
+                        <div class="te-field-group">
+                            <textarea class="te-textarea" id="field-summary">Staff Software Architect with 9+ years spearheading distributed systems, low-latency microservices, and high-scale cloud platforms. Proven track record scaling tier-1 infrastructure processing 450k+ requests/sec across Kubernetes clusters while slashing cloud compute expenses by 38% through autonomous horizontal auto-scaling.</textarea>
+                            <div class="te-char-counter">
+                                <span>Quantified Value Impact (Target: 45-60 words)</span>
+                                <span><strong id="summary-word-count">48 words</strong> • 326 chars</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 3: Professional Experience -->
+                <div class="te-section-card" id="sec-experience">
+                    <div class="te-card-header-toggle">
+                        <div class="te-card-title-group">
+                            <span class="te-sec-num-badge">3</span>
+                            <h3 class="te-sec-title">Professional Experience</h3>
+                        </div>
+                        <div class="te-card-header-actions">
+                            <button class="te-btn-add-item" id="te-btn-add-role">+ Add Role</button>
+                            <svg class="te-chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="te-card-body" id="te-positions-container">
+                        <!-- Position 1 -->
+                        <div class="te-position-card">
+                            <div class="te-pos-header">
+                                <span class="te-pos-title">Position 1 (Current Role)</span>
+                                <span class="te-pos-badge">Present</span>
+                            </div>
+
+                            <div class="te-form-grid-2col">
+                                <div class="te-field-group">
+                                    <label class="te-field-label">Role Title / Position</label>
+                                    <input type="text" class="te-input" id="field-pos1-title" value="Staff Systems Architect & Tech Lead">
+                                </div>
+                                <div class="te-field-group">
+                                    <label class="te-field-label">Company Name</label>
+                                    <input type="text" class="te-input" id="field-pos1-company" value="Vanguard Cloud Systems">
+                                </div>
+                            </div>
+
+                            <div class="te-form-grid-2col" style="margin-bottom: 8px;">
+                                <div class="te-field-group">
+                                    <label class="te-field-label">Dates &amp; Location</label>
+                                    <input type="text" class="te-input" id="field-pos1-dates" value="2021 – Present • San Francisco, CA">
+                                </div>
+                                <div class="te-field-group" style="align-items: flex-end; justify-content: center;">
+                                    <span style="font-size:11px; color:#166534; font-weight:600;">⚡ 3 Metrics Active</span>
+                                </div>
+                            </div>
+
+                            <div class="te-field-group" style="gap: 6px;">
+                                <label class="te-field-label">Quantified Impact Bullets</label>
+                                <textarea class="te-textarea" style="min-height:55px;" id="field-pos1-b1">Architected multi-region event streaming fabric in Go & Apache Kafka supporting 450k+ req/sec with p99 latency &lt; 18ms.</textarea>
+                                <textarea class="te-textarea" style="min-height:55px;" id="field-pos1-b2">Reduced annual cloud expenditure by $420,000 by engineering custom Kubernetes controllers and ARM node affinity.</textarea>
+                                <textarea class="te-textarea" style="min-height:55px;" id="field-pos1-b3">Mentored 12 senior engineers across distributed consensus protocols, zero-downtime database migrations, and telemetry governance.</textarea>
+                            </div>
+                        </div>
+
+                        <!-- Position 2 -->
+                        <div class="te-position-card" style="margin-bottom: 0;">
+                            <div class="te-pos-header">
+                                <span class="te-pos-title">Position 2 (Prior Role)</span>
+                                <span class="te-pos-badge" style="background:#F1F5F9; color:#475569;">2018 – 2021</span>
+                            </div>
+                            <div class="te-form-grid-2col">
+                                <div class="te-field-group">
+                                    <label class="te-field-label">Role Title / Position</label>
+                                    <input type="text" class="te-input" id="field-pos2-title" value="Senior Backend Infrastructure Engineer">
+                                </div>
+                                <div class="te-field-group">
+                                    <label class="te-field-label">Company Name</label>
+                                    <input type="text" class="te-input" id="field-pos2-company" value="HyperScale Networks">
+                                </div>
+                            </div>
+                            <div class="te-form-grid-2col" style="margin-bottom: 0;">
+                                <div class="te-field-group">
+                                    <label class="te-field-label">Dates &amp; Location</label>
+                                    <input type="text" class="te-input" id="field-pos2-dates" value="2018 – 2021 • San Jose, CA">
+                                </div>
+                                <div class="te-field-group" style="align-items: flex-end; justify-content: center;">
+                                    <span style="font-size:11px; color:#475569; font-weight:600;">⚡ 2 Metrics Active</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 4: Skills, Cloud & Competencies -->
+                <div class="te-section-card" id="sec-skills">
+                    <div class="te-card-header-toggle">
+                        <div class="te-card-title-group">
+                            <span class="te-sec-num-badge">4</span>
+                            <h3 class="te-sec-title">Skills, Cloud &amp; Competencies</h3>
+                        </div>
+                        <svg class="te-chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+                    </div>
+
+                    <div class="te-card-body">
+                        <div class="te-skill-input-row">
+                            <input type="text" class="te-input" style="flex:1;" placeholder="Type skill & press Enter (e.g. Terraform, Rust, GraphQL...)" id="te-add-skill-input">
+                            <button class="te-btn-primary" id="te-add-skill-btn">+ Add</button>
+                        </div>
+                        <div class="te-skills-tags-wrap" id="te-skills-tags-wrap">
+                            <span class="te-skill-editable-chip">Distributed Systems <span class="te-skill-remove">&times;</span></span>
+                            <span class="te-skill-editable-chip">Golang <span class="te-skill-remove">&times;</span></span>
+                            <span class="te-skill-editable-chip">Kubernetes (CKS) <span class="te-skill-remove">&times;</span></span>
+                            <span class="te-skill-editable-chip">AWS Architecture <span class="te-skill-remove">&times;</span></span>
+                            <span class="te-skill-editable-chip">Kafka &amp; Event-Driven <span class="te-skill-remove">&times;</span></span>
+                            <span class="te-skill-editable-chip">PostgreSQL / TSDB <span class="te-skill-remove">&times;</span></span>
+                            <span class="te-skill-editable-chip">TypeScript / Node.js <span class="te-skill-remove">&times;</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION 5: Education & Credentials -->
+                <div class="te-section-card" id="sec-education">
+                    <div class="te-card-header-toggle">
+                        <div class="te-card-title-group">
+                            <span class="te-sec-num-badge">5</span>
+                            <h3 class="te-sec-title">Education &amp; Credentials</h3>
+                        </div>
+                        <svg class="te-chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+                    </div>
+
+                    <div class="te-card-body">
+                        <div class="te-form-grid-2col">
+                            <div class="te-field-group">
+                                <label class="te-field-label">Degree / Major</label>
+                                <input type="text" class="te-input" id="field-degree" value="B.S. in Computer Science & Distributed Systems">
+                            </div>
+                            <div class="te-field-group">
+                                <label class="te-field-label">Institution</label>
+                                <input type="text" class="te-input" id="field-institution" value="University of California, Berkeley">
+                            </div>
+                        </div>
+
+                        <div class="te-form-grid-2col">
+                            <div class="te-field-group">
+                                <label class="te-field-label">Primary Certification</label>
+                                <input type="text" class="te-input" id="field-cert1" value="AWS Certified Solutions Architect – Professional">
+                            </div>
+                            <div class="te-field-group">
+                                <label class="te-field-label">Secondary Certification</label>
+                                <input type="text" class="te-input" id="field-cert2" value="Certified Kubernetes Administrator (CKA)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating Bottom AI Copilot Bar -->
+                <div class="te-copilot-bar">
+                    <div class="te-copilot-left">
+                        <div class="te-copilot-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        </div>
+                        <div>
+                            <strong>HirrApp Copilot Assistant</strong>
+                            <div style="font-size:11.5px; color:#64748B;">Text 98% ATS keyword matching is active &amp; auto-synced</div>
+                        </div>
+                    </div>
+                    <button class="te-btn-save-draft" id="te-btn-save-draft">Save ATS Draft</button>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: LIVE DOCUMENT CANVAS -->
+            <div class="te-preview-col">
+                <div class="te-canvas-wrapper">
+                    <div class="te-canvas-top-bar">
+                        <span class="te-canvas-label">LIVE DOCUMENT CANVAS (A4 1:1.414 Proportions)</span>
+                        <span class="te-synced-badge">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span>Auto-Synced to Cloud</span>
+                        </span>
+                    </div>
+
+                    <!-- Live Rendered Resume Sheet -->
+                    <div class="te-live-resume-sheet" id="te-live-resume-sheet">
+                        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                            <h1 class="te-live-name" id="live-name">Yashwanth R.</h1>
+                            <span style="font-size:10px; color:#0A66C2; background:#EFF6FF; padding:2px 6px; border-radius:8px; font-weight:600;">4-Pass ATS Verif Tier-1</span>
+                        </div>
+                        
+                        <p class="te-live-role" id="live-role">Staff Distributed Systems & Platform Architect</p>
+                        
+                        <div class="te-live-contacts-line" id="live-contacts">
+                            <span id="live-email">yashwanth.dev@hyrr.app.io</span> • 
+                            <span id="live-phone">+1 (415) 892-4190</span> • 
+                            <span id="live-location">San Francisco, CA (Open to Remote)</span>
+                            <br>
+                            <span style="color:#0A66C2;" id="live-linkedin">linkedin.com/in/yashwanth-r-platform</span> • 
+                            <span style="color:#0A66C2;" id="live-github">github.com/yashwanth-sys</span>
+                        </div>
+
+                        <div class="te-live-sec-title">EXECUTIVE SUMMARY</div>
+                        <p class="te-live-text" id="live-summary">
+                            Staff Software Architect with 9+ years spearheading distributed systems, low-latency microservices, and high-scale cloud platforms. Proven track record scaling tier-1 infrastructure processing 450k+ requests/sec across Kubernetes clusters while slashing cloud compute expenses by 38% through autonomous horizontal auto-scaling.
+                        </p>
+
+                        <div class="te-live-sec-title">CORE TECHNICAL COMPETENCIES</div>
+                        <div class="te-skills-tags-wrap" style="gap:4px;" id="live-skills">
+                            <span class="te-mini-chip">Distributed Systems</span>
+                            <span class="te-mini-chip">Golang</span>
+                            <span class="te-mini-chip">Kubernetes (CKS)</span>
+                            <span class="te-mini-chip">AWS Architecture</span>
+                            <span class="te-mini-chip">Kafka & Event-Driven</span>
+                            <span class="te-mini-chip">PostgreSQL / TSDB</span>
+                            <span class="te-mini-chip">TypeScript / Node.js</span>
+                        </div>
+
+                        <div class="te-live-sec-title">LEADERSHIP & PROFESSIONAL EXPERIENCE</div>
+                        <div id="live-positions-wrap">
+                            <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; color:#0F172A; margin-top:4px;">
+                                <span id="live-pos1-title">Staff Systems Architect & Tech Lead</span>
+                                <span style="font-weight:400; font-style:italic; color:#64748B;" id="live-pos1-dates">2021 – Present</span>
+                            </div>
+                            <div style="font-size:11px; font-style:italic; color:#475569; margin-bottom:4px;" id="live-pos1-company">Vanguard Cloud Systems</div>
+                            <ul class="te-live-bullets">
+                                <li id="live-pos1-b1">Architected multi-region event streaming fabric in Go & Apache Kafka supporting 450k+ req/sec with p99 latency &lt; 18ms.</li>
+                                <li id="live-pos1-b2">Reduced annual cloud expenditure by $420,000 by engineering custom Kubernetes controllers and ARM node affinity.</li>
+                                <li id="live-pos1-b3">Mentored 12 senior engineers across distributed consensus protocols, zero-downtime database migrations, and telemetry governance.</li>
+                            </ul>
+
+                            <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; color:#0F172A; margin-top:8px;">
+                                <span id="live-pos2-title">Senior Backend Infrastructure Engineer</span>
+                                <span style="font-weight:400; font-style:italic; color:#64748B;">2018 – 2021</span>
+                            </div>
+                            <div style="font-size:11px; font-style:italic; color:#475569; margin-bottom:4px;" id="live-pos2-company">HyperScale Networks</div>
+                        </div>
+
+                        <div class="te-live-sec-title" style="margin-top:10px;">EDUCATION & CERTIFICATIONS</div>
+                        <div style="font-size:11px; color:#334155;">
+                            <strong id="live-degree">B.S. in Computer Science & Distributed Systems</strong> &ndash; <span id="live-institution">University of California, Berkeley</span>
+                        </div>
+
+                        <div style="margin-top:20px; font-size:9.5px; color:#94A3B8; text-align:center; border-top:1px solid #F1F5F9; padding-top:8px;">
+                            HirrApp Verified Resume Engine • Cryptographically Signed • Standard Single Page • ATS Parser Approved
+                        </div>
+                    </div>
+
+                    <!-- Bottom Keyword Match Indicator -->
+                    <div class="te-canvas-match-banner">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span><strong>98% match</strong> for Staff Distributed Systems Architect &bull; 8 target keywords matched</span>
+                        </div>
+                        <button class="te-btn-highlight" id="te-btn-highlight">Highlight keywords</button>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Full Screen Resume Preview Modal -->
+    <div class="te-preview-modal-backdrop" id="te-preview-modal-backdrop">
+        <div class="te-preview-modal-container">
+            <header class="te-preview-modal-header">
+                <h3>Full Screen Resume Preview</h3>
+                <div style="display:flex; gap:8px;">
+                    <button class="te-btn-download-pdf" id="te-modal-download-btn">Download PDF</button>
+                    <button class="te-btn-modal-close" id="te-modal-close-btn">&times;</button>
+                </div>
+            </header>
+            <div class="te-preview-modal-body" id="te-preview-modal-body">
+                <!-- Cloned live sheet target -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="te-toast-container" id="te-toast-container"></div>
+
+    </main>
+
+    <!-- Global User Footer -->
+    <div id="user-footer"></div>
+
+    <script type="module" src="template-edit.js"></script>
+</body>
+</html>
