@@ -97,6 +97,127 @@
 }
 
 /* ------------------------------------------
+   Top Navigation Tabs Bar
+   ------------------------------------------ */
+.sa-top-nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    border-bottom: 1px solid #E2E8F0;
+    margin-top: 2px;
+    margin-bottom: 12px;
+    padding-bottom: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.sa-top-nav-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.sa-top-tab {
+    background: transparent;
+    border: none;
+    padding: 10px 0 14px 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #64748B;
+    cursor: pointer;
+    position: relative;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+}
+
+.sa-top-tab:hover {
+    color: #0F172A;
+}
+
+.sa-top-tab.active {
+    color: #2563EB;
+    font-weight: 600;
+}
+
+.sa-top-tab.active::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background-color: #2563EB;
+    border-radius: 2px 2px 0 0;
+}
+
+.sa-kpi-icon-amber {
+    background-color: #FEF3C7;
+    color: #D97706;
+}
+
+.sa-kpi-icon-green {
+    background-color: #DCFCE7;
+    color: #166534;
+}
+
+.sa-plan-card-active {
+    border: 2px solid #2563EB !important;
+    position: relative;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12) !important;
+}
+
+.sa-plan-badge-active {
+    position: absolute;
+    top: -12px;
+    right: 20px;
+    background-color: #2563EB;
+    color: #FFFFFF;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.sa-btn-manage-plan-solid {
+    width: 100%;
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border: none;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: auto;
+    transition: all 0.2s ease;
+}
+
+.sa-btn-manage-plan-solid:hover {
+    background-color: #1D4ED8;
+    transform: translateY(-1px);
+}
+
+.sa-btn-edit-plan-outline {
+    width: 100%;
+    background-color: #F8FAFC;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: auto;
+    transition: all 0.2s ease;
+}
+
+.sa-btn-edit-plan-outline:hover {
+    background-color: #F1F5F9;
+    border-color: #94A3B8;
+    color: #0F172A;
+}
+
+/* ------------------------------------------
    1. KPI Summary Cards Grid (4 Columns)
    ------------------------------------------ */
 .sa-billing-kpi-grid {

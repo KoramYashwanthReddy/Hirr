@@ -37,7 +37,7 @@
                     <div class="sa-billing-header-row">
                         <div class="sa-billing-header-text">
                             <h1 class="sa-billing-title">Billing &amp; Subscriptions</h1>
-                            <p class="sa-billing-desc">Manage subscription plans, view invoices and billing history.</p>
+                            <p class="sa-billing-desc">Manage subscription plans, view invoices, quotas and billing history across the platform.</p>
                         </div>
                         <div class="sa-billing-header-actions">
                             <button class="sa-btn-create-plan" id="btn-open-create-modal">
@@ -57,6 +57,16 @@
                         </div>
                     </div>
 
+                    <!-- Top Navigation Tabs Bar -->
+                    <div class="sa-top-nav-tabs">
+                        <button class="sa-top-tab active" data-top-tab="overview">Overview</button>
+                        <button class="sa-top-tab" data-top-tab="plans">Subscription Plans</button>
+                        <button class="sa-top-tab" data-top-tab="invoices">Invoices &amp; History</button>
+                        <button class="sa-top-tab" data-top-tab="company-subs">Company Subscriptions</button>
+                        <button class="sa-top-tab" data-top-tab="quotas">Usage &amp; Quotas</button>
+                        <button class="sa-top-tab" data-top-tab="gateways">Payment Gateways</button>
+                    </div>
+
                     <!-- 1. KPI Summary Cards Grid -->
                     <div class="sa-billing-kpi-grid">
                         <!-- Total Companies -->
@@ -74,14 +84,14 @@
                                     <span class="sa-kpi-label">Total Companies</span>
                                 </div>
                             </div>
-                            <div class="sa-kpi-value" id="kpi-companies">12</div>
+                            <div class="sa-kpi-value" id="kpi-companies">4</div>
                             <div class="sa-kpi-subtext">Active companies</div>
                         </div>
 
                         <!-- Total Users -->
                         <div class="sa-kpi-card">
                             <div class="sa-kpi-top">
-                                <div class="sa-kpi-icon-box sa-kpi-icon-blue">
+                                <div class="sa-kpi-icon-box sa-kpi-icon-green">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                                         <circle cx="12" cy="7" r="4"></circle>
@@ -91,14 +101,14 @@
                                     <span class="sa-kpi-label">Total Users</span>
                                 </div>
                             </div>
-                            <div class="sa-kpi-value" id="kpi-users">248</div>
+                            <div class="sa-kpi-value" id="kpi-users">13</div>
                             <div class="sa-kpi-subtext">Registered users</div>
                         </div>
 
                         <!-- Pending Invoices -->
                         <div class="sa-kpi-card">
                             <div class="sa-kpi-top">
-                                <div class="sa-kpi-icon-box sa-kpi-icon-red">
+                                <div class="sa-kpi-icon-box sa-kpi-icon-amber">
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                                         <polyline points="14 2 14 8 20 8"></polyline>
@@ -125,7 +135,7 @@
                                     <span class="sa-kpi-label">Total Revenue</span>
                                 </div>
                             </div>
-                            <div class="sa-kpi-value" id="kpi-revenue">₹148,900</div>
+                            <div class="sa-kpi-value" id="kpi-revenue">₹0</div>
                             <div class="sa-kpi-subtext">This month</div>
                         </div>
                     </div>
@@ -138,12 +148,12 @@
                             <div class="sa-active-sub-left">
                                 <div class="sa-active-crown-box">
                                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"></path>
+                                        <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/>
                                     </svg>
                                 </div>
                                 <div class="sa-active-sub-info">
                                     <div class="sa-active-sub-title-row">
-                                        <span class="sa-active-plan-name" id="active-plan-name">Professional Plan</span>
+                                        <span class="sa-active-plan-name" id="active-plan-name">Business Plan</span>
                                         <span class="sa-status-badge-active" id="active-plan-status">Active</span>
                                     </div>
                                     <span class="sa-active-validity" id="active-plan-validity">Valid until Nov 30, 2026</span>
@@ -161,7 +171,7 @@
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
                                         <span>Companies</span>
                                     </div>
-                                    <span class="sa-metric-value" id="metric-companies">5 / 10</span>
+                                    <span class="sa-metric-value" id="metric-companies">5 / 20</span>
                                 </div>
 
                                 <!-- Users -->
@@ -170,7 +180,7 @@
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                                         <span>Users</span>
                                     </div>
-                                    <span class="sa-metric-value" id="metric-users">120 / 500</span>
+                                    <span class="sa-metric-value" id="metric-users">120 / 200</span>
                                 </div>
 
                                 <!-- Jobs -->

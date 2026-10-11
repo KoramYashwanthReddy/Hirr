@@ -94,10 +94,11 @@ function renderPlansGrid(filterType = 'all') {
     }
 
     const planIcons = {
-        company: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>`,
-        user: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
-        addon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>`,
-        enterprise: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`
+        free: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+        starter: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+        business: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>`,
+        enterprise: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+        company: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>`
     };
 
     if (filtered.length === 0) {
@@ -106,11 +107,13 @@ function renderPlansGrid(filterType = 'all') {
     }
 
     container.innerHTML = filtered.map(plan => {
-        const isCurrent = plan.isCurrent || plan.id === 'free';
-        const cardClass = isCurrent ? 'sa-plan-card sa-plan-card-current' : 'sa-plan-card';
+        const isCurrent = plan.isCurrent || plan.id === 'business' || plan.badge === 'ACTIVE';
+        const cardClass = isCurrent ? 'sa-plan-card sa-plan-card-active' : 'sa-plan-card';
         
         let badgeHtml = '';
-        if (plan.badge === 'Current Plan' || isCurrent) {
+        if (isCurrent || plan.badge === 'ACTIVE') {
+            badgeHtml = `<span class="sa-plan-badge-active">ACTIVE</span>`;
+        } else if (plan.badge === 'Current Plan') {
             badgeHtml = `<span class="sa-plan-badge-current">Current Plan</span>`;
         } else if (plan.badge === 'Most Popular') {
             badgeHtml = `<span class="sa-plan-badge-popular">Most Popular</span>`;
@@ -118,12 +121,10 @@ function renderPlansGrid(filterType = 'all') {
             badgeHtml = `<span class="sa-plan-badge-popular">${plan.badge}</span>`;
         }
 
-        const planTypeKey = plan.planType || 'company';
-        const iconBoxClass = plan.id === 'business' ? 'sa-plan-icon-box sa-plan-icon-green' : 'sa-plan-icon-box sa-plan-icon-blue';
-        const iconSvg = planIcons[planTypeKey] || planIcons.company;
+        const iconBoxClass = (plan.id === 'business' || isCurrent) ? 'sa-plan-icon-box sa-plan-icon-blue' : 'sa-plan-icon-box sa-plan-icon-blue';
+        const iconSvg = planIcons[plan.id] || planIcons[plan.planType] || planIcons.company;
 
-        const checkIconClass = plan.id === 'free' ? 'sa-check-icon-blue' : 'sa-check-icon-green';
-        const checkIconSvg = `<svg class="${checkIconClass}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+        const checkIconSvg = `<svg class="sa-check-icon-green" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
         const featuresHtml = (plan.features || []).map(f => `
             <li class="sa-feature-item">
@@ -133,12 +134,10 @@ function renderPlansGrid(filterType = 'all') {
         `).join('');
 
         let buttonHtml = '';
-        if (isCurrent) {
-            buttonHtml = `<button class="sa-btn-current-plan" disabled>Current Plan</button>`;
-        } else if (plan.id === 'starter') {
-            buttonHtml = `<button class="sa-btn-choose-solid" onclick="handleChoosePlan('${plan.name}')">Choose Plan</button>`;
+        if (isCurrent || plan.id === 'business') {
+            buttonHtml = `<button class="sa-btn-manage-plan-solid" onclick="handleManagePlan('${plan.name}')">Manage Plan</button>`;
         } else {
-            buttonHtml = `<button class="sa-btn-choose-outline" onclick="handleChoosePlan('${plan.name}')">Choose Plan</button>`;
+            buttonHtml = `<button class="sa-btn-edit-plan-outline" onclick="handleEditPlan('${plan.name}')">Edit Plan</button>`;
         }
 
         return `
@@ -164,6 +163,16 @@ function renderPlansGrid(filterType = 'all') {
         `;
     }).join('');
 }
+
+window.handleManagePlan = function(planName) {
+    const btnOpenModal = document.getElementById('btn-open-create-modal');
+    if (btnOpenModal) btnOpenModal.click();
+};
+
+window.handleEditPlan = function(planName) {
+    const btnOpenModal = document.getElementById('btn-open-create-modal');
+    if (btnOpenModal) btnOpenModal.click();
+};
 
 async function loadInvoiceStats() {
     const stats = await window.BillingAPI.fetchInvoiceStats();
@@ -346,7 +355,74 @@ async function handleResendInvoice() {
     }
 }
 
+function switchTopTab(target) {
+    const kpiGrid = document.querySelector('.sa-billing-kpi-grid');
+    const activeSubCard = document.querySelector('.sa-active-sub-card');
+    const plansSection = document.querySelector('.sa-plans-section');
+    const customBanner = document.querySelector('.sa-custom-plan-banner');
+    
+    const invoicesSection = document.getElementById('sa-invoices-section');
+    const txSection = document.getElementById('sa-transactions-section');
+    const refundsSection = document.getElementById('sa-refunds-section');
+    const renewalsSection = document.getElementById('sa-renewals-section');
+    const paymentMethodsSection = document.getElementById('sa-payment-methods-section');
+    const notificationsSection = document.getElementById('sa-notifications-section');
+    const analyticsSection = document.getElementById('sa-analytics-section');
+    const securitySection = document.getElementById('sa-security-section');
+
+    if (target === 'overview') {
+        if (kpiGrid) kpiGrid.style.display = 'grid';
+        if (activeSubCard) activeSubCard.style.display = 'block';
+        if (plansSection) plansSection.style.display = 'block';
+        if (customBanner) customBanner.style.display = 'flex';
+        if (invoicesSection) invoicesSection.style.display = 'block';
+        if (txSection) txSection.style.display = 'block';
+        if (refundsSection) refundsSection.style.display = 'block';
+        if (renewalsSection) renewalsSection.style.display = 'block';
+        if (paymentMethodsSection) paymentMethodsSection.style.display = 'block';
+        return;
+    }
+
+    if (target === 'plans') {
+        if (plansSection) {
+            plansSection.style.display = 'block';
+            plansSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    } else if (target === 'invoices') {
+        if (invoicesSection) {
+            invoicesSection.style.display = 'block';
+            invoicesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    } else if (target === 'company-subs') {
+        if (renewalsSection) {
+            renewalsSection.style.display = 'block';
+            renewalsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    } else if (target === 'quotas') {
+        if (activeSubCard) {
+            activeSubCard.style.display = 'block';
+            activeSubCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    } else if (target === 'gateways') {
+        if (paymentMethodsSection) {
+            paymentMethodsSection.style.display = 'block';
+            paymentMethodsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+}
+
 function bindEvents() {
+    // Top Navigation Tabs Switching
+    const topTabs = document.querySelectorAll('.sa-top-tab');
+    topTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            topTabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            const target = tab.getAttribute('data-top-tab');
+            switchTopTab(target);
+        });
+    });
+
     // Filter Tabs
     const tabs = document.querySelectorAll('.sa-plan-tab');
     tabs.forEach(tab => {

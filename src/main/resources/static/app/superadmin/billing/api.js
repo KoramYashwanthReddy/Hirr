@@ -23,16 +23,16 @@ window.BillingAPI = (function() {
             } catch (err) {
                 console.warn('BillingAPI: using fallback overview data');
                 return {
-                    totalCompanies: 12,
+                    totalCompanies: 4,
                     activeCompaniesSubtext: 'Active companies',
-                    totalUsers: 248,
+                    totalUsers: 13,
                     registeredUsersSubtext: 'Registered users',
                     pendingInvoices: 2,
                     pendingInvoicesSubtext: 'Awaiting payment',
-                    totalRevenue: '₹148,900',
+                    totalRevenue: '₹0',
                     totalRevenueSubtext: 'This month',
-                    mrr: '₹148,900',
-                    activeSubscriptions: 12
+                    mrr: '₹0',
+                    activeSubscriptions: 4
                 };
             }
         },
@@ -46,12 +46,12 @@ window.BillingAPI = (function() {
             } catch (err) {
                 console.warn('BillingAPI: using fallback subscription data');
                 return {
-                    planName: 'Professional Plan',
+                    planName: 'Business Plan',
                     status: 'Active',
                     validUntil: 'Nov 30, 2026',
                     metrics: {
-                        companies: '5 / 10',
-                        users: '120 / 500',
+                        companies: '5 / 20',
+                        users: '120 / 200',
                         jobs: 'Unlimited',
                         storage: '50 GB'
                     }
@@ -71,68 +71,63 @@ window.BillingAPI = (function() {
                     {
                         id: 'free',
                         name: 'Free Plan',
-                        tagline: 'Perfect for small teams getting started.',
+                        tagline: 'For basic exploration and evaluations.',
                         price: '₹0',
                         period: '/ month',
-                        isCurrent: true,
-                        badge: 'Current Plan',
-                        badgeType: 'current',
+                        isCurrent: false,
                         planType: 'company',
                         features: [
-                            'Up to 2 companies',
-                            'Up to 10 users',
-                            '5 job postings per month',
-                            'Basic analytics'
+                            '1 Company',
+                            '5 Team Users',
+                            '10 Active Jobs',
+                            '5 GB Storage'
                         ]
                     },
                     {
                         id: 'starter',
                         name: 'Starter Plan',
-                        tagline: 'Great for growing teams.',
-                        price: '₹2,499',
+                        tagline: 'For early stage scaling recruitment teams.',
+                        price: '₹1,999',
                         period: '/ month',
                         isCurrent: false,
                         planType: 'company',
                         features: [
-                            'Up to 5 companies',
-                            'Up to 50 users',
-                            'Unlimited job postings',
-                            'Advanced analytics',
-                            'Email support'
+                            '2 Companies',
+                            '50 Team Users',
+                            'Unlimited Jobs',
+                            '20 GB Storage'
                         ]
                     },
                     {
                         id: 'business',
                         name: 'Business Plan',
-                        tagline: 'For established companies.',
-                        price: '₹6,999',
+                        tagline: 'For growing recruitment workflows.',
+                        price: '₹4,999',
                         period: '/ month',
-                        isCurrent: false,
-                        badge: 'Most Popular',
-                        badgeType: 'popular',
+                        isCurrent: true,
+                        badge: 'ACTIVE',
+                        badgeType: 'active',
                         planType: 'company',
                         features: [
-                            'Up to 20 companies',
-                            'Up to 200 users',
-                            'Unlimited job postings',
-                            'Advanced analytics & reports',
-                            'Priority support'
+                            '5 Companies',
+                            '200 Team Users',
+                            'Unlimited Jobs',
+                            '50 GB Storage'
                         ]
                     },
                     {
                         id: 'enterprise',
                         name: 'Enterprise Plan',
-                        tagline: 'For large organizations.',
-                        price: '₹24,999',
+                        tagline: 'For multi organization global operations.',
+                        price: '₹14,999',
                         period: '/ month',
                         isCurrent: false,
                         planType: 'company',
                         features: [
-                            'Unlimited companies',
-                            'Unlimited users',
-                            'All features included',
-                            'Custom integrations',
-                            'Dedicated account manager'
+                            'Unlimited Companies',
+                            'Unlimited Users',
+                            '500 GB Storage',
+                            'Dedicated Support 24/7'
                         ]
                     }
                 ];

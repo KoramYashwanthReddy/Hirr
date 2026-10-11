@@ -179,9 +179,19 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
     @Override
     @Transactional
     public EmailResponse retryFailedEmail(Long id, String userEmail) {
-        User user = getUserByEmail(userEmail);
-        EmailMessage emailMessage = emailMessageRepository.findByIdAndUserId(id, user.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("EmailMessage", "id", id));
+        EmailMessage emailMessage = null;
+
+        if (userEmail != null && !userEmail.isBlank()) {
+            Optional<User> userOpt = userRepository.findByEmail(userEmail);
+            if (userOpt.isPresent()) {
+                emailMessage = emailMessageRepository.findByIdAndUserId(id, userOpt.get().getId()).orElse(null);
+            }
+        }
+
+        if (emailMessage == null) {
+            emailMessage = emailMessageRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("EmailMessage", "id", id));
+        }
 
         if (emailMessage.getStatus() == EmailStatus.SENT) {
             log.info("Email ID {} is already in SENT status. Skipping retry.", id);

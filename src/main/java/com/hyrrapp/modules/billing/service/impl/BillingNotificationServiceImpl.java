@@ -629,10 +629,14 @@ public class BillingNotificationServiceImpl implements BillingNotificationServic
 
         for (EmailMessage msg : failedMessages) {
             attempted++;
-            String userEmail = msg.getUser() != null ? msg.getUser().getEmail() : msg.getRecipientEmail();
-            EmailResponse res = emailCommunicationService.retryFailedEmail(msg.getId(), userEmail);
-            if (res != null && (res.getStatus() == EmailStatus.SENT || res.getStatus() == EmailStatus.DELIVERED)) {
-                succeeded++;
+            try {
+                String userEmail = msg.getUser() != null ? msg.getUser().getEmail() : msg.getRecipientEmail();
+                EmailResponse res = emailCommunicationService.retryFailedEmail(msg.getId(), userEmail);
+                if (res != null && (res.getStatus() == EmailStatus.SENT || res.getStatus() == EmailStatus.DELIVERED)) {
+                    succeeded++;
+                }
+            } catch (Exception e) {
+                log.warn("Scheduled billing notification retry failed for email ID {}: {}", msg.getId(), e.getMessage());
             }
         }
 
