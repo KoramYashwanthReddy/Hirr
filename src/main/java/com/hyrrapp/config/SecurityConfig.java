@@ -111,7 +111,7 @@ public class SecurityConfig {
                                 "/api/webhooks/payments/**"
                         ).permitAll()
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/super-admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/super-admin/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/company/**").authenticated()
                         .requestMatchers("/api/recruiter/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER")
