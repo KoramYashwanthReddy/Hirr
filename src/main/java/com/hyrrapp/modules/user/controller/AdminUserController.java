@@ -261,7 +261,7 @@ public class AdminUserController {
                     .body(content);
         } catch (Exception e) {
             e.printStackTrace();
-            java.util.List<User> users = userRepository.findAll();
+            java.util.List<User> users = userRepository.findAll(org.springframework.data.domain.PageRequest.of(0, 5000)).getContent();
             StringBuilder csv = new StringBuilder("\uFEFFID,Name,Email,Role,Status\n");
             for (User u : users) {
                 csv.append(String.format("\"#%d\",\"%s\",\"%s\",\"%s\",\"%s\"\n",

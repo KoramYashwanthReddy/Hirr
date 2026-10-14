@@ -112,6 +112,6 @@ public class CompanyRegistrationWorkflowTest {
         assertEquals(VerificationCaseStatus.SUBMITTED, vCase.getStatus());
 
         List<VerificationStage> stages = stageRepository.findByVerificationCaseIdOrderBySequenceAsc(vCase.getId());
-        assertEquals(6, stages.size());
+        assertEquals(7, stages.size());
     }
 }

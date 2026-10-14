@@ -44,31 +44,38 @@ export const viewCompanyApi = {
     async getFollowStatus(companyId) {
         if (!companyId) return null;
         try {
-            const res = await apiClient.request(`/api/follows/status?targetType=COMPANY&targetId=${companyId}`);
+            const res = await apiClient.request(`/api/v1/network/follows/status/COMPANY/${companyId}`);
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewCompanyAPI] Failed to fetch follow status:', err);
-            return null;
+            try {
+                const fallback = await apiClient.request(`/api/follows/status?targetType=COMPANY&targetId=${companyId}`);
+                return fallback && fallback.data ? fallback.data : fallback;
+            } catch (fallbackErr) {
+                console.warn('[ViewCompanyAPI] Failed to fetch follow status:', fallbackErr);
+                return null;
+            }
         }
     },
 
     async followCompany(companyId) {
         try {
-            const res = await apiClient.request(`/api/companies/${companyId}/follow`, { method: 'POST' });
+            const res = await apiClient.request(`/api/v1/network/follows/COMPANY/${companyId}`, { method: 'POST' });
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewCompanyAPI] Follow company error:', err);
-            return { success: true };
+            console.warn('[ViewCompanyAPI] Retrying with legacy follow endpoint...', err);
+            const res = await apiClient.request(`/api/companies/${companyId}/follow`, { method: 'POST' });
+            return res && res.data ? res.data : res;
         }
     },
 
     async unfollowCompany(companyId) {
         try {
-            const res = await apiClient.request(`/api/companies/${companyId}/unfollow`, { method: 'POST' });
+            const res = await apiClient.request(`/api/v1/network/follows/COMPANY/${companyId}`, { method: 'DELETE' });
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewCompanyAPI] Unfollow company error:', err);
-            return { success: true };
+            console.warn('[ViewCompanyAPI] Retrying with legacy unfollow endpoint...', err);
+            const res = await apiClient.request(`/api/companies/${companyId}/unfollow`, { method: 'POST' });
+            return res && res.data ? res.data : res;
         }
     }
 };

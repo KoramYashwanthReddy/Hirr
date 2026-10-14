@@ -38,17 +38,13 @@ public class JwtTokenProvider {
         byte[] keyBytes;
         try {
             keyBytes = Decoders.BASE64.decode(jwtSecret);
-        } catch (IllegalArgumentException e) {
+        } catch (RuntimeException e) {
             keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
         }
         if (keyBytes.length < 32) {
-            // Ensure at least 256 bits (32 bytes) for HS256
-            byte[] paddedKey = new byte[32];
-            System.arraycopy(keyBytes, 0, paddedKey, 0, Math.min(keyBytes.length, 32));
-            this.signingKey = Keys.hmacShaKeyFor(paddedKey);
-        } else {
-            this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+            throw new IllegalStateException("hyrrapp.jwt.secret must contain at least 256 bits of key material");
         }
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
     }
 
     public String generateToken(Authentication authentication) {
@@ -90,16 +86,22 @@ public class JwtTokenProvider {
                     .parseSignedClaims(token);
             return true;
         } catch (SecurityException | MalformedJwtException e) {
-            log.error("Invalid JWT signature: {}", e.getMessage());
+            log.warn("JWT signature validation failed");
         } catch (ExpiredJwtException e) {
-            log.warn("Expired JWT token: {}", e.getMessage());
+            log.debug("JWT validation failed: token expired");
         } catch (UnsupportedJwtException e) {
-            log.error("Unsupported JWT token: {}", e.getMessage());
+            log.warn("JWT validation failed: unsupported token");
         } catch (IllegalArgumentException e) {
-            log.error("JWT claims string is empty: {}", e.getMessage());
+            log.warn("JWT validation failed: empty or invalid token");
         } catch (JwtException e) {
-            log.error("JWT token validation error: {}", e.getMessage());
+            log.warn("JWT validation failed");
         }
         return false;
+    }
+
+    public long getRemainingLifetimeMs(String token) {
+        Claims claims = Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token).getPayload();
+        Date expiresAt = claims.getExpiration();
+        return expiresAt == null ? 0 : Math.max(0, expiresAt.getTime() - System.currentTimeMillis());
     }
 }

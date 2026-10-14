@@ -1,5 +1,7 @@
 package com.hyrrapp.modules.company.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.auth.entity.User;
@@ -32,21 +34,59 @@ public class CompanyWorkflowEngineService {
     private final CompanyRepository companyRepository;
     private final CompanyOnboardingRepository onboardingRepository;
     private final VerificationChangeRequestRepository changeRequestRepository;
+    private final VerificationWorkflowVersionRepository workflowVersionRepository;
     private final NotificationService notificationService;
     private final EmailCommunicationService emailService;
+    private final VerificationWorkflowConfigService workflowConfigService;
+    private final WorkflowApplicabilityEvaluator applicabilityEvaluator;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public List<VerificationStage> initializeDefaultStages(CompanyVerificationCase verificationCase) {
+        VerificationWorkflowVersion workflowVersion = workflowConfigService.getActiveWorkflowVersionEntity();
+        verificationCase.setWorkflowVersionId(workflowVersion.getId());
+        verificationCase.setCurrentStage(mapStageType(workflowVersion.getStages().stream()
+                .min(Comparator.comparing(VerificationWorkflowStageDefinition::getDisplayOrder))
+                .map(VerificationWorkflowStageDefinition::getStageKey)
+                .orElseThrow(() -> new BadRequestException("The active verification workflow has no stages"))));
+        caseRepository.save(verificationCase);
+
         List<VerificationStage> stages = new ArrayList<>();
 
-        stages.add(createStage(verificationCase, VerificationStageType.REGISTRATION, 1, VerificationStageStatus.APPROVED));
-        stages.add(createStage(verificationCase, VerificationStageType.COMPANY_INFORMATION, 2, VerificationStageStatus.UNDER_REVIEW));
-        stages.add(createStage(verificationCase, VerificationStageType.BUSINESS_PROFILE, 3, VerificationStageStatus.UNDER_REVIEW));
-        stages.add(createStage(verificationCase, VerificationStageType.DOCUMENT_VERIFICATION, 4, VerificationStageStatus.AVAILABLE));
-        stages.add(createStage(verificationCase, VerificationStageType.DOMAIN_VERIFICATION, 5, VerificationStageStatus.AVAILABLE));
-        stages.add(createStage(verificationCase, VerificationStageType.FINAL_REVIEW, 6, VerificationStageStatus.LOCKED));
+        List<VerificationWorkflowStageDefinition> definitions = workflowVersion.getStages().stream()
+                .sorted(Comparator.comparing(VerificationWorkflowStageDefinition::getDisplayOrder))
+                .toList();
+        for (int i = 0; i < definitions.size(); i++) {
+            VerificationWorkflowStageDefinition definition = definitions.get(i);
+            WorkflowApplicabilityEvaluator.Evaluation evaluation = applicabilityEvaluator.evaluate(
+                    definition.getApplicabilityRule(), verificationCase.getCompany().getCountry(),
+                    verificationCase.getCompany().getTaxIdEin(), null);
+            stages.add(VerificationStage.builder()
+                    .verificationCase(verificationCase)
+                    .stageType(mapStageType(definition.getStageKey()))
+                    .stageKey(definition.getStageKey())
+                    .stageName(definition.getStageName())
+                    .sequence(definition.getDisplayOrder() != null ? definition.getDisplayOrder() : i + 1)
+                    .status(!evaluation.applicable() ? VerificationStageStatus.NOT_APPLICABLE
+                            : (i == 0 ? VerificationStageStatus.NOT_STARTED : VerificationStageStatus.LOCKED))
+                    .isMandatory(definition.isMandatory())
+                    .isApplicable(evaluation.applicable())
+                    .applicabilityReason(evaluation.reason())
+                    .build());
+        }
 
         return stageRepository.saveAll(stages);
+    }
+
+    private VerificationStageType mapStageType(String stageKey) {
+        if (stageKey == null || stageKey.isBlank()) {
+            throw new BadRequestException("Verification stage key cannot be null or blank");
+        }
+        try {
+            return VerificationStageType.valueOf(stageKey.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Unsupported verification stage key: '" + stageKey + "'. Custom stages without supported stage identities are not permitted.");
+        }
     }
 
     private VerificationStage createStage(CompanyVerificationCase vCase, VerificationStageType type, int seq, VerificationStageStatus status) {
@@ -65,6 +105,8 @@ public class CompanyWorkflowEngineService {
 
         VerificationStage stage = stageRepository.findByVerificationCaseIdAndStageType(caseId, stageType)
                 .orElseThrow(() -> new ResourceNotFoundException("Stage " + stageType + " not found for case " + caseId));
+
+        ensureStageApplicable(stage);
 
         if (stage.getStatus() == VerificationStageStatus.APPROVED) {
             log.info("Stage {} is already approved for case {}", stageType, caseId);
@@ -92,6 +134,8 @@ public class CompanyWorkflowEngineService {
 
         VerificationStage stage = stageRepository.findByVerificationCaseIdAndStageType(caseId, targetStage)
                 .orElseThrow(() -> new ResourceNotFoundException("Stage " + targetStage + " not found for case " + caseId));
+
+        ensureStageApplicable(stage);
 
         stage.setStatus(VerificationStageStatus.CHANGES_REQUESTED);
         stage.setReviewedAt(LocalDateTime.now());
@@ -235,37 +279,61 @@ public class CompanyWorkflowEngineService {
     public void evaluateWorkflowProgress(CompanyVerificationCase vCase, User actor) {
         List<VerificationStage> stages = stageRepository.findByVerificationCaseIdOrderBySequenceAsc(vCase.getId());
 
-        boolean allRequiredApproved = true;
-        for (VerificationStage s : stages) {
-            if (s.getStatus() != VerificationStageStatus.APPROVED && s.getStatus() != VerificationStageStatus.NOT_REQUIRED) {
-                allRequiredApproved = false;
-                break;
-            }
-        }
+        boolean allRequiredApproved = stages.stream()
+                .filter(s -> s.isMandatory() && s.isApplicable())
+                .allMatch(s -> s.getStatus() == VerificationStageStatus.APPROVED
+                        || s.getStatus() == VerificationStageStatus.COMPLETED
+                        || s.getStatus() == VerificationStageStatus.NOT_REQUIRED);
 
         if (allRequiredApproved) {
             activateCompany(vCase, actor);
             return;
         }
 
-        // Unlock FINAL_REVIEW stage if previous stages are approved
+        // Unlock FINAL_REVIEW only when its configured prerequisites are satisfied.
         VerificationStage finalStage = stages.stream()
-                .filter(s -> s.getStageType() == VerificationStageType.FINAL_REVIEW)
+                .filter(s -> "FINAL_REVIEW".equalsIgnoreCase(s.getStageKey())
+                        || s.getStageType() == VerificationStageType.FINAL_REVIEW)
                 .findFirst().orElse(null);
-
-        boolean initialStagesApproved = stages.stream()
-                .filter(s -> s.getStageType() == VerificationStageType.COMPANY_INFORMATION
-                        || s.getStageType() == VerificationStageType.BUSINESS_PROFILE)
-                .allMatch(s -> s.getStatus() == VerificationStageStatus.APPROVED);
-
-        if (initialStagesApproved) {
-            if (finalStage != null && finalStage.getStatus() == VerificationStageStatus.LOCKED) {
-                finalStage.setStatus(VerificationStageStatus.AVAILABLE);
-                stageRepository.save(finalStage);
-            }
+        if (finalStage != null && finalStage.isApplicable()
+                && finalStage.getStatus() == VerificationStageStatus.LOCKED
+                && areConfiguredPrerequisitesSatisfied(vCase, finalStage, stages)) {
+            finalStage.setStatus(VerificationStageStatus.AVAILABLE);
+            stageRepository.save(finalStage);
             vCase.setStatus(VerificationCaseStatus.FINAL_REVIEW);
-            vCase.setCurrentStage(VerificationStageType.FINAL_REVIEW);
+            vCase.setCurrentStage(finalStage.getStageType());
             caseRepository.save(vCase);
+        }
+    }
+
+    private void ensureStageApplicable(VerificationStage stage) {
+        if (!stage.isApplicable() || stage.getStatus() == VerificationStageStatus.NOT_APPLICABLE) {
+            throw new BadRequestException("This verification stage is not applicable to the company.");
+        }
+    }
+
+    private boolean areConfiguredPrerequisitesSatisfied(CompanyVerificationCase vCase, VerificationStage stage,
+                                                         List<VerificationStage> stages) {
+        VerificationWorkflowVersion version = vCase.getWorkflowVersionId() != null
+                ? workflowVersionRepository.findById(vCase.getWorkflowVersionId())
+                    .orElseThrow(() -> new ResourceNotFoundException("The case's bound workflow version is unavailable."))
+                : workflowConfigService.getActiveWorkflowVersionEntity();
+        VerificationWorkflowStageDefinition definition = version.getStages().stream()
+                .filter(candidate -> candidate.getStageKey().equalsIgnoreCase(stage.getStageKey()))
+                .findFirst().orElse(null);
+        if (definition == null || definition.getPrerequisitesJson() == null || definition.getPrerequisitesJson().isBlank()) {
+            return definition != null;
+        }
+        try {
+            List<String> prerequisiteKeys = objectMapper.readValue(definition.getPrerequisitesJson(), new TypeReference<>() {});
+            return prerequisiteKeys.stream().allMatch(key -> stages.stream()
+                    .filter(candidate -> key.equalsIgnoreCase(candidate.getStageKey()))
+                    .anyMatch(candidate -> candidate.getStatus() == VerificationStageStatus.APPROVED
+                            || candidate.getStatus() == VerificationStageStatus.COMPLETED
+                            || candidate.getStatus() == VerificationStageStatus.NOT_REQUIRED
+                            || candidate.getStatus() == VerificationStageStatus.NOT_APPLICABLE));
+        } catch (Exception e) {
+            throw new BadRequestException("The bound workflow has invalid prerequisite configuration for final review.");
         }
     }
 
@@ -273,6 +341,8 @@ public class CompanyWorkflowEngineService {
     public void activateCompany(CompanyVerificationCase vCase, User actor) {
         vCase.setStatus(VerificationCaseStatus.APPROVED);
         vCase.setCompletedAt(LocalDateTime.now());
+        vCase.setFinalDecisionAt(LocalDateTime.now());
+        vCase.setDecisionReason("All mandatory verification stages satisfied. Company workspace activated.");
         vCase.setLastReviewedAt(LocalDateTime.now());
         caseRepository.save(vCase);
 

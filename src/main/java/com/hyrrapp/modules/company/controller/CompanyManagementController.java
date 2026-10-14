@@ -39,6 +39,7 @@ public class CompanyManagementController {
     private final CompanyRegistrationService registrationService;
     private final CompanyApprovalService approvalService;
     private final CompanyInvitationService invitationService;
+    private final CompanyAccessPolicyService accessPolicyService;
     private final CompanyOwnershipTransferService ownershipTransferService;
     private final CompanyOnboardingRepository onboardingRepository;
     private final CompanyDocumentService documentService;
@@ -76,35 +77,9 @@ public class CompanyManagementController {
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        List<CompanyMember> memberships = companyMemberRepository.findByUserId(currentUser.getId());
-        if (memberships.isEmpty()) {
-            Company defaultCompany = companyRepository.findById(1L).orElseGet(() -> {
-                Company newComp = Company.builder()
-                        .name("HirrApp Workspace")
-                        .legalRegisteredName("HirrApp Technologies Inc.")
-                        .domain("hirrapp.com")
-                        .email("support@hirrapp.com")
-                        .status("ACTIVE")
-                        .membersCount(1)
-                        .jobsCount(0)
-                        .build();
-                return companyRepository.save(newComp);
-            });
-
-            CompanyMember ownerMember = CompanyMember.builder()
-                    .company(defaultCompany)
-                    .user(currentUser)
-                    .role(com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER)
-                    .status(com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
-                    .department("Management")
-                    .title("Company Owner")
-                    .accessType("FULL")
-                    .joinedAt(java.time.LocalDateTime.now())
-                    .lastActive(java.time.LocalDateTime.now())
-                    .build();
-            companyMemberRepository.save(ownerMember);
-            memberships = List.of(ownerMember);
-        }
+        List<CompanyMember> memberships = companyMemberRepository.findByUserId(currentUser.getId()).stream()
+                .filter(member -> member.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                .toList();
 
         List<TeamMemberResponse> responses = memberships.stream()
                 .map(m -> TeamMemberResponse.builder()
@@ -138,6 +113,9 @@ public class CompanyManagementController {
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<CompanyVerificationResponse>> getVerificationStatus(
             @PathVariable Long companyId) {
+        accessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
         CompanyVerificationResponse response = registrationService.getVerificationStatus(companyId);
         return ResponseEntity.ok(ApiResponse.success("Verification status retrieved successfully", response));
     }
@@ -178,12 +156,12 @@ public class CompanyManagementController {
     }
 
     @GetMapping("/{companyId}/documents/{documentId}/download")
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
     public ResponseEntity<byte[]> downloadDocument(
             @PathVariable Long companyId,
             @PathVariable Long documentId) {
-        com.hyrrapp.modules.company.entity.CompanyDocument doc = documentService.getDocumentById(documentId);
-        byte[] data = doc.getFileData() != null ? doc.getFileData() : ("Sample verified content for " + doc.getFileName()).getBytes();
+        com.hyrrapp.modules.company.entity.CompanyDocument doc = documentService.getDocumentById(companyId, documentId);
+        byte[] data = doc.getFileData() != null ? doc.getFileData() : new byte[0];
         
         return ResponseEntity.ok()
                 .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + doc.getFileName() + "\"")
@@ -197,6 +175,9 @@ public class CompanyManagementController {
             @PathVariable Long companyId,
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        accessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
         String details = body.getOrDefault("details", "Requested information provided by owner.");
         CompanyVerificationResponse response = approvalService.resubmitRequestedInformation(companyId, details, userPrincipal.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Requested information resubmitted successfully", response));
@@ -212,6 +193,9 @@ public class CompanyManagementController {
             @RequestParam("requestedValue") String requestedValue,
             @RequestParam("reason") String reason,
             @RequestParam(value = "proofFile", required = false) org.springframework.web.multipart.MultipartFile proofFile) {
+        accessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
         
         CompanyChangeRequestDto dto = CompanyChangeRequestDto.builder()
                 .section(section)
@@ -229,6 +213,9 @@ public class CompanyManagementController {
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<List<CompanyChangeRequestResponse>>> getCompanyChangeRequests(
             @PathVariable Long companyId) {
+        accessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
         List<CompanyChangeRequestResponse> requests = changeRequestService.getCompanyChangeRequests(companyId);
         return ResponseEntity.ok(ApiResponse.success("Company change requests retrieved successfully", requests));
     }
@@ -237,6 +224,11 @@ public class CompanyManagementController {
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'HIRING_MANAGER')")
     public ResponseEntity<ApiResponse<CompanyOnboardingResponse>> getOnboardingProgress(
             @PathVariable Long companyId) {
+        accessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
+                com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER,
+                com.hyrrapp.modules.company.entity.CompanyRole.HIRING_MANAGER);
         CompanyOnboarding onboarding = onboardingRepository.findByCompanyId(companyId)
                 .orElse(CompanyOnboarding.builder()
                         .profileCompleted(true)
@@ -579,30 +571,9 @@ public class CompanyManagementController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<CompanyProfileResponse>> getCompanyProfile(
             @PathVariable Long companyId) {
-        Company company = companyRepository.findById(companyId).orElseGet(() -> {
-            return companyRepository.findById(1L).orElse(Company.builder()
-                    .name("HirrApp Technologies Pvt. Ltd.")
-                    .legalRegisteredName("HirrApp Technologies Pvt. Ltd.")
-                    .domain("hirrapp.com")
-                    .website("https://www.hirrapp.com")
-                    .industry("Software & Technology")
-                    .companySize("51 - 200 employees")
-                    .email("contact@hirrapp.com")
-                    .phone("+91 98765 43210")
-                    .city("Bangalore")
-                    .state("Karnataka")
-                    .country("India")
-                    .foundedYear(2022)
-                    .companyType("Private Limited")
-                    .socialLinkedin("https://www.linkedin.com/company/hirrapp")
-                    .socialTwitter("https://twitter.com/hirrapp")
-                    .description("HirrApp is a next-generation hiring platform that helps companies find, assess, and hire top talent faster with AI-powered tools.")
-                    .status("ACTIVE")
-                    .verificationStatus("VERIFIED")
-                    .membersCount(8)
-                    .jobsCount(12)
-                    .build());
-        });
+        accessPolicyService.enforceCompanyMembership(companyId);
+        Company company = companyRepository.findById(companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
 
         String hq = (company.getCity() != null ? company.getCity() + ", " : "") +
                     (company.getState() != null ? company.getState() + ", " : "") +
@@ -651,6 +622,9 @@ public class CompanyManagementController {
     public ResponseEntity<ApiResponse<CompanyProfileResponse>> updateCompanyProfile(
             @PathVariable Long companyId,
             @RequestBody UpdateCompanyProfileRequest req) {
+        accessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
         Company company = companyRepository.findById(companyId).orElseThrow(() -> new ResourceNotFoundException("Company not found"));
         if (req.getName() != null && !req.getName().isBlank()) company.setName(req.getName());
         if (req.getIndustry() != null) company.setIndustry(req.getIndustry());

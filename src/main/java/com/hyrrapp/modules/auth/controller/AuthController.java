@@ -7,6 +7,7 @@ import com.hyrrapp.modules.auth.service.AuthService;
 import com.hyrrapp.modules.auth.service.OtpService;
 import com.hyrrapp.modules.auth.service.TwoFactorService;
 import com.hyrrapp.modules.auth.service.UserSessionService;
+import com.hyrrapp.common.exception.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -91,7 +92,7 @@ public class AuthController {
 
     @GetMapping("/api/auth/me")
     public ResponseEntity<ApiResponse<UserResponse>> getCurrentUser(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "admin@hyrr.io";
+        String username = requireAuthenticatedUsername(userPrincipal);
         UserResponse response = authService.getCurrentUser(username);
         return ResponseEntity
                 .ok(ApiResponse.success("Current user retrieved successfully", response));
@@ -101,7 +102,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<List<UserSessionDto>>> getActiveSessions(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             HttpServletRequest request) {
-        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "admin@hyrr.io";
+        String username = requireAuthenticatedUsername(userPrincipal);
         List<UserSessionDto> sessions = userSessionService.getActiveSessions(username, request);
         return ResponseEntity.ok(ApiResponse.success("Active sessions retrieved successfully", sessions));
     }
@@ -110,7 +111,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> revokeSession(
             @PathVariable String sessionId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "admin@hyrr.io";
+        String username = requireAuthenticatedUsername(userPrincipal);
         userSessionService.revokeSession(username, sessionId);
         return ResponseEntity.ok(ApiResponse.success("Session revoked successfully", null));
     }
@@ -119,7 +120,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> revokeAllOtherSessions(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             HttpServletRequest request) {
-        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "admin@hyrr.io";
+        String username = requireAuthenticatedUsername(userPrincipal);
         userSessionService.revokeAllOtherSessions(username, request);
         return ResponseEntity.ok(ApiResponse.success("All other sessions revoked successfully", null));
     }
@@ -128,13 +129,23 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> logout(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             HttpServletRequest request) {
-        String username = (userPrincipal != null) ? userPrincipal.getUsername() : "unknown";
+        String username = requireAuthenticatedUsername(userPrincipal);
         String token = extractJwtFromRequest(request);
+        if (!StringUtils.hasText(token)) {
+            throw new UnauthorizedException("A valid bearer token is required to log out");
+        }
 
         userSessionService.logout(username, token, request);
 
         log.info("User logged out: {}", username);
         return ResponseEntity.ok(ApiResponse.success("Logged out successfully", null));
+    }
+
+    private String requireAuthenticatedUsername(UserPrincipal principal) {
+        if (principal == null || !StringUtils.hasText(principal.getUsername())) {
+            throw new UnauthorizedException("Authentication is required");
+        }
+        return principal.getUsername();
     }
 
     private String extractJwtFromRequest(HttpServletRequest request) {

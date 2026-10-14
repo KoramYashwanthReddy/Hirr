@@ -44,6 +44,9 @@
                 <div class="nt-divider"></div>
                 <a href="/app/user/settings/settings.html" class="nt-sidebar-link pref">⚙️ Notification Settings</a>
             </div>
+
+            <!-- Compact Left Sidebar Footer -->
+            <div id="left-sidebar-footer" class="usr-compact-footer-container"></div>
         </aside>
 
         <!-- CENTER MAIN COLUMN: NOTIFICATION FEED -->
@@ -110,8 +113,8 @@
 
     </div>
 
-    <!-- Global User Footer -->
-    <div id="user-footer"></div>
+    <!-- Global User Footer (Hidden when compact sidebar footer is active) -->
+    <div id="user-footer" style="display:none;"></div>
 
     <script type="module" src="notifications.js"></script>
 </body>

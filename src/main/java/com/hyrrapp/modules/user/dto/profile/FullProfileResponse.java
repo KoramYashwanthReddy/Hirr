@@ -40,6 +40,13 @@ public class FullProfileResponse {
     private String birthdayMonth;
     private String birthdayDay;
 
+    // Follow & Network Integration (Module 04)
+    private String profileType;
+    private Boolean followEligible;
+    private Boolean isFollowing;
+    private Long followerCount;
+    private Long followingCount;
+
     // Section lists
     private List<ExperienceDTO> experiences;
     private List<EducationDTO> educations;

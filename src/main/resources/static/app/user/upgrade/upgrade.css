@@ -1,16 +1,32 @@
-/* Hirr Premium Upgrade Module Styles (Refined & Compact Typography) */
+/* ==========================================================================
+   HIRR PREMIUM UPGRADE MODULE
+   Balanced Spacing & Clean Typography (No element bloat, proper whitespace)
+   ========================================================================== */
+
 :root {
     --upg-bg: #F4F2EE;
-    --upg-card-bg: #FFFFFF;
+    --upg-surface: #FFFFFF;
     --upg-border: #E2E8F0;
+    --upg-border-hover: #CBD5E1;
+    --upg-border-light: #F1F5F9;
+    
     --upg-text-main: #0F172A;
     --upg-text-sub: #475569;
+    --upg-text-muted: #64748B;
+    
     --upg-blue: #0A66C2;
     --upg-blue-hover: #004182;
-    --upg-blue-bg: #EFF6FF;
-    --upg-gold: #D97706;
-    --upg-gold-bg: #FEF3C7;
-    --upg-radius: 8px;
+    --upg-blue-light: #EFF6FF;
+    --upg-blue-border: #BFDBFE;
+    
+    --upg-emerald: #10B981;
+    --upg-emerald-dark: #059669;
+    --upg-emerald-light: #ECFDF5;
+    --upg-emerald-border: #A7F3D0;
+    
+    --upg-radius-card: 12px;
+    --upg-radius-inner: 8px;
+    --upg-shadow-card: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 body.upg-body {
@@ -23,81 +39,94 @@ body.upg-body {
     -moz-osx-font-smoothing: grayscale;
 }
 
+/* Page Container with Balanced Width & Generous Spacing */
 .upg-main-wrapper {
-    max-width: 1000px;
-    margin: 14px auto 32px auto;
-    padding: 0 16px;
+    max-width: 1140px;
+    margin: 32px auto 64px auto;
+    padding: 0 24px;
     box-sizing: border-box;
 }
 
-/* Hero Header Section */
+/* ==========================================================================
+   1. HERO SECTION (Proper Breathing Room)
+   ========================================================================== */
 .upg-hero-section {
     text-align: center;
-    max-width: 700px;
-    margin: 0 auto 16px auto;
+    max-width: 720px;
+    margin: 0 auto 36px auto;
 }
 
 .upg-hero-title {
-    font-size: 1.45rem;
-    font-weight: 600;
+    font-size: 1.85rem;
+    font-weight: 700;
     color: #0F172A;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     line-height: 1.3;
-    margin: 0 0 6px 0;
+    margin: 0 0 10px 0;
 }
 
 .upg-blue-highlight {
     color: #0A66C2;
-    font-weight: 600;
 }
 
 .upg-hero-lead {
-    font-size: 0.86rem;
+    font-size: 0.94rem;
     color: #475569;
-    line-height: 1.45;
-    margin: 0 0 12px 0;
+    line-height: 1.5;
+    margin: 0 auto 20px auto;
+    max-width: 620px;
 }
 
-/* Trust Chips */
+/* Trust Guarantee Badges */
 .upg-trust-chips {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 14px;
+    gap: 18px;
     flex-wrap: wrap;
-    margin-bottom: 14px;
+    margin-bottom: 22px;
 }
 
 .upg-trust-chip {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 4px;
-    font-size: 0.75rem;
+    gap: 6px;
+    font-size: 0.82rem;
     font-weight: 500;
-    color: #475569;
+    color: #334155;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    padding: 5px 12px;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.upg-trust-chip svg {
+    flex-shrink: 0;
 }
 
 /* Billing Toggle Switch */
 .upg-billing-toggle-container {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 20px;
-    padding: 3px 12px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    border: 1px solid #CBD5E1;
+    border-radius: 24px;
+    padding: 5px 16px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
 }
 
 .upg-toggle-label {
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     font-weight: 500;
     color: #64748B;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     cursor: pointer;
     transition: color 0.15s ease;
+    user-select: none;
 }
 
 .upg-toggle-label.active {
@@ -108,19 +137,19 @@ body.upg-body {
 .upg-save-badge {
     background: #DCFCE7;
     color: #15803D;
-    font-size: 0.6rem;
-    font-weight: 600;
-    padding: 1px 4px;
-    border-radius: 3px;
-    letter-spacing: 0.01em;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 8px;
+    letter-spacing: 0.02em;
+    margin-left: 2px;
 }
 
-/* Toggle Switch */
 .upg-toggle-switch {
     position: relative;
     display: inline-block;
-    width: 34px;
-    height: 18px;
+    width: 38px;
+    height: 20px;
 }
 
 .upg-toggle-switch input {
@@ -135,20 +164,20 @@ body.upg-body {
     top: 0; left: 0; right: 0; bottom: 0;
     background-color: #CBD5E1;
     transition: 0.2s;
-    border-radius: 18px;
+    border-radius: 20px;
 }
 
 .upg-slider:before {
     position: absolute;
     content: "";
-    height: 12px;
-    width: 12px;
+    height: 14px;
+    width: 14px;
     left: 3px;
     bottom: 3px;
     background-color: white;
     transition: 0.2s;
     border-radius: 50%;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 }
 
 input:checked + .upg-slider {
@@ -156,72 +185,79 @@ input:checked + .upg-slider {
 }
 
 input:checked + .upg-slider:before {
-    transform: translateX(16px);
+    transform: translateX(18px);
 }
 
-/* 3 Pricing Cards Grid */
+/* ==========================================================================
+   2. PRICING CARDS GRID (Spacious, Uncluttered Layout)
+   ========================================================================== */
 .upg-plans-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
+    gap: 20px;
     align-items: stretch;
-    margin-bottom: 20px;
+    margin-bottom: 48px;
 }
 
 .upg-plan-card {
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    border-radius: var(--upg-radius);
-    padding: 16px 16px;
+    border-radius: var(--upg-radius-card);
+    padding: 26px 24px 24px 24px;
     display: flex;
     flex-direction: column;
     position: relative;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    box-shadow: var(--upg-shadow-card);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
     box-sizing: border-box;
 }
 
 .upg-plan-card:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
 }
 
-/* Featured / Career Pro Card Styling */
+/* Career Pro Featured Card */
 .upg-plan-card.pro.featured {
-    border: 1.5px solid #0A66C2;
-    box-shadow: 0 4px 14px rgba(10, 102, 194, 0.08);
+    border: 2px solid #0A66C2;
+    box-shadow: 0 4px 16px rgba(10, 102, 194, 0.08);
 }
 
 .upg-featured-ribbon {
     position: absolute;
-    top: -10px;
+    top: -11px;
     left: 50%;
     transform: translateX(-50%);
-    background: #EFF6FF;
-    border: 1px solid #BFDBFE;
-    color: #0A66C2;
-    font-size: 0.62rem;
-    font-weight: 600;
-    padding: 2px 10px;
-    border-radius: 8px;
-    letter-spacing: 0.02em;
+    background: #0A66C2;
+    color: #FFFFFF;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 14px;
+    border-radius: 12px;
+    letter-spacing: 0.04em;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(10, 102, 194, 0.25);
+}
+
+.upg-featured-ribbon svg {
+    fill: #FFFFFF;
+    stroke: #FFFFFF;
 }
 
 .upg-plan-header {
-    margin-bottom: 10px;
+    margin-bottom: 16px;
 }
 
 .upg-plan-tag {
-    font-size: 0.65rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     display: inline-block;
-    margin-bottom: 2px;
+    margin-bottom: 4px;
 }
 
 .upg-plan-tag.basic { color: #64748B; }
@@ -229,79 +265,85 @@ input:checked + .upg-slider:before {
 .upg-plan-tag.exec { color: #475569; }
 
 .upg-plan-name {
-    font-size: 1.05rem;
-    font-weight: 600;
+    font-size: 1.25rem;
+    font-weight: 700;
     color: #0F172A;
-    margin: 0 0 2px 0;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.01em;
 }
 
 .upg-plan-desc {
-    font-size: 0.75rem;
+    font-size: 0.82rem;
     color: #64748B;
     margin: 0;
-    line-height: 1.35;
-    min-height: 28px;
+    line-height: 1.4;
+    min-height: 36px;
 }
 
-/* Price Box */
+/* Pricing Presentation */
 .upg-plan-price-box {
-    margin-bottom: 12px;
-    padding-bottom: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
     border-bottom: 1px solid #F1F5F9;
 }
 
 .upg-price-wrap {
     display: flex;
     align-items: baseline;
-    gap: 2px;
+    gap: 3px;
 }
 
 .upg-currency {
-    font-size: 0.95rem;
-    font-weight: 500;
+    font-size: 1.15rem;
+    font-weight: 600;
     color: #0F172A;
 }
 
 .upg-price-val {
-    font-size: 1.5rem;
-    font-weight: 600;
+    font-size: 1.85rem;
+    font-weight: 700;
     color: #0F172A;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
 }
 
 .upg-price-val.highlight {
     color: #0A66C2;
 }
 
-.upg-price-period {
-    font-size: 0.75rem;
+.upg-period {
+    font-size: 0.84rem;
     color: #64748B;
+    font-weight: 500;
     margin-left: 2px;
 }
 
-.upg-period {
-    font-size: 0.75rem;
+.upg-price-period {
+    font-size: 0.84rem;
     color: #64748B;
+    font-weight: 500;
+    margin-top: 4px;
 }
 
 .upg-price-subtext {
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     color: #64748B;
-    margin-top: 2px;
+    margin-top: 4px;
+    font-weight: 500;
 }
 
-/* CTA Buttons */
+/* Plan Action Buttons */
 .upg-plan-btn {
     width: 100%;
-    height: 34px;
-    padding: 0 12px;
-    border-radius: 18px;
-    font-size: 0.8rem;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 20px;
+    font-size: 0.86rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
     border: none;
-    margin-bottom: 14px;
+    margin-bottom: 20px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -319,49 +361,50 @@ input:checked + .upg-slider:before {
 .upg-plan-btn.primary {
     background: #0A66C2;
     color: #FFFFFF;
-    box-shadow: 0 1px 4px rgba(10, 102, 194, 0.2);
+    box-shadow: 0 2px 6px rgba(10, 102, 194, 0.2);
 }
 
 .upg-plan-btn.primary:hover {
     background: #004182;
-    box-shadow: 0 2px 8px rgba(0, 65, 130, 0.3);
+    box-shadow: 0 4px 10px rgba(0, 65, 130, 0.28);
 }
 
 .upg-plan-btn.outline {
-    background: transparent;
-    border: 1px solid #0A66C2;
+    background: #FFFFFF;
+    border: 1.5px solid #0A66C2;
     color: #0A66C2;
 }
 
 .upg-plan-btn.outline:hover {
     background: #EFF6FF;
+    border-color: #004182;
     color: #004182;
 }
 
-/* Features List */
+/* Features Checklist */
 .upg-features-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 11px;
     flex: 1;
 }
 
 .upg-feature-title {
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: #0F172A;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #475569;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
-    margin-bottom: 2px;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
 }
 
 .upg-feature-item {
     display: flex;
     align-items: flex-start;
-    gap: 6px;
-    font-size: 0.76rem;
+    gap: 9px;
+    font-size: 0.82rem;
     color: #334155;
-    line-height: 1.35;
+    line-height: 1.42;
 }
 
 .upg-feature-item svg {
@@ -373,86 +416,115 @@ input:checked + .upg-slider:before {
     color: #94A3B8;
 }
 
-.upg-feature-item.bold {
-    color: #0F172A;
-    font-weight: 500;
-}
-
-/* Member Success Stories & Testimonials Section */
+/* ==========================================================================
+   3. MEMBER SUCCESS STORIES & SOCIAL PROOF
+   ========================================================================== */
 .upg-social-proof-banner {
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    border-radius: var(--upg-radius);
-    padding: 18px 18px;
-    margin-bottom: 20px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    border-radius: var(--upg-radius-card);
+    padding: 32px 30px;
+    margin-bottom: 48px;
+    box-shadow: var(--upg-shadow-card);
+}
+
+.upg-section-header {
+    text-align: center;
+    margin-bottom: 24px;
 }
 
 .upg-mini-tag {
-    font-size: 0.65rem;
-    font-weight: 600;
+    font-size: 0.68rem;
+    font-weight: 700;
     color: #0A66C2;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     display: block;
-    margin-bottom: 3px;
+    margin-bottom: 4px;
 }
 
+.upg-section-title {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.015em;
+}
+
+.upg-section-subtitle {
+    font-size: 0.84rem;
+    color: #64748B;
+    margin: 0;
+    line-height: 1.4;
+}
+
+/* 4 Metrics Row */
 .upg-metrics-row {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin: 14px 0 16px 0;
-    padding: 12px 0;
+    gap: 16px;
+    margin: 22px 0 26px 0;
+    padding: 20px 0;
     border-top: 1px solid #F1F5F9;
     border-bottom: 1px solid #F1F5F9;
 }
 
 .upg-metric-card {
     text-align: center;
+    padding: 0 8px;
 }
 
 .upg-metric-num {
-    font-size: 1.35rem;
-    font-weight: 600;
+    font-size: 1.85rem;
+    font-weight: 700;
     color: #0A66C2;
     letter-spacing: -0.01em;
-    margin-bottom: 1px;
+    line-height: 1.1;
+    margin-bottom: 4px;
 }
 
 .upg-metric-desc {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     color: #64748B;
-    line-height: 1.3;
+    line-height: 1.35;
 }
 
+/* Testimonial Cards Grid */
 .upg-testimonials-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
+    gap: 16px;
 }
 
 .upg-testimonial-card {
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
-    border-radius: 6px;
-    padding: 10px 12px;
+    border-radius: var(--upg-radius-inner);
+    padding: 18px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: border-color 0.15s ease;
+}
+
+.upg-testimonial-card:hover {
+    border-color: #CBD5E1;
 }
 
 .upg-testi-user {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-bottom: 6px;
+    gap: 10px;
+    margin-bottom: 10px;
 }
 
 .upg-testi-avatar {
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     color: #FFFFFF;
-    font-weight: 600;
-    font-size: 0.7rem;
+    font-weight: 700;
+    font-size: 0.8rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -460,53 +532,39 @@ input:checked + .upg-slider:before {
 }
 
 .upg-testi-name {
-    font-size: 0.76rem;
+    font-size: 0.84rem;
     font-weight: 600;
     color: #0F172A;
+    margin-bottom: 1px;
 }
 
 .upg-testi-role {
-    font-size: 0.66rem;
+    font-size: 0.72rem;
     color: #64748B;
+    line-height: 1.3;
 }
 
 .upg-testi-quote {
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     color: #334155;
-    line-height: 1.35;
+    line-height: 1.45;
     font-style: italic;
     margin: 0;
 }
 
-/* Comparison Matrix Section */
+/* ==========================================================================
+   4. FEATURE COMPARISON MATRIX TABLE
+   ========================================================================== */
 .upg-comparison-section {
-    margin-bottom: 20px;
-}
-
-.upg-section-header {
-    text-align: center;
-    margin-bottom: 14px;
-}
-
-.upg-section-title {
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: #0F172A;
-    margin: 0 0 2px 0;
-}
-
-.upg-section-subtitle {
-    font-size: 0.78rem;
-    color: #64748B;
-    margin: 0;
+    margin-bottom: 48px;
 }
 
 .upg-table-wrapper {
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    border-radius: var(--upg-radius);
+    border-radius: var(--upg-radius-card);
     overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    box-shadow: var(--upg-shadow-card);
 }
 
 .upg-matrix-table {
@@ -517,139 +575,167 @@ input:checked + .upg-slider:before {
 
 .upg-matrix-table th {
     background: #F8FAFC;
-    padding: 8px 14px;
-    font-size: 0.72rem;
-    font-weight: 600;
+    padding: 12px 20px;
+    font-size: 0.76rem;
+    font-weight: 700;
     color: #0F172A;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.03em;
     border-bottom: 1px solid #E2E8F0;
 }
 
 .upg-matrix-table th.pro-col {
     background: #EFF6FF;
     color: #0A66C2;
+    border-left: 1px solid #DBEAFE;
+    border-right: 1px solid #DBEAFE;
 }
 
 .upg-matrix-table tr.table-group-header td {
     background: #F1F5F9;
-    font-size: 0.65rem;
-    font-weight: 600;
+    font-size: 0.7rem;
+    font-weight: 700;
     letter-spacing: 0.04em;
     color: #475569;
     text-transform: uppercase;
-    padding: 5px 14px;
+    padding: 8px 20px;
 }
 
 .upg-matrix-table td {
-    padding: 8px 14px;
-    font-size: 0.76rem;
+    padding: 12px 20px;
+    font-size: 0.82rem;
     color: #334155;
     border-bottom: 1px solid #F1F5F9;
+    line-height: 1.4;
 }
 
 .upg-matrix-table td.pro-col {
-    background: #F8FAFC;
+    background: #FAFCFF;
+    border-left: 1px solid #EFF6FF;
+    border-right: 1px solid #EFF6FF;
+    font-weight: 500;
+}
+
+.upg-matrix-table tr:hover td {
+    background-color: #F8FAFC;
+}
+
+.upg-matrix-table tr:hover td.pro-col {
+    background-color: #F0F7FF;
 }
 
 .table-check {
     color: #10B981;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .table-cross {
     color: #CBD5E1;
-    font-size: 0.9rem;
+    font-size: 1rem;
 }
 
 .table-badge.blue {
     background: #EFF6FF;
     color: #0A66C2;
     font-weight: 600;
-    padding: 1px 5px;
+    padding: 2px 8px;
     border-radius: 4px;
-    font-size: 0.68rem;
+    font-size: 0.74rem;
+    display: inline-block;
 }
 
 .table-badge.gold {
     background: #FEF3C7;
-    color: #915907;
+    color: #92400E;
     font-weight: 600;
-    padding: 1px 5px;
+    padding: 2px 8px;
     border-radius: 4px;
-    font-size: 0.68rem;
+    font-size: 0.74rem;
+    display: inline-block;
 }
 
-/* Guarantee Banner */
+/* ==========================================================================
+   5. GUARANTEE BANNER
+   ========================================================================== */
 .upg-guarantee-banner {
     background: #ECFDF5;
     border: 1px solid #A7F3D0;
-    border-radius: var(--upg-radius);
-    padding: 10px 14px;
-    margin-bottom: 20px;
+    border-radius: var(--upg-radius-card);
+    padding: 16px 22px;
+    margin-bottom: 48px;
 }
 
 .upg-guarantee-content {
     display: flex;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: center;
+    gap: 14px;
 }
 
 .upg-guarantee-icon {
     background: #FFFFFF;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    box-shadow: 0 1px 3px rgba(16, 185, 129, 0.12);
 }
 
 .upg-guarantee-text strong {
-    font-size: 0.82rem;
+    font-size: 0.92rem;
     color: #065F46;
-    font-weight: 600;
+    font-weight: 700;
     display: block;
-    margin-bottom: 1px;
+    margin-bottom: 2px;
 }
 
 .upg-guarantee-text p {
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     color: #047857;
     margin: 0;
-    line-height: 1.35;
+    line-height: 1.4;
 }
 
-/* FAQ Accordion */
+/* ==========================================================================
+   6. FAQ ACCORDION SECTION
+   ========================================================================== */
 .upg-faq-section {
-    max-width: 760px;
-    margin: 0 auto 24px auto;
+    max-width: 780px;
+    margin: 0 auto 56px auto;
 }
 
 .upg-faq-accordion {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
 }
 
 .upg-faq-item {
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    border-radius: 6px;
+    border-radius: 8px;
     overflow: hidden;
     transition: border-color 0.15s ease;
 }
 
+.upg-faq-item:hover {
+    border-color: #CBD5E1;
+}
+
+.upg-faq-item.active {
+    border-color: #BFDBFE;
+}
+
 .upg-faq-question {
     width: 100%;
-    padding: 10px 14px;
+    padding: 14px 20px;
     background: transparent;
     border: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     font-weight: 600;
     color: #0F172A;
     cursor: pointer;
@@ -659,17 +745,19 @@ input:checked + .upg-slider:before {
 .upg-faq-question svg {
     transition: transform 0.2s ease;
     color: #64748B;
+    flex-shrink: 0;
 }
 
 .upg-faq-item.active .upg-faq-question svg {
     transform: rotate(180deg);
+    color: #0A66C2;
 }
 
 .upg-faq-answer {
-    padding: 0 14px 10px 14px;
-    font-size: 0.76rem;
+    padding: 0 20px 14px 20px;
+    font-size: 0.82rem;
     color: #475569;
-    line-height: 1.45;
+    line-height: 1.5;
     display: none;
 }
 
@@ -677,7 +765,9 @@ input:checked + .upg-slider:before {
     display: block;
 }
 
-/* Modal Overlay & Checkout Card */
+/* ==========================================================================
+   7. CHECKOUT MODAL & SUBSCRIPTION DIALOG
+   ========================================================================== */
 .upg-modal-overlay {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
@@ -695,7 +785,7 @@ input:checked + .upg-slider:before {
     width: 440px;
     max-width: 95vw;
     background: #FFFFFF;
-    border-radius: 10px;
+    border-radius: 12px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
     overflow: hidden;
     animation: upgModalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -707,7 +797,7 @@ input:checked + .upg-slider:before {
 }
 
 .upg-modal-header {
-    padding: 12px 16px;
+    padding: 14px 20px;
     border-bottom: 1px solid #E2E8F0;
     display: flex;
     align-items: center;
@@ -722,7 +812,7 @@ input:checked + .upg-slider:before {
 
 .upg-modal-title-row h3 {
     margin: 0;
-    font-size: 0.92rem;
+    font-size: 0.95rem;
     font-weight: 600;
     color: #0F172A;
 }
@@ -730,34 +820,34 @@ input:checked + .upg-slider:before {
 .upg-modal-close-btn {
     background: transparent;
     border: none;
-    font-size: 1.2rem;
+    font-size: 1.3rem;
     color: #64748B;
     cursor: pointer;
     line-height: 1;
 }
 
 .upg-modal-body {
-    padding: 14px 16px;
+    padding: 16px 20px;
 }
 
 .upg-summary-card {
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
-    border-radius: 6px;
-    padding: 10px 12px;
-    margin-bottom: 12px;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
 }
 
 .upg-summary-row {
     display: flex;
     justify-content: space-between;
-    font-size: 0.76rem;
-    margin-bottom: 5px;
+    font-size: 0.8rem;
+    margin-bottom: 6px;
 }
 
 .upg-summary-row:last-child {
     margin-bottom: 0;
-    padding-top: 5px;
+    padding-top: 6px;
     border-top: 1px solid #E2E8F0;
 }
 
@@ -768,28 +858,28 @@ input:checked + .upg-slider:before {
 
 .upg-form-label {
     display: block;
-    font-size: 0.74rem;
+    font-size: 0.78rem;
     font-weight: 600;
     color: #0F172A;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
 }
 
 .upg-payment-methods {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
 .upg-method-item {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 10px;
+    padding: 9px 12px;
     border: 1px solid #E2E8F0;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 0.76rem;
+    font-size: 0.82rem;
     transition: all 0.15s ease;
 }
 
@@ -810,6 +900,7 @@ input:checked + .upg-slider:before {
     display: inline-block;
     position: relative;
     box-sizing: border-box;
+    flex-shrink: 0;
 }
 
 .upg-method-item.selected .upg-radio {
@@ -839,11 +930,11 @@ input:checked + .upg-slider:before {
 
 .upg-promo-input {
     flex: 1;
-    height: 32px;
+    height: 34px;
     padding: 0 10px;
     border: 1px solid #CBD5E1;
     border-radius: 6px;
-    font-size: 0.76rem;
+    font-size: 0.8rem;
     outline: none;
 }
 
@@ -852,12 +943,12 @@ input:checked + .upg-slider:before {
 }
 
 .upg-promo-btn {
-    height: 32px;
+    height: 34px;
     padding: 0 12px;
     background: #F1F5F9;
     border: 1px solid #CBD5E1;
     border-radius: 6px;
-    font-size: 0.76rem;
+    font-size: 0.8rem;
     font-weight: 500;
     color: #0F172A;
     cursor: pointer;
@@ -868,7 +959,7 @@ input:checked + .upg-slider:before {
 }
 
 .upg-modal-footer {
-    padding: 10px 16px;
+    padding: 12px 20px;
     background: #F8FAFC;
     border-top: 1px solid #E2E8F0;
     display: flex;
@@ -877,24 +968,28 @@ input:checked + .upg-slider:before {
 }
 
 .upg-btn-cancel {
-    height: 32px;
-    padding: 0 12px;
+    height: 34px;
+    padding: 0 14px;
     background: transparent;
     border: 1px solid #CBD5E1;
-    border-radius: 16px;
-    font-size: 0.76rem;
+    border-radius: 17px;
+    font-size: 0.82rem;
     font-weight: 500;
     color: #475569;
     cursor: pointer;
 }
 
+.upg-btn-cancel:hover {
+    background: #F1F5F9;
+}
+
 .upg-btn-subscribe {
-    height: 32px;
-    padding: 0 14px;
+    height: 34px;
+    padding: 0 16px;
     background: #0A66C2;
     border: none;
-    border-radius: 16px;
-    font-size: 0.76rem;
+    border-radius: 17px;
+    font-size: 0.82rem;
     font-weight: 600;
     color: #FFFFFF;
     cursor: pointer;
@@ -910,10 +1005,75 @@ input:checked + .upg-slider:before {
     right: 24px;
     background: #0F172A;
     color: #FFFFFF;
-    padding: 10px 16px;
+    padding: 10px 18px;
     border-radius: 8px;
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     font-weight: 500;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
     z-index: 3000;
+}
+
+/* ==========================================================================
+   8. RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 960px) {
+    .upg-plans-grid {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+        margin-left: auto;
+        margin-right: auto;
+        gap: 20px;
+    }
+    
+    .upg-metrics-row {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+    
+    .upg-testimonials-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .upg-table-wrapper {
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .upg-main-wrapper {
+        padding: 0 16px;
+        margin-top: 20px;
+        margin-bottom: 40px;
+    }
+
+    .upg-hero-title {
+        font-size: 1.55rem;
+    }
+
+    .upg-hero-lead {
+        font-size: 0.86rem;
+    }
+
+    .upg-trust-chips {
+        gap: 8px;
+    }
+
+    .upg-plan-card {
+        padding: 20px 16px;
+    }
+
+    .upg-social-proof-banner {
+        padding: 24px 16px;
+    }
+
+    .upg-metrics-row {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .upg-guarantee-content {
+        flex-direction: column;
+        text-align: center;
+    }
 }

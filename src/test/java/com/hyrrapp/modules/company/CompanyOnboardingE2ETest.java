@@ -1,6 +1,5 @@
 package com.hyrrapp.modules.company;
 
-import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
@@ -8,19 +7,26 @@ import com.hyrrapp.modules.company.dto.*;
 import com.hyrrapp.modules.company.entity.*;
 import com.hyrrapp.modules.company.repository.*;
 import com.hyrrapp.modules.company.service.*;
+import com.hyrrapp.modules.email.dto.SendEmailRequest;
+import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 @ActiveProfiles("dev")
@@ -51,6 +57,12 @@ public class CompanyOnboardingE2ETest {
     @Autowired
     private CompanyInvitationRepository invitationRepository;
 
+    @Autowired
+    private CompanyRegistrationOtpService registrationOtpService;
+
+    @MockitoBean
+    private EmailCommunicationService emailService;
+
     @Test
     @DisplayName("Complete E2E Onboarding Scenario: Register Company -> Verification Engine -> Super Admin Review -> Approve -> Active Dashboard -> Invite Recruiter -> Accept -> Tenant Isolation")
     void testCompleteCompanyOnboardingE2E() {
@@ -74,6 +86,7 @@ public class CompanyOnboardingE2ETest {
                 .annualHiringVolume("51-200 hires/year")
                 .expectedRecruiters(5)
                 .expectedInterviewers(20)
+                .verificationSessionToken(verifyRegistrationEmail("alice@nexus-corp.com"))
                 .build();
 
         CompanyRegistrationResponse regResponse = registrationService.registerCompany(request);
@@ -92,7 +105,7 @@ public class CompanyOnboardingE2ETest {
         assertNotNull(ownerMember);
         assertEquals(CompanyRole.COMPANY_OWNER, ownerMember.getRole());
 
-        // Step 3: Verify email token flow
+        // Step 3: Verify company email token flow
         CompanyVerification verification = verificationRepository.findByCompanyId(companyId).orElseThrow();
         assertNotNull(verification.getEmailVerificationToken());
         registrationService.verifyEmailToken(verification.getEmailVerificationToken());
@@ -131,8 +144,18 @@ public class CompanyOnboardingE2ETest {
 
         // Step 8: Multi-Tenant Isolation Check (Recruiter cannot access Org B invitations)
         Long otherCompanyId = 99999L;
-        assertThrows(UnauthorizedException.class, () -> {
+        assertThrows(AccessDeniedException.class, () -> {
             invitationService.getCompanyInvitations(otherCompanyId, recruiterUser);
         });
+    }
+
+    private String verifyRegistrationEmail(String email) {
+        clearInvocations(emailService);
+        registrationOtpService.sendOtp(email);
+
+        ArgumentCaptor<SendEmailRequest> emailCaptor = ArgumentCaptor.forClass(SendEmailRequest.class);
+        verify(emailService).sendEmail(emailCaptor.capture());
+        String otpCode = String.valueOf(emailCaptor.getValue().getTemplateVariables().get("otpCode"));
+        return registrationOtpService.verifyOtp(email, otpCode).getVerificationSessionToken();
     }
 }

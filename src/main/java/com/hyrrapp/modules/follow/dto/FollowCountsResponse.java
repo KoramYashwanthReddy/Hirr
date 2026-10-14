@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.follow.dto;
 
+import com.hyrrapp.modules.follow.domain.ProfileType;
 import lombok.*;
 
 @Getter
@@ -10,6 +11,8 @@ import lombok.*;
 public class FollowCountsResponse {
 
     private Long userId;
+    private ProfileType profileType;
+    private Long profileId;
     private long followerCount;
     private long followingCount;
 }

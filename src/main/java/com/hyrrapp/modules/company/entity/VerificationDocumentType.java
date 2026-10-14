@@ -7,5 +7,6 @@ public enum VerificationDocumentType {
     GST_DOCUMENT,
     EIN_DOCUMENT,
     PROOF_OF_BUSINESS_ADDRESS,
+    PARTNERSHIP_DEED,
     OTHER
 }

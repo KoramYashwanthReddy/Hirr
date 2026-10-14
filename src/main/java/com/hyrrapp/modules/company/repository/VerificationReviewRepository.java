@@ -10,4 +10,10 @@ import java.util.List;
 public interface VerificationReviewRepository extends JpaRepository<VerificationReview, Long> {
 
     List<VerificationReview> findByVerificationCaseIdOrderByCreatedAtDesc(Long verificationCaseId);
+
+    List<VerificationReview> findByVerificationCaseCompanyIdOrderByCreatedAtDesc(Long companyId);
+
+    List<VerificationReview> findByVerificationStageIdOrderByCreatedAtDesc(Long verificationStageId);
+
+    List<VerificationReview> findByVerificationCaseIdAndStageKeyOrderByCreatedAtDesc(Long verificationCaseId, String stageKey);
 }

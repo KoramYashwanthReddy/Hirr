@@ -1,4 +1,4 @@
-name: HirrApp CI/CD Pipeline
+name: HirrApp Enterprise CI/CD Pipeline
 
 on:
   push:
@@ -7,8 +7,10 @@ on:
     branches: [ main, master, develop ]
 
 jobs:
-  build-and-test:
+  build-test-e2e:
+    name: Build, Regression & Browser E2E Verification
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     services:
       postgres:
@@ -46,12 +48,87 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build and test with Maven
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright & Chromium Dependencies
+        run: |
+          npx --yes playwright install --with-deps chromium
+
+      - name: Execute Backend Tests & PostgreSQL Integration Tests
         env:
           SPRING_PROFILES_ACTIVE: test
-          SPRING_DATASOURCE_URL: jdbc:h2:mem:hyrrapp_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL
-          SPRING_DATASOURCE_USERNAME: sa
-          SPRING_DATASOURCE_PASSWORD: ""
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hyrrapp_test
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: ${{ secrets.TEST_DB_PASSWORD || 'test_postgres_pass' }}
+          WEBHOOK_PG_TEST_URL: jdbc:postgresql://localhost:5432/hyrrapp_test
+          WEBHOOK_PG_TEST_USER: postgres
+          WEBHOOK_PG_TEST_PASSWORD: ${{ secrets.TEST_DB_PASSWORD || 'test_postgres_pass' }}
           JWT_SECRET: ${{ secrets.JWT_SECRET || '404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351' }}
           REDIS_ENABLED: 'false'
-        run: mvn clean test -B
+        run: |
+          mvn test -B
+
+      - name: Execute Frontend DOM Contract Tests (Node.js)
+        run: |
+          node --test src/test/javascript/*.test.mjs
+
+      - name: Start Spring Boot Server for E2E Testing
+        env:
+          SPRING_PROFILES_ACTIVE: test
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hyrrapp_test
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: ${{ secrets.TEST_DB_PASSWORD || 'test_postgres_pass' }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET || '404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351' }}
+          REDIS_ENABLED: 'false'
+        run: |
+          nohup mvn spring-boot:run -Dspring-boot.run.profiles=test > spring-boot-e2e.log 2>&1 &
+          echo $! > spring-boot.pid
+
+      - name: Wait for Application Readiness
+        run: |
+          echo "Waiting for Spring Boot backend to become ready on http://localhost:8080..."
+          for i in {1..30}; do
+            if curl -sf http://localhost:8080/app/integrations/index.html > /dev/null 2>&1; then
+              echo "Spring Boot server is UP and responding (attempt $i)."
+              exit 0
+            fi
+            echo "Waiting for backend... (attempt $i/30)"
+            sleep 3
+          done
+          echo "Backend failed to become ready in time. Log output:"
+          cat spring-boot-e2e.log
+          exit 1
+
+      - name: Execute Real-Browser Playwright E2E Tests
+        env:
+          CI: "true"
+          BASE_URL: "http://localhost:8080"
+          SCREENSHOT_DIR: "target/e2e-screenshots"
+        run: |
+          node src/test/javascript/browser-e2e.mjs
+
+      - name: Shut down Spring Boot Server
+        if: always()
+        run: |
+          if [ -f spring-boot.pid ]; then
+            kill $(cat spring-boot.pid) || true
+          fi
+
+      - name: Upload Surefire Test Reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surefire-test-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+      - name: Upload Browser E2E Screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-e2e-screenshots
+          path: target/e2e-screenshots/
+          if-no-files-found: ignore

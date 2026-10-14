@@ -30,7 +30,7 @@ public class RedisKeyService {
     }
 
     public String getJwtBlacklistKey(String token) {
-        return "hirr:blacklist:jwt:" + token;
+        return "hirr:blacklist:jwt:" + sha256(token);
     }
 
     public String getUserSessionRevokedKey(String userId) {
@@ -88,5 +88,16 @@ public class RedisKeyService {
     private String sanitize(String input) {
         if (input == null) return "unknown";
         return input.trim().toLowerCase();
+    }
+
+    private String sha256(String value) {
+        if (value == null) return "unknown";
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(value.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest);
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is unavailable", impossible);
+        }
     }
 }

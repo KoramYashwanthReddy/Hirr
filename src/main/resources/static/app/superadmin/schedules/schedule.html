@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feature Flag Schedules — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('hyrrapp_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="schedule.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-schedule-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span>Features</span> &rsaquo; <span class="active">Schedules</span>
+                            </div>
+                            <h1 class="sa-page-title">Feature Flag Scheduling</h1>
+                            <p class="sa-page-desc">Automate scheduled feature activation, deactivation, and gradual rollout percentage updates.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <button class="sa-btn sa-btn-primary" id="btnOpenCreateSchedule" style="height:38px; background:#2563eb; border-color:#2563eb;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                Schedule New Change
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STATS CARDS -->
+                    <div class="sa-stats-grid" id="statsGrid">
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Total Schedules</div>
+                            <div class="sa-stat-val" id="statTotal">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Upcoming</div>
+                            <div class="sa-stat-val" id="statUpcoming" style="color:#2563eb;">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Completed</div>
+                            <div class="sa-stat-val" id="statCompleted" style="color:#16a34a;">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Failed</div>
+                            <div class="sa-stat-val" id="statFailed" style="color:#dc2626;">-</div>
+                        </div>
+                    </div>
+
+                    <!-- FILTERS -->
+                    <div class="sa-filter-bar">
+                        <input type="text" id="searchInput" class="sa-filter-input" placeholder="Search by name or feature key..." style="min-width:240px;">
+                        
+                        <select id="statusFilter" class="sa-filter-select">
+                            <option value="ALL">All Statuses</option>
+                            <option value="SCHEDULED">Scheduled</option>
+                            <option value="EXECUTING">Executing</option>
+                            <option value="COMPLETED">Completed</option>
+                            <option value="FAILED">Failed</option>
+                            <option value="DRAFT">Draft</option>
+                            <option value="CANCELLED">Cancelled</option>
+                        </select>
+
+                        <select id="operationFilter" class="sa-filter-select">
+                            <option value="ALL">All Operation Types</option>
+                            <option value="FEATURE_ACTIVATE">Feature Activate</option>
+                            <option value="FEATURE_DEACTIVATE">Feature Deactivate</option>
+                            <option value="ROLLOUT_PERCENTAGE_UPDATE">Rollout Percentage Update</option>
+                            <option value="ENVIRONMENT_CONFIG_UPDATE">Env Config Update</option>
+                            <option value="ROLLOUT_STATUS_CHANGE">Rollout Status Change</option>
+                        </select>
+
+                        <button class="sa-btn sa-btn-secondary" id="btnFilterReset" style="padding:7px 12px; font-size:13px;">Reset</button>
+                    </div>
+
+                    <!-- SCHEDULES TABLE -->
+                    <div class="sa-table-wrapper">
+                        <table class="sa-table">
+                            <thead>
+                                <tr>
+                                    <th>Schedule Name</th>
+                                    <th>Operation</th>
+                                    <th>Feature Flag</th>
+                                    <th>Environment</th>
+                                    <th>Scheduled Execution</th>
+                                    <th>Status</th>
+                                    <th>Attempts</th>
+                                    <th style="text-align:right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="schedulesTableBody">
+                                <tr>
+                                    <td colspan="8" style="text-align:center; padding:32px; color:#64748b;">Loading schedules...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- PAGINATION -->
+                    <div id="paginationBar" style="display:flex; justify-content:space-between; align-items:center; font-size:13px; color:#64748b;">
+                        <span id="paginationInfo">Showing 0 of 0</span>
+                        <div style="display:flex; gap:8px;">
+                            <button id="btnPrevPage" class="btn-action" disabled>&larr; Previous</button>
+                            <button id="btnNextPage" class="btn-action" disabled>Next &rarr;</button>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- CREATE / EDIT SCHEDULE MODAL -->
+    <div id="scheduleModal" class="sa-modal-overlay hidden">
+        <div class="sa-modal-content">
+            <div class="sa-modal-header">
+                <h3 class="sa-modal-title" id="modalTitle">Schedule Feature Change</h3>
+                <button type="button" class="sa-modal-close" id="btnModalClose">&times;</button>
+            </div>
+            <form id="scheduleForm">
+                <input type="hidden" id="editScheduleId">
+                <div class="sa-modal-body">
+                    <div id="formAlertBox" class="sa-alert alert-error hidden"></div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Schedule Name *</label>
+                        <input type="text" id="scheduleName" class="sa-form-input" required placeholder="e.g. Black Friday AI Matcher Launch" maxlength="150">
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Description</label>
+                        <textarea id="scheduleDescription" class="sa-form-textarea" placeholder="Why is this scheduled change taking place?" maxlength="500"></textarea>
+                    </div>
+
+                    <div class="sa-form-grid">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Operation Type *</label>
+                            <select id="scheduleOperationType" class="sa-form-select" required>
+                                <option value="FEATURE_ACTIVATE">Feature Activate</option>
+                                <option value="FEATURE_DEACTIVATE">Feature Deactivate</option>
+                                <option value="ROLLOUT_PERCENTAGE_UPDATE">Rollout Percentage Update</option>
+                                <option value="ENVIRONMENT_CONFIG_UPDATE">Environment Config Update</option>
+                                <option value="ROLLOUT_STATUS_CHANGE">Rollout Status Change</option>
+                            </select>
+                        </div>
+
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Target Feature Flag *</label>
+                            <select id="scheduleFeatureFlag" class="sa-form-select" required>
+                                <option value="">Loading features...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="sa-form-grid">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Target Environment</label>
+                            <select id="scheduleEnvironment" class="sa-form-select">
+                                <option value="">Global (All Environments)</option>
+                            </select>
+                            <span class="sa-hint">Leave blank for global feature activation</span>
+                        </div>
+
+                        <div class="sa-form-group" id="rolloutSelectGroup">
+                            <label class="sa-form-label">Target Rollout</label>
+                            <select id="scheduleRollout" class="sa-form-select">
+                                <option value="">Select Rollout</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Payload Fields -->
+                    <div id="payloadSection" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; margin-bottom:16px;">
+                        <div class="sa-form-group hidden" id="rolloutPercentageGroup">
+                            <label class="sa-form-label">Target Rollout Percentage (0 - 100%) *</label>
+                            <input type="number" id="payloadRolloutPercentage" class="sa-form-input" min="0" max="100" placeholder="e.g. 50">
+                        </div>
+
+                        <div class="sa-form-group hidden" id="envEnabledGroup">
+                            <label class="sa-form-label">Environment Enabled State *</label>
+                            <select id="payloadEnvEnabled" class="sa-form-select">
+                                <option value="true">Enabled (true)</option>
+                                <option value="false">Disabled (false)</option>
+                            </select>
+                        </div>
+
+                        <div class="sa-form-group hidden" id="rolloutStatusGroup">
+                            <label class="sa-form-label">Target Rollout Status *</label>
+                            <select id="payloadRolloutStatus" class="sa-form-select">
+                                <option value="ACTIVE">ACTIVE</option>
+                                <option value="PAUSED">PAUSED</option>
+                                <option value="RESUMED">RESUMED</option>
+                                <option value="STOPPED">STOPPED</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Date & Time -->
+                    <div class="sa-form-grid">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Scheduled Date & Time *</label>
+                            <input type="datetime-local" id="scheduleDateTime" class="sa-form-input" required>
+                        </div>
+
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Timezone *</label>
+                            <select id="scheduleTimezone" class="sa-form-select" required>
+                                <option value="UTC">UTC (Universal Coordinated Time)</option>
+                                <option value="Asia/Kolkata">Asia/Kolkata (IST +05:30)</option>
+                                <option value="America/New_York">America/New_York (EST/EDT)</option>
+                                <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+                                <option value="Europe/London">Europe/London (GMT/BST)</option>
+                                <option value="Europe/Paris">Europe/Paris (CET/CEST)</option>
+                                <option value="Asia/Tokyo">Asia/Tokyo (JST +09:00)</option>
+                                <option value="Australia/Sydney">Australia/Sydney (AEST/AEDT)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="sa-form-grid">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Max Retries</label>
+                            <input type="number" id="scheduleMaxRetries" class="sa-form-input" value="3" min="0" max="10">
+                        </div>
+
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Initial Lifecycle Status</label>
+                            <select id="scheduleInitialStatus" class="sa-form-select">
+                                <option value="SCHEDULED">SCHEDULED (Active)</option>
+                                <option value="DRAFT">DRAFT (Inactive)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btnCancelModal">Cancel</button>
+                    <button type="submit" class="sa-btn sa-btn-primary" id="btnSubmitSchedule">Save Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCHEDULE DETAILS & HISTORY MODAL -->
+    <div id="detailsModal" class="sa-modal-overlay hidden">
+        <div class="sa-modal-content modal-large">
+            <div class="sa-modal-header">
+                <h3 class="sa-modal-title">Schedule Execution Details</h3>
+                <button type="button" class="sa-modal-close" id="btnDetailsModalClose">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div id="detailsHeader" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+                    <div>
+                        <h4 id="detName" style="margin:0 0 4px 0; font-size:16px; color:#0f172a;">-</h4>
+                        <p id="detDesc" style="margin:0; font-size:13px; color:#64748b;">-</p>
+                    </div>
+                    <span id="detStatusBadge" class="status-badge">-</span>
+                </div>
+
+                <div class="sa-form-grid" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; margin-bottom:16px; font-size:13px;">
+                    <div><strong>Operation:</strong> <span id="detOperation">-</span></div>
+                    <div><strong>Feature Flag:</strong> <span id="detFeature">-</span></div>
+                    <div><strong>Environment:</strong> <span id="detEnvironment">-</span></div>
+                    <div><strong>Rollout:</strong> <span id="detRollout">-</span></div>
+                    <div><strong>Scheduled Time:</strong> <span id="detScheduledTime">-</span></div>
+                    <div><strong>Timezone:</strong> <span id="detTimezone">-</span></div>
+                    <div><strong>Created By:</strong> <span id="detCreatedBy">-</span></div>
+                    <div><strong>Attempts:</strong> <span id="detAttempts">-</span></div>
+                </div>
+
+                <div id="detErrorBox" class="history-error-msg hidden" style="margin-bottom:16px;"></div>
+
+                <h4 style="font-size:14px; font-weight:700; margin:16px 0 8px 0; color:#0f172a;">Execution History &amp; Attempts</h4>
+                <div id="historyTimeline" class="history-timeline">
+                    <p style="font-size:13px; color:#64748b;">Loading history...</p>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="btn-action btn-action-danger hidden" id="btnDetailsCancel">Cancel Schedule</button>
+                <button type="button" class="btn-action btn-action-warning hidden" id="btnDetailsRetry">Retry Operation</button>
+                <button type="button" class="sa-btn sa-btn-secondary" id="btnDetailsClose">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="schedule.api.js"></script>
+    <script src="schedule.js"></script>
+</body>
+</html>

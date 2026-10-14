@@ -40,4 +40,7 @@ public class AutomationProperties {
      * Maximum retry delay in seconds.
      */
     private long maxRetryDelaySeconds = 3600L;
+
+    /** Lease duration for a claimed event/action before recovery may reclaim it. */
+    private long claimLeaseSeconds = 300L;
 }

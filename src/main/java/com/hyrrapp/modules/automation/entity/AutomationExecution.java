@@ -40,6 +40,9 @@ public class AutomationExecution {
     @Column(name = "rule_id", nullable = false)
     private Long ruleId;
 
+    @Column(name = "workflow_version")
+    private Integer workflowVersion;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "action_type", nullable = false, length = 50)
     private ActionType actionType;
@@ -73,6 +76,12 @@ public class AutomationExecution {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @Column(name = "claim_token", length = 64)
+    private String claimToken;
+
+    @Column(name = "claim_until")
+    private LocalDateTime claimUntil;
 
     public int getAttemptCount() {
         return attemptCount != null ? attemptCount : 0;

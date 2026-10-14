@@ -1,4 +1,6 @@
 import { searchApi } from './search.api.js';
+import { apiClient } from '/js/core/api-client.js';
+import { FollowButton } from '/js/components/follow/index.js';
 
 let currentParams = {
     q: 'bhu',
@@ -385,7 +387,7 @@ function renderPeopleSection(items) {
                 </div>
 
                 <div class="srch-card-actions-col">
-                    <a href="/app/user/messaging/messaging.html?user=${encodeURIComponent(person.name)}" class="srch-btn srch-btn-primary">Message</a>
+                    <div id="srch-person-follow-${person.id || idx}" class="srch-follow-btn-wrap" style="margin-bottom: 6px;"></div>
                     <a href="/app/user/view-profile/view-profile.html?userId=${person.id || ''}&name=${encodeURIComponent(person.name)}" class="srch-btn srch-btn-outline">View Profile</a>
                 </div>
             </div>
@@ -399,6 +401,27 @@ function renderPeopleSection(items) {
         </div>
         ${cardsHtml}
     `;
+
+    // Mount FollowButton for each person with an ID
+    items.forEach((person, idx) => {
+        const targetId = person.id;
+        if (!targetId) return;
+        const container = document.getElementById(`srch-person-follow-${person.id || idx}`);
+        if (container) {
+            try {
+                new FollowButton(container, {
+                    targetType: 'USER',
+                    targetId: targetId,
+                    targetName: person.name,
+                    autoFetchStatus: true,
+                    size: 'sm',
+                    variant: 'primary'
+                });
+            } catch (err) {
+                console.warn('[Search] Failed to mount FollowButton for user:', person.id, err);
+            }
+        }
+    });
 
     // Re-attach view link event listener
     const link = secContainer.querySelector('.srch-sec-link');
@@ -482,7 +505,7 @@ function renderCompaniesSection(items) {
             <div class="srch-card srch-company-card">
                 <div class="srch-comp-logo-box" style="background:${logoBg}; color:#FFF;">${logoText}</div>
                 <div class="srch-comp-info">
-                    <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(comp.name)}" class="srch-comp-name">${escapeHtml(comp.name)}</a>
+                    <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(comp.name)}${comp.id ? `&companyId=${comp.id}` : ''}" class="srch-comp-name">${escapeHtml(comp.name)}</a>
                     <div class="srch-comp-meta">
                         ${escapeHtml(comp.industry || 'Software Development & Cloud Services')} &bull; ${comp.activeJobsCount || '1,240'} employees
                     </div>
@@ -490,7 +513,7 @@ function renderCompaniesSection(items) {
                         ${escapeHtml(comp.location || 'Bengaluru, Karnataka')} &bull; 4 open vacancies
                     </div>
                 </div>
-                <button class="srch-btn srch-btn-outline" style="height:32px; padding:0 14px; flex-shrink:0;">+ Follow</button>
+                <div id="srch-comp-follow-${comp.id || idx}" class="srch-comp-follow-wrap" style="flex-shrink:0;"></div>
             </div>
         `;
     }).join('');
@@ -501,6 +524,41 @@ function renderCompaniesSection(items) {
         </div>
         ${cardsHtml}
     `;
+
+    // Mount FollowButton for each company
+    items.forEach((comp, idx) => {
+        const container = document.getElementById(`srch-comp-follow-${comp.id || idx}`);
+        if (!container) return;
+
+        (async () => {
+            let targetId = comp.id;
+            if (!targetId && comp.name) {
+                try {
+                    const res = await apiClient.request(`/api/companies/public/name/${encodeURIComponent(comp.name)}`);
+                    const data = res && res.data ? res.data : res;
+                    if (data && data.id) {
+                        targetId = data.id;
+                        comp.id = targetId;
+                    }
+                } catch (e) {
+                    console.warn('[Search] Could not resolve company ID for:', comp.name, e);
+                }
+            }
+
+            if (targetId) {
+                new FollowButton(container, {
+                    targetType: 'COMPANY',
+                    targetId: targetId,
+                    targetName: comp.name,
+                    autoFetchStatus: true,
+                    size: 'sm',
+                    variant: 'outline'
+                });
+            } else {
+                container.innerHTML = `<button class="srch-btn srch-btn-outline" style="height:32px; padding:0 14px; flex-shrink:0;">+ Follow</button>`;
+            }
+        })();
+    });
 }
 
 function getFallbackSearchData(q) {

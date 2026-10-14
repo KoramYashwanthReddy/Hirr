@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feature Analytics &amp; Monitoring — HirrApp Super Admin</title>
+    <link rel="stylesheet" href="/app/superadmin/components/sidebar/sidebar.css">
+    <link rel="stylesheet" href="analytics.css">
+</head>
+<body>
+    <div class="sa-app-layout">
+        <!-- Shared Super Admin Sidebar -->
+        <aside class="sa-sidebar-container" id="sidebar-container"></aside>
+
+        <!-- Main Content Area -->
+        <main class="sa-main-content">
+            <div class="analytics-container">
+                <!-- Page Header -->
+                <header class="analytics-header">
+                    <div class="header-title-section">
+                        <h1>
+                            Feature Analytics &amp; Monitoring
+                            <span id="health-badge" class="health-badge">
+                                <span class="health-dot"></span>
+                                <span id="health-status-text">HEALTHY</span>
+                            </span>
+                        </h1>
+                        <p>Real-time observability, evaluation latency, dependency diagnostics, and rollout monitoring</p>
+                    </div>
+                    <div class="header-actions">
+                        <button id="btn-refresh" class="btn-refresh" title="Refresh metrics">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                            Refresh
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Filter & Controls Toolbar -->
+                <section class="filter-bar">
+                    <div class="time-pills">
+                        <button class="time-pill" data-range="1h">1 Hour</button>
+                        <button class="time-pill active" data-range="24h">24 Hours</button>
+                        <button class="time-pill" data-range="7d">7 Days</button>
+                        <button class="time-pill" data-range="30d">30 Days</button>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                        <select id="env-filter" class="env-selector">
+                            <option value="ALL">All Environments</option>
+                        </select>
+                        <input type="text" id="feature-search" class="search-input" placeholder="Filter features..." style="width: 200px;">
+                    </div>
+                </section>
+
+                <!-- Overview KPI Cards -->
+                <section class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Total Evaluations</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--text-muted)" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        </div>
+                        <div id="kpi-total" class="kpi-value">—</div>
+                        <div class="kpi-subtext" id="kpi-period-label">Selected period</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Enabled Rate</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--success)" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                        </div>
+                        <div id="kpi-enabled-rate" class="kpi-value" style="color: var(--success);">—%</div>
+                        <div class="kpi-progress">
+                            <div id="kpi-enabled-bar" class="kpi-progress-bar success" style="width: 0%;"></div>
+                        </div>
+                        <div class="kpi-subtext"><span id="kpi-enabled-count">—</span> enabled outcomes</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Disabled Outcomes</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--text-muted)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                        </div>
+                        <div id="kpi-disabled-count" class="kpi-value">—</div>
+                        <div class="kpi-subtext"><span id="kpi-disabled-rate">—%</span> of total volume</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Avg Execution Latency</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                        <div id="kpi-avg-lat" class="kpi-value">— ms</div>
+                        <div class="kpi-subtext">P95: <span id="kpi-p95-lat">— ms</span></div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Blocked by Dependencies</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--warning)" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg>
+                        </div>
+                        <div id="kpi-dep-fails" class="kpi-value" style="color: var(--warning);">—</div>
+                        <div class="kpi-subtext">Prerequisites failed or cycle</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Evaluation Errors</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--danger)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        </div>
+                        <div id="kpi-errors" class="kpi-value" style="color: var(--danger);">—</div>
+                        <div class="kpi-subtext"><span id="kpi-error-rate">0%</span> failure rate</div>
+                    </div>
+                </section>
+
+                <!-- Evaluation Trends Time-Series Chart -->
+                <section class="chart-card">
+                    <div class="chart-card-header">
+                        <h2 class="chart-card-title">Evaluation Outcome Trends</h2>
+                        <div class="chart-legend">
+                            <div class="legend-item"><span class="legend-color" style="background:#2563EB;"></span> Total</div>
+                            <div class="legend-item"><span class="legend-color" style="background:#16A34A;"></span> Enabled</div>
+                            <div class="legend-item"><span class="legend-color" style="background:#64748B;"></span> Disabled</div>
+                            <div class="legend-item"><span class="legend-color" style="background:#DC2626;"></span> Errors</div>
+                        </div>
+                    </div>
+                    <div class="chart-svg-container" id="trend-chart-box">
+                        <svg id="trend-svg" class="chart-svg"></svg>
+                    </div>
+                </section>
+
+                <!-- Two-Column Operational Panels -->
+                <div class="panels-grid">
+                    <!-- Left: Top Features Performance -->
+                    <div class="panel-card">
+                        <div class="panel-header">
+                            <h2 class="panel-title">Feature Evaluation Volume</h2>
+                            <span id="features-count-label" style="font-size: 0.8rem; color: var(--text-muted);">0 features</span>
+                        </div>
+                        <div class="data-table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Feature Flag</th>
+                                        <th>Evaluations</th>
+                                        <th>Enabled Rate</th>
+                                        <th>Avg Latency</th>
+                                        <th style="text-align: right;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="top-features-tbody">
+                                    <tr><td colspan="5" class="state-container"><div class="spinner"></div>Loading feature metrics...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right: Error & Dependency Breakdown -->
+                    <div class="panel-card">
+                        <div class="panel-header">
+                            <h2 class="panel-title">Diagnostic Breakdown</h2>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">Reason Codes</span>
+                        </div>
+                        <div style="margin-bottom: 20px;">
+                            <h3 style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px;">Failing Dependencies</h3>
+                            <ul id="dependency-failures-list" class="reason-list">
+                                <li style="font-size:0.8rem; color:var(--text-muted);">No dependency failures in window</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px;">Evaluation Errors &amp; Invalid Contexts</h3>
+                            <ul id="error-breakdown-list" class="reason-list">
+                                <li style="font-size:0.8rem; color:var(--text-muted);">No evaluation errors detected</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Operational Events Stream -->
+                <section class="panel-card" style="margin-bottom: 32px;">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Recent Evaluation Events</h2>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Last 20 operational events</span>
+                    </div>
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Feature Key</th>
+                                    <th>Environment</th>
+                                    <th>Outcome</th>
+                                    <th>Reason Code</th>
+                                    <th>Latency</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-events-tbody">
+                                <tr><td colspan="6" class="state-container"><div class="spinner"></div>Loading recent events...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Feature Detail Drawer -->
+    <div id="feature-drawer" class="drawer-overlay">
+        <div class="drawer-panel">
+            <div class="drawer-header">
+                <div>
+                    <h2 id="drawer-feature-title" style="font-size: 1.1rem; font-weight: 700;">Feature Details</h2>
+                    <span id="drawer-feature-key" class="feature-key-badge">FLAG_KEY</span>
+                </div>
+                <button id="btn-close-drawer" class="btn-close">&times;</button>
+            </div>
+            <div class="drawer-body">
+                <div class="kpi-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 20px;">
+                    <div class="kpi-card" style="padding: 12px 16px;">
+                        <div class="kpi-title">Evaluations</div>
+                        <div id="drawer-total" class="kpi-value" style="font-size: 1.4rem;">0</div>
+                    </div>
+                    <div class="kpi-card" style="padding: 12px 16px;">
+                        <div class="kpi-title">Enabled Rate</div>
+                        <div id="drawer-enabled-rate" class="kpi-value" style="font-size: 1.4rem; color: var(--success);">0%</div>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 12px;">Reason Code Distribution</h3>
+                <ul id="drawer-reasons-list" class="reason-list" style="margin-bottom: 24px;"></ul>
+
+                <h3 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 12px;">Recent Executions</h3>
+                <div class="data-table-container">
+                    <table class="data-table" style="font-size: 0.78rem;">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Outcome</th>
+                                <th>Reason</th>
+                                <th>Latency</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drawer-events-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="analytics.api.js"></script>
+    <script src="analytics.js"></script>
+</body>
+</html>

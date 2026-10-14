@@ -10,4 +10,10 @@ import java.util.List;
 public interface VerificationAuditEventRepository extends JpaRepository<VerificationAuditEvent, Long> {
 
     List<VerificationAuditEvent> findByVerificationCaseIdOrderByCreatedAtDesc(Long verificationCaseId);
+
+    List<VerificationAuditEvent> findByVerificationCaseCompanyIdOrderByCreatedAtDesc(Long companyId);
+
+    List<VerificationAuditEvent> findByVerificationStageIdOrderByCreatedAtDesc(Long verificationStageId);
+
+    List<VerificationAuditEvent> findByVerificationCaseIdAndActionOrderByCreatedAtDesc(Long verificationCaseId, String action);
 }

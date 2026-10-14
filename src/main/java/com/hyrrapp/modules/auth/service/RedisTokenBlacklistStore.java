@@ -22,7 +22,9 @@ public class RedisTokenBlacklistStore implements TokenBlacklistStore {
         String cleanToken = token.trim();
         long ttlSeconds = Math.max(1, durationMs / 1000);
         String redisKey = redisKeyService.getJwtBlacklistKey(cleanToken);
-        cacheService.setString(redisKey, "blacklisted", ttlSeconds);
+        if (!cacheService.setString(redisKey, "blacklisted", ttlSeconds)) {
+            throw new IllegalStateException("Token revocation could not be persisted");
+        }
     }
 
     @Override
@@ -38,7 +40,9 @@ public class RedisTokenBlacklistStore implements TokenBlacklistStore {
         if (username == null || sessionId == null) return;
         String userKey = username.trim().toLowerCase();
         String redisKey = redisKeyService.getUserSessionRevokedKey(userKey + ":" + sessionId);
-        cacheService.setString(redisKey, "revoked", 86400); // 24 hours
+        if (!cacheService.setString(redisKey, "revoked", 86400)) {
+            throw new IllegalStateException("Session revocation could not be persisted");
+        }
     }
 
     @Override

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Integration API Documentation &amp; Developer Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Top Navigation Header -->
+    <header class="portal-header">
+        <div class="header-brand">
+            <div class="logo-badge">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </div>
+            <div>
+                <h1 class="header-title">Developer Portal &amp; API Docs</h1>
+                <p class="header-sub">HirrApp Enterprise Integration Platform &bull; OpenAPI 3.0.3 Specification</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button id="btnDownloadSpec" class="btn btn-spec" title="Download OpenAPI 3.0.3 JSON Specification">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                OpenAPI Spec (JSON)
+            </button>
+            <a href="/app/integrations/governance/" class="btn btn-secondary" title="Audit &amp; Compliance Governance (M29)">Governance (M29)</a>
+            <a href="/app/integrations/environments/" class="btn btn-secondary" title="Environments &amp; Versions (M27/28)">Environments (M27/28)</a>
+            <a href="/app/integrations/alerts/" class="btn btn-secondary" title="Alerts &amp; Incidents (M26)">Alerts (M26)</a>
+            <a href="/app/integrations/logs/" class="btn btn-secondary" title="Activity Explorer (M25)">Activity Explorer (M25)</a>
+            <a href="/app/integrations/" class="btn btn-primary" title="Back to Integrations Hub">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                Integrations Hub
+            </a>
+        </div>
+    </header>
+
+    <!-- KPI Summary Grid -->
+    <section class="metrics-grid" aria-label="Portal KPI Summary">
+        <div class="metric-card">
+            <div class="metric-label">Documented Endpoints</div>
+            <div class="metric-value" id="valTotalEndpoints">-</div>
+            <div class="metric-sub" id="valEndpointRatio">- Read / - Mutating</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Documented Domains</div>
+            <div class="metric-value" id="valTotalDomains">-</div>
+            <div class="metric-sub">Enterprise API Modules</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Webhook Event Catalog</div>
+            <div class="metric-value" id="valWebhookEvents">-</div>
+            <div class="metric-sub">HMAC-SHA256 Signed</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Specification Standard</div>
+            <div class="metric-value" id="valSpecVersion" style="color:var(--accent);">OpenAPI 3.0.3</div>
+            <div class="metric-sub">Swagger &amp; Postman Compliant</div>
+        </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="portal-nav" role="tablist">
+        <button class="nav-tab active" data-tab="tabOverview" role="tab">Overview &amp; Architecture</button>
+        <button class="nav-tab" data-tab="tabCatalog" role="tab">API Reference &amp; Catalog</button>
+        <button class="nav-tab" data-tab="tabAuth" role="tab">Authentication &amp; Security</button>
+        <button class="nav-tab" data-tab="tabExplorer" role="tab">Interactive API Explorer</button>
+        <button class="nav-tab" data-tab="tabWebhooks" role="tab">Webhooks &amp; HMAC Signing</button>
+        <button class="nav-tab" data-tab="tabExamples" role="tab">Code Examples &amp; SDKs</button>
+        <button class="nav-tab" data-tab="tabStatus" role="tab">Error Codes &amp; Rate Limits</button>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="portal-main">
+
+        <!-- TAB 1: OVERVIEW & ARCHITECTURE -->
+        <section id="tabOverview" class="tab-panel active">
+            <div class="doc-card">
+                <h2>Enterprise Integration Platform API Overview</h2>
+                <p>Welcome to the HirrApp Enterprise Integration Platform Developer Portal. This API provides secure, multi-tenant programmability across candidate synchronization, credential vaulting, OAuth 2.0 account connections, webhook event delivery, automation workflows, environment promotions, immutable versioning, and cryptographic audit governance.</p>
+
+                <div class="grid-2col mt-16">
+                    <div class="info-box">
+                        <h3>Base URLs &amp; Gateways</h3>
+                        <div class="code-block">
+                            <code>https://api.hyrrapp.com</code> &mdash; Production Gateway<br>
+                            <code>http://localhost:8080</code> &mdash; Local Development
+                        </div>
+                        <p class="text-sm text-muted mt-8">All requests require TLS 1.3 in production with strict HSTS headers and stateless Bearer JWT or Platform API Key authentication.</p>
+                    </div>
+                    <div class="info-box">
+                        <h3>Content &amp; Serialization</h3>
+                        <div class="code-block">
+                            Content-Type: application/json<br>
+                            Accept: application/json<br>
+                            Encoding: UTF-8
+                        </div>
+                        <p class="text-sm text-muted mt-8">All payloads conform to standardized <code>ApiResponse&lt;T&gt;</code> and <code>PageResponse&lt;T&gt;</code> envelopes with timestamp and correlation metadata.</p>
+                    </div>
+                </div>
+
+                <div class="feature-strip mt-24">
+                    <div class="feature-item">
+                        <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                        <div>
+                            <h4>Multi-Tenant Row Isolation</h4>
+                            <p>Tenant boundaries are enforced strictly via server-side principal lookups. Cross-company access is blocked at the database tier.</p>
+                        </div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                        <div>
+                            <h4>AES-256-GCM Credential Vault</h4>
+                            <p>Credentials and tokens are encrypted with envelope encryption. Secrets are never logged or exposed in API response payloads.</p>
+                        </div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+                        <div>
+                            <h4>HMAC-SHA256 Webhook Signatures</h4>
+                            <p>Outbound webhook events are cryptographically signed with exact-byte payload verification to prevent spoofing and replay attacks.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: API REFERENCE & CATALOG -->
+        <section id="tabCatalog" class="tab-panel">
+            <div class="catalog-controls">
+                <div class="search-box">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="catalogSearch" placeholder="Search endpoints by path, description, method, or domain..." autocomplete="off">
+                </div>
+                <div class="domain-filters" id="domainFilterPills">
+                    <button class="pill active" data-domain="ALL">All Domains</button>
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <div class="endpoint-list" id="endpointCatalogContainer">
+                <div class="loading-state">Loading API Catalog...</div>
+            </div>
+        </section>
+
+        <!-- TAB 3: AUTHENTICATION & SECURITY GUIDE -->
+        <section id="tabAuth" class="tab-panel">
+            <div class="doc-card">
+                <h2>Authentication &amp; Security Architecture</h2>
+                <p>HirrApp requires authenticated credentials for all integration and governance mutations. The platform provides two distinct, production-hardened authentication mechanisms.</p>
+
+                <div class="auth-section mt-16">
+                    <h3>1. User &amp; Admin Bearer Authentication (JWT)</h3>
+                    <p>Designed for frontends, admin portals, and interactive sessions. Bearer tokens are obtained via <code>POST /api/auth/login</code> and included in the HTTP <code>Authorization</code> header.</p>
+                    <div class="code-block">
+                        <code>Authorization: Bearer YOUR_ACCESS_TOKEN</code>
+                    </div>
+                    <div class="badge-row mt-8">
+                        <span class="badge badge-info">Stateless Token</span>
+                        <span class="badge badge-info">15-Minute Expiry</span>
+                        <span class="badge badge-info">Role Hierarchy Enforced</span>
+                    </div>
+                </div>
+
+                <div class="auth-section mt-24">
+                    <h3>2. Platform API Keys (<code>hr_live_...</code>)</h3>
+                    <p>Designed for server-to-server microservices and scheduled automated workers. API keys can be generated in <strong>Integrations &rarr; API Keys</strong> or programmatically via <code>POST /api/v1/integrations/api-keys</code>.</p>
+                    <div class="code-block">
+                        <code>X-API-KEY: hr_live_YOUR_API_KEY</code><br>
+                        <span class="text-muted"># Alternatively accepted in standard Authorization header:</span><br>
+                        <code>Authorization: Bearer hr_live_YOUR_API_KEY</code>
+                    </div>
+                    <div class="badge-row mt-8">
+                        <span class="badge badge-success">High Throughput</span>
+                        <span class="badge badge-success">Scope Restricted</span>
+                        <span class="badge badge-success">One-Time Secret Reveal</span>
+                    </div>
+                </div>
+
+                <div class="auth-section mt-24">
+                    <h3>3. OAuth 2.0 Provider Connections</h3>
+                    <p>Third-party integrations (e.g. Slack, Google, Workday) use authorization code grant flows. Flow initiates at <code>GET /api/v1/integrations/oauth/authorize?provider=SLACK</code> which generates a secure nonce state token to defend against Cross-Site Request Forgery (CSRF). External provider tokens are vaulted with AES-256-GCM and never returned to client browsers.</p>
+                </div>
+
+                <div class="auth-section mt-24">
+                    <h3>4. Multi-Tenant Boundary &amp; Tenant Scoping</h3>
+                    <p>Every request is resolved to an authenticated company context through server-side principal lookups. Client-supplied tenant IDs or headers cannot override the caller's authorized company membership. Cross-company access attempts result in <code>403 Forbidden</code> and trigger security surveillance alerts.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: INTERACTIVE API EXPLORER -->
+        <section id="tabExplorer" class="tab-panel">
+            <div class="explorer-grid">
+                <!-- Request Form Card -->
+                <div class="doc-card">
+                    <div class="card-header">
+                        <h2>API Sandbox Explorer</h2>
+                        <span class="badge badge-warning">SSRF-Guarded Sandbox</span>
+                    </div>
+                    <p class="text-sm text-muted">Test real platform endpoints safely. Arbitrary external URLs and unapproved paths are blocked by server-side policy.</p>
+
+                    <form id="explorerForm" class="mt-16">
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label for="expMethod">HTTP Method</label>
+                                <select id="expMethod" class="form-control">
+                                    <option value="GET">GET</option>
+                                    <option value="POST">POST</option>
+                                    <option value="PUT">PUT</option>
+                                    <option value="DELETE">DELETE</option>
+                                    <option value="PATCH">PATCH</option>
+                                </select>
+                            </div>
+                            <div class="form-group flex-3">
+                                <label for="expPath">Relative API Path</label>
+                                <input type="text" id="expPath" class="form-control" value="/api/v1/integrations/catalog" placeholder="/api/v1/integrations/..." required>
+                            </div>
+                        </div>
+
+                        <div class="form-group mt-12">
+                            <label for="expAuthHeader">Authorization Header (Optional Override)</label>
+                            <input type="text" id="expAuthHeader" class="form-control font-mono" placeholder="Bearer YOUR_ACCESS_TOKEN or X-API-KEY: hr_live_...">
+                            <span class="text-xs text-muted">Defaults to your active session credentials if left blank.</span>
+                        </div>
+
+                        <div class="form-group mt-12" id="expBodyGroup" style="display:none;">
+                            <label for="expBody">JSON Request Body</label>
+                            <textarea id="expBody" class="form-control font-mono" rows="6" placeholder="{}"></textarea>
+                        </div>
+
+                        <div id="mutatingWarningBox" class="alert-box alert-warning mt-12" style="display:none;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            <div>
+                                <strong>State-Mutating Request:</strong> This operation creates, updates, or deletes real integration records. A confirmation dialog will prompt before execution.
+                            </div>
+                        </div>
+
+                        <div class="form-actions mt-16">
+                            <button type="submit" id="btnExecuteRequest" class="btn btn-primary">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                Send Request
+                            </button>
+                            <button type="button" id="btnResetExplorer" class="btn btn-secondary">Reset</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Response Inspection Card -->
+                <div class="doc-card">
+                    <div class="card-header">
+                        <h2>Response Inspector</h2>
+                        <div class="response-badges" id="responseStatusBadges">
+                            <span class="badge badge-muted" id="badgeHttpStatus">Ready</span>
+                            <span class="badge badge-muted" id="badgeDuration">0 ms</span>
+                        </div>
+                    </div>
+
+                    <div id="explorerResponseContainer">
+                        <div class="empty-state">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                            <p>Configure parameters and click "Send Request" to inspect the live HTTP response.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: WEBHOOKS & CRYPTOGRAPHIC SIGNING -->
+        <section id="tabWebhooks" class="tab-panel">
+            <div class="doc-card">
+                <h2>Webhook Developer Specification &amp; HMAC-SHA256 Signing</h2>
+                <p>HirrApp delivers real-time notifications for integration lifecycle, synchronization, and security events. All payloads are signed using HMAC-SHA256 calculated over the exact UTF-8 HTTP body bytes.</p>
+
+                <div class="grid-2col mt-16">
+                    <div class="info-box">
+                        <h3>Delivery Engine Safeguards</h3>
+                        <ul class="spec-list">
+                            <li><strong>Signature Header:</strong> <code>X-Hyrr-Signature: v1=&lt;hex&gt;</code></li>
+                            <li><strong>Algorithm:</strong> <code>HmacSHA256</code> over raw body bytes</li>
+                            <li><strong>Delivery Protocol:</strong> At-least-once HTTP POST</li>
+                            <li><strong>Retry Policy:</strong> Up to 5 attempts with exponential backoff</li>
+                            <li><strong>Retryable Statuses:</strong> 408, 429, 500, 502, 503, 504</li>
+                            <li><strong>Terminal Statuses:</strong> 3xx (redirects rejected), 4xx (except 408/429)</li>
+                            <li><strong>Response Cap:</strong> 64 KiB buffer maximum</li>
+                        </ul>
+                    </div>
+
+                    <!-- Interactive Signature Calculator Tool -->
+                    <div class="info-box">
+                        <h3>Live Signature Verification Tool</h3>
+                        <p class="text-xs text-muted">Test your signing secret against a sample JSON payload to verify HMAC generation.</p>
+                        <form id="signatureVerifierForm" class="mt-8">
+                            <div class="form-group">
+                                <label for="sigSecret">Signing Secret</label>
+                                <input type="text" id="sigSecret" class="form-control font-mono" placeholder="whsec_..." value="whsec_live_demo_secret_key" required>
+                            </div>
+                            <div class="form-group mt-8">
+                                <label for="sigPayload">Payload (JSON)</label>
+                                <textarea id="sigPayload" class="form-control font-mono" rows="3" required>{"eventId":"evt_101","eventType":"INTEGRATION_SYNC_COMPLETED"}</textarea>
+                            </div>
+                            <div class="form-group mt-8">
+                                <label for="sigHeader">Expected Signature Header (Optional)</label>
+                                <input type="text" id="sigHeader" class="form-control font-mono" placeholder="v1=...">
+                            </div>
+                            <button type="submit" class="btn btn-shield mt-8">Calculate / Verify Signature</button>
+                        </form>
+                        <div id="sigResultBox" class="mt-8" style="display:none;"></div>
+                    </div>
+                </div>
+
+                <div class="mt-24">
+                    <h3>Supported Webhook Events</h3>
+                    <div class="table-responsive mt-8">
+                        <table class="data-table" id="tableWebhookEvents">
+                            <thead>
+                                <tr>
+                                    <th>Event Type</th>
+                                    <th>Category</th>
+                                    <th>Description</th>
+                                    <th>Sample Payload</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mt-24">
+                    <h3>Exact Verification Code Examples</h3>
+                    <div class="code-tab-container" id="webhookCodeSamplesContainer">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 6: CODE EXAMPLES & SDKS -->
+        <section id="tabExamples" class="tab-panel">
+            <div class="doc-card">
+                <h2>Verified Code Examples &amp; Client SDKs</h2>
+                <p>All examples use verified DTO schemas and realistic placeholders. Replace <code>YOUR_ACCESS_TOKEN</code> with your generated credentials.</p>
+
+                <div class="code-examples-grid mt-16" id="codeExamplesContainer">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 7: ERROR CODES & RATE LIMITS -->
+        <section id="tabStatus" class="tab-panel">
+            <div class="doc-card">
+                <h2>Standard Error Responses &amp; Rate Limits</h2>
+                <p>HirrApp provides predictable HTTP response status codes and consistent error response structures.</p>
+
+                <div class="info-box mt-16">
+                    <h3>Global Response Envelope (<code>ApiResponse&lt;T&gt;</code>)</h3>
+                    <div class="code-block">
+<pre>{
+  "success": false,
+  "message": "Resource not found or unauthorized",
+  "data": null,
+  "error": "Not Found",
+  "timestamp": "2026-10-13T12:00:00Z"
+}</pre>
+                    </div>
+                </div>
+
+                <div class="table-responsive mt-24">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Status Code</th>
+                                <th>Reason</th>
+                                <th>Description &amp; Mitigation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge badge-success">200 OK</span></td>
+                                <td>Success</td>
+                                <td>Standard response for successful GET, PUT, or POST operations.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-success">201 Created</span></td>
+                                <td>Created</td>
+                                <td>Returned when a new integration, API key, or credential record is created.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-warning">400 Bad Request</span></td>
+                                <td>Validation Error</td>
+                                <td>Invalid request parameters, malformed JSON, or missing required attributes.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-warning">401 Unauthorized</span></td>
+                                <td>Authentication Required</td>
+                                <td>Missing, invalid, or expired Bearer JWT or Platform API key.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-danger">403 Forbidden</span></td>
+                                <td>Permission Denied</td>
+                                <td>Caller lacks required roles or attempted cross-tenant access outside company boundary.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-danger">404 Not Found</span></td>
+                                <td>Resource Not Found</td>
+                                <td>Requested integration, endpoint, or configuration version does not exist.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-warning">429 Too Many Requests</span></td>
+                                <td>Rate Limit Exceeded</td>
+                                <td>Quota exceeded for the caller. Check <code>Retry-After</code> response header.</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-danger">500 Server Error</span></td>
+                                <td>Internal Exception</td>
+                                <td>Unhandled exception. Correlation ID returned for support tracing.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="info-box mt-24">
+                    <h3>Rate Limiting Headers</h3>
+                    <p>HirrApp protects platform resources using sliding-window rate limiters. Look for the following response headers:</p>
+                    <div class="code-block">
+                        <code>X-RateLimit-Limit: 120</code> &mdash; Requests permitted in window<br>
+                        <code>X-RateLimit-Remaining: 114</code> &mdash; Remaining request budget<br>
+                        <code>Retry-After: 30</code> &mdash; Seconds to wait when 429 is encountered
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- State-Mutating Confirmation Modal -->
+    <div id="modalConfirmMutation" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Confirm State-Mutating Request</h3>
+                <button type="button" class="btn-close" id="btnCloseConfirmModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>You are about to execute a state-mutating request via the API Explorer:</p>
+                <div class="code-block mt-8">
+                    <span id="confirmMethodBadge" class="badge badge-warning">POST</span>
+                    <strong id="confirmPathText">/api/v1/integrations</strong>
+                </div>
+                <p class="text-sm text-danger mt-12">
+                    <strong>Warning:</strong> This will execute against the live platform database and may create, update, or delete actual records.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCancelMutation">Cancel</button>
+                <button type="button" class="btn btn-danger" id="btnProceedMutation">Proceed with Live Execution</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

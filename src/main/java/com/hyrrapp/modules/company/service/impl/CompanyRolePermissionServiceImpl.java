@@ -47,7 +47,7 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
         );
 
         List<CompanyMember> activeMembers = memberRepository.findByCompanyId(companyId).stream()
-                .filter(m -> m.getStatus() != CompanyMemberStatus.REMOVED && m.getStatus() != CompanyMemberStatus.DELETED)
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
                 .collect(Collectors.toList());
 
         List<RolePermissionConfigResponse> responses = new ArrayList<>();
@@ -63,7 +63,7 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
     public RolePermissionConfigResponse getRoleConfig(Long companyId, CompanyRole role, User currentUser) {
         verifyCompanyAccess(companyId, currentUser);
         List<CompanyMember> activeMembers = memberRepository.findByCompanyId(companyId).stream()
-                .filter(m -> m.getStatus() != CompanyMemberStatus.REMOVED && m.getStatus() != CompanyMemberStatus.DELETED)
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
                 .collect(Collectors.toList());
 
         return buildRoleConfigResponse(companyId, role, activeMembers);
@@ -73,6 +73,9 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
     @Transactional
     public RolePermissionConfigResponse updateRoleConfig(Long companyId, CompanyRole role, UpdateRolePermissionsRequest request, User currentUser) {
         verifyCompanyAdminAccess(companyId, currentUser);
+        if (role == CompanyRole.COMPANY_OWNER) {
+            throw new org.springframework.security.access.AccessDeniedException("Owner permissions are not configurable through company role settings");
+        }
 
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
@@ -103,7 +106,7 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
         );
 
         List<CompanyMember> activeMembers = memberRepository.findByCompanyId(companyId).stream()
-                .filter(m -> m.getStatus() != CompanyMemberStatus.REMOVED && m.getStatus() != CompanyMemberStatus.DELETED)
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
                 .collect(Collectors.toList());
 
         return buildRoleConfigResponse(companyId, role, activeMembers);
@@ -146,39 +149,30 @@ public class CompanyRolePermissionServiceImpl implements CompanyRolePermissionSe
     }
 
     private void verifyCompanyAccess(Long companyId, User currentUser) {
-        if (currentUser == null) return;
+        if (currentUser == null || !currentUser.isEnabled()) {
+            throw new AccessDeniedException("Access denied: active authentication is required");
+        }
         if (currentUser.getRole() == Role.ADMIN || currentUser.getRole() == Role.SUPER_ADMIN) {
             return;
         }
-        boolean isMember = memberRepository.existsByUserIdAndCompanyId(currentUser.getId(), companyId);
-        if (!isMember) {
-            Company company = companyRepository.findById(companyId).orElse(null);
-            boolean userHasNoCompany = memberRepository.findByUserId(currentUser.getId()).isEmpty();
-            if (company != null && userHasNoCompany) {
-                CompanyMember member = CompanyMember.builder()
-                        .company(company)
-                        .user(currentUser)
-                        .role(CompanyRole.COMPANY_OWNER)
-                        .status(CompanyMemberStatus.ACTIVE)
-                        .department("Management")
-                        .title("Company Owner")
-                        .accessType("FULL")
-                        .joinedAt(java.time.LocalDateTime.now())
-                        .lastActive(java.time.LocalDateTime.now())
-                        .build();
-                memberRepository.save(member);
-                return;
-            }
+        CompanyMember member = memberRepository.findByUserIdAndCompanyId(currentUser.getId(), companyId)
+                .filter(found -> found.getStatus() == CompanyMemberStatus.ACTIVE)
+                .orElse(null);
+        if (member == null) {
             throw new AccessDeniedException("Access denied: Not a member of company ID " + companyId);
         }
     }
 
     private void verifyCompanyAdminAccess(Long companyId, User currentUser) {
+        if (currentUser == null || !currentUser.isEnabled()) {
+            throw new AccessDeniedException("Access denied: active authentication is required");
+        }
         if (currentUser.getRole() == Role.ADMIN || currentUser.getRole() == Role.SUPER_ADMIN) {
             return;
         }
         CompanyMember member = memberRepository.findByUserIdAndCompanyId(currentUser.getId(), companyId)
-                .orElseThrow(() -> new AccessDeniedException("Access denied: Not a member of company ID " + companyId));
+                .filter(found -> found.getStatus() == CompanyMemberStatus.ACTIVE)
+                .orElseThrow(() -> new AccessDeniedException("Access denied: Not an active member of this company"));
 
         if (member.getRole() != CompanyRole.COMPANY_OWNER && member.getRole() != CompanyRole.COMPANY_ADMIN) {
             throw new AccessDeniedException("Only Company Owner and Company Admin can configure role permissions");

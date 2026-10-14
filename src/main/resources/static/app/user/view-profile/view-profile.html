@@ -23,6 +23,8 @@
     <link rel="stylesheet" href="/app/user/style.css">
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
     <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <!-- Following System Component Styles -->
+    <link rel="stylesheet" href="/css/follow.css">
     <!-- Standalone View-Profile CSS in local directory -->
     <link rel="stylesheet" href="view-profile.css">
 </head>
@@ -75,6 +77,11 @@
                         <a href="#" class="pf-link-btn" id="vp-contact-info-link">Contact info</a>
                     </p>
 
+                    <!-- Follower & Following Stats Row -->
+                    <div class="pf-follow-stats-row" id="vp-follow-stats-row">
+                        <div id="vp-follow-counts-mount"></div>
+                    </div>
+
                     <!-- Open to Work Indicator -->
                     <div class="pf-open-work-box" id="vp-open-work-card" style="display:none;">
                         <div class="pf-open-header">
@@ -85,12 +92,7 @@
 
                     <!-- Action Buttons -->
                     <div class="pf-actions-row" id="vp-actions-row">
-                        <button class="pf-btn pf-btn-primary" id="vp-btn-follow">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:6px;">
-                                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                            </svg>
-                            <span id="vp-follow-text">Follow</span>
-                        </button>
+                        <div id="vp-follow-btn-mount" class="vp-follow-btn-wrapper" style="display:inline-flex;"></div>
                         <a href="#" class="pf-btn pf-btn-secondary" id="vp-btn-message">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;">
                                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>

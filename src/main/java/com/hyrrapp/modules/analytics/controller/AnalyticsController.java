@@ -17,6 +17,7 @@ import java.util.List;
 public class AnalyticsController {
 
     private final AnalyticsService analyticsService;
+    private final com.hyrrapp.modules.featureflag.service.FeatureEvaluationEngine featureEvaluationEngine;
 
     @GetMapping("/overview")
     public ResponseEntity<ApiResponse<AnalyticsOverviewResponse>> getOverview(
@@ -108,5 +109,19 @@ public class AnalyticsController {
     ) {
         TimeToStageResponse response = analyticsService.getTimeToStageMetrics(userDetails.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Time to stage metrics retrieved successfully", response));
+    }
+
+    @GetMapping("/advanced-v2")
+    public ResponseEntity<ApiResponse<AnalyticsOverviewResponse>> getAdvancedAnalyticsV2(
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        boolean featureEnabled = featureEvaluationEngine.isEnabled("ADVANCED_ANALYTICS_V2");
+        if (!featureEnabled) {
+            throw new com.hyrrapp.common.exception.BadRequestException(
+                    "Feature 'ADVANCED_ANALYTICS_V2' is not enabled for your account or environment."
+            );
+        }
+        AnalyticsOverviewResponse response = analyticsService.getOverview(userDetails.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Advanced analytics V2 retrieved successfully", response));
     }
 }

@@ -28,11 +28,13 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     private final JobPostingRepository jobPostingRepository;
     private final CompanyRepository companyRepository;
     private final com.hyrrapp.modules.application.repository.JobApplicationRepository jobApplicationRepository;
+    private final com.hyrrapp.modules.company.service.CompanyAccessPolicyService companyAccessPolicyService;
 
     @Override
     @Transactional
     public PageResponse<CompanyJobDto> getCompanyJobs(Long companyId, String search, String status, String department, String location, String sort, Pageable pageable) {
-        ensureInitialCompanyJobs(companyId);
+        companyAccessPolicyService.enforceCompanyMembership(companyId, com.hyrrapp.modules.company.entity.CompanyRole.values());
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, "VIEW_JOBS");
 
         String normStatus = (status == null || status.trim().isEmpty() || "all".equalsIgnoreCase(status)) ? "ALL" : status.toUpperCase();
         String normDept = (department == null || department.trim().isEmpty() || "all departments".equalsIgnoreCase(department)) ? "ALL" : department;
@@ -64,7 +66,8 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobStatsDto getCompanyJobStats(Long companyId) {
-        ensureInitialCompanyJobs(companyId);
+        companyAccessPolicyService.enforceCompanyMembership(companyId, com.hyrrapp.modules.company.entity.CompanyRole.values());
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, "VIEW_JOB_ANALYTICS");
 
         List<JobPosting> all = jobPostingRepository.findByCompanyId(companyId);
         int total = all.size();
@@ -107,25 +110,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
                 .build();
     }
 
-    private synchronized void ensureInitialCompanyJobs(Long companyId) {
-        try {
-            if (companyId == null) return;
-
-            List<JobPosting> orphaned = jobPostingRepository.findByCompanyId(null);
-            if (orphaned != null && !orphaned.isEmpty()) {
-                for (JobPosting j : orphaned) {
-                    j.setCompanyId(companyId);
-                }
-                jobPostingRepository.saveAll(orphaned);
-            }
-        } catch (Exception e) {
-            log.warn("Could not process orphaned jobs: {}", e.getMessage());
-        }
-    }
-
     @Override
     @Transactional(readOnly = true)
     public CompanyJobDto getJobDetails(Long companyId, Long jobId) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId, com.hyrrapp.modules.company.entity.CompanyRole.values());
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, "VIEW_JOB");
         JobPosting job = getJobAndVerifyCompany(companyId, jobId);
         return mapToDto(job);
     }
@@ -133,6 +122,12 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto createJob(Long companyId, CompanyJobDto dto, String currentUsername) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
+                com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+
         String companyName = "HirrApp Technologies Private Limited";
         if (companyId != null) {
             Company c = companyRepository.findById(companyId).orElse(null);
@@ -168,6 +163,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto updateJob(Long companyId, Long jobId, CompanyJobDto dto) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
+                com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
         JobPosting job = getJobAndVerifyCompany(companyId, jobId);
 
         if (dto.getTitle() != null) job.setTitle(dto.getTitle());
@@ -189,6 +189,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto updateJobStatus(Long companyId, Long jobId, String status) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
+                com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
         JobPosting job = getJobAndVerifyCompany(companyId, jobId);
         job.setStatus(status.toUpperCase());
         JobPosting saved = jobPostingRepository.save(job);
@@ -198,6 +203,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public void deleteJob(Long companyId, Long jobId) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
+                com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
         JobPosting job = getJobAndVerifyCompany(companyId, jobId);
         jobPostingRepository.delete(job);
     }
@@ -205,12 +215,8 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     private JobPosting getJobAndVerifyCompany(Long companyId, Long jobId) {
         JobPosting job = jobPostingRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job posting not found with id: " + jobId));
-        if (job.getCompanyId() != null && companyId != null && !job.getCompanyId().equals(companyId)) {
+        if (job.getCompanyId() == null || !job.getCompanyId().equals(companyId)) {
             throw new ResourceNotFoundException("Job posting " + jobId + " does not belong to company " + companyId);
-        }
-        if (job.getCompanyId() == null && companyId != null) {
-            job.setCompanyId(companyId);
-            jobPostingRepository.save(job);
         }
         return job;
     }
@@ -279,19 +285,22 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public Map<String, Object> generateJobShareLink(Long companyId, Long jobId, String channel) {
-        JobPosting job = jobPostingRepository.findById(jobId).orElse(null);
+        companyAccessPolicyService.enforceCompanyMembership(companyId, com.hyrrapp.modules.company.entity.CompanyRole.values());
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, "SHARE_JOB");
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .filter(found -> companyId.equals(found.getCompanyId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Job posting not found for this company"));
 
-        Long effectiveJobId = (job != null && job.getId() != null) ? job.getId() : (jobId != null ? jobId : 101L);
-        String title = (job != null && job.getTitle() != null) ? job.getTitle() : "Senior Java Developer";
-        String reqCode = (job != null && job.getId() != null) ? "REQ #HIR-" + String.format("%03d", job.getId()) : "#HIR-892";
-        String department = (job != null && job.getDepartment() != null) ? job.getDepartment() : "Engineering";
-        String location = (job != null && job.getLocation() != null) ? job.getLocation() : "Remote (India)";
-        String status = (job != null && job.getStatus() != null) ? job.getStatus() : "ACTIVE";
+        Long effectiveJobId = job.getId();
+        String title = job.getTitle() != null ? job.getTitle() : "Untitled Job";
+        String reqCode = "REQ #HIR-" + String.format("%03d", job.getId());
+        String department = job.getDepartment() != null ? job.getDepartment() : "Engineering";
+        String location = job.getLocation() != null ? job.getLocation() : "Remote (India)";
+        String status = job.getStatus() != null ? job.getStatus() : "DRAFT";
 
-        if (job != null) {
-            job.setViewsCount((job.getViewsCount() != null ? job.getViewsCount() : 0) + 1);
-            jobPostingRepository.save(job);
-        }
+        job.setViewsCount((job.getViewsCount() != null ? job.getViewsCount() : 0) + 1);
+        jobPostingRepository.save(job);
 
         String baseUrl = "https://hyrr.app";
         String sharePath = "/app/company-owner/recruitment/jobs/?job=" + java.net.URLEncoder.encode(title, java.nio.charset.StandardCharsets.UTF_8)
@@ -331,7 +340,7 @@ public class CompanyJobServiceImpl implements CompanyJobService {
         response.put("qrCodeUrl", qrCodeUrl);
         response.put("channel", channel != null ? channel : "DIRECT_LINK");
         response.put("platformUrls", platformUrls);
-        response.put("viewsCount", job != null && job.getViewsCount() != null ? job.getViewsCount() : 1);
+        response.put("viewsCount", job.getViewsCount() != null ? job.getViewsCount() : 1);
         response.put("generatedAt", LocalDateTime.now().toString());
 
         return response;

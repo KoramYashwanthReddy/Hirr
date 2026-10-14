@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integration Architecture &amp; Readiness Audit — HirrApp</title>
+    <meta name="description" content="Module 01: Enterprise System Audit, Multi-Tenant Boundaries, and 32-Module Integration Roadmap for HirrApp.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Auth Guard Check -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || 
+                        localStorage.getItem('auth_token') || 
+                        localStorage.getItem('token') || 
+                        localStorage.getItem('careertrack_token');
+            if (!token) {
+                window.location.replace('/auth/login/');
+            }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="ir-app-layout">
+        <!-- Top Navigation -->
+        <header class="ir-navbar" role="banner">
+            <div class="ir-nav-left">
+                <a href="/" class="ir-logo-link">
+                    <span class="ir-logo-badge">HIRR</span>
+                    <span>Integration Platform</span>
+                </a>
+                <nav class="ir-breadcrumb" aria-label="Breadcrumb">
+                    <span>&rsaquo;</span>
+                    <a href="#" id="irNavDashboardLink">Dashboard</a>
+                    <span>&rsaquo;</span>
+                    <span style="color: var(--ir-text-primary); font-weight: 600;">Architecture Audit &amp; Readiness</span>
+                </nav>
+            </div>
+            <div class="ir-nav-right">
+                <span class="ir-badge ir-badge-scope" id="irUserRoleBadge">AUTHENTICATED</span>
+                <span id="irUserCompanyBadge" class="ir-badge" style="display:none; background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;"></span>
+                <a href="#" id="irBackBtn" class="ir-btn ir-btn-secondary" style="color:var(--ir-text-secondary); border-color:var(--ir-border);">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    Back to Dashboard
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Content Container -->
+        <main class="ir-container" role="main">
+            <!-- Header Banner -->
+            <section class="ir-header-banner" aria-labelledby="banner-heading">
+                <div>
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                        <span class="ir-module-tag">Module 01 Verified</span>
+                        <span style="font-size:0.8rem; color:#94A3B8;">Enterprise Integration Roadmap</span>
+                    </div>
+                    <h1 class="ir-header-title" id="banner-heading">
+                        System Audit &amp; Integration Architecture
+                    </h1>
+                    <p class="ir-header-subtitle">
+                        Architectural foundation and verified readiness audit for HirrApp's multi-role, multi-tenant Integration Platform. Establishes ownership boundaries, provider abstractions, and contracts for Modules 02–32.
+                    </p>
+                </div>
+                <div class="ir-header-actions">
+                    <button type="button" class="ir-btn ir-btn-primary" id="btnRunAudit" aria-label="Execute Architecture Audit">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                        <span id="btnRunAuditText">Run Architecture Audit</span>
+                    </button>
+                    <a href="/app/integrations/core/" class="ir-btn ir-btn-secondary" style="color:#FFFFFF; background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.2); margin-top:4px;">
+                        Manage Integrations (Mod 02) &rarr;
+                    </a>
+                    <div class="ir-audit-meta" id="auditLastRunMeta">Audited: Initializing...</div>
+                </div>
+            </section>
+
+            <!-- KPI Metric Cards -->
+            <section class="ir-kpi-grid" aria-label="Readiness Metrics Overview">
+                <!-- Card 1: Overall Readiness -->
+                <article class="ir-kpi-card">
+                    <div class="ir-kpi-top">
+                        <span class="ir-kpi-label">Architecture Readiness</span>
+                        <div class="ir-kpi-icon" style="background:#ECFDF5; color:#059669;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                    </div>
+                    <div class="ir-kpi-value" id="kpiReadinessScore">--%</div>
+                    <div class="ir-kpi-desc" id="kpiReadinessDesc">Verified runtime foundation</div>
+                </article>
+
+                <!-- Card 2: Module 01 Status -->
+                <article class="ir-kpi-card">
+                    <div class="ir-kpi-top">
+                        <span class="ir-kpi-label">Module 01 Status</span>
+                        <div class="ir-kpi-icon" style="background:#EFF6FF; color:#2563EB;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                    </div>
+                    <div class="ir-kpi-value" style="font-size:1.5rem; color:#059669;" id="kpiModule01Status">VERIFIED</div>
+                    <div class="ir-kpi-desc">Architecture Contract Active</div>
+                </article>
+
+                <!-- Card 3: Monitored Components -->
+                <article class="ir-kpi-card">
+                    <div class="ir-kpi-top">
+                        <span class="ir-kpi-label">Audited Components</span>
+                        <div class="ir-kpi-icon" style="background:#F1F5F9; color:#475569;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                        </div>
+                    </div>
+                    <div class="ir-kpi-value" id="kpiComponentCount">--</div>
+                    <div class="ir-kpi-desc">Database, Auth, Mail, Redis, Webhooks</div>
+                </article>
+
+                <!-- Card 4: Roadmap Modules -->
+                <article class="ir-kpi-card">
+                    <div class="ir-kpi-top">
+                        <span class="ir-kpi-label">Roadmap Pipeline</span>
+                        <div class="ir-kpi-icon" style="background:#FAF5FF; color:#9333EA;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                        </div>
+                    </div>
+                    <div class="ir-kpi-value" id="kpiRoadmapCount">32 Modules</div>
+                    <div class="ir-kpi-desc">Phases 1 through 9 structured</div>
+                </article>
+            </section>
+
+            <!-- Navigation Tabs Bar -->
+            <nav class="ir-tabs-bar" role="tablist" aria-label="Integration Architecture Tabs">
+                <button type="button" class="ir-tab-btn active" role="tab" aria-selected="true" data-tab="tab-components" id="tabBtnComponents">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    Component Diagnostics
+                    <span class="ir-tab-badge" id="badgeCompCount">0</span>
+                </button>
+                <button type="button" class="ir-tab-btn" role="tab" aria-selected="false" data-tab="tab-findings" id="tabBtnFindings">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    Architecture Findings
+                    <span class="ir-tab-badge" id="badgeFindingsCount">0</span>
+                </button>
+                <button type="button" class="ir-tab-btn" role="tab" aria-selected="false" data-tab="tab-matrix" id="tabBtnMatrix">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Role-to-Capability Matrix
+                </button>
+                <button type="button" class="ir-tab-btn" role="tab" aria-selected="false" data-tab="tab-roadmap" id="tabBtnRoadmap">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    32-Module Roadmap &amp; Contracts
+                </button>
+            </nav>
+
+            <!-- TAB 1: COMPONENT DIAGNOSTICS -->
+            <section id="tab-components" class="ir-tab-panel active" role="tabpanel" aria-labelledby="tabBtnComponents">
+                <div class="ir-component-grid" id="compGridMount">
+                    <div style="padding:40px; text-align:center; color:#64748B;">Loading live component diagnostics...</div>
+                </div>
+            </section>
+
+            <!-- TAB 2: AUDIT FINDINGS -->
+            <section id="tab-findings" class="ir-tab-panel" role="tabpanel" aria-labelledby="tabBtnFindings">
+                <!-- Toolbar -->
+                <div class="ir-toolbar">
+                    <div class="ir-search-box">
+                        <svg class="ir-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="findingSearchInput" class="ir-search-input" placeholder="Search findings by ID, title, affected component, or risk...">
+                    </div>
+                    <div class="ir-filters-group">
+                        <select id="filterSeverity" class="ir-select" aria-label="Filter by Severity">
+                            <option value="">All Severities</option>
+                            <option value="CRITICAL">Critical</option>
+                            <option value="HIGH">High</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LOW">Low</option>
+                            <option value="INFO">Info</option>
+                        </select>
+                        <select id="filterCategory" class="ir-select" aria-label="Filter by Category">
+                            <option value="">All Categories</option>
+                            <option value="AUTHENTICATION_SECURITY">Auth &amp; Security</option>
+                            <option value="TENANT_ISOLATION">Tenant Isolation</option>
+                            <option value="CREDENTIAL_VAULT">Credential Vault</option>
+                            <option value="PROVIDER_ABSTRACTION">Provider Abstraction</option>
+                            <option value="WEBHOOKS_EVENTS">Webhooks &amp; Events</option>
+                            <option value="OBSERVABILITY_AUDIT">Observability &amp; Audit</option>
+                            <option value="PERFORMANCE_RESILIENCE">Resilience</option>
+                            <option value="COMPLIANCE_GOVERNANCE">Governance</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Findings Container -->
+                <div class="ir-findings-container" id="findingsMount">
+                    <div style="padding:40px; text-align:center; color:#64748B;">Loading structured audit findings...</div>
+                </div>
+            </section>
+
+            <!-- TAB 3: ROLE-TO-CAPABILITY MATRIX -->
+            <section id="tab-matrix" class="ir-tab-panel" role="tabpanel" aria-labelledby="tabBtnMatrix">
+                <div style="margin-bottom:16px; font-size:0.9rem; color:#475569;">
+                    The verified least-privilege capability matrix ensures integration management is not a Super Admin-only silo. It enforces boundaries across Platform, Company, Personal User, and System scopes.
+                </div>
+                <div class="ir-table-wrapper">
+                    <table class="ir-table" aria-label="Role Capability Access Matrix">
+                        <thead>
+                            <tr>
+                                <th>Role</th>
+                                <th>Scope</th>
+                                <th>Capability</th>
+                                <th>Access</th>
+                                <th>Tenant Check</th>
+                                <th>Audit Log</th>
+                                <th>In-Scope Module</th>
+                                <th>Rationale</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matrixTableBody">
+                            <tr><td colspan="8" style="text-align:center; padding:30px;">Loading capability matrix...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 4: 32-MODULE ROADMAP & CONTRACTS -->
+            <section id="tab-roadmap" class="ir-tab-panel" role="tabpanel" aria-labelledby="tabBtnRoadmap">
+                <div style="margin-bottom:16px; font-size:0.9rem; color:#475569;">
+                    Comprehensive 32-Module Enterprise Roadmap (Phases 1–9). Module 01 serves as the foundational architectural contract for all subsequent modules.
+                </div>
+                <div class="ir-roadmap-grid" id="roadmapGridMount">
+                    <div style="padding:40px; text-align:center; color:#64748B;">Loading 32-module roadmap...</div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Toast Notification Alert -->
+        <div class="ir-toast" id="irToast" role="alert" aria-live="assertive">
+            <span id="irToastMsg">Notification message</span>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script type="module" src="script.js"></script>
+</body>
+</html>

@@ -80,6 +80,12 @@ public class OutboxEvent {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "claim_token", length = 64)
+    private String claimToken;
+
+    @Column(name = "claim_until")
+    private LocalDateTime claimUntil;
+
     public int getAttemptCount() {
         return attemptCount != null ? attemptCount : 0;
     }

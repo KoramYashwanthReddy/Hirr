@@ -47,9 +47,23 @@ export const loginApi = {
         return await apiClient.request('/api/users/me/onboarding', { method: 'GET' });
     },
 
-    logout() {
-        storage.clearAuth();
-        window.location.replace('/auth/login/');
+    async getCurrentUser() {
+        const response = await apiClient.request('/api/auth/me', { method: 'GET' });
+        if (response && response.success && response.data) storage.setUser(response.data);
+        return response;
+    },
+
+    async logout() {
+        try {
+            if (storage.getToken()) {
+                await apiClient.request('/api/auth/logout', { method: 'POST' });
+            }
+        } catch (error) {
+            console.warn('Server logout did not complete; local credentials will still be cleared.');
+        } finally {
+            storage.clearAuth();
+            window.location.replace('/auth/login/');
+        }
     }
 };
 

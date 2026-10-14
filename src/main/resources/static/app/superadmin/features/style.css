@@ -1122,3 +1122,98 @@
     margin-top: 1.25rem;
     border-top: 1px solid #e2e8f0;
 }
+
+/* Archived Pill & Styles */
+.sa-status-pill-ff.archived {
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #cbd5e1;
+}
+
+.sa-rollout-bar-fill.archived {
+    background: #94a3b8;
+}
+
+.sa-btn-archive-feature {
+    background: #64748b;
+    color: white;
+    border: 1px solid #64748b;
+    border-radius: 6px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.sa-btn-archive-feature:hover {
+    background: #475569;
+    border-color: #475569;
+}
+
+.sa-btn-history-feature {
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.sa-btn-history-feature:hover {
+    background: #f1f5f9;
+}
+
+/* Alert Banners */
+.sa-alert-banner {
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+.sa-alert-banner.error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+}
+.sa-alert-banner.success {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+}
+.sa-alert-banner.info {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+}
+
+/* History List Items */
+.sa-history-item {
+    border-left: 2px solid #3b82f6;
+    padding-left: 0.75rem;
+    margin-bottom: 0.85rem;
+    position: relative;
+}
+.sa-history-item .hist-action {
+    font-weight: 700;
+    font-size: 0.78rem;
+    color: #1e293b;
+}
+.sa-history-item .hist-actor {
+    font-size: 0.72rem;
+    color: #64748b;
+}
+.sa-history-item .hist-details {
+    font-size: 0.74rem;
+    color: #334155;
+    margin-top: 0.2rem;
+}
+.sa-history-item .hist-time {
+    font-size: 0.68rem;
+    color: #94a3b8;
+}

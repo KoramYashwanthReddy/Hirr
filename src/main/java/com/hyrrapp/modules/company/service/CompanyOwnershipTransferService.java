@@ -3,9 +3,7 @@ package com.hyrrapp.modules.company.service;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.common.exception.UnauthorizedException;
-import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
-import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.company.dto.OwnershipTransferResponse;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.entity.CompanyRole;
@@ -37,14 +35,23 @@ public class CompanyOwnershipTransferService {
     private final CompanyOwnershipTransferRepository transferRepository;
     private final CompanyMemberRepository memberRepository;
     private final CompanyRepository companyRepository;
-    private final UserRepository userRepository;
     private final EmailCommunicationService emailService;
     private final SuperAdminAuditLogService auditLogService;
 
     @Transactional
     public OwnershipTransferResponse initiateTransfer(Long companyId, Long proposedOwnerUserId, User currentOwner) {
+        if (currentOwner == null || !currentOwner.isEnabled()) {
+            throw new UnauthorizedException("Only an active account can transfer company ownership");
+        }
+        Company company = companyRepository.findByIdForUpdate(companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+        if (Boolean.TRUE.equals(company.getDeleted()) || "DELETED".equalsIgnoreCase(company.getStatus())
+                || "SUSPENDED".equalsIgnoreCase(company.getStatus())) {
+            throw new BadRequestException("Ownership cannot be transferred for an inactive company");
+        }
         CompanyMember currentOwnerMember = memberRepository.findByCompanyIdAndUserId(companyId, currentOwner.getId())
-                .orElseThrow(() -> new UnauthorizedException("Access denied: You are not a member of this company"));
+                .filter(member -> member.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Access denied: You are not an active member of this company"));
 
         if (currentOwnerMember.getRole() != CompanyRole.COMPANY_OWNER) {
             throw new UnauthorizedException("Only the current COMPANY_OWNER can initiate ownership transfer");
@@ -55,15 +62,17 @@ public class CompanyOwnershipTransferService {
         }
 
         CompanyMember proposedOwnerMember = memberRepository.findByCompanyIdAndUserId(companyId, proposedOwnerUserId)
+                .filter(member -> member.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
                 .orElseThrow(() -> new BadRequestException("Proposed owner must be an active member of this organization"));
 
         User proposedUser = proposedOwnerMember.getUser();
-        Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+        if (!proposedUser.isEnabled() || proposedOwnerMember.getRole() == CompanyRole.COMPANY_OWNER) {
+            throw new BadRequestException("Proposed owner must be an eligible active member who is not already the owner");
+        }
 
-        // Cancel any pending transfer
-        transferRepository.findByCompanyIdAndCurrentOwnerIdAndStatus(companyId, currentOwner.getId(), OwnershipTransferStatus.PENDING)
-                .ifPresent(existing -> {
+        // Keep a single pending transfer per company, including legacy transfers from a former owner.
+        transferRepository.findByCompanyIdAndStatus(companyId, OwnershipTransferStatus.PENDING)
+                .forEach(existing -> {
                     existing.setStatus(OwnershipTransferStatus.CANCELLED);
                     transferRepository.save(existing);
                 });
@@ -106,7 +115,15 @@ public class CompanyOwnershipTransferService {
 
     @Transactional
     public OwnershipTransferResponse acceptTransfer(String token, User acceptingUser) {
-        CompanyOwnershipTransfer transfer = transferRepository.findByToken(token)
+        if (token == null || token.isBlank() || acceptingUser == null || !acceptingUser.isEnabled()) {
+            throw new UnauthorizedException("An active designated account is required to accept this transfer");
+        }
+        CompanyOwnershipTransfer transferCandidate = transferRepository.findByToken(token)
+                .orElseThrow(() -> new ResourceNotFoundException("Invalid or non-existent ownership transfer token"));
+        Long transferCompanyId = transferCandidate.getCompany().getId();
+        Company company = companyRepository.findByIdForUpdate(transferCompanyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+        CompanyOwnershipTransfer transfer = transferRepository.findByTokenForUpdate(token)
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid or non-existent ownership transfer token"));
 
         if (transfer.getStatus() != OwnershipTransferStatus.PENDING) {
@@ -124,27 +141,37 @@ public class CompanyOwnershipTransferService {
         }
 
         Long companyId = transfer.getCompany().getId();
+        if (!companyId.equals(transferCompanyId)) {
+            throw new BadRequestException("Ownership transfer company changed; retry the operation");
+        }
         User oldOwner = transfer.getCurrentOwner();
         User newOwner = acceptingUser;
+        if (Boolean.TRUE.equals(company.getDeleted()) || "DELETED".equalsIgnoreCase(company.getStatus())
+                || "SUSPENDED".equalsIgnoreCase(company.getStatus())) {
+            throw new BadRequestException("Ownership cannot be transferred for an inactive company");
+        }
 
         // 1. Update old owner membership role to COMPANY_ADMIN
         CompanyMember oldOwnerMember = memberRepository.findByCompanyIdAndUserId(companyId, oldOwner.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Original owner membership not found"));
+        if (oldOwnerMember.getStatus() != com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE
+                || oldOwnerMember.getRole() != CompanyRole.COMPANY_OWNER || !oldOwner.isEnabled()) {
+            throw new BadRequestException("The initiating owner is no longer eligible to complete this transfer");
+        }
         oldOwnerMember.setRole(CompanyRole.COMPANY_ADMIN);
         memberRepository.save(oldOwnerMember);
 
         // 2. Update new owner membership role to COMPANY_OWNER
         CompanyMember newOwnerMember = memberRepository.findByCompanyIdAndUserId(companyId, newOwner.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Proposed owner membership not found"));
+        if (newOwnerMember.getStatus() != com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE
+                || !newOwner.isEnabled()) {
+            throw new BadRequestException("The proposed owner is no longer an eligible active member");
+        }
         newOwnerMember.setRole(CompanyRole.COMPANY_OWNER);
         memberRepository.save(newOwnerMember);
 
-        // 3. Update user role if applicable
-        newOwner.setRole(Role.COMPANY_OWNER);
-        userRepository.save(newOwner);
-
-        // 4. Update contact person on company entity
-        Company company = transfer.getCompany();
+        // 3. Update contact person on company entity; company authority remains membership-backed.
         company.setContactPersonName(newOwner.getName());
         company.setContactEmail(newOwner.getEmail());
         companyRepository.save(company);
@@ -167,7 +194,6 @@ public class CompanyOwnershipTransferService {
                 .currentOwnerEmail(transfer.getCurrentOwner().getEmail())
                 .proposedOwnerName(transfer.getProposedOwner().getName())
                 .proposedOwnerEmail(transfer.getProposedOwner().getEmail())
-                .token(transfer.getToken())
                 .status(transfer.getStatus())
                 .expiresAt(transfer.getExpiresAt())
                 .createdAt(transfer.getCreatedAt())

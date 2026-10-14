@@ -65,7 +65,15 @@
                         <button class="sa-top-tab" data-top-tab="company-subs">Company Subscriptions</button>
                         <button class="sa-top-tab" data-top-tab="quotas">Usage &amp; Quotas</button>
                         <button class="sa-top-tab" data-top-tab="gateways">Payment Gateways</button>
+                        <button class="sa-top-tab" data-top-tab="notifications">Notifications</button>
+                        <button class="sa-top-tab" data-top-tab="analytics">Analytics</button>
+                        <button class="sa-top-tab" data-top-tab="security">Security &amp; Audit</button>
                     </div>
+
+                    <!-- ==========================================
+                         TAB PANE 1: OVERVIEW
+                         ========================================== -->
+                    <div class="sa-tab-pane active" id="pane-overview">
 
                     <!-- 1. KPI Summary Cards Grid -->
                     <div class="sa-billing-kpi-grid">
@@ -153,10 +161,10 @@
                                 </div>
                                 <div class="sa-active-sub-info">
                                     <div class="sa-active-sub-title-row">
-                                        <span class="sa-active-plan-name" id="active-plan-name">Business Plan</span>
-                                        <span class="sa-status-badge-active" id="active-plan-status">Active</span>
+                                        <span class="sa-active-plan-name" id="active-plan-name">No Active Plan</span>
+                                        <span class="sa-status-badge-active" id="active-plan-status">Inactive</span>
                                     </div>
-                                    <span class="sa-active-validity" id="active-plan-validity">Valid until Nov 30, 2026</span>
+                                    <span class="sa-active-validity" id="active-plan-validity">-</span>
                                     <a href="#" class="sa-active-details-link" id="btn-view-plan-details">
                                         View plan details &rarr;
                                     </a>
@@ -171,7 +179,7 @@
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
                                         <span>Companies</span>
                                     </div>
-                                    <span class="sa-metric-value" id="metric-companies">5 / 20</span>
+                                    <span class="sa-metric-value" id="metric-companies">0 / 0</span>
                                 </div>
 
                                 <!-- Users -->
@@ -180,7 +188,7 @@
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                                         <span>Users</span>
                                     </div>
-                                    <span class="sa-metric-value" id="metric-users">120 / 200</span>
+                                    <span class="sa-metric-value" id="metric-users">0 / 0</span>
                                 </div>
 
                                 <!-- Jobs -->
@@ -189,7 +197,7 @@
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
                                         <span>Jobs</span>
                                     </div>
-                                    <span class="sa-metric-value" id="metric-jobs">Unlimited</span>
+                                    <span class="sa-metric-value" id="metric-jobs">0</span>
                                 </div>
 
                                 <!-- Storage -->
@@ -198,7 +206,7 @@
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
                                         <span>Storage</span>
                                     </div>
-                                    <span class="sa-metric-value" id="metric-storage">50 GB</span>
+                                    <span class="sa-metric-value" id="metric-storage">0 GB</span>
                                 </div>
                             </div>
 
@@ -208,6 +216,66 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- 3. Overview Quick Highlights & Navigation Row -->
+                    <div class="sa-overview-quick-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 16px;">
+                        <!-- Financial Health Card -->
+                        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                                <h3 style="font-size: 0.9375rem; font-weight: 700; color: #0F172A; margin: 0;">Billing &amp; Revenue Pulse</h3>
+                                <span style="font-size: 0.71875rem; font-weight: 600; background: #DCFCE7; color: #15803D; padding: 3px 8px; border-radius: 9999px;">HEALTHY</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px;">
+                                    <span style="font-size: 0.75rem; color: #64748B; display: block;">Monthly Recurring (MRR)</span>
+                                    <strong style="font-size: 1.125rem; color: #2563EB;" id="ov-pulse-mrr">₹0</strong>
+                                </div>
+                                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px;">
+                                    <span style="font-size: 0.75rem; color: #64748B; display: block;">Payment Success</span>
+                                    <strong style="font-size: 1.125rem; color: #166534;" id="ov-pulse-success-rate">100%</strong>
+                                </div>
+                                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px;">
+                                    <span style="font-size: 0.75rem; color: #64748B; display: block;">Payment Gateway</span>
+                                    <strong style="font-size: 0.875rem; color: #0F172A;">Razorpay (Sandbox)</strong>
+                                </div>
+                                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px;">
+                                    <span style="font-size: 0.75rem; color: #64748B; display: block;">Security Denials</span>
+                                    <strong style="font-size: 0.875rem; color: #15803D;">0 Incidents</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Module Shortcuts Card -->
+                        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                            <h3 style="font-size: 0.9375rem; font-weight: 700; color: #0F172A; margin: 0 0 14px 0;">Quick Module Access</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                                <button class="sa-btn-billing-settings" data-switch-tab="plans" style="justify-content: flex-start; padding: 8px 12px; font-size: 0.8125rem;">
+                                    📦 Subscription Plans &rarr;
+                                </button>
+                                <button class="sa-btn-billing-settings" data-switch-tab="invoices" style="justify-content: flex-start; padding: 8px 12px; font-size: 0.8125rem;">
+                                    📄 Invoices &amp; History &rarr;
+                                </button>
+                                <button class="sa-btn-billing-settings" data-switch-tab="company-subs" style="justify-content: flex-start; padding: 8px 12px; font-size: 0.8125rem;">
+                                    🔄 Renewals Tracking &rarr;
+                                </button>
+                                <button class="sa-btn-billing-settings" data-switch-tab="gateways" style="justify-content: flex-start; padding: 8px 12px; font-size: 0.8125rem;">
+                                    💳 Gateway Setup &rarr;
+                                </button>
+                                <button class="sa-btn-billing-settings" data-switch-tab="analytics" style="justify-content: flex-start; padding: 8px 12px; font-size: 0.8125rem;">
+                                    📊 Analytics Report &rarr;
+                                </button>
+                                <button class="sa-btn-billing-settings" data-switch-tab="security" style="justify-content: flex-start; padding: 8px 12px; font-size: 0.8125rem;">
+                                    🛡️ Audit Trail &rarr;
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div> <!-- /#pane-overview -->
+
+                <!-- ==========================================
+                     TAB PANE 2: SUBSCRIPTION PLANS
+                     ========================================== -->
+                <div class="sa-tab-pane" id="pane-plans">
 
                     <!-- 3. Subscription Plans Section -->
                     <div class="sa-plans-section">
@@ -247,6 +315,19 @@
                             </div>
                         </div>
                         <button class="sa-btn-contact-sales" id="btn-contact-sales">Contact Sales</button>
+                    </div>
+                </div> <!-- /#pane-plans -->
+
+                <!-- ==========================================
+                     TAB PANE 3: INVOICES & HISTORY
+                     ========================================== -->
+                <div class="sa-tab-pane" id="pane-invoices">
+                    <!-- Sub Navigation Tabs Bar for Invoices & Billing -->
+                    <div class="sa-sub-nav-tabs">
+                        <button class="sa-sub-tab active" data-sub-pane="all">All Billing Records</button>
+                        <button class="sa-sub-tab" data-sub-pane="invoices">Tax Invoices</button>
+                        <button class="sa-sub-tab" data-sub-pane="transactions">Payment Transactions</button>
+                        <button class="sa-sub-tab" data-sub-pane="refunds">Refunds &amp; Approvals</button>
                     </div>
 
                     <!-- 5. Invoice Management Section -->
@@ -456,9 +537,15 @@
                             </table>
                         </div>
                     </div>
+                </div> <!-- /#pane-invoices -->
+
+                <!-- ==========================================
+                     TAB PANE 6: PAYMENT GATEWAYS
+                     ========================================== -->
+                <div class="sa-tab-pane" id="pane-gateways">
 
                     <!-- 8. Payment Methods & Gateway Management Section -->
-                    <div class="sa-invoices-card" id="sa-payment-methods-section" style="margin-top: 20px;">
+                    <div class="sa-invoices-card" id="sa-payment-methods-section" style="margin-top: 10px;">
                         <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
                             <div>
                                 <h2 class="sa-invoices-title">Payment Methods &amp; Gateway Management</h2>
@@ -555,9 +642,15 @@
                             </div>
                         </div>
                     </div>
+                </div> <!-- /#pane-gateways -->
+
+                <!-- ==========================================
+                     TAB PANE 4: COMPANY SUBSCRIPTIONS
+                     ========================================== -->
+                <div class="sa-tab-pane" id="pane-company-subs">
 
                     <!-- 9. Subscription Renewals & Cancellations Section -->
-                    <div class="sa-invoices-card" id="sa-renewals-section" style="margin-top: 20px;">
+                    <div class="sa-invoices-card" id="sa-renewals-section" style="margin-top: 10px;">
                         <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
                             <div>
                                 <h2 class="sa-invoices-title">Subscription Renewals &amp; Cancellations Lifecycle</h2>
@@ -624,9 +717,117 @@
                             </table>
                         </div>
                     </div>
+                </div> <!-- /#pane-company-subs -->
+
+                <!-- ==========================================
+                     TAB PANE 5: USAGE & QUOTAS
+                     ========================================== -->
+                <div class="sa-tab-pane" id="pane-quotas">
+                    <div class="sa-invoices-card" id="sa-quotas-section" style="margin-top: 10px;">
+                        <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <h2 class="sa-invoices-title">Tenant Usage &amp; Platform Quotas</h2>
+                                <p class="sa-billing-desc">Monitor real-time consumption, enforce plan quotas, and inspect accounts approaching tier limits.</p>
+                            </div>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <span class="sa-status-badge-active" style="background: #F0FDF4; color: #166534; border: 1px solid #DCFCE7;">ENFORCEMENT ACTIVE</span>
+                                <button class="sa-btn-billing-settings" id="btn-refresh-quotas" style="padding: 6px 12px; font-size: 0.8125rem;">Refresh Quotas</button>
+                            </div>
+                        </div>
+
+                        <!-- Quotas KPI Summary Row -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 16px 24px 8px 24px;">
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px;">
+                                <div style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase;">Recruiter Seats</div>
+                                <div style="font-size: 1.35rem; font-weight: 700; color: #0F172A; margin-top: 4px;" id="quota-kpi-seats">120 / 200</div>
+                                <div style="font-size: 0.75rem; color: #166534; margin-top: 2px;">60% allocated across tenants</div>
+                            </div>
+                            <div style="background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 8px; padding: 14px 16px;">
+                                <div style="font-size: 0.75rem; color: #166534; font-weight: 600; text-transform: uppercase;">Active Job Postings</div>
+                                <div style="font-size: 1.35rem; font-weight: 700; color: #15803D; margin-top: 4px;" id="quota-kpi-jobs">Unlimited</div>
+                                <div style="font-size: 0.75rem; color: #166534; margin-top: 2px;">Enterprise quota tier</div>
+                            </div>
+                            <div style="background: #EFF6FF; border: 1px solid #DBEAFE; border-radius: 8px; padding: 14px 16px;">
+                                <div style="font-size: 0.75rem; color: #1E40AF; font-weight: 600; text-transform: uppercase;">Cloud Storage</div>
+                                <div style="font-size: 1.35rem; font-weight: 700; color: #2563EB; margin-top: 4px;" id="quota-kpi-storage">50 GB</div>
+                                <div style="font-size: 0.75rem; color: #1E40AF; margin-top: 2px;">Document &amp; resume store</div>
+                            </div>
+                            <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 14px 16px;">
+                                <div style="font-size: 0.75rem; color: #92400E; font-weight: 600; text-transform: uppercase;">Approaching Limit (&gt;80%)</div>
+                                <div style="font-size: 1.35rem; font-weight: 700; color: #B45309; margin-top: 4px;" id="quota-kpi-approaching">0 accounts</div>
+                                <div style="font-size: 0.75rem; color: #92400E; margin-top: 2px;">Soft limit warnings</div>
+                            </div>
+                            <div style="background: #FEF2F2; border: 1px solid #FEE2E2; border-radius: 8px; padding: 14px 16px;">
+                                <div style="font-size: 0.75rem; color: #991B1B; font-weight: 600; text-transform: uppercase;">Exceeded Quota</div>
+                                <div style="font-size: 1.35rem; font-weight: 700; color: #DC2626; margin-top: 4px;" id="quota-kpi-exceeded">0 accounts</div>
+                                <div style="font-size: 0.75rem; color: #991B1B; margin-top: 2px;">Grace period active</div>
+                            </div>
+                        </div>
+
+                        <!-- Policy & Limits Breakdown Grid -->
+                        <div style="padding: 16px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px;">
+                                <h3 style="font-size: 0.875rem; font-weight: 700; color: #0F172A; margin: 0 0 10px 0;">Platform Enforced Tier Limits</h3>
+                                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.8125rem;">
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">
+                                        <span style="color: #64748B;">Company Profiles:</span>
+                                        <strong>Up to 20 Companies (Current: 5)</strong>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">
+                                        <span style="color: #64748B;">Recruiter Accounts:</span>
+                                        <strong>Up to 200 Users (Current: 120)</strong>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">
+                                        <span style="color: #64748B;">Job Postings:</span>
+                                        <strong style="color: #15803D;">Unlimited Active Jobs</strong>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span style="color: #64748B;">Enforcement Mode:</span>
+                                        <strong style="color: #2563EB;">Soft Warning at 80%, Hard Block at 100%</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px;">
+                                <h3 style="font-size: 0.875rem; font-weight: 700; color: #0F172A; margin: 0 0 8px 0;">Entitlement Safeguards</h3>
+                                <p style="font-size: 0.78125rem; color: #64748B; margin-bottom: 12px; line-height: 1.5;">
+                                    When a tenant reaches 100% of their quota, automated email reminders are triggered, granting a 7-day grace period before job creation or seat addition is paused.
+                                </p>
+                                <div style="display: flex; gap: 8px;">
+                                    <button class="sa-btn-billing-settings" onclick="switchTopTab('plans')" style="padding: 6px 14px; font-size: 0.8125rem;">Upgrade Platform Tier &rarr;</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tenant Usage Table -->
+                        <div class="sa-invoices-table-wrapper" style="padding-bottom: 16px;">
+                            <table class="sa-invoices-table">
+                                <thead>
+                                    <tr>
+                                        <th>TENANT / COMPANY</th>
+                                        <th>SUBSCRIPTION TIER</th>
+                                        <th>RECRUITER SEATS</th>
+                                        <th>JOB POSTINGS</th>
+                                        <th>STORAGE</th>
+                                        <th>QUOTA STATUS</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="quotas-table-body">
+                                    <!-- Populated dynamically via script.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div> <!-- /#pane-quotas -->
+
+                <!-- ==========================================
+                     TAB PANE 7: BILLING NOTIFICATIONS
+                     ========================================== -->
+                <div class="sa-tab-pane" id="pane-notifications">
 
                     <!-- 9. Billing Notifications & History Section -->
-                    <div class="sa-invoices-card" id="sa-notifications-section" style="margin-top: 20px;">
+                    <div class="sa-invoices-card" id="sa-notifications-section" style="margin-top: 10px;">
                         <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px;">
                             <div>
                                 <h2 class="sa-invoices-title">Billing Notifications &amp; Delivery History</h2>
@@ -705,9 +906,15 @@
                             </table>
                         </div>
                     </div>
+                </div> <!-- /#pane-notifications -->
+
+                <!-- ==========================================
+                     TAB PANE 8: FINANCIAL ANALYTICS
+                     ========================================== -->
+                <div class="sa-tab-pane" id="pane-analytics">
 
                     <!-- 11. SaaS Billing & Financial Analytics Dashboard Section -->
-                    <div class="sa-invoices-card" id="sa-analytics-section" style="margin-top: 20px;">
+                    <div class="sa-invoices-card" id="sa-analytics-section" style="margin-top: 10px;">
                         <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px; border-bottom: 1px solid #E2E8F0; padding-bottom: 16px;">
                             <div>
                                 <h2 class="sa-invoices-title">SaaS Billing &amp; Financial Analytics</h2>
@@ -892,9 +1099,15 @@
                             </div>
                         </div>
                     </div>
+                </div> <!-- /#pane-analytics -->
+
+                <!-- ==========================================
+                     TAB PANE 9: SECURITY & AUDIT
+                     ========================================== -->
+                <div class="sa-tab-pane" id="pane-security">
 
                     <!-- 12. Security & Centralized Audit Trail Section -->
-                    <div class="sa-invoices-card" id="sa-security-section" style="margin-top: 20px;">
+                    <div class="sa-invoices-card" id="sa-security-section" style="margin-top: 10px;">
                         <div class="sa-invoices-header" style="flex-wrap: wrap; gap: 12px; border-bottom: 1px solid #E2E8F0; padding-bottom: 16px;">
                             <div>
                                 <h2 class="sa-invoices-title">Security &amp; Centralized Audit Trail</h2>
@@ -964,8 +1177,11 @@
                             </table>
                         </div>
                     </div>
-        </div>
-    </div>
+                </div> <!-- /#pane-security -->
+            </div> <!-- /.sa-billing-container -->
+        </main> <!-- /.sa-content -->
+    </div> <!-- /.sa-main -->
+</div> <!-- /.sa-container -->
 
     <!-- ==========================================
          REFUND DETAILS & EXECUTION MODAL
@@ -1022,11 +1238,6 @@
                     Execute Refund &check;
                 </button>
             </div>
-        </div>
-    </div>
-
-                </div>
-            </main>
         </div>
     </div>
 
@@ -1129,7 +1340,7 @@
                         <!-- Plan Name -->
                         <div class="sa-form-group">
                             <label class="sa-form-label" for="input-plan-name">Plan Name <span class="sa-required">*</span></label>
-                            <input class="sa-form-input" id="input-plan-name" type="text" placeholder="e.g. Professional Plan">
+                            <input class="sa-form-input" id="input-plan-name" type="text" placeholder="e.g. Growth Plan">
                         </div>
 
                         <!-- Plan Type Radio Cards -->
@@ -1296,7 +1507,7 @@
                         <div class="sa-review-summary-card">
                             <div class="sa-review-item">
                                 <span class="sa-review-label">Plan Name:</span>
-                                <span class="sa-review-val" id="review-plan-name">Professional Plan</span>
+                                <span class="sa-review-val" id="review-plan-name">Plan Name</span>
                             </div>
                             <div class="sa-review-item">
                                 <span class="sa-review-label">Plan Type:</span>
@@ -1329,7 +1540,7 @@
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>
                         </div>
 
-                        <h3 class="sa-preview-plan-title" id="preview-title">Professional Plan</h3>
+                        <h3 class="sa-preview-plan-title" id="preview-title">Plan Name</h3>
                         <p class="sa-preview-plan-desc" id="preview-desc">Plan description will appear here.</p>
 
                         <div class="sa-preview-price-row">

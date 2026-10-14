@@ -15,5 +15,9 @@ public interface VerificationStageRepository extends JpaRepository<VerificationS
 
     Optional<VerificationStage> findByVerificationCaseIdAndStageType(Long verificationCaseId, VerificationStageType stageType);
 
+    Optional<VerificationStage> findByVerificationCaseIdAndStageKey(Long verificationCaseId, String stageKey);
+
     Optional<VerificationStage> findByVerificationCaseIdAndSequence(Long verificationCaseId, Integer sequence);
+
+    boolean existsByVerificationCaseId(Long verificationCaseId);
 }

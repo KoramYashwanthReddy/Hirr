@@ -80,7 +80,7 @@ public class CompanyWorkflowEngineTest {
                 .company(company)
                 .ownerUser(owner)
                 .status(VerificationCaseStatus.SUBMITTED)
-                .currentStage(VerificationStageType.COMPANY_INFORMATION)
+                .currentStage(VerificationStageType.COMPANY_IDENTITY)
                 .build();
         vCase = caseRepository.save(vCase);
         workflowEngine.initializeDefaultStages(vCase);
@@ -90,11 +90,12 @@ public class CompanyWorkflowEngineTest {
     @DisplayName("Should approve stages and transition Company status to ACTIVE upon final approval")
     public void testFullStageApprovalToCompanyActivation() {
         // Approve stages sequentially
-        workflowEngine.approveStage(vCase.getId(), VerificationStageType.COMPANY_INFORMATION, admin, "Valid info");
-        workflowEngine.approveStage(vCase.getId(), VerificationStageType.BUSINESS_PROFILE, admin, "Valid business profile");
-        workflowEngine.approveStage(vCase.getId(), VerificationStageType.DOCUMENT_VERIFICATION, admin, "Docs verified");
-        workflowEngine.approveStage(vCase.getId(), VerificationStageType.DOMAIN_VERIFICATION, admin, "Domain verified");
+        workflowEngine.approveStage(vCase.getId(), VerificationStageType.COMPANY_IDENTITY, admin, "Valid info");
+        workflowEngine.approveStage(vCase.getId(), VerificationStageType.BUSINESS_REGISTRATION, admin, "Registration verified");
+        workflowEngine.approveStage(vCase.getId(), VerificationStageType.AUTHORIZED_REPRESENTATIVE, admin, "Representative verified");
+        workflowEngine.approveStage(vCase.getId(), VerificationStageType.BUSINESS_ADDRESS, admin, "Address verified");
         workflowEngine.approveStage(vCase.getId(), VerificationStageType.FINAL_REVIEW, admin, "Final review approved");
+        workflowEngine.approveStage(vCase.getId(), VerificationStageType.DECISION_ACTIVATION, admin, "Decision approved");
 
         Company updatedCompany = companyRepository.findById(company.getId()).orElse(null);
         assertNotNull(updatedCompany);
@@ -109,10 +110,10 @@ public class CompanyWorkflowEngineTest {
     @Test
     @DisplayName("Should transition case to CHANGES_REQUESTED when reviewer requests changes")
     public void testRequestChanges() {
-        CompanyVerificationCase updatedCase = workflowEngine.requestChanges(vCase.getId(), VerificationStageType.COMPANY_INFORMATION, admin, "Legal name mismatch", "Please fix legal name");
+        CompanyVerificationCase updatedCase = workflowEngine.requestChanges(vCase.getId(), VerificationStageType.COMPANY_IDENTITY, admin, "Legal name mismatch", "Please fix legal name");
 
         assertEquals(VerificationCaseStatus.CHANGES_REQUESTED, updatedCase.getStatus());
-        assertEquals(VerificationStageType.COMPANY_INFORMATION, updatedCase.getCurrentStage());
+        assertEquals(VerificationStageType.COMPANY_IDENTITY, updatedCase.getCurrentStage());
 
         Company updatedCompany = companyRepository.findById(company.getId()).orElse(null);
         assertNotNull(updatedCompany);

@@ -36,5 +36,30 @@ export const upgradeApi = {
             return { valid: true, discountPercent: 20, message: 'Promo code applied! 20% discount unlocked.' };
         }
         return { valid: false, message: 'Invalid or expired promo code.' };
+    },
+
+    async getAvailablePlans() {
+        try {
+            const res = await fetchWithAuth('/api/v1/plans?audience=INDIVIDUAL_USER');
+            if (res.ok) {
+                const json = await res.json();
+                if (json.data && json.data.length > 0) {
+                    return json.data;
+                }
+            }
+        } catch (e) {
+            console.warn('[UpgradeApi] Fetch user plans error:', e);
+        }
+
+        try {
+            const cached = localStorage.getItem('hyrr_subscription_plans');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                const userPlans = parsed.filter(p => (p.audience === 'INDIVIDUAL_USER' || p.planType === 'user'));
+                if (userPlans.length > 0) return userPlans;
+            }
+        } catch (e) {}
+
+        return null;
     }
 };

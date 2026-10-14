@@ -1,0 +1,72 @@
+# ==============================================================================
+# Smokescreen Egress Forward Proxy Configuration for HirrApp Integration Platform
+# ==============================================================================
+# Smokescreen is an open-source HTTP CONNECT proxy developed by Stripe designed
+# specifically to eliminate SSRF and TOCTOU DNS rebinding attacks.
+#
+# Architectural Enforcement:
+# 1. Smokescreen intercepts outbound HTTP CONNECT requests (e.g. CONNECT api.slack.com:443).
+# 2. It performs DNS resolution directly inside the proxy process.
+# 3. It validates the resolved IP address against the denied_ranges list below.
+# 4. It establishes the TCP socket directly to the validated IP (socket-level IP pinning).
+# 5. It tunnels the TLS stream transparently between HirrApp and the destination,
+#    preserving client-side TLS certificate and hostname verification.
+# ==============================================================================
+
+port: 4750
+timeout: 10s
+idle_timeout: 60s
+
+# Network CIDRs strictly blocked from outbound connection establishment
+denied_ranges:
+  # IPv4 Loopback
+  - "127.0.0.0/8"
+  # IPv4 Private RFC 1918
+  - "10.0.0.0/8"
+  - "172.16.0.0/12"
+  - "192.168.0.0/16"
+  # IPv4 Link-Local & Cloud Metadata (AWS / GCP / Azure / OpenStack)
+  - "169.254.0.0/16"
+  # IPv4 Carrier-Grade NAT (CGNAT) RFC 6598
+  - "100.64.0.0/10"
+  # IPv4 Broadcast & Reserved
+  - "0.0.0.0/8"
+  - "224.0.0.0/4"
+  - "240.0.0.0/4"
+  # IPv6 Loopback
+  - "::1/128"
+  # IPv6 Unique Local Addresses (ULA) RFC 4193
+  - "fc00::/7"
+  # IPv6 Link-Local
+  - "fe80::/10"
+  # IPv4-Mapped IPv6 representations of prohibited ranges
+  - "::ffff:127.0.0.0/104"
+  - "::ffff:10.0.0.0/104"
+  - "::ffff:172.16.0.0/108"
+  - "::ffff:192.168.0.0/112"
+  - "::ffff:169.254.0.0/112"
+
+# Blocked hostnames (exact or suffix)
+denied_hosts:
+  - "localhost"
+  - "metadata.google.internal"
+  - "instance-data.ec2.internal"
+  - "metadata.packet.net"
+  - ".localhost"
+  - ".local"
+  - ".internal"
+  - ".lan"
+  - ".home.arpa"
+
+# Permitted outbound destination ports
+allowed_ports:
+  - 80
+  - 443
+  - 8080
+  - 8443
+
+# Structured logging configuration for audit trails and security monitoring
+logging:
+  format: "json"
+  level: "info"
+  log_blocked_requests: true

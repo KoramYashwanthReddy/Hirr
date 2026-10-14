@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integration Alerts &amp; Notifications (M26) — HirrApp</title>
+    <meta name="description" content="Production-grade integration incident alerts, evaluation engine, notification delivery logs, and customizable threshold rules.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app/integrations/alerts/style.css">
+</head>
+<body>
+
+<div class="alerts-layout">
+
+    <!-- ── Header ── -->
+    <header class="page-header">
+        <div class="header-left">
+            <p class="eyebrow">Integration Platform · Module 26</p>
+            <h1>Alerts &amp; Notifications</h1>
+            <p class="header-sub">Operational incident detection, lifecycle transitions, automated deduplication, and notification delivery.</p>
+        </div>
+        <div class="header-actions">
+            <button id="btnEvaluate" class="btn btn-secondary" title="Trigger instant evaluation cycle">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Evaluate Now
+            </button>
+            <button id="btnNewRule" class="btn btn-secondary" title="Configure new alert rule">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                New Rule
+            </button>
+            <a href="/app/integrations/docs/" class="btn btn-secondary" title="API Docs &amp; Developer Portal (M30)">API Docs (M30)</a>
+            <a href="/app/integrations/governance/" class="btn btn-secondary" title="Audit, Compliance &amp; Security Governance (M29)">Governance (M29)</a>
+            <a href="/app/integrations/environments/" class="btn btn-secondary" title="Environments &amp; Config (M27)">Environments (M27)</a>
+            <a href="/app/integrations/logs/" class="btn btn-secondary" title="Activity Explorer (M25)">Activity Explorer (M25)</a>
+            <a href="/app/integrations/analytics/" class="btn btn-secondary" title="Analytics &amp; Usage (M24)">Analytics (M24)</a>
+            <a href="/app/integrations/health/" class="btn btn-secondary" title="Health Monitoring (M23)">Health (M23)</a>
+            <a href="/app/integrations/" class="btn btn-primary" title="Back to Integrations Hub">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                Integrations Hub
+            </a>
+        </div>
+    </header>
+
+    <!-- ── Metrics Grid ── -->
+    <section class="metrics-grid" aria-label="Incident summary metrics">
+        <div class="metric-card" id="metricTotalActive">
+            <div class="metric-label">Active Incidents</div>
+            <div class="metric-value" id="valTotalActive">0</div>
+            <div class="metric-sub">Requires triage or in progress</div>
+        </div>
+        <div class="metric-card metric-critical" id="metricCritical">
+            <div class="metric-label">Critical Incidents</div>
+            <div class="metric-value" id="valCritical">0</div>
+            <div class="metric-sub">Severe service degradation</div>
+        </div>
+        <div class="metric-card metric-error" id="metricError">
+            <div class="metric-label">Error Incidents</div>
+            <div class="metric-value" id="valError">0</div>
+            <div class="metric-sub">Threshold crossing failures</div>
+        </div>
+        <div class="metric-card metric-warning" id="metricWarning">
+            <div class="metric-label">Warning Incidents</div>
+            <div class="metric-value" id="valWarning">0</div>
+            <div class="metric-sub">Backlog or capacity alerts</div>
+        </div>
+        <div class="metric-card metric-ack" id="metricAck">
+            <div class="metric-label">Acknowledged</div>
+            <div class="metric-value" id="valAck">0</div>
+            <div class="metric-sub">Under active investigation</div>
+        </div>
+        <div class="metric-card metric-resolved" id="metricResolved">
+            <div class="metric-label">Resolved (24h)</div>
+            <div class="metric-value" id="valResolved">0</div>
+            <div class="metric-sub">Auto or manually resolved</div>
+        </div>
+    </section>
+
+    <!-- ── Tab Navigation ── -->
+    <div class="tabs-bar" role="tablist">
+        <button id="tabActive" class="tab-btn active" role="tab" aria-selected="true" data-tab="active">Active Alerts</button>
+        <button id="tabHistory" class="tab-btn" role="tab" aria-selected="false" data-tab="history">Alert History</button>
+        <button id="tabRules" class="tab-btn" role="tab" aria-selected="false" data-tab="rules">Alert Rules</button>
+        <button id="tabNotifications" class="tab-btn" role="tab" aria-selected="false" data-tab="notifications">Delivery Logs</button>
+    </div>
+
+    <!-- ── Filter Toolbar ── -->
+    <div class="toolbar" id="filterToolbar">
+        <div class="toolbar-row">
+            <div class="search-box">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <input id="searchInput" type="text" class="search-input" placeholder="Search by component, title, or fingerprint…" aria-label="Search alerts" maxlength="200">
+            </div>
+
+            <select id="severityFilter" class="select-ctrl" aria-label="Filter by severity">
+                <option value="">All Severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="ERROR">Error</option>
+                <option value="WARNING">Warning</option>
+                <option value="INFO">Info</option>
+            </select>
+
+            <select id="statusFilter" class="select-ctrl" aria-label="Filter by status">
+                <option value="">All Active &amp; Acked</option>
+                <option value="ACTIVE">Active Only</option>
+                <option value="ACKNOWLEDGED">Acknowledged Only</option>
+                <option value="RESOLVED">Resolved Only</option>
+            </select>
+
+            <select id="componentFilter" class="select-ctrl" aria-label="Filter by component type">
+                <option value="">All Components</option>
+                <option value="INSTANCE">Instance</option>
+                <option value="WEBHOOK">Webhook</option>
+                <option value="WORKFLOW">Workflow</option>
+                <option value="EVENT_BUS">Event Bus</option>
+                <option value="OAUTH">OAuth</option>
+            </select>
+
+            <button id="btnRefresh" class="btn btn-secondary" title="Refresh alerts">
+                <svg id="refreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- ── Content Panels ── -->
+    <main class="content-area">
+
+        <!-- Active Alerts Panel -->
+        <section id="panelActive" class="tab-panel active" role="tabpanel">
+            <div class="table-container">
+                <table class="data-table" id="alertsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 110px;">Severity</th>
+                            <th>Alert Title &amp; Details</th>
+                            <th style="width: 140px;">Component</th>
+                            <th style="width: 90px; text-align: center;">Seen</th>
+                            <th style="width: 150px;">Last Detected</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 180px; text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertsTableBody">
+                        <tr><td colspan="7" class="table-empty">Loading active alerts…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination-bar" id="alertsPagination"></div>
+        </section>
+
+        <!-- Alert History Panel -->
+        <section id="panelHistory" class="tab-panel" role="tabpanel">
+            <div class="table-container">
+                <table class="data-table" id="historyTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 110px;">Severity</th>
+                            <th>Alert Title &amp; Details</th>
+                            <th style="width: 140px;">Component</th>
+                            <th style="width: 150px;">First Seen</th>
+                            <th style="width: 150px;">Resolved At</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 100px; text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr><td colspan="7" class="table-empty">Loading alert history…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination-bar" id="historyPagination"></div>
+        </section>
+
+        <!-- Rules Panel -->
+        <section id="panelRules" class="tab-panel" role="tabpanel">
+            <div class="table-container">
+                <table class="data-table" id="rulesTable">
+                    <thead>
+                        <tr>
+                            <th>Rule Name</th>
+                            <th style="width: 220px;">Condition</th>
+                            <th style="width: 100px;">Severity</th>
+                            <th style="width: 110px;">Threshold</th>
+                            <th style="width: 90px;">Window</th>
+                            <th style="width: 100px;">Channel</th>
+                            <th style="width: 100px; text-align: center;">Enabled</th>
+                            <th style="width: 100px; text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rulesTableBody">
+                        <tr><td colspan="8" class="table-empty">Loading configured rules…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Notification Delivery Panel -->
+        <section id="panelNotifications" class="tab-panel" role="tabpanel">
+            <div class="table-container">
+                <table class="data-table" id="notificationsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 120px;">Sent At</th>
+                            <th style="width: 100px;">Channel</th>
+                            <th style="width: 180px;">Recipient</th>
+                            <th style="width: 120px;">Delivery Status</th>
+                            <th>Subject / Diagnostic Message</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notificationsTableBody">
+                        <tr><td colspan="5" class="table-empty">Loading notification delivery logs…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination-bar" id="notificationsPagination"></div>
+        </section>
+
+    </main>
+
+    <!-- ── Slide-out Incident Details Drawer ── -->
+    <div id="drawerOverlay" class="drawer-overlay" aria-hidden="true"></div>
+    <aside id="detailDrawer" class="detail-drawer" aria-hidden="true">
+        <div class="drawer-header">
+            <div>
+                <p class="drawer-eyebrow" id="drawerEyebrow">INCIDENT DETAILS</p>
+                <h2 id="drawerTitle">Alert Incident</h2>
+            </div>
+            <button id="btnDrawerClose" class="btn-icon" title="Close drawer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+
+        <div class="drawer-body" id="drawerBody">
+            <div class="drawer-section">
+                <h3>Operational Summary</h3>
+                <div class="key-val-grid">
+                    <div class="kv-item"><span class="kv-label">Severity</span><span class="kv-val" id="drawerSeverity">-</span></div>
+                    <div class="kv-item"><span class="kv-label">Lifecycle Status</span><span class="kv-val" id="drawerStatus">-</span></div>
+                    <div class="kv-item"><span class="kv-label">Component</span><span class="kv-val" id="drawerComponent">-</span></div>
+                    <div class="kv-item"><span class="kv-label">Occurrence Count</span><span class="kv-val" id="drawerOccurrences">-</span></div>
+                    <div class="kv-item"><span class="kv-label">Current Value</span><span class="kv-val" id="drawerValue">-</span></div>
+                    <div class="kv-item"><span class="kv-label">Threshold</span><span class="kv-val" id="drawerThreshold">-</span></div>
+                    <div class="kv-item"><span class="kv-label">First Seen</span><span class="kv-val" id="drawerFirstSeen">-</span></div>
+                    <div class="kv-item"><span class="kv-label">Last Detected</span><span class="kv-val" id="drawerLastSeen">-</span></div>
+                    <div class="kv-item"><span class="kv-label">Acknowledged By</span><span class="kv-val" id="drawerAckBy">-</span></div>
+                    <div class="kv-item"><span class="kv-label">Resolved By</span><span class="kv-val" id="drawerResolvedBy">-</span></div>
+                </div>
+            </div>
+
+            <div class="drawer-section">
+                <h3>Incident Message</h3>
+                <p id="drawerSummaryText" class="drawer-desc">-</p>
+                <div id="drawerNotesBlock" class="notes-box" style="display:none;">
+                    <strong>Resolution / Triage Notes:</strong>
+                    <p id="drawerNotesText"></p>
+                </div>
+            </div>
+
+            <div class="drawer-section">
+                <h3>Trace &amp; Activity Explorer</h3>
+                <p class="drawer-sub">Correlate this incident with normalized telemetry in Activity Explorer.</p>
+                <a id="drawerExplorerLink" href="#" class="btn btn-secondary" target="_blank" style="display:inline-flex; align-items:center; gap:6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                    Explore Related Activity (M25) &rarr;
+                </a>
+            </div>
+
+            <div class="drawer-section">
+                <h3>Notification Delivery History</h3>
+                <table class="data-table-sm" id="drawerNotifTable">
+                    <thead>
+                        <tr>
+                            <th>Channel</th>
+                            <th>Status</th>
+                            <th>Sent At</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody id="drawerNotifBody">
+                        <tr><td colspan="4" class="table-empty">No delivery logs recorded.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="drawer-footer">
+            <button id="btnDrawerAck" class="btn btn-warning">Acknowledge</button>
+            <button id="btnDrawerResolve" class="btn btn-success">Resolve Incident</button>
+        </div>
+    </aside>
+
+    <!-- ── Acknowledge Modal ── -->
+    <div id="ackModal" class="modal-overlay" aria-hidden="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Acknowledge Alert</h3>
+                <button class="btn-icon modal-close" data-close="ackModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Acknowledge that you are actively investigating this incident. The alert remains active but marked as triage in progress.</p>
+                <label for="ackNotes" class="form-label">Triage Notes (Optional):</label>
+                <textarea id="ackNotes" class="form-textarea" placeholder="e.g. Investigating webhook timeout with DevOps team..." maxlength="500"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close" data-close="ackModal">Cancel</button>
+                <button id="btnConfirmAck" class="btn btn-warning">Confirm Acknowledge</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Resolve Modal ── -->
+    <div id="resolveModal" class="modal-overlay" aria-hidden="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Resolve Alert Incident</h3>
+                <button class="btn-icon modal-close" data-close="resolveModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Mark this operational incident as resolved. If the condition recurs during subsequent evaluation cycles, a new incident will be raised.</p>
+                <label for="resolveNotes" class="form-label">Resolution Summary:</label>
+                <textarea id="resolveNotes" class="form-textarea" placeholder="e.g. Upstream API endpoint renewed TLS certificate and healthy again." maxlength="1000"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close" data-close="resolveModal">Cancel</button>
+                <button id="btnConfirmResolve" class="btn btn-success">Confirm Resolve</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Create Rule Modal ── -->
+    <div id="ruleModal" class="modal-overlay" aria-hidden="true">
+        <div class="modal-card modal-lg">
+            <div class="modal-header">
+                <h3>Create Integration Alert Rule</h3>
+                <button class="btn-icon modal-close" data-close="ruleModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="ruleNameInput" class="form-label">Rule Name *</label>
+                    <input id="ruleNameInput" type="text" class="form-input" placeholder="e.g. Critical Salesforce Webhook Spike" maxlength="150" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="ruleConditionSelect" class="form-label">Condition Signal *</label>
+                        <select id="ruleConditionSelect" class="form-select" required>
+                            <option value="INTEGRATION_HEALTH_DEGRADED">Integration Health Degraded</option>
+                            <option value="WEBHOOK_DELIVERY_FAILURE_RATE">Webhook Failure Rate (%)</option>
+                            <option value="WEBHOOK_DEAD_LETTER_THRESHOLD">Dead-Letter Queue Backlog (Count)</option>
+                            <option value="WORKFLOW_FAILURE_RATE">Workflow Execution Failure Rate (%)</option>
+                            <option value="EVENT_BUS_BACKLOG">Event Bus Outbox Backlog (Count)</option>
+                            <option value="INTEGRATION_FAILURE_SPIKE">Integration Operations Failure Spike</option>
+                            <option value="OAUTH_TOKEN_EXPIRING">OAuth Credentials Expiration / Invalid</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ruleSeveritySelect" class="form-label">Alert Severity *</label>
+                        <select id="ruleSeveritySelect" class="form-select" required>
+                            <option value="CRITICAL">Critical</option>
+                            <option value="ERROR" selected>Error</option>
+                            <option value="WARNING">Warning</option>
+                            <option value="INFO">Info</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="ruleThresholdInput" class="form-label">Threshold Value *</label>
+                        <input id="ruleThresholdInput" type="number" step="0.1" class="form-input" value="20.0" min="0" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ruleWindowInput" class="form-label">Evaluation Window (Minutes)</label>
+                        <input id="ruleWindowInput" type="number" class="form-input" value="60" min="1" max="1440">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ruleCooldownInput" class="form-label">Notification Cooldown (Minutes)</label>
+                        <input id="ruleCooldownInput" type="number" class="form-input" value="15" min="1" max="1440">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="ruleChannelSelect" class="form-label">Notification Channel</label>
+                    <select id="ruleChannelSelect" class="form-select">
+                        <option value="IN_APP" selected>In-App Notifications Only</option>
+                        <option value="EMAIL">Email Only</option>
+                        <option value="BOTH">Both (In-App &amp; Email)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary modal-close" data-close="ruleModal">Cancel</button>
+                <button id="btnSaveRule" class="btn btn-primary">Create Alert Rule</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+</div>
+
+<script src="/app/integrations/alerts/api.js"></script>
+<script src="/app/integrations/alerts/script.js"></script>
+</body>
+</html>

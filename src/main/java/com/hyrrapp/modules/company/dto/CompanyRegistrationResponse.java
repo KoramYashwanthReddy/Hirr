@@ -22,6 +22,8 @@ public class CompanyRegistrationResponse {
     private RiskLevel riskLevel;
     private Integer riskScore;
     private String ownerEmail;
+    private Long caseId;
+    private String caseNumber;
     private String token;
     private String message;
     private Integer uploadedDocumentsCount;

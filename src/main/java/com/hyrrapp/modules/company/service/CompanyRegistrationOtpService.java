@@ -83,7 +83,7 @@ public class CompanyRegistrationOtpService {
                 .build();
 
         sessionRepository.save(session);
-        log.info("Generated 6-digit Company Registration OTP for email [{}] (Hash: {})", normalizedEmail, otpHash.substring(0, 8));
+        log.info("Generated company registration OTP for email [{}]", normalizedEmail);
 
         // Dispatch OTP email
         try {
@@ -157,7 +157,7 @@ public class CompanyRegistrationOtpService {
         session.setVerificationSessionToken(sessionToken);
         sessionRepository.save(session);
 
-        log.info("Successfully verified company registration email OTP for [{}] Token: {}", normalizedEmail, sessionToken);
+        log.info("Successfully verified company registration email OTP for [{}]", normalizedEmail);
 
         return CompanyRegistrationEmailOtpVerifyResponse.builder()
                 .verified(true)
@@ -201,6 +201,15 @@ public class CompanyRegistrationOtpService {
         }
 
         return session;
+    }
+
+    @Transactional
+    public void consumeVerifiedSession(CompanyRegistrationEmailVerificationSession session) {
+        if (session == null || !"VERIFIED".equalsIgnoreCase(session.getStatus())) {
+            throw new BadRequestException("EMAIL_VERIFICATION_REQUIRED: Registration email verification is no longer available.");
+        }
+        session.setStatus("COMPLETED");
+        sessionRepository.save(session);
     }
 
     private String classifyEmailDomain(String email) {

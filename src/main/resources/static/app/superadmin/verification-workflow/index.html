@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verification Workflow Engine — Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="wf-page-container">
+                    
+                    <!-- Header Section -->
+                    <div class="wf-header-bar">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <a href="/app/superadmin/dashboard/">Dashboard</a>
+                                <span>›</span>
+                                <span>Organization Management</span>
+                                <span>›</span>
+                                <span class="active">Workflow Engine</span>
+                            </div>
+                            <h1 class="sa-page-title">Verification Workflow State Machine & Stage Configuration</h1>
+                            <p class="sa-page-desc">Design, validate, and orchestrate authoritative multi-stage company onboarding workflows with deterministic dependency trees and version immutability.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <button class="sa-btn-header" onclick="openPreviewModal()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                Simulate Policy
+                            </button>
+                            <button class="sa-btn-header sa-btn-dark" onclick="openCreateDraftModal()">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                New Workflow Draft
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Alert Banner -->
+                    <div id="wf-alert-box" class="wf-alert-banner" style="display: none;"></div>
+
+                    <!-- Workflow Overview & Stats Cards -->
+                    <div class="wf-summary-grid">
+                        <div class="wf-card wf-active-card">
+                            <div class="wf-card-header">
+                                <div class="wf-card-title-group">
+                                    <span class="wf-badge wf-badge-active">ACTIVE IN PRODUCTION</span>
+                                    <h3 id="active-wf-title">Loading Active Workflow...</h3>
+                                </div>
+                                <span class="wf-version-tag" id="active-wf-version">v--</span>
+                            </div>
+                            <p class="wf-card-desc" id="active-wf-desc">Active verification governance rulebook governing all new company submissions.</p>
+                            <div class="wf-card-meta">
+                                <div><strong id="active-wf-stages-count">--</strong> Stages Configured</div>
+                                <div>Published: <span id="active-wf-published-at">--</span></div>
+                                <div>Published By: <span id="active-wf-published-by">--</span></div>
+                            </div>
+                        </div>
+
+                        <div class="wf-card wf-integrity-card">
+                            <div class="wf-card-header">
+                                <div class="wf-card-title-group">
+                                    <span class="wf-badge wf-badge-info">DEPENDENCY GRAPH INTEGRITY</span>
+                                    <h3>State Machine Validation</h3>
+                                </div>
+                                <span class="wf-indicator-dot valid" id="integrity-status-dot"></span>
+                            </div>
+                            <p class="wf-card-desc">Topological validation guarantees directed acyclic graph (DAG) execution, prerequisite reachability, and mandatory terminal activation.</p>
+                            <div class="wf-integrity-stats">
+                                <div class="wf-stat-item">
+                                    <span class="wf-stat-label">Cycle Status</span>
+                                    <span class="wf-stat-value text-success" id="graph-cycle-status">0 Cycles (Acyclic)</span>
+                                </div>
+                                <div class="wf-stat-item">
+                                    <span class="wf-stat-label">Prerequisites Reachability</span>
+                                    <span class="wf-stat-value text-success" id="graph-prereq-status">All Valid</span>
+                                </div>
+                                <div class="wf-stat-item">
+                                    <span class="wf-stat-label">Terminal Gate</span>
+                                    <span class="wf-stat-value" id="graph-terminal-status">DECISION_ACTIVATION</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Workspace Section -->
+                    <div class="wf-workspace-section">
+                        
+                        <!-- Toolbar & Version Selector -->
+                        <div class="wf-toolbar">
+                            <div class="wf-version-picker">
+                                <label for="workflow-select" class="wf-toolbar-label">Workflow:</label>
+                                <select id="workflow-select" class="wf-select" onchange="onWorkflowSelected(this.value)">
+                                    <option value="">Loading workflows...</option>
+                                </select>
+
+                                <label for="version-select" class="wf-toolbar-label" style="margin-left: 12px;">Version:</label>
+                                <select id="version-select" class="wf-select" onchange="onVersionSelected(this.value)">
+                                    <option value="">Select version...</option>
+                                </select>
+                                <span id="version-status-badge" class="wf-badge">--</span>
+                            </div>
+
+                            <div class="wf-toolbar-actions">
+                                <button class="wf-btn wf-btn-outline" onclick="openNewVersionModal()" id="btn-fork-version">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
+                                    Create New Version Draft
+                                </button>
+                                <button class="wf-btn wf-btn-outline" onclick="validateCurrentWorkflow()">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                    Validate Graph
+                                </button>
+                                <button class="wf-btn wf-btn-outline" onclick="openAddStageModal()" id="btn-add-stage">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Add Stage
+                                </button>
+                                <button class="wf-btn wf-btn-primary" onclick="saveStageChanges()" id="btn-save-stages">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                    Save Draft Stages
+                                </button>
+                                <button class="wf-btn wf-btn-publish" onclick="openPublishModal()" id="btn-publish-version">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                    Publish Version
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Readonly Notice if Published -->
+                        <div id="published-notice" class="wf-readonly-notice" style="display: none;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <span><strong>This version is published and strictly immutable.</strong> Active companies are bound to this governance contract. To modify stages or rules, click "Create New Version Draft".</span>
+                        </div>
+
+                        <!-- Stage Cards Pipeline -->
+                        <div class="wf-pipeline-container" id="stages-pipeline-container">
+                            <div class="wf-pipeline-loading">
+                                <div class="sa-spinner"></div>
+                                <p>Loading verification stages...</p>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL: Add / Edit Stage -->
+    <div class="wf-modal-overlay" id="stage-modal" style="display: none;">
+        <div class="wf-modal">
+            <div class="wf-modal-header">
+                <h3 id="stage-modal-title">Configure Verification Stage</h3>
+                <button class="wf-modal-close" onclick="closeStageModal()">&times;</button>
+            </div>
+            <div class="wf-modal-body">
+                <input type="hidden" id="edit-stage-index" value="-1">
+
+                <div class="wf-form-row">
+                    <div class="wf-form-group flex-2">
+                        <label class="wf-form-label" for="stage-name-input">Stage Name <span class="required">*</span></label>
+                        <input type="text" id="stage-name-input" class="wf-input" placeholder="e.g. Tax Identification & GSTIN">
+                    </div>
+                    <div class="wf-form-group flex-1">
+                        <label class="wf-form-label" for="stage-key-input">Stage Key <span class="required">*</span></label>
+                        <input type="text" id="stage-key-input" class="wf-input" placeholder="e.g. STAGE_TAX_IDENTIFICATION">
+                    </div>
+                </div>
+
+                <div class="wf-form-row">
+                    <div class="wf-form-group flex-1">
+                        <label class="wf-form-label" for="stage-type-select">Stage Type <span class="required">*</span></label>
+                        <select id="stage-type-select" class="wf-select-full">
+                            <option value="COMPANY_IDENTITY">COMPANY_IDENTITY</option>
+                            <option value="BUSINESS_REGISTRATION">BUSINESS_REGISTRATION</option>
+                            <option value="TAX_IDENTIFICATION">TAX_IDENTIFICATION</option>
+                            <option value="AUTHORIZED_REPRESENTATIVE">AUTHORIZED_REPRESENTATIVE</option>
+                            <option value="BUSINESS_ADDRESS">BUSINESS_ADDRESS</option>
+                            <option value="HIRR_TEAM_REVIEW">HIRR_TEAM_REVIEW</option>
+                            <option value="DECISION_ACTIVATION">DECISION_ACTIVATION</option>
+                        </select>
+                    </div>
+                    <div class="wf-form-group flex-1">
+                        <label class="wf-form-label" for="stage-order-input">Display Order <span class="required">*</span></label>
+                        <input type="number" id="stage-order-input" class="wf-input" min="1" max="50">
+                    </div>
+                </div>
+
+                <div class="wf-form-group">
+                    <label class="wf-form-label" for="stage-desc-input">Description</label>
+                    <textarea id="stage-desc-input" class="wf-textarea" rows="2" placeholder="Briefly describe what requirements are satisfied in this stage..."></textarea>
+                </div>
+
+                <div class="wf-form-row checkboxes-row">
+                    <label class="wf-checkbox-label">
+                        <input type="checkbox" id="stage-mandatory-check" checked>
+                        <span>Mandatory for Verification Completion</span>
+                    </label>
+                </div>
+
+                <div class="wf-form-group">
+                    <label class="wf-form-label" for="stage-applicability-select">Applicability Policy Rule</label>
+                    <select id="stage-applicability-select" class="wf-select-full">
+                        <option value="DEFAULT">DEFAULT (Always applicable unless exempted)</option>
+                        <option value="ALWAYS">ALWAYS (Unconditionally mandatory for all entities)</option>
+                        <option value="GST_REGISTERED">GST_REGISTERED (Applicable only to GST-registered companies)</option>
+                        <option value="JURISDICTION_INDIA">JURISDICTION_INDIA (Applicable only for Indian entities)</option>
+                        <option value="COMPANY_TYPE_PVT_LTD">COMPANY_TYPE_PVT_LTD (Applicable to Private/Public Limited)</option>
+                    </select>
+                    <small class="wf-help-text">Evaluated at runtime based on company registration and structural attributes.</small>
+                </div>
+
+                <div class="wf-form-group">
+                    <label class="wf-form-label">Prerequisites (Must be COMPLETED before this stage unlocks)</label>
+                    <div id="prerequisites-checklist" class="wf-prereq-checkbox-grid">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <div class="wf-form-row">
+                    <div class="wf-form-group flex-1">
+                        <label class="wf-form-label" for="stage-req-fields-input">Required Data Fields (comma separated)</label>
+                        <input type="text" id="stage-req-fields-input" class="wf-input" placeholder="e.g. panNumber, gstin">
+                    </div>
+                    <div class="wf-form-group flex-1">
+                        <label class="wf-form-label" for="stage-req-evidence-input">Required Evidence Types (comma separated)</label>
+                        <input type="text" id="stage-req-evidence-input" class="wf-input" placeholder="e.g. CERTIFICATE_OF_INCORPORATION, PAN_CARD">
+                    </div>
+                </div>
+
+            </div>
+            <div class="wf-modal-footer">
+                <button class="wf-btn wf-btn-outline" onclick="closeStageModal()">Cancel</button>
+                <button class="wf-btn wf-btn-primary" onclick="saveStageModalData()">Apply Stage</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Validation Results -->
+    <div class="wf-modal-overlay" id="validation-modal" style="display: none;">
+        <div class="wf-modal">
+            <div class="wf-modal-header">
+                <h3>Workflow Configuration Validation</h3>
+                <button class="wf-modal-close" onclick="closeValidationModal()">&times;</button>
+            </div>
+            <div class="wf-modal-body">
+                <div id="validation-modal-content"></div>
+            </div>
+            <div class="wf-modal-footer">
+                <button class="wf-btn wf-btn-primary" onclick="closeValidationModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Publish Version -->
+    <div class="wf-modal-overlay" id="publish-modal" style="display: none;">
+        <div class="wf-modal">
+            <div class="wf-modal-header">
+                <h3>Publish Workflow Version</h3>
+                <button class="wf-modal-close" onclick="closePublishModal()">&times;</button>
+            </div>
+            <div class="wf-modal-body">
+                <div class="wf-warning-callout">
+                    <strong>Critical Governance Action:</strong>
+                    Publishing seals this version permanently. It will immediately govern all newly initiated company verification cases.
+                </div>
+                <div class="wf-form-group" style="margin-top: 16px;">
+                    <label class="wf-form-label" for="publish-summary-input">Change Summary / Release Notes <span class="required">*</span></label>
+                    <textarea id="publish-summary-input" class="wf-textarea" rows="3" placeholder="Explain the regulatory or procedural changes introduced in this version..."></textarea>
+                </div>
+            </div>
+            <div class="wf-modal-footer">
+                <button class="wf-btn wf-btn-outline" onclick="closePublishModal()">Cancel</button>
+                <button class="wf-btn wf-btn-publish" onclick="submitPublishWorkflow()">Confirm & Publish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Create New Version Draft -->
+    <div class="wf-modal-overlay" id="fork-modal" style="display: none;">
+        <div class="wf-modal">
+            <div class="wf-modal-header">
+                <h3>Fork New Draft Version</h3>
+                <button class="wf-modal-close" onclick="closeNewVersionModal()">&times;</button>
+            </div>
+            <div class="wf-modal-body">
+                <p>Creates a mutable draft cloned from the current version. Existing cases will continue safely on their respective version.</p>
+                <div class="wf-form-group" style="margin-top: 14px;">
+                    <label class="wf-form-label" for="fork-summary-input">Draft Purpose / Change Summary</label>
+                    <input type="text" id="fork-summary-input" class="wf-input" placeholder="e.g. Updating GSTIN applicability policy">
+                </div>
+            </div>
+            <div class="wf-modal-footer">
+                <button class="wf-btn wf-btn-outline" onclick="closeNewVersionModal()">Cancel</button>
+                <button class="wf-btn wf-btn-primary" onclick="submitCreateNewVersionDraft()">Create Draft</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Create Workflow Draft -->
+    <div class="wf-modal-overlay" id="create-draft-modal" style="display: none;">
+        <div class="wf-modal">
+            <div class="wf-modal-header">
+                <h3>Create New Workflow Definition</h3>
+                <button class="wf-modal-close" onclick="closeCreateDraftModal()">&times;</button>
+            </div>
+            <div class="wf-modal-body">
+                <div class="wf-form-group">
+                    <label class="wf-form-label" for="new-wf-code">Workflow Code <span class="required">*</span></label>
+                    <input type="text" id="new-wf-code" class="wf-input" placeholder="e.g. ENTERPRISE_CUSTOM_2026">
+                </div>
+                <div class="wf-form-group">
+                    <label class="wf-form-label" for="new-wf-name">Workflow Name <span class="required">*</span></label>
+                    <input type="text" id="new-wf-name" class="wf-input" placeholder="e.g. Custom Fast-Track Enterprise Verification">
+                </div>
+                <div class="wf-form-group">
+                    <label class="wf-form-label" for="new-wf-desc">Description</label>
+                    <textarea id="new-wf-desc" class="wf-textarea" rows="2" placeholder="Describe the workflow scope and regulatory applicability..."></textarea>
+                </div>
+            </div>
+            <div class="wf-modal-footer">
+                <button class="wf-btn wf-btn-outline" onclick="closeCreateDraftModal()">Cancel</button>
+                <button class="wf-btn wf-btn-primary" onclick="submitCreateWorkflowDraft()">Create Workflow</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Policy Simulation / Preview -->
+    <div class="wf-modal-overlay" id="preview-modal" style="display: none;">
+        <div class="wf-modal wf-modal-lg">
+            <div class="wf-modal-header">
+                <h3>Simulate Verification Policy Runtime</h3>
+                <button class="wf-modal-close" onclick="closePreviewModal()">&times;</button>
+            </div>
+            <div class="wf-modal-body">
+                <p>Simulate how the workflow engine dynamically evaluates stage applicability, prerequisites, and mandatory gating for various corporate structures.</p>
+                
+                <div class="wf-form-row" style="margin-top: 14px;">
+                    <div class="wf-form-group flex-1">
+                        <label class="wf-form-label" for="sim-company-type">Company Structure</label>
+                        <select id="sim-company-type" class="wf-select-full" onchange="runPreviewSimulation()">
+                            <option value="PRIVATE_LIMITED">Private Limited (Pvt Ltd)</option>
+                            <option value="PUBLIC_LIMITED">Public Limited</option>
+                            <option value="LLP">Limited Liability Partnership (LLP)</option>
+                            <option value="PROPRIETORSHIP">Sole Proprietorship</option>
+                            <option value="FOREIGN_SUBSIDIARY">Foreign Subsidiary</option>
+                        </select>
+                    </div>
+                    <div class="wf-form-group flex-1">
+                        <label class="wf-form-label" for="sim-reg-type">Tax Status</label>
+                        <select id="sim-reg-type" class="wf-select-full" onchange="runPreviewSimulation()">
+                            <option value="GST_REGISTERED">GST Registered Entity</option>
+                            <option value="UNREGISTERED">Exempt / Unregistered</option>
+                        </select>
+                    </div>
+                    <div class="wf-form-group flex-1">
+                        <label class="wf-form-label" for="sim-jurisdiction">Jurisdiction</label>
+                        <select id="sim-jurisdiction" class="wf-select-full" onchange="runPreviewSimulation()">
+                            <option value="INDIA">India (MCA / GSTIN)</option>
+                            <option value="GLOBAL">Global / Overseas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="wf-sim-results-box" id="sim-results-container" style="margin-top: 20px;">
+                    <div class="sa-spinner"></div>
+                </div>
+            </div>
+            <div class="wf-modal-footer">
+                <button class="wf-btn wf-btn-primary" onclick="closePreviewModal()">Close Simulation</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Super Admin Components -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

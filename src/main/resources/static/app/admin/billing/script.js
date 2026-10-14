@@ -672,6 +672,67 @@ export function resetBsFilters() {
 export function initBillingViewContent() {
     renderBsTable(sampleBsSubscriptions);
     selectBsRow(activeBsSubId);
+    syncAdminPlans();
+
+    window.addEventListener('hyrr-plan-created', () => syncAdminPlans());
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'hyrr_subscription_plans') syncAdminPlans();
+    });
+}
+
+export async function syncAdminPlans() {
+    const plansGrid = document.getElementById('bs-plans-grid');
+    const planSelect = document.getElementById('bs-cs-plan-select');
+
+    let plans = [];
+    try {
+        const res = await fetch('/api/v1/plans');
+        if (res.ok) {
+            const data = await res.json();
+            if (data.data && data.data.length > 0) plans = data.data;
+        }
+    } catch (e) {}
+
+    if (plans.length === 0) {
+        try {
+            const cached = localStorage.getItem('hyrr_subscription_plans');
+            if (cached) plans = JSON.parse(cached);
+        } catch (e) {}
+    }
+
+    if (!plans || plans.length === 0) return;
+
+    if (planSelect) {
+        const existingVals = Array.from(planSelect.options).map(o => o.value);
+        plans.forEach(p => {
+            const val = p.name || p.code;
+            if (!existingVals.includes(val)) {
+                const opt = document.createElement('option');
+                opt.value = val;
+                const pPrice = typeof p.price === 'number' ? '₹' + p.price.toLocaleString('en-IN') : (p.price || '₹0');
+                opt.textContent = `${p.name} (${pPrice})`;
+                planSelect.appendChild(opt);
+            }
+        });
+    }
+
+    if (plansGrid) {
+        plansGrid.innerHTML = plans.map(p => {
+            const price = typeof p.price === 'number' ? `₹${p.price.toLocaleString('en-IN')}` : (p.price || '₹0');
+            const cycle = p.billingInterval === 'ANNUAL' ? 'yr' : 'mo';
+            return `
+                <div style="background:#FFF; border:1px solid #E2E8F0; border-radius:12px; padding:20px; border-top:3px solid #2563EB;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <h4 style="margin:0; font-size:1.1rem; color:#0F172A;">${p.name}</h4>
+                        <span style="font-size:0.7rem; font-weight:700; background:#EFF6FF; color:#2563EB; padding:2px 8px; border-radius:4px;">${p.audience || p.planType || 'ACTIVE'}</span>
+                    </div>
+                    <div style="font-size:1.5rem; font-weight:700; color:#2563EB; margin:10px 0;">${price} <span style="font-size:0.8rem; font-weight:400; color:#64748B;">/${cycle}</span></div>
+                    <p style="font-size:0.8rem; color:#64748B; margin:0 0 14px 0;">${p.description || p.tagline || 'Subscription Plan'}</p>
+                    <button type="button" class="bs-btn-outline" style="width:100%; justify-content:center;" onclick="window.openBsSettingsModal ? window.openBsSettingsModal() : null">Manage Tier</button>
+                </div>
+            `;
+        }).join('');
+    }
 }
 
 export async function loadBillingView() {
@@ -1074,28 +1135,34 @@ window.handleBsPlanSelect = function(planName) {
     const planPreviewSub = document.getElementById('bs-cs-plan-preview-sub');
     const previewBox = document.getElementById('bs-cs-plan-preview');
 
-    const planMap = {
-        'Startup': { name: 'Startup Plan', priceMonthly: '49.00', priceYearly: '470.00', features: 'Up to 10 Seats • Core Analytics • Standard Support' },
-        'Pro': { name: 'Pro Plan', priceMonthly: '199.00', priceYearly: '1,910.00', features: 'Up to 25 Seats • Advanced Analytics • Priority Email Support' },
-        'Business': { name: 'Business Plan', priceMonthly: '299.00', priceYearly: '2,870.00', features: 'Up to 50 Seats • Custom Branding • 24/7 Support' },
-        'Enterprise': { name: 'Enterprise Plan', priceMonthly: '499.00', priceYearly: '4,790.00', features: 'Unlimited Seats • Dedicated Manager • SLA 99.9%' }
-    };
+    let dynamicList = [];
+    try {
+        const cached = localStorage.getItem('hyrr_subscription_plans');
+        if (cached) dynamicList = JSON.parse(cached);
+    } catch (e) {}
 
-    const plan = planMap[planName];
-    if (plan) {
-        const isYearly = bsCsBillingCycle === 'Yearly';
-        const price = isYearly ? plan.priceYearly : plan.priceMonthly;
-        const cycleText = isYearly ? '/ yr' : '/ mo';
+    const matched = dynamicList.find(p => p && (p.name === planName || p.code === planName));
+    const isYearly = bsCsBillingCycle === 'Yearly';
 
-        bsCsSelectedPlan = { name: plan.name, price: `${price} ${cycleText}` };
+    let displayName = planName;
+    let price = '0';
+    let features = 'Full platform access';
 
-        if (planPreviewTitle) planPreviewTitle.innerHTML = `${plan.name} <span style="color:#059669; font-weight:700; font-size:1rem; margin-left:6px;">$${price} ${cycleText}</span>`;
-        if (planPreviewSub) planPreviewSub.textContent = plan.features;
+    if (matched) {
+        displayName = matched.name;
+        price = matched.price ? String(matched.price).replace(/[^0-9.]/g, '') : '0';
+        features = Array.isArray(matched.features) ? matched.features.join(' • ') : (matched.description || 'Full platform access');
+    }
 
-        if (previewBox) {
-            previewBox.style.background = '#EFF6FF';
-            previewBox.style.borderColor = '#BFDBFE';
-        }
+    const cycleText = isYearly ? '/ yr' : '/ mo';
+    bsCsSelectedPlan = { name: displayName, price: `₹${price} ${cycleText}` };
+
+    if (planPreviewTitle) planPreviewTitle.innerHTML = `${displayName} <span style="color:#059669; font-weight:700; font-size:1rem; margin-left:6px;">₹${price} ${cycleText}</span>`;
+    if (planPreviewSub) planPreviewSub.textContent = features;
+
+    if (previewBox) {
+        previewBox.style.background = '#EFF6FF';
+        previewBox.style.borderColor = '#BFDBFE';
     }
 };
 

@@ -218,6 +218,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
+    @ExceptionHandler({jakarta.persistence.OptimisticLockException.class, org.springframework.orm.ObjectOptimisticLockingFailureException.class})
+    public ResponseEntity<ErrorResponse> handleOptimisticLockException(
+            Exception ex, HttpServletRequest request) {
+        log.warn("Optimistic concurrency conflict: {}", ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                "Resource was modified concurrently by another administrator. Please reload and try again.",
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
     @ExceptionHandler(InterviewScheduleConflictException.class)
     public ResponseEntity<ErrorResponse> handleInterviewScheduleConflictException(
             InterviewScheduleConflictException ex, HttpServletRequest request) {
@@ -260,6 +274,48 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
+    @ExceptionHandler(com.hyrrapp.modules.integration.model.InvalidLifecycleTransitionException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidLifecycleTransitionException(
+            com.hyrrapp.modules.integration.model.InvalidLifecycleTransitionException ex, HttpServletRequest request) {
+        log.warn("Invalid integration lifecycle transition: {}", ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.INVALID_STATUS_TRANSITION,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.integration.model.OwnershipInvariantException.class)
+    public ResponseEntity<ErrorResponse> handleOwnershipInvariantException(
+            com.hyrrapp.modules.integration.model.OwnershipInvariantException ex, HttpServletRequest request) {
+        log.warn("Ownership invariant violation: {}", ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.VALIDATION_ERROR,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.integration.model.OwnershipViolationException.class)
+    public ResponseEntity<ErrorResponse> handleOwnershipViolationException(
+            com.hyrrapp.modules.integration.model.OwnershipViolationException ex, HttpServletRequest request) {
+        log.warn("Ownership boundary violation: {}", ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.FORBIDDEN.value(),
+                HttpStatus.FORBIDDEN.getReasonPhrase(),
+                ErrorCode.ACCESS_DENIED,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+
     @ExceptionHandler(ApplicationNotInInterviewStageException.class)
     public ResponseEntity<ErrorResponse> handleApplicationNotInInterviewStageException(
             ApplicationNotInInterviewStageException ex, HttpServletRequest request) {
@@ -292,6 +348,20 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBadRequestException(
             BadRequestException ex, HttpServletRequest request) {
         log.warn("Bad request: {}", ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.BAD_REQUEST,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgumentException(
+            IllegalArgumentException ex, HttpServletRequest request) {
+        log.warn("Illegal argument on path {}: {}", request.getRequestURI(), ex.getMessage());
         ErrorResponse response = ErrorResponse.of(
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
@@ -417,6 +487,34 @@ public class GlobalExceptionHandler {
         body.put("timestamp", java.time.LocalDateTime.now());
 
         return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(body);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.integration.adapter.core.ProviderNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleProviderNotSupportedException(
+            com.hyrrapp.modules.integration.adapter.core.ProviderNotSupportedException ex, HttpServletRequest request) {
+        log.warn("Provider adapter not found: {}", ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                ErrorCode.RESOURCE_NOT_FOUND,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.integration.adapter.core.CapabilityNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleCapabilityNotSupportedException(
+            com.hyrrapp.modules.integration.adapter.core.CapabilityNotSupportedException ex, HttpServletRequest request) {
+        log.warn("Provider capability not supported: {}", ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.BAD_REQUEST,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     @ExceptionHandler(Exception.class)

@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -35,6 +37,7 @@ public class CompanyRegistrationRequest {
     private String password;
 
     @NotNull(message = "Terms acceptance is required")
+    @AssertTrue(message = "Terms acceptance is required")
     private Boolean termsAccepted;
 
     // Step 2: Company Details
@@ -44,6 +47,8 @@ public class CompanyRegistrationRequest {
     private String displayName;
 
     @NotBlank(message = "Company website is required")
+    @Size(max = 255, message = "Company website must not exceed 255 characters")
+    @Pattern(regexp = "https?://[^\\s]+", message = "Company website must be a valid HTTP or HTTPS URL")
     private String website;
 
     private String businessEmailDomain;

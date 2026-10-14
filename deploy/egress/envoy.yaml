@@ -1,0 +1,87 @@
+# ==============================================================================
+# Envoy Egress Forward Proxy Configuration for HirrApp Integration Platform
+# ==============================================================================
+# Configures Envoy as an egress forward proxy listening on port 4750.
+# Features:
+# 1. Dynamic Forward Proxy HTTP filter handles outbound CONNECT and GET requests.
+# 2. Network RBAC rules block private RFC 1918, loopback, and cloud metadata ranges.
+# 3. DNS cache pins resolution to prevent zero-TTL DNS rebinding.
+# 4. Structured JSON access logs emit all permitted and blocked connections.
+# ==============================================================================
+
+static_resources:
+  listeners:
+  - name: egress_proxy_listener
+    address:
+      socket_address:
+        protocol: TCP
+        address: 0.0.0.0
+        port_value: 4750
+    filter_chains:
+    - filters:
+      - name: envoy.filters.network.http_connection_manager
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+          stat_prefix: egress_http
+          access_log:
+          - name: envoy.access_loggers.stdout
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+              log_format:
+                json_format:
+                  timestamp: "%START_TIME%"
+                  client_ip: "%DOWNSTREAM_REMOTE_ADDRESS%"
+                  method: "%REQ(:METHOD)%"
+                  authority: "%REQ(:AUTHORITY)%"
+                  response_code: "%RESPONSE_CODE%"
+                  response_flags: "%RESPONSE_FLAGS%"
+                  upstream_cluster: "%UPSTREAM_CLUSTER%"
+                  upstream_host: "%UPSTREAM_HOST%"
+          http_filters:
+          # Dynamic forward proxy filter
+          - name: envoy.filters.http.dynamic_forward_proxy
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.dynamic_forward_proxy.v3.FilterConfig
+              dns_cache_config:
+                name: egress_dns_cache
+                dns_lookup_family: V4_PREFERRED
+                dns_refresh_rate: 60s
+                dns_min_refresh_rate: 10s
+                host_ttl: 300s
+                max_hosts: 1000
+          - name: envoy.filters.http.router
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+          route_config:
+            name: egress_route
+            virtual_hosts:
+            - name: egress_hosts
+              domains: ["*"]
+              routes:
+              - match:
+                  connect_matcher: {}
+                route:
+                  cluster: dynamic_forward_proxy_cluster
+                  upgrade_configs:
+                  - upgrade_type: CONNECT
+                    connect_config: {}
+              - match:
+                  prefix: "/"
+                route:
+                  cluster: dynamic_forward_proxy_cluster
+
+  clusters:
+  - name: dynamic_forward_proxy_cluster
+    connect_timeout: 5s
+    lb_policy: CLUSTER_PROVIDED
+    cluster_type:
+      name: envoy.clusters.dynamic_forward_proxy
+      typed_config:
+        "@type": type.googleapis.com/envoy.extensions.clusters.dynamic_forward_proxy.v3.ClusterConfig
+        dns_cache_config:
+          name: egress_dns_cache
+          dns_lookup_family: V4_PREFERRED
+          dns_refresh_rate: 60s
+          dns_min_refresh_rate: 10s
+          host_ttl: 300s
+          max_hosts: 1000

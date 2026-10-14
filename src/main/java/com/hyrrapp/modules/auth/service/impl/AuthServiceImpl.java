@@ -26,6 +26,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +48,8 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenProvider tokenProvider;
     private final EmailCommunicationService emailCommunicationService;
 
+    private static final int MAX_RESET_TOKENS = 10_000;
+
     private static class ResetTokenEntry {
         final String email;
         final String token;
@@ -60,6 +63,17 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private final Map<String, ResetTokenEntry> resetTokenCache = new ConcurrentHashMap<>();
+
+    @Scheduled(fixedDelay = 60000)
+    public void cleanupExpiredResetTokens() {
+        Instant now = Instant.now();
+        int initialSize = resetTokenCache.size();
+        resetTokenCache.entrySet().removeIf(e -> now.isAfter(e.getValue().expiresAt));
+        int removed = initialSize - resetTokenCache.size();
+        if (removed > 0) {
+            log.debug("Cleaned up {} expired password reset tokens", removed);
+        }
+    }
 
     @Override
     @Transactional
@@ -166,6 +180,11 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = request.getEmail().trim().toLowerCase();
         Optional<User> optionalUser = userRepository.findByEmail(normalizedEmail);
 
+        cleanupExpiredResetTokens();
+        if (resetTokenCache.size() >= MAX_RESET_TOKENS) {
+            var it = resetTokenCache.keySet().iterator();
+            if (it.hasNext()) resetTokenCache.remove(it.next());
+        }
         String token = UUID.randomUUID().toString();
         Instant expiresAt = Instant.now().plusSeconds(900); // 15 minutes validity
         resetTokenCache.put(token, new ResetTokenEntry(normalizedEmail, token, expiresAt));

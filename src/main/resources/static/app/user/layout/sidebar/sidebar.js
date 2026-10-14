@@ -110,6 +110,14 @@ function renderSidebar() {
                                     </span>
                                 </a>
                             </li>
+                            <li class="usr-nav-item" data-path="/workflows/">
+                                <a href="/app/user/workflows/" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 8.5l7 7M18 6h.01"/></svg></span>
+                                        <span class="usr-nav-label">My Workflows</span>
+                                    </span>
+                                </a>
+                            </li>
                             <li class="usr-nav-item" data-path="/settings/">
                                 <a href="/app/user/settings/settings.html" class="usr-nav-link">
                                     <span class="usr-nav-link-left">

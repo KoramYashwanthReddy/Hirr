@@ -379,6 +379,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/dashboard")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<SuperAdminDashboardResponse>> getDashboardMetrics() {
         SuperAdminDashboardResponse response = superAdminService.getDashboardMetrics();
         return ResponseEntity.ok(ApiResponse.success("Dashboard metrics retrieved successfully", response));
@@ -801,87 +802,5 @@ public class SuperAdminController {
         String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
         jobApplicationService.deleteApplicationAdmin(id, actor);
         return ResponseEntity.ok(ApiResponse.success("Application deleted successfully", null));
-    }
-
-    // ─── SUPER ADMIN FEATURE FLAGS ENDPOINTS ───
-    private static final java.util.List<java.util.Map<String, Object>> featureFlagsStore = new java.util.concurrent.CopyOnWriteArrayList<>();
-    static {
-        if (featureFlagsStore.isEmpty()) {
-            featureFlagsStore.add(createFFMap(1L, "AI Resume Parser", "AI_RESUME_PARSER", "Enable AI-powered resume parsing, skills extraction, and candidate profile enrichment.", "Production", "All Tenants", 100, "Enabled", "22/09/2026, 10:45 PM", "System Admin", "System Admin", "12/08/2026, 09:30 AM", "All organizations and users", "None", "AI & Automation", "Release Flag"));
-            featureFlagsStore.add(createFFMap(2L, "Google Meet Auto-Scheduling", "GOOGLE_MEET_INTEGRATION", "Automatic scheduling for interview calendar invites.", "Production", "All Tenants", 100, "Enabled", "21/09/2026, 03:20 PM", "System Admin", "System Admin", "15/08/2026, 11:00 AM", "Recruiters and Interviewers", "Google Workspace API", "Integrations", "Release Flag"));
-            featureFlagsStore.add(createFFMap(3L, "Advanced Platform Analytics V2", "ADVANCED_ANALYTICS_V2", "Next-gen analytics and custom dashboard widgets.", "Staging", "Enterprise", 0, "Disabled", "21/09/2026, 11:12 AM", "System Admin", "System Admin", "20/08/2026, 02:15 PM", "Enterprise Admins", "Analytics Engine V2", "Analytics & Reporting", "Experiment Flag"));
-            featureFlagsStore.add(createFFMap(4L, "Smart Job Matching", "SMART_JOB_MATCHING", "AI-based job matching algorithm for candidate recommendations.", "Production", "All Tenants", 75, "Enabled", "20/09/2026, 06:30 PM", "Product Team", "Product Team", "01/09/2026, 10:00 AM", "All Candidates", "Vector DB Index", "AI & Automation", "Release Flag"));
-            featureFlagsStore.add(createFFMap(5L, "Resume Builder V2", "RESUME_BUILDER_V2", "Enhanced resume builder tool with template export.", "Production", "All Tenants", 50, "Enabled", "19/09/2026, 01:15 PM", "System Admin", "System Admin", "05/09/2026, 04:30 PM", "Candidate Users", "PDF Rendering Service", "Candidate Tools", "Release Flag"));
-            featureFlagsStore.add(createFFMap(6L, "Interview Auto-Reminders", "INTERVIEW_REMINDERS", "Automated email & SMS reminders for interview schedules.", "Production", "All Tenants", 100, "Enabled", "18/09/2026, 04:22 PM", "System Admin", "System Admin", "10/09/2026, 08:45 AM", "All Participants", "Twilio SMS & SendGrid", "Communications", "Release Flag"));
-            featureFlagsStore.add(createFFMap(7L, "Company Verification V2", "COMPANY_VERIFICATION_V2", "Enhanced company verification workflow with automated document OCR.", "Staging", "Selective", 25, "Scheduled", "18/09/2026, 02:18 PM", "Compliance", "Compliance", "12/09/2026, 01:20 PM", "New Employers", "OCR Service V1", "Security & Verification", "Release Flag"));
-            featureFlagsStore.add(createFFMap(8L, "AI Job Recommendations", "AI_JOB_RECOMMENDATIONS", "Personalized job recommendations for active job seekers.", "Production", "All Tenants", 60, "Enabled", "17/09/2026, 11:05 AM", "Product Team", "Product Team", "14/09/2026, 03:10 PM", "Job Seekers", "Recommendation Model 3", "AI & Automation", "Release Flag"));
-        }
-    }
-
-    private static java.util.Map<String, Object> createFFMap(Long id, String name, String key, String desc, String env, String scope, int rollout, String status, String updatedAt, String updatedBy, String owner, String created, String audience, String deps, String category, String type) {
-        java.util.Map<String, Object> map = new java.util.HashMap<>();
-        map.put("id", id);
-        map.put("name", name);
-        map.put("flagKey", key);
-        map.put("desc", desc);
-        map.put("env", env);
-        map.put("scope", scope);
-        map.put("rollout", rollout);
-        map.put("status", status);
-        map.put("updatedAt", updatedAt);
-        map.put("updatedBy", updatedBy);
-        map.put("owner", owner);
-        map.put("created", created);
-        map.put("targetAudience", audience);
-        map.put("dependencies", deps);
-        map.put("category", category);
-        map.put("featureType", type);
-        return map;
-    }
-
-    @GetMapping("/features")
-    public ResponseEntity<ApiResponse<java.util.List<java.util.Map<String, Object>>>> getFeatureFlags() {
-        return ResponseEntity.ok(ApiResponse.success("Feature flags retrieved successfully", featureFlagsStore));
-    }
-
-    @PostMapping("/features")
-    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> createFeatureFlag(
-            @RequestBody java.util.Map<String, Object> body,
-            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
-        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "System Admin";
-        long nextId = featureFlagsStore.size() + 1L;
-        String nowStr = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy, hh:mm a"));
-        
-        java.util.Map<String, Object> newFlag = new java.util.HashMap<>(body);
-        newFlag.put("id", nextId);
-        newFlag.put("updatedAt", nowStr);
-        newFlag.put("created", nowStr);
-        newFlag.put("updatedBy", actor);
-        if (!newFlag.containsKey("owner")) newFlag.put("owner", actor);
-        if (!newFlag.containsKey("scope")) newFlag.put("scope", "All Tenants");
-        if (!newFlag.containsKey("rollout")) newFlag.put("rollout", 100);
-        if (!newFlag.containsKey("status")) newFlag.put("status", "Enabled");
-        if (!newFlag.containsKey("env")) newFlag.put("env", "Production");
-        if (!newFlag.containsKey("flagKey") && newFlag.containsKey("name")) {
-            newFlag.put("flagKey", String.valueOf(newFlag.get("name")).toUpperCase().replaceAll("[^A-Z0-9]+", "_"));
-        }
-
-        featureFlagsStore.add(0, newFlag);
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Feature flag created successfully", newFlag));
-    }
-
-    @PutMapping("/features/{id}/toggle")
-    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> toggleFeatureFlag(
-            @PathVariable Long id,
-            @RequestBody java.util.Map<String, Object> body) {
-        String newStatus = (String) body.getOrDefault("status", "Enabled");
-        for (java.util.Map<String, Object> flag : featureFlagsStore) {
-            if (Long.valueOf(String.valueOf(flag.get("id"))).equals(id)) {
-                flag.put("status", newStatus);
-                flag.put("updatedAt", java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy, hh:mm a")));
-                return ResponseEntity.ok(ApiResponse.success("Feature flag status updated", flag));
-            }
-        }
-        return ResponseEntity.ok(ApiResponse.success("Feature flag status updated", body));
     }
 }

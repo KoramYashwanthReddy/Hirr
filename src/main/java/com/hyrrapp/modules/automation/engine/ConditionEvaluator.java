@@ -10,6 +10,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.Collections;
 
 @Component
 @RequiredArgsConstructor
@@ -37,6 +39,32 @@ public class ConditionEvaluator {
             "CONTAINS"
     );
 
+    public List<String> validate(String conditionsJson) {
+        if (conditionsJson == null || conditionsJson.isBlank() || conditionsJson.trim().equals("[]") || conditionsJson.trim().equals("{}")) {
+            return Collections.emptyList();
+        }
+        if (conditionsJson.length() > 16_384) {
+            return List.of("conditions must not exceed 16KB");
+        }
+        try {
+            List<Map<String, String>> conditions = objectMapper.readValue(conditionsJson, new TypeReference<>() {});
+            if (conditions.size() > 10) return List.of("at most 10 conditions are allowed");
+            List<String> errors = new ArrayList<>();
+            for (int i = 0; i < conditions.size(); i++) {
+                Map<String, String> condition = conditions.get(i);
+                String field = condition.get("field");
+                String operator = condition.get("operator");
+                String value = condition.get("value");
+                if (field == null || !WHITELISTED_FIELDS.contains(field)) errors.add("condition " + i + ": unsupported field");
+                if (operator == null || !WHITELISTED_OPERATORS.contains(operator.toUpperCase())) errors.add("condition " + i + ": unsupported operator");
+                if (value == null || value.length() > 512) errors.add("condition " + i + ": value is required and must be <= 512 characters");
+            }
+            return errors;
+        } catch (Exception ex) {
+            return List.of("conditions must be a JSON array of {field, operator, value} objects");
+        }
+    }
+
     public boolean evaluate(String conditionsJson, Map<String, Object> payload) {
         if (conditionsJson == null || conditionsJson.isBlank() || conditionsJson.trim().equals("[]") || conditionsJson.trim().equals("{}")) {
             return true;
@@ -46,6 +74,7 @@ public class ConditionEvaluator {
         }
 
         try {
+            if (!validate(conditionsJson).isEmpty()) return false;
             List<Map<String, String>> conditions = objectMapper.readValue(conditionsJson, new TypeReference<>() {});
             if (conditions.isEmpty()) {
                 return true;
@@ -56,9 +85,7 @@ public class ConditionEvaluator {
                 String operator = condition.get("operator");
                 String expectedValue = condition.get("value");
 
-                if (field == null || operator == null || expectedValue == null) {
-                    continue;
-                }
+                if (field == null || operator == null || expectedValue == null) return false;
 
                 if (!WHITELISTED_FIELDS.contains(field)) {
                     log.warn("Ignored non-whitelisted condition field: {}", field);

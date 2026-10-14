@@ -10,7 +10,9 @@ import java.time.LocalDateTime;
 @Table(
         name = "verification_reviews",
         indexes = {
-                @Index(name = "idx_verif_reviews_case_id", columnList = "verification_case_id")
+                @Index(name = "idx_verif_reviews_case_id", columnList = "verification_case_id"),
+                @Index(name = "idx_verif_reviews_stage_id", columnList = "verification_stage_id"),
+                @Index(name = "idx_verif_reviews_created", columnList = "created_at DESC")
         }
 )
 @Getter
@@ -28,6 +30,10 @@ public class VerificationReview {
     @JoinColumn(name = "verification_case_id", nullable = false)
     private CompanyVerificationCase verificationCase;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "verification_stage_id")
+    private VerificationStage verificationStage;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "reviewer_id", nullable = false)
     private User reviewer;
@@ -35,9 +41,24 @@ public class VerificationReview {
     @Column(name = "action", nullable = false, length = 50)
     private String action;
 
+    @Column(name = "decision_type", length = 50)
+    private String decisionType;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "stage_type", length = 50)
     private VerificationStageType stageType;
+
+    @Column(name = "stage_key", length = 64)
+    private String stageKey;
+
+    @Column(name = "internal_notes", columnDefinition = "TEXT")
+    private String internalNotes;
+
+    @Column(name = "applicant_feedback", columnDefinition = "TEXT")
+    private String applicantFeedback;
+
+    @Column(name = "associated_evidence_ids")
+    private String associatedEvidenceIds;
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;

@@ -27,7 +27,7 @@ public class UserSessionServiceImpl implements UserSessionService {
 
     @Override
     public List<UserSessionDto> getActiveSessions(String username, HttpServletRequest request) {
-        String userKey = (username != null && !username.isBlank()) ? username.toLowerCase() : "admin@hyrr.io";
+        String userKey = requireUsername(username);
 
         Map<String, UserSessionDto> userSessions = userSessionsMap.computeIfAbsent(userKey, k -> new ConcurrentHashMap<>());
 
@@ -62,7 +62,7 @@ public class UserSessionServiceImpl implements UserSessionService {
 
     @Override
     public void revokeSession(String username, String sessionId) {
-        String userKey = (username != null && !username.isBlank()) ? username.toLowerCase() : "admin@hyrr.io";
+        String userKey = requireUsername(username);
         Map<String, UserSessionDto> userSessions = userSessionsMap.get(userKey);
         if (userSessions != null) {
             userSessions.remove(sessionId);
@@ -73,7 +73,7 @@ public class UserSessionServiceImpl implements UserSessionService {
 
     @Override
     public void revokeAllOtherSessions(String username, HttpServletRequest request) {
-        String userKey = (username != null && !username.isBlank()) ? username.toLowerCase() : "admin@hyrr.io";
+        String userKey = requireUsername(username);
         UserSessionDto currentSession = extractCurrentSession(request);
 
         Map<String, UserSessionDto> userSessions = userSessionsMap.get(userKey);
@@ -99,11 +99,13 @@ public class UserSessionServiceImpl implements UserSessionService {
 
     @Override
     public void logout(String username, String jwtToken, HttpServletRequest request) {
-        String userKey = (username != null && !username.isBlank()) ? username.toLowerCase() : "unknown";
+        String userKey = requireUsername(username);
 
         if (jwtToken != null && !jwtToken.isBlank()) {
-            long duration = jwtTokenProvider != null ? jwtTokenProvider.getExpirationMs() : 86400000L;
-            tokenBlacklistService.blacklistToken(jwtToken, duration);
+            long remainingLifetime = jwtTokenProvider != null ? jwtTokenProvider.getRemainingLifetimeMs(jwtToken) : 0;
+            if (remainingLifetime > 0) {
+                tokenBlacklistService.blacklistToken(jwtToken, remainingLifetime);
+            }
         }
 
         if (request != null) {
@@ -145,6 +147,13 @@ public class UserSessionServiceImpl implements UserSessionService {
                 .current(true)
                 .status("Active Now")
                 .build();
+    }
+
+    private String requireUsername(String username) {
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException("An authenticated username is required");
+        }
+        return username.trim().toLowerCase();
     }
 
     private String extractClientIp(HttpServletRequest request) {

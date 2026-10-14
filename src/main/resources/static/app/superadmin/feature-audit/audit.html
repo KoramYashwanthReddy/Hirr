@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feature Audit &amp; Security — HirrApp Super Admin</title>
+    <link rel="stylesheet" href="/app/superadmin/components/sidebar/sidebar.css">
+    <link rel="stylesheet" href="audit.css">
+</head>
+<body>
+    <div class="sa-app-layout">
+        <!-- Shared Super Admin Sidebar -->
+        <aside class="sa-sidebar-container" id="sidebar-container"></aside>
+
+        <!-- Main Content Area -->
+        <main class="sa-main-content">
+            <div class="audit-container">
+                <!-- Page Header -->
+                <header class="audit-header">
+                    <div class="header-title-section">
+                        <h1>
+                            Feature Audit &amp; Security
+                            <span id="integrity-badge" class="integrity-badge verified" title="Cryptographic SHA-256 hash chain status">
+                                <span class="integrity-dot"></span>
+                                <span id="integrity-status-text">INTEGRITY VERIFIED</span>
+                            </span>
+                        </h1>
+                        <p>Immutable administrative accountability, before-and-after change diffs, security incidents, and tamper-evident history</p>
+                    </div>
+                    <div class="header-actions">
+                        <button id="btn-verify-integrity" class="btn btn-secondary" title="Execute cryptographic hash chain verification">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            Verify Integrity
+                        </button>
+                        <button id="btn-export-csv" class="btn btn-secondary" title="Export audit trail to CSV">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                            Export CSV
+                        </button>
+                        <button id="btn-refresh" class="btn btn-primary" title="Refresh audit log stream">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                            Refresh
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Overview KPI Cards -->
+                <section class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Total Audit Records</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--text-muted)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        </div>
+                        <div id="kpi-total" class="kpi-value">—</div>
+                        <div class="kpi-subtext" id="kpi-period-label">Append-only audit ledger</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Successful Operations</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--success)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </div>
+                        <div id="kpi-success" class="kpi-value text-success">—</div>
+                        <div class="kpi-subtext"><span id="kpi-config-count">—</span> configuration changes</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Security Incidents</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        </div>
+                        <div id="kpi-security" class="kpi-value text-danger">—</div>
+                        <div class="kpi-subtext">Unauthorized attempts &amp; alerts</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card-header">
+                            <span class="kpi-title">Chain Integrity Status</span>
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                        <div id="kpi-integrity" class="kpi-value text-accent">VERIFIED</div>
+                        <div class="kpi-subtext"><span id="kpi-verified-records">—</span> records cryptographically sealed</div>
+                    </div>
+                </section>
+
+                <!-- Filter & Controls Toolbar -->
+                <section class="filter-panel">
+                    <div class="filter-row">
+                        <div class="search-box">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text" id="filter-search" placeholder="Search action, summary, actor, or event ID..." autocomplete="off">
+                        </div>
+
+                        <select id="filter-category" class="filter-select">
+                            <option value="ALL">All Categories</option>
+                            <option value="CONFIGURATION">Configuration</option>
+                            <option value="SECURITY">Security</option>
+                            <option value="LIFECYCLE">Lifecycle</option>
+                            <option value="INTEGRITY">Integrity</option>
+                            <option value="OPERATIONAL">Operational</option>
+                        </select>
+
+                        <select id="filter-outcome" class="filter-select">
+                            <option value="ALL">All Outcomes</option>
+                            <option value="SUCCESS">SUCCESS</option>
+                            <option value="FAILURE">FAILURE</option>
+                        </select>
+
+                        <select id="filter-resource" class="filter-select">
+                            <option value="ALL">All Resource Types</option>
+                            <option value="FEATURE_FLAG">Feature Flag</option>
+                            <option value="ENVIRONMENT">Environment</option>
+                            <option value="TARGETING_RULE">Targeting Rule</option>
+                            <option value="ROLLOUT">Rollout</option>
+                            <option value="SCHEDULE">Schedule</option>
+                            <option value="COMPANY_OVERRIDE">Company Override</option>
+                            <option value="DEPENDENCY">Dependency</option>
+                            <option value="SECURITY_EVENT">Security Event</option>
+                        </select>
+
+                        <select id="filter-environment" class="filter-select">
+                            <option value="ALL">All Environments</option>
+                            <option value="Production">Production</option>
+                            <option value="Staging">Staging</option>
+                            <option value="Development">Development</option>
+                        </select>
+
+                        <button id="btn-security-filter" class="btn-pill" title="Toggle security events only">
+                            <span class="security-dot"></span>
+                            Security Only
+                        </button>
+                    </div>
+
+                    <div class="filter-subrow">
+                        <div class="time-pills">
+                            <button class="time-pill" data-range="24h">24 Hours</button>
+                            <button class="time-pill" data-range="7d">7 Days</button>
+                            <button class="time-pill" data-range="30d">30 Days</button>
+                            <button class="time-pill active" data-range="ALL">All Time</button>
+                        </div>
+                        <div class="active-filter-indicator" id="filter-status-indicator">Showing all audit records</div>
+                    </div>
+                </section>
+
+                <!-- Audit Events Table Card -->
+                <section class="table-card">
+                    <div class="table-wrapper">
+                        <table class="audit-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp (UTC)</th>
+                                    <th>Event ID</th>
+                                    <th>Category</th>
+                                    <th>Action</th>
+                                    <th>Resource</th>
+                                    <th>Feature Key</th>
+                                    <th>Actor</th>
+                                    <th>Outcome</th>
+                                    <th>Change Summary</th>
+                                    <th>Integrity</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-table-body">
+                                <tr>
+                                    <td colspan="11" class="loading-state">
+                                        <div class="spinner"></div>
+                                        <span>Loading feature audit log stream...</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="pagination-footer">
+                        <div class="pagination-info" id="pagination-info">Showing 0 of 0 records</div>
+                        <div class="pagination-controls">
+                            <button id="btn-prev-page" class="btn-page" disabled>Previous</button>
+                            <span id="page-indicator" class="page-indicator">Page 1 of 1</span>
+                            <button id="btn-next-page" class="btn-page" disabled>Next</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Audit Event Detail Drawer / Modal -->
+    <div id="detail-drawer" class="drawer-overlay" style="display: none;">
+        <div class="drawer-panel">
+            <div class="drawer-header">
+                <div>
+                    <h2 id="drawer-action-title">Audit Event Details</h2>
+                    <span id="drawer-event-id" class="drawer-subtitle"></span>
+                </div>
+                <button id="btn-close-drawer" class="btn-close" title="Close drawer">&times;</button>
+            </div>
+
+            <div class="drawer-body">
+                <!-- Metadata Grid -->
+                <div class="metadata-grid">
+                    <div class="meta-item">
+                        <span class="meta-label">Timestamp</span>
+                        <span id="detail-timestamp" class="meta-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Actor</span>
+                        <span id="detail-actor" class="meta-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Outcome</span>
+                        <span id="detail-outcome" class="meta-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Reason Code</span>
+                        <span id="detail-reason" class="meta-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Resource Type</span>
+                        <span id="detail-resource-type" class="meta-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Feature Key</span>
+                        <span id="detail-feature-key" class="meta-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Client IP</span>
+                        <span id="detail-ip" class="meta-value">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Correlation ID</span>
+                        <span id="detail-correlation" class="meta-value mono">—</span>
+                    </div>
+                </div>
+
+                <!-- Integrity Hash Box -->
+                <div class="integrity-box">
+                    <div class="integrity-box-header">
+                        <span class="integrity-box-title">Cryptographic Hash Attestation</span>
+                        <span id="detail-hash-badge" class="badge badge-success">VALID</span>
+                    </div>
+                    <div class="hash-row">
+                        <span class="hash-label">Record Hash:</span>
+                        <code id="detail-record-hash" class="hash-code">—</code>
+                    </div>
+                    <div class="hash-row">
+                        <span class="hash-label">Previous Hash:</span>
+                        <code id="detail-previous-hash" class="hash-code">—</code>
+                    </div>
+                </div>
+
+                <!-- Change Summary -->
+                <div class="change-summary-section">
+                    <h3>Change Summary</h3>
+                    <p id="detail-change-summary" class="summary-text">—</p>
+                    <div id="detail-diff-summary" class="diff-summary-box"></div>
+                </div>
+
+                <!-- Before & After State Diffs -->
+                <div class="state-diff-container">
+                    <div class="state-diff-box">
+                        <div class="state-box-header">
+                            <span>Before Configuration State</span>
+                            <span class="badge badge-neutral">PREVIOUS</span>
+                        </div>
+                        <pre id="detail-before-state" class="state-code">null</pre>
+                    </div>
+
+                    <div class="state-diff-box">
+                        <div class="state-box-header">
+                            <span>After Configuration State</span>
+                            <span class="badge badge-neutral">CURRENT</span>
+                        </div>
+                        <pre id="detail-after-state" class="state-code">null</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Integrity Verification Modal -->
+    <div id="integrity-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Cryptographic Chain Verification Report</h3>
+                <button id="btn-close-integrity-modal" class="btn-close">&times;</button>
+            </div>
+            <div class="modal-body" id="integrity-modal-body">
+                <div class="spinner"></div>
+                <span>Scanning hash chain...</span>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-dismiss-integrity-modal" class="btn btn-secondary">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="audit.api.js"></script>
+    <script src="audit.js"></script>
+</body>
+</html>

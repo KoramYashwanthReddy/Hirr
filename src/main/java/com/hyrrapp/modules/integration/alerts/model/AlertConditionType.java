@@ -1,0 +1,11 @@
+package com.hyrrapp.modules.integration.alerts.model;
+
+public enum AlertConditionType {
+    INTEGRATION_HEALTH_DEGRADED,
+    INTEGRATION_FAILURE_SPIKE,
+    WEBHOOK_DELIVERY_FAILURE_RATE,
+    WEBHOOK_DEAD_LETTER_THRESHOLD,
+    WORKFLOW_FAILURE_RATE,
+    EVENT_BUS_BACKLOG,
+    OAUTH_TOKEN_EXPIRING
+}

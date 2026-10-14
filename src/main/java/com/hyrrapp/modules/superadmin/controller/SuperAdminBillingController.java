@@ -37,20 +37,7 @@ public class SuperAdminBillingController {
 
     @GetMapping("/active-subscription")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getActiveSubscription() {
-        Map<String, Object> sub = new LinkedHashMap<>();
-        sub.put("planName", "Business Plan");
-        sub.put("status", "Active");
-        sub.put("validUntil", "Nov 30, 2026");
-        sub.put("detailsUrl", "#");
-
-        Map<String, Object> metrics = new LinkedHashMap<>();
-        metrics.put("companies", "5 / 20");
-        metrics.put("users", "120 / 200");
-        metrics.put("jobs", "Unlimited");
-        metrics.put("storage", "50 GB");
-        sub.put("metrics", metrics);
-
-        return ResponseEntity.ok(ApiResponse.success("Active subscription retrieved", sub));
+        return ResponseEntity.ok(ApiResponse.success("Active subscription retrieved", billingService.getActiveSubscriptionOverview()));
     }
 
     // 2. Subscription Plans
@@ -65,6 +52,15 @@ public class SuperAdminBillingController {
             Authentication auth) {
         String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
         return ResponseEntity.ok(ApiResponse.success("Plan created successfully", billingService.createPlan(request, actor)));
+    }
+
+    @DeleteMapping("/plans/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteSubscriptionPlan(
+            @PathVariable Long id,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        billingService.deletePlan(id, actor);
+        return ResponseEntity.ok(ApiResponse.success("Plan deleted successfully", null));
     }
 
     @PatchMapping("/plans/{id}/status")
@@ -468,6 +464,12 @@ public class SuperAdminBillingController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> getUsageAnalytics() {
         return ResponseEntity.ok(ApiResponse.success("Usage analytics retrieved",
                 billingAnalyticsService.getUsageAnalytics()));
+    }
+
+    @GetMapping("/quotas")
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getTenantQuotas() {
+        return ResponseEntity.ok(ApiResponse.success("Tenant quotas retrieved",
+                entitlementService.getUsageLimitsOverview()));
     }
 
     @GetMapping("/analytics/export")

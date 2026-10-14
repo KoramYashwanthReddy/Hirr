@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
         },
         indexes = {
                 @Index(name = "idx_verif_stages_case_id", columnList = "verification_case_id"),
+                @Index(name = "idx_verif_stages_key", columnList = "verification_case_id, stage_key"),
                 @Index(name = "idx_verif_stages_status", columnList = "status")
         }
 )
@@ -35,6 +36,26 @@ public class VerificationStage {
     @Enumerated(EnumType.STRING)
     @Column(name = "stage_type", nullable = false, length = 50)
     private VerificationStageType stageType;
+
+    @Column(name = "stage_key", length = 64)
+    private String stageKey;
+
+    @Column(name = "stage_name")
+    private String stageName;
+
+    @Column(name = "is_mandatory", nullable = false)
+    @Builder.Default
+    private boolean isMandatory = true;
+
+    @Column(name = "is_applicable", nullable = false)
+    @Builder.Default
+    private boolean isApplicable = true;
+
+    @Column(name = "applicability_reason")
+    private String applicabilityReason;
+
+    @Column(name = "stage_data", columnDefinition = "TEXT")
+    private String stageData;
 
     @Column(name = "sequence", nullable = false)
     private Integer sequence;

@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
         name = "verification_documents",
         indexes = {
                 @Index(name = "idx_verif_docs_case_id", columnList = "verification_case_id"),
+                @Index(name = "idx_verif_docs_stage_id", columnList = "verification_stage_id"),
+                @Index(name = "idx_verif_docs_type", columnList = "verification_case_id, document_type"),
                 @Index(name = "idx_verif_docs_status", columnList = "status")
         }
 )
@@ -37,6 +39,9 @@ public class VerificationDocument {
     @Column(name = "document_type", nullable = false, length = 50)
     private VerificationDocumentType documentType;
 
+    @Column(name = "evidence_category", length = 60)
+    private String evidenceCategory;
+
     @Column(name = "storage_reference")
     private String storageReference;
 
@@ -56,6 +61,17 @@ public class VerificationDocument {
     @Column(name = "status", nullable = false, length = 50)
     @Builder.Default
     private VerificationDocumentStatus status = VerificationDocumentStatus.SUBMITTED;
+
+    @Column(name = "validation_status", length = 50)
+    @Builder.Default
+    private String validationStatus = "PENDING";
+
+    @Column(name = "is_archived", nullable = false)
+    @Builder.Default
+    private boolean isArchived = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     @Basic(fetch = FetchType.LAZY)
     @Column(name = "file_data")

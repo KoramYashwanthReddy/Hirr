@@ -104,9 +104,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const existingToken = storage.getToken();
-        const existingUser = storage.getUser();
+        if (existingToken) {
+            let existingUser;
+            try {
+                const response = await authApi.getCurrentUser();
+                existingUser = response && response.success ? response.data : null;
+            } catch (error) {
+                storage.clearAuth();
+                existingUser = null;
+            }
 
-        if (existingToken && existingUser) {
+        if (existingUser) {
             if (inviteToken) {
                 try {
                     const invRes = await fetch(`/api/invitations/${encodeURIComponent(inviteToken)}/validate`);

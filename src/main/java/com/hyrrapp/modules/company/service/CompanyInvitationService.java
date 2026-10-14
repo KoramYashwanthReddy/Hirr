@@ -72,28 +72,7 @@ public class CompanyInvitationService {
 
         // 1. RBAC check: Inviter must be COMPANY_OWNER, COMPANY_ADMIN, or Platform ADMIN / SUPER_ADMIN
         if (inviter.getRole() != Role.ADMIN && inviter.getRole() != Role.SUPER_ADMIN) {
-            Optional<CompanyMember> inviterMemberOpt = memberRepository.findByCompanyIdAndUserId(companyId, inviter.getId());
-            CompanyMember inviterMember;
-            if (inviterMemberOpt.isEmpty()) {
-                // Auto-resolve: if companyId passed from frontend is default/mismatched, check user's actual active company memberships!
-                List<CompanyMember> userMemberships = memberRepository.findByUserId(inviter.getId());
-                Optional<CompanyMember> ownerAdminMembership = userMemberships.stream()
-                        .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE &&
-                                (m.getRole() == CompanyRole.COMPANY_OWNER || m.getRole() == CompanyRole.COMPANY_ADMIN))
-                        .findFirst();
-                if (ownerAdminMembership.isPresent()) {
-                    inviterMember = ownerAdminMembership.get();
-                    companyId = inviterMember.getCompany().getId();
-                } else {
-                    throw new org.springframework.security.access.AccessDeniedException("You are not an owner or admin of this organization");
-                }
-            } else {
-                inviterMember = inviterMemberOpt.get();
-            }
-
-            if (inviterMember.getRole() != CompanyRole.COMPANY_OWNER && inviterMember.getRole() != CompanyRole.COMPANY_ADMIN) {
-                throw new org.springframework.security.access.AccessDeniedException("Only organization owners and admins can invite team members");
-            }
+            requireCompanyAdmin(companyId, inviter);
         }
 
         // 2. Strict Role Protection: Cannot invite platform ADMIN or COMPANY_OWNER via generic invitation
@@ -400,15 +379,7 @@ public class CompanyInvitationService {
     @Transactional(readOnly = true)
     public List<InvitationResponse> getCompanyInvitations(Long companyId, User currentUser) {
         if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN) {
-            Optional<CompanyMember> memberOpt = memberRepository.findByCompanyIdAndUserId(companyId, currentUser.getId());
-            if (memberOpt.isEmpty()) {
-                List<CompanyMember> memberships = memberRepository.findByUserId(currentUser.getId());
-                if (!memberships.isEmpty()) {
-                    companyId = memberships.get(0).getCompany().getId();
-                } else {
-                    throw new org.springframework.security.access.AccessDeniedException("Access denied: You are not a member of this company");
-                }
-            }
+            requireCompanyAdmin(companyId, currentUser);
         }
 
         return invitationRepository.findByCompanyIdAndStatus(companyId, InvitationStatus.PENDING).stream()
@@ -419,23 +390,7 @@ public class CompanyInvitationService {
     @Transactional
     public void revokeInvitation(Long companyId, Long invitationId, User actor) {
         if (actor.getRole() != Role.ADMIN && actor.getRole() != Role.SUPER_ADMIN) {
-            Optional<CompanyMember> memberOpt = memberRepository.findByCompanyIdAndUserId(companyId, actor.getId());
-            CompanyMember member;
-            if (memberOpt.isEmpty()) {
-                List<CompanyMember> memberships = memberRepository.findByUserId(actor.getId());
-                if (!memberships.isEmpty()) {
-                    member = memberships.get(0);
-                    companyId = member.getCompany().getId();
-                } else {
-                    throw new org.springframework.security.access.AccessDeniedException("Access denied: You are not a member of this company");
-                }
-            } else {
-                member = memberOpt.get();
-            }
-
-            if (member.getRole() != CompanyRole.COMPANY_OWNER && member.getRole() != CompanyRole.COMPANY_ADMIN) {
-                throw new org.springframework.security.access.AccessDeniedException("Only owners and admins can revoke invitations");
-            }
+            requireCompanyAdmin(companyId, actor);
         }
 
         CompanyInvitation invitation = invitationRepository.findById(invitationId)
@@ -491,23 +446,7 @@ public class CompanyInvitationService {
     @Transactional
     public InvitationResponse resendInvitation(Long companyId, Long invitationId, User actor) {
         if (actor.getRole() != Role.ADMIN && actor.getRole() != Role.SUPER_ADMIN) {
-            Optional<CompanyMember> memberOpt = memberRepository.findByCompanyIdAndUserId(companyId, actor.getId());
-            CompanyMember member;
-            if (memberOpt.isEmpty()) {
-                List<CompanyMember> memberships = memberRepository.findByUserId(actor.getId());
-                if (!memberships.isEmpty()) {
-                    member = memberships.get(0);
-                    companyId = member.getCompany().getId();
-                } else {
-                    throw new org.springframework.security.access.AccessDeniedException("Access denied: You are not a member of this company");
-                }
-            } else {
-                member = memberOpt.get();
-            }
-
-            if (member.getRole() != CompanyRole.COMPANY_OWNER && member.getRole() != CompanyRole.COMPANY_ADMIN) {
-                throw new org.springframework.security.access.AccessDeniedException("Only owners and admins can resend invitations");
-            }
+            requireCompanyAdmin(companyId, actor);
         }
 
         CompanyInvitation invitation = invitationRepository.findById(invitationId)
@@ -544,6 +483,20 @@ public class CompanyInvitationService {
         });
 
         return mapToResponse(saved);
+    }
+
+    private CompanyMember requireCompanyAdmin(Long companyId, User actor) {
+        if (actor == null || !actor.isEnabled()) {
+            throw new org.springframework.security.access.AccessDeniedException("An active account is required");
+        }
+        CompanyMember member = memberRepository.findByCompanyIdAndUserId(companyId, actor.getId())
+                .filter(candidate -> candidate.getStatus() == CompanyMemberStatus.ACTIVE)
+                .orElseThrow(() -> new org.springframework.security.access.AccessDeniedException(
+                        "Access denied: no active membership for this company"));
+        if (member.getRole() != CompanyRole.COMPANY_OWNER && member.getRole() != CompanyRole.COMPANY_ADMIN) {
+            throw new org.springframework.security.access.AccessDeniedException("Only active owners and admins may manage invitations");
+        }
+        return member;
     }
 
     private void dispatchInvitationEmails(Long invitationId, String companyName, String inviterDisplayName, String email, String fullName, String department, String formattedRole, String expDateFmt, String personalMessage, String token) {
@@ -619,11 +572,14 @@ public class CompanyInvitationService {
 
     @Transactional(readOnly = true)
     public List<com.hyrrapp.modules.company.dto.InvitationEmailLogResponse> getInvitationEmailLogs(Long companyId, Long invitationId, User actor) {
+        if (actor.getRole() != Role.ADMIN && actor.getRole() != Role.SUPER_ADMIN) {
+            requireCompanyAdmin(companyId, actor);
+        }
         CompanyInvitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
 
         if (!invitation.getCompany().getId().equals(companyId)) {
-            throw new BadRequestException("Invitation does not belong to this company");
+            throw new ResourceNotFoundException("Invitation not found");
         }
 
         List<com.hyrrapp.modules.email.entity.EmailMessage> logs = emailMessageRepository.findByRecipientEmailOrderByCreatedAtDesc(invitation.getEmail());
@@ -647,11 +603,14 @@ public class CompanyInvitationService {
 
     @Transactional
     public com.hyrrapp.modules.email.dto.EmailResponse retryInvitationEmail(Long companyId, Long invitationId, Long emailId, User actor) {
+        if (actor.getRole() != Role.ADMIN && actor.getRole() != Role.SUPER_ADMIN) {
+            requireCompanyAdmin(companyId, actor);
+        }
         CompanyInvitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
 
         if (!invitation.getCompany().getId().equals(companyId)) {
-            throw new BadRequestException("Invitation does not belong to this company");
+            throw new ResourceNotFoundException("Invitation not found");
         }
 
         return emailService.retryFailedEmail(emailId, invitation.getEmail());

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface AutomationRuleRepository extends JpaRepository<AutomationRule, Long> {
@@ -13,4 +14,8 @@ public interface AutomationRuleRepository extends JpaRepository<AutomationRule, 
     List<AutomationRule> findByEventTypeAndEnabledTrueOrderByPriorityAsc(EventType eventType);
 
     List<AutomationRule> findAllByOrderByPriorityAscIdAsc();
+
+    List<AutomationRule> findByOwnerUserIdOrderByPriorityAscIdAsc(Long ownerUserId);
+
+    Optional<AutomationRule> findByIdAndOwnerUserId(Long id, Long ownerUserId);
 }

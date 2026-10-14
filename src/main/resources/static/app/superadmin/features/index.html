@@ -138,27 +138,29 @@
                             <div class="sa-ff-metric-card">
                                 <div class="sa-ff-metric-top">
                                     <div class="sa-fmetric-icon blue">
-                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
                                     </div>
-                                    <span class="sa-fmetric-label">Scheduled Changes</span>
+                                    <span class="sa-fmetric-label">Archived Flags</span>
                                 </div>
                                 <div class="sa-ff-metric-middle">
-                                    <div class="sa-fmetric-val" id="ff-stat-scheduled">2</div>
+                                    <div class="sa-fmetric-val" id="ff-stat-archived">0</div>
                                 </div>
                                 <div class="sa-ff-metric-bottom">
-                                    <div class="sa-fmetric-subtrend up">
-                                        <span>&uarr; 100%</span>
-                                        <span style="color:#64748b; font-weight:400;">vs last month</span>
+                                    <div class="sa-fmetric-subtrend" style="color:#64748b;">
+                                        <span>Lifecycle state</span>
                                     </div>
                                     <svg class="sa-fmetric-sparkline" viewBox="0 0 70 24">
-                                        <path d="M 0 20 Q 25 15, 45 10 T 70 5" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round"/>
+                                        <path d="M 0 18 Q 30 18, 70 18" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
                                     </svg>
                                 </div>
                             </div>
                         </div>
 
+                        <!-- Alert / Notification Container -->
+                        <div id="ff-alert-container" style="margin-top:1rem;"></div>
+
                         <!-- FULL-WIDTH FEATURE FLAGS CONTENT AREA -->
-                        <div class="sa-ff-full-col" style="margin-top:1.25rem;">
+                        <div class="sa-ff-full-col" style="margin-top:0.75rem;">
                             
                             <!-- TABLE CARD -->
                             <div class="sa-ff-table-card">
@@ -174,33 +176,28 @@
                                             <option value="ALL">All Statuses</option>
                                             <option value="Enabled">Enabled</option>
                                             <option value="Disabled">Disabled</option>
-                                            <option value="Scheduled">Scheduled</option>
+                                            <option value="Archived">Archived</option>
                                         </select>
 
-                                        <select class="sa-select-filter-ff" id="filterFFEnv">
-                                            <option value="ALL">All Environments</option>
-                                            <option value="Production">Production</option>
-                                            <option value="Staging">Staging</option>
+                                        <select class="sa-select-filter-ff" id="filterFFCategory">
+                                            <option value="ALL">All Categories</option>
+                                            <option value="AI & Automation">AI &amp; Automation</option>
+                                            <option value="Recruitment">Recruitment</option>
+                                            <option value="Integrations">Integrations</option>
+                                            <option value="Analytics & Reporting">Analytics &amp; Reporting</option>
+                                            <option value="Communications">Communications</option>
+                                            <option value="Candidate Tools">Candidate Tools</option>
+                                            <option value="Security & Verification">Security &amp; Verification</option>
+                                            <option value="System">System</option>
                                         </select>
 
-                                        <select class="sa-select-filter-ff">
-                                            <option>All Scopes</option>
-                                            <option>All Tenants</option>
-                                            <option>Enterprise</option>
-                                            <option>Selective</option>
-                                        </select>
-
-                                        <select class="sa-select-filter-ff">
-                                            <option>All Rollout Types</option>
-                                            <option>Percentage</option>
-                                            <option>Global</option>
-                                        </select>
-
-                                        <select class="sa-select-filter-ff">
-                                            <option>All Owners</option>
-                                            <option>System Admin</option>
-                                            <option>Product Team</option>
-                                            <option>Compliance</option>
+                                        <select class="sa-select-filter-ff" id="filterFFOwner">
+                                            <option value="">All Owners</option>
+                                            <option value="Platform Team">Platform Team</option>
+                                            <option value="Product Team">Product Team</option>
+                                            <option value="Compliance">Compliance</option>
+                                            <option value="Analytics Team">Analytics Team</option>
+                                            <option value="System Admin">System Admin</option>
                                         </select>
 
                                         <button class="sa-btn-reset-ff" id="btnResetFFFilters">
@@ -217,6 +214,7 @@
                                                     <th style="width: 25px;"><input type="checkbox"></th>
                                                     <th>FEATURE FLAG <span style="color:#2563eb;">&uarr;</span></th>
                                                     <th>DESCRIPTION</th>
+                                                    <th>CATEGORY</th>
                                                     <th>ENVIRONMENT</th>
                                                     <th>SCOPE</th>
                                                     <th>ROLLOUT</th>
@@ -975,13 +973,109 @@
                                 </div>
 
                                 <!-- Action Buttons -->
-                                <div style="display:flex; gap:0.65rem; margin-top:0.5rem;">
-                                    <button class="sa-btn-disable-feature" id="btnFfdDisable">Disable Feature</button>
-                                    <button class="sa-btn-edit-flag" id="btnFfdEdit">
+                                <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.5rem;">
+                                    <button class="sa-btn-disable-feature" id="btnFfdDisable" style="flex:1;">Disable Feature</button>
+                                    <button class="sa-btn-edit-flag" id="btnFfdEdit" style="flex:1;">
                                         <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                         Edit Flag
                                     </button>
+                                    <button class="sa-btn-archive-feature" id="btnFfdArchive" style="flex:1;">
+                                        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                                        Archive
+                                    </button>
+                                    <button class="sa-btn-history-feature" id="btnFfdHistory" style="flex:1;">
+                                        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        History
+                                    </button>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- EDIT FEATURE FLAG MODAL -->
+                    <div id="ff-edit-modal" class="sa-modal-backdrop hidden">
+                        <div class="sa-modal-card" style="width: 500px;">
+                            <div class="sa-modal-header">
+                                <div style="display:flex; align-items:center; gap:0.6rem;">
+                                    <div class="sa-sec-icon-box blue" style="width:32px; height:32px;">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </div>
+                                    <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">Edit Feature Flag</h3>
+                                </div>
+                                <button class="sa-ed-close" id="btnCloseEditModal">&times;</button>
+                            </div>
+
+                            <form id="editFeatureForm" style="display:flex; flex-direction:column; gap:0.85rem; padding: 1.15rem 0;">
+                                <input type="hidden" id="edit-ff-id">
+                                <input type="hidden" id="edit-ff-version">
+
+                                <div>
+                                    <label class="sa-label">Feature Key (Immutable)</label>
+                                    <input type="text" id="edit-ff-key" class="sa-input" disabled style="background:#f1f5f9; cursor:not-allowed;">
+                                </div>
+
+                                <div>
+                                    <label class="sa-label">Feature Name <span style="color:#ef4444;">*</span></label>
+                                    <input type="text" id="edit-ff-name" class="sa-input" required maxlength="100">
+                                </div>
+
+                                <div>
+                                    <label class="sa-label">Description</label>
+                                    <textarea id="edit-ff-desc" class="sa-input" rows="3" maxlength="500"></textarea>
+                                </div>
+
+                                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem;">
+                                    <div>
+                                        <label class="sa-label">Category <span style="color:#ef4444;">*</span></label>
+                                        <select id="edit-ff-category" class="sa-input" required>
+                                            <option value="AI & Automation">AI &amp; Automation</option>
+                                            <option value="Recruitment">Recruitment</option>
+                                            <option value="Integrations">Integrations</option>
+                                            <option value="Analytics & Reporting">Analytics &amp; Reporting</option>
+                                            <option value="Communications">Communications</option>
+                                            <option value="Candidate Tools">Candidate Tools</option>
+                                            <option value="Security & Verification">Security &amp; Verification</option>
+                                            <option value="System">System</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="sa-label">Owner</label>
+                                        <input type="text" id="edit-ff-owner" class="sa-input" maxlength="100">
+                                    </div>
+                                </div>
+
+                                <div id="edit-modal-error" style="color:#dc2626; font-size:0.76rem; display:none;"></div>
+
+                                <div style="display:flex; justify-content:flex-end; gap:0.6rem; border-top:1px solid #e2e8f0; padding-top:0.85rem; margin-top:0.5rem;">
+                                    <button type="button" class="sa-btn sa-btn-secondary" id="btnCancelEditModal">Cancel</button>
+                                    <button type="submit" class="sa-btn sa-btn-primary" id="btnSaveEditModal" style="background:#2563eb; border-color:#2563eb;">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- FEATURE FLAG AUDIT HISTORY MODAL -->
+                    <div id="ff-history-modal" class="sa-modal-backdrop hidden">
+                        <div class="sa-modal-card" style="width: 550px; max-height:85vh; display:flex; flex-direction:column;">
+                            <div class="sa-modal-header">
+                                <div style="display:flex; align-items:center; gap:0.6rem;">
+                                    <div class="sa-sec-icon-box blue" style="width:32px; height:32px;">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    </div>
+                                    <div>
+                                        <h3 style="font-size:0.95rem; font-weight:700; color:#0f172a; margin:0;">Configuration History</h3>
+                                        <span id="hist-flag-title" style="font-size:0.72rem; color:#64748b;">AI_RESUME_PARSER</span>
+                                    </div>
+                                </div>
+                                <button class="sa-ed-close" id="btnCloseHistoryModal">&times;</button>
+                            </div>
+
+                            <div id="ff-history-container" style="overflow-y:auto; padding:1rem 0; flex:1; max-height:400px;">
+                                <div style="text-align:center; color:#94a3b8; padding:2rem 0;">Loading history...</div>
+                            </div>
+
+                            <div style="display:flex; justify-content:flex-end; border-top:1px solid #e2e8f0; padding-top:0.85rem;">
+                                <button class="sa-btn sa-btn-secondary" id="btnCloseHistoryBtn">Close</button>
                             </div>
                         </div>
                     </div>

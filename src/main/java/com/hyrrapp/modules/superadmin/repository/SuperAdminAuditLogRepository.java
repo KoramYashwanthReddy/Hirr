@@ -17,6 +17,8 @@ public interface SuperAdminAuditLogRepository extends JpaRepository<SuperAdminAu
 
     List<SuperAdminAuditLog> findTop5ByTargetIdOrderByTimestampDesc(Long targetId);
 
+    List<SuperAdminAuditLog> findByTargetIdOrderByTimestampDesc(Long targetId);
+
     long countByTargetId(Long targetId);
 
     @Query("SELECT l FROM SuperAdminAuditLog l WHERE " +

@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integration Environments &amp; Configuration (M27) — HirrApp</title>
+    <meta name="description" content="Multi-tenant environment isolation, configuration validation engine, safe promotion pipelines, and audit governance.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app/integrations/environments/style.css">
+</head>
+<body>
+
+<div class="env-layout">
+
+    <!-- ── Header ── -->
+    <header class="page-header">
+        <div class="header-left">
+            <p class="eyebrow">Enterprise Integration Platform · Modules 27 &amp; 28</p>
+            <h1>Environment, Versioning &amp; Change Management</h1>
+            <p class="header-sub">Multi-environment isolation, immutable configuration versioning, deterministic diff comparisons, risk assessment, approval workflows, impact analysis, and controlled rollback.</p>
+        </div>
+        <div class="header-actions">
+            <button id="btnNewEnv" class="btn btn-secondary" title="Create a new environment">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                New Environment
+            </button>
+            <button id="btnNewConfig" class="btn btn-secondary" title="Create new draft configuration">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                New Config Draft
+            </button>
+            <a href="/app/integrations/docs/" class="btn btn-secondary" title="API Docs &amp; Developer Portal (M30)">API Docs (M30)</a>
+            <a href="/app/integrations/governance/" class="btn btn-secondary" title="Audit, Compliance &amp; Security Governance (M29)">Governance (M29)</a>
+            <a href="/app/integrations/alerts/" class="btn btn-secondary" title="Alerts &amp; Notifications (M26)">Alerts (M26)</a>
+            <a href="/app/integrations/logs/" class="btn btn-secondary" title="Activity Explorer (M25)">Activity Explorer (M25)</a>
+            <a href="/app/integrations/health/" class="btn btn-secondary" title="Health Diagnostics (M23)">Health (M23)</a>
+            <a href="/app/integrations/" class="btn btn-primary" title="Back to Integrations Hub">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                Integrations Hub
+            </a>
+        </div>
+    </header>
+
+    <!-- ── KPI Summary Cards ── -->
+    <section class="metrics-grid" aria-label="Environment health summary">
+        <div class="metric-card" id="cardTotalEnvs">
+            <div class="metric-label">Active Environments</div>
+            <div class="metric-value" id="valTotalEnvs">-</div>
+            <div class="metric-sub">Logical isolation tiers</div>
+        </div>
+        <div class="metric-card" id="cardActiveConfigs">
+            <div class="metric-label">Active Configurations</div>
+            <div class="metric-value" id="valActiveConfigs">-</div>
+            <div class="metric-sub">Operating in runtime</div>
+        </div>
+        <div class="metric-card" id="cardValidConfigs">
+            <div class="metric-label">Validated Clean</div>
+            <div class="metric-value" id="valValidConfigs" style="color:var(--success);">-</div>
+            <div class="metric-sub">Zero policy/schema warnings</div>
+        </div>
+        <div class="metric-card" id="cardAttentionConfigs">
+            <div class="metric-label">Pending Approvals</div>
+            <div class="metric-value" id="valAttentionConfigs" style="color:var(--warning);">-</div>
+            <div class="metric-sub">Awaiting review / sign-off</div>
+        </div>
+    </section>
+
+    <!-- ── Navigation Tabs ── -->
+    <nav class="nav-tabs" aria-label="Module Views">
+        <button class="nav-tab active" data-tab="tab-configs" id="tabBtnConfigs">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            Environments &amp; Configurations
+        </button>
+        <button class="nav-tab" data-tab="tab-versions" id="tabBtnVersions">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            Version History &amp; Diff
+        </button>
+        <button class="nav-tab" data-tab="tab-approvals" id="tabBtnApprovals">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            Change Approvals
+        </button>
+        <button class="nav-tab" data-tab="tab-promotion" id="tabBtnPromotion">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            Configuration Promotion
+        </button>
+        <button class="nav-tab" data-tab="tab-comparison" id="tabBtnComparison">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/></svg>
+            Environment Comparison
+        </button>
+        <button class="nav-tab" data-tab="tab-audits" id="tabBtnAudits">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            Audit &amp; Governance
+        </button>
+    </nav>
+
+    <!-- ── Tab 1: Environments & Configurations ── -->
+    <main class="tab-pane active" id="tab-configs">
+        <!-- Environment Selection Pills Bar -->
+        <div class="env-selector-bar">
+            <span class="env-selector-label">Target Tier:</span>
+            <div class="env-pills" id="envPillsContainer">
+                <span class="loading-text">Loading environments...</span>
+            </div>
+            <div class="env-meta-actions" id="envMetaActions">
+                <span class="env-badge" id="selectedEnvBadge">DEV</span>
+                <button class="btn btn-sm btn-secondary" id="btnEditEnv" title="Edit environment properties">Edit</button>
+                <button class="btn btn-sm btn-danger" id="btnArchiveEnv" title="Archive environment">Archive</button>
+            </div>
+        </div>
+
+        <!-- Configurations Table Container -->
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title" id="envConfigHeading">Configurations</h2>
+                    <p class="panel-sub" id="envConfigSub">Environment-specific integration settings, validation status, and active runtime releases.</p>
+                </div>
+                <div class="panel-actions">
+                    <button class="btn btn-sm btn-secondary" id="btnRefreshConfigs">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        Refresh
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table" id="tableConfigs">
+                    <thead>
+                        <tr>
+                            <th>Integration Instance</th>
+                            <th>Provider</th>
+                            <th>Release Status</th>
+                            <th>Validation Result</th>
+                            <th>Version</th>
+                            <th>Credential Reference</th>
+                            <th>Last Validated</th>
+                            <th style="text-align:right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyConfigs">
+                        <tr><td colspan="8" class="empty-state">Loading configurations...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ── Tab 2: Promotion Center ── -->
+    <section class="tab-pane" id="tab-promotion">
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Safe Configuration Promotion Pipeline</h2>
+                    <p class="panel-sub">Promote validated configurations safely across environments (e.g., Development &rarr; Testing &rarr; Staging &rarr; Production). Enforces credential segregation, policy validation, and change preview.</p>
+                </div>
+            </div>
+
+            <div class="promotion-form-grid">
+                <div class="form-group">
+                    <label for="promSourceEnv">Source Environment</label>
+                    <select id="promSourceEnv" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                    <label for="promTargetEnv">Target Environment</label>
+                    <select id="promTargetEnv" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                    <label for="promInstance">Integration Instance</label>
+                    <select id="promInstance" class="form-control"></select>
+                </div>
+                <div class="form-group form-actions-align">
+                    <button id="btnPreviewPromotion" class="btn btn-primary">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        Preview Promotion
+                    </button>
+                </div>
+            </div>
+
+            <!-- Promotion Preview Results Container -->
+            <div id="promPreviewCard" class="preview-card" style="display:none;">
+                <div class="preview-header">
+                    <h3 id="promPreviewTitle">Promotion Preview &amp; Safety Audit</h3>
+                    <span id="promAllowedBadge" class="badge">Checking...</span>
+                </div>
+                <p id="promEligibilityText" class="preview-desc"></p>
+
+                <div id="promErrorsContainer" class="alert alert-danger" style="display:none;"></div>
+                <div id="promWarningsContainer" class="alert alert-warning" style="display:none;"></div>
+
+                <div class="preview-diff-box">
+                    <h4>Planned Field-Level Changes</h4>
+                    <div id="promDiffContainer" class="diff-table-container"></div>
+                </div>
+
+                <!-- Target Overrides & Production Guard -->
+                <div class="target-override-box">
+                    <h4>Target Environment Specifics</h4>
+                    <div class="form-group">
+                        <label for="promTargetCredRef">Target Vault Credential Reference (e.g. vault:instance:id:prod)</label>
+                        <input type="text" id="promTargetCredRef" class="form-control" placeholder="Leave blank to preserve target's current credential">
+                        <small class="form-hint">Secrets are never copied from the source environment. Credentials remain strictly isolated.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="promTargetOverrides">Target Configuration Overrides (JSON)</label>
+                        <textarea id="promTargetOverrides" class="form-control code-input" rows="3" placeholder='{"webhookUrl": "https://api.production.domain/callback"}'></textarea>
+                    </div>
+
+                    <div id="promProdConfirmBox" class="prod-confirm-box" style="display:none;">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="chkConfirmProdPromotion">
+                            <span class="warning-text">I confirm promoting this configuration into the live PRODUCTION environment.</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="preview-actions">
+                    <button id="btnExecutePromotion" class="btn btn-primary" disabled>
+                        Execute Promotion
+                    </button>
+                    <button id="btnCancelPromotion" class="btn btn-secondary">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Recent Promotions Log -->
+            <div class="sub-panel">
+                <h3 class="sub-title">Recent Promotion History</h3>
+                <div class="table-responsive">
+                    <table class="data-table" id="tablePromotions">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Instance</th>
+                                <th>Pipeline</th>
+                                <th>Result</th>
+                                <th>Summary</th>
+                                <th>Promoted By</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyPromotions">
+                            <tr><td colspan="6" class="empty-state">No promotion operations recorded yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Tab 3: Environment Comparison ── -->
+    <section class="tab-pane" id="tab-comparison">
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Cross-Environment Configuration Comparison</h2>
+                    <p class="panel-sub">Compare active settings between two environments to detect drift, missing configuration keys, or schema discrepancies.</p>
+                </div>
+            </div>
+
+            <div class="promotion-form-grid">
+                <div class="form-group">
+                    <label for="compSourceEnv">Base Environment</label>
+                    <select id="compSourceEnv" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                    <label for="compTargetEnv">Compare Against</label>
+                    <select id="compTargetEnv" class="form-control"></select>
+                </div>
+                <div class="form-group form-actions-align">
+                    <button id="btnRunComparison" class="btn btn-primary">
+                        Run Comparison
+                    </button>
+                </div>
+            </div>
+
+            <div id="compResultsContainer" class="comparison-results">
+                <div class="empty-state">Select environments above and run comparison.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Tab 4: Audit & Governance ── -->
+    <section class="tab-pane" id="tab-audits">
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Configuration Audit Trail</h2>
+                    <p class="panel-sub">Tamper-evident log of all environment configurations, activations, rollbacks, and promotions. Secrets are cryptographically sanitized.</p>
+                </div>
+                <button class="btn btn-sm btn-secondary" id="btnRefreshAudits">Refresh Logs</button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="data-table" id="tableAudits">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Operation</th>
+                            <th>Performer</th>
+                            <th>Tenant Scope</th>
+                            <th>Details</th>
+                            <th>Outcome</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyAudits">
+                        <tr><td colspan="6" class="empty-state">Loading audit logs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Tab: Version History & Comparison (Module 28) ── -->
+    <section class="tab-pane" id="tab-versions">
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2>Integration Version History &amp; Immutable Revisions</h2>
+                    <p class="card-sub">Traceable audit snapshots, SHA-256 content checksums, change risk classifications, and zero-downtime rollback.</p>
+                </div>
+                <div class="filter-controls">
+                    <select id="verEnvSelect" class="form-control" style="width:180px;"></select>
+                    <select id="verInstSelect" class="form-control" style="width:200px;"></select>
+                    <button class="btn btn-secondary" id="btnRefreshVersions">Refresh</button>
+                    <button class="btn btn-primary" id="btnCreateNewRevision">New Revision</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Version</th>
+                            <th>Status</th>
+                            <th>Validation</th>
+                            <th>Approval</th>
+                            <th>Classification &amp; Risk</th>
+                            <th>Checksum (SHA-256)</th>
+                            <th>Change Summary</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyVersions">
+                        <tr><td colspan="9" class="empty-state">Select an environment and instance to view revision history.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Tab: Change Requests & Approvals (Module 28) ── -->
+    <section class="tab-pane" id="tab-approvals">
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2>Change Control &amp; Approval Governance</h2>
+                    <p class="card-sub">Separation-of-duties enforcement, pre-activation risk review, and tamper-evident sign-off records.</p>
+                </div>
+                <div class="filter-controls">
+                    <select id="apprEnvSelect" class="form-control" style="width:180px;"></select>
+                    <button class="btn btn-secondary" id="btnRefreshApprovals">Refresh</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Config Ver</th>
+                            <th>Environment</th>
+                            <th>Integration Instance</th>
+                            <th>Requested By</th>
+                            <th>Risk &amp; Classification</th>
+                            <th>Checksum</th>
+                            <th>Requested At</th>
+                            <th>Review Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyApprovals">
+                        <tr><td colspan="9" class="empty-state">No pending change requests in this environment.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<!-- ── Modal: Environment Create / Edit ── -->
+<div id="modalEnv" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="modalEnvTitle">Create Environment</h3>
+            <button class="modal-close" id="btnCloseEnvModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="formEnv">
+                <input type="hidden" id="envEditId">
+                <div class="form-group">
+                    <label for="envFormKey">Key Identifier <span class="required">*</span></label>
+                    <input type="text" id="envFormKey" class="form-control" placeholder="e.g. staging-qa" required>
+                    <small class="form-hint">Lowercase alphanumeric, hyphens, or underscores only.</small>
+                </div>
+                <div class="form-group">
+                    <label for="envFormName">Display Name <span class="required">*</span></label>
+                    <input type="text" id="envFormName" class="form-control" placeholder="e.g. Staging QA" required>
+                </div>
+                <div class="form-group">
+                    <label for="envFormType">Environment Tier</label>
+                    <select id="envFormType" class="form-control">
+                        <option value="DEVELOPMENT">DEVELOPMENT</option>
+                        <option value="TESTING">TESTING</option>
+                        <option value="STAGING">STAGING</option>
+                        <option value="PRODUCTION">PRODUCTION</option>
+                        <option value="CUSTOM">CUSTOM</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="envFormOrder">Order Index (Pipeline flow)</label>
+                    <input type="number" id="envFormOrder" class="form-control" value="25">
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="envFormIsProd">
+                        <span>Designate as Production Tier (Enforces strict security &amp; HTTPS)</span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label for="envFormDesc">Description</label>
+                    <textarea id="envFormDesc" class="form-control" rows="2" placeholder="Purpose and policy notes..."></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnCancelEnvModal">Cancel</button>
+            <button class="btn btn-primary" id="btnSaveEnvModal">Save Environment</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal: Configuration Editor & Validation ── -->
+<div id="modalConfig" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <h3 id="modalConfigTitle">Configuration Editor</h3>
+            <button class="modal-close" id="btnCloseConfigModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="formConfig">
+                <input type="hidden" id="cfgEditEnvId">
+                <input type="hidden" id="cfgEditConfigId">
+                <input type="hidden" id="cfgEditVersion">
+
+                <div class="form-row">
+                    <div class="form-group col-6">
+                        <label for="cfgInstanceSelect">Integration Instance <span class="required">*</span></label>
+                        <select id="cfgInstanceSelect" class="form-control" required></select>
+                    </div>
+                    <div class="form-group col-6">
+                        <label for="cfgCredRef">Credential Reference (Vault Alias)</label>
+                        <input type="text" id="cfgCredRef" class="form-control" placeholder="e.g. vault:instance:12:dev">
+                        <small class="form-hint">Never enter raw secrets here. Reference vault credentials.</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="label-with-action">
+                        <label for="cfgJsonData">Configuration Parameters (JSON) <span class="required">*</span></label>
+                        <button type="button" class="btn btn-link btn-xs" id="btnFormatJson">Format JSON</button>
+                    </div>
+                    <textarea id="cfgJsonData" class="form-control code-input" rows="8" placeholder='{"webhookUrl": "https://...", "channel": "#general", "syncIntervalMinutes": 15}'></textarea>
+                </div>
+
+                <!-- Validation Output Box -->
+                <div id="cfgValidationOutput" class="validation-box" style="display:none;">
+                    <div class="val-header">
+                        <h4>Validation Engine Findings</h4>
+                        <span id="cfgValStatusBadge" class="badge">VALID</span>
+                    </div>
+                    <p id="cfgValSummaryText" class="val-summary"></p>
+                    <div id="cfgFindingsList" class="val-findings"></div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnValidateConfig">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                Validate Configuration
+            </button>
+            <button class="btn btn-secondary" id="btnPreviewConfigDiff">Preview Diff</button>
+            <button class="btn btn-primary" id="btnSaveConfigDraft">Save Draft</button>
+            <button class="btn btn-success" id="btnActivateConfigModal">Activate in Runtime</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal: Diff Preview ── -->
+<div id="modalDiff" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <h3>Configuration Diff Preview</h3>
+            <button class="modal-close" id="btnCloseDiffModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="diff-notice">Comparing draft configuration (Version <span id="diffProposedVer"></span>) with currently active runtime configuration (Version <span id="diffActiveVer"></span>). Sensitive fields are redacted.</p>
+            <div id="diffPreviewContent" class="diff-table-container"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnCloseDiff">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal: Rollback ── -->
+<div id="modalRollback" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>Rollback Configuration</h3>
+            <button class="modal-close" id="btnCloseRollbackModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="diff-notice">Restore runtime configuration for <strong id="rollbackInstName"></strong> in <strong id="rollbackEnvName"></strong> to a previously validated version.</p>
+            <div class="form-group">
+                <label for="rollbackVersionSelect">Select Target Version</label>
+                <select id="rollbackVersionSelect" class="form-control"></select>
+            </div>
+            <div class="form-group">
+                <label for="rollbackReason">Reason for Rollback</label>
+                <input type="text" id="rollbackReason" class="form-control" placeholder="e.g. Reverting due to downstream endpoint timeout">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnCancelRollback">Cancel</button>
+            <button class="btn btn-danger" id="btnExecuteRollback">Confirm Rollback</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal: Version Diff & Comparison (Module 28) ── -->
+<div id="modalVersionCompare" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-header">
+            <h3>Version Comparison &amp; Risk Assessment</h3>
+            <button class="modal-close" id="btnCloseVersionCompareModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="compare-header-summary">
+                <div class="compare-meta-item">
+                    <span class="compare-label">Source Revision:</span>
+                    <strong id="compareSourceVerBadge" class="badge">v1</strong>
+                </div>
+                <div class="compare-meta-item">
+                    <span class="compare-label">Target Revision:</span>
+                    <strong id="compareTargetVerBadge" class="badge">v2</strong>
+                </div>
+                <div class="compare-meta-item">
+                    <span class="compare-label">Classification:</span>
+                    <span id="compareClassBadge" class="badge">NON_BREAKING</span>
+                </div>
+                <div class="compare-meta-item">
+                    <span class="compare-label">Risk Level:</span>
+                    <span id="compareRiskBadge" class="badge">LOW</span>
+                </div>
+                <div class="compare-meta-item">
+                    <span class="compare-label">Compatibility:</span>
+                    <span id="compareCompatBadge" class="badge">VALIDATED</span>
+                </div>
+            </div>
+
+            <div id="compareRiskReasons" class="alert alert-warning" style="display:none; margin: 12px 0;"></div>
+
+            <h4 style="margin: 16px 0 8px; font-size: 0.95rem;">Field-Level Differences (Credentials Redacted)</h4>
+            <div id="versionCompareDiffTable" class="diff-table-container"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnCloseVersionCompare">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal: Change Impact Analysis (Module 28) ── -->
+<div id="modalImpactAnalysis" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <h3>Change Impact &amp; Dependency Analysis</h3>
+            <button class="modal-close" id="btnCloseImpactModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="impact-metrics-row">
+                <div class="impact-kpi-card">
+                    <span class="impact-kpi-num" id="impactKpiWorkflows">0</span>
+                    <span class="impact-kpi-label">Workflows</span>
+                </div>
+                <div class="impact-kpi-card">
+                    <span class="impact-kpi-num" id="impactKpiWebhooks">0</span>
+                    <span class="impact-kpi-label">Webhooks</span>
+                </div>
+                <div class="impact-kpi-card">
+                    <span class="impact-kpi-num" id="impactKpiAlerts">0</span>
+                    <span class="impact-kpi-label">Alert Monitors</span>
+                </div>
+                <div class="impact-kpi-card">
+                    <span class="impact-kpi-num" id="impactKpiDownstream">0</span>
+                    <span class="impact-kpi-label">Parallel Tiers</span>
+                </div>
+            </div>
+
+            <h4 style="margin: 16px 0 8px; font-size: 0.95rem;">Identified Persisted Dependencies</h4>
+            <div id="impactDependenciesList" class="impact-dependencies-list"></div>
+
+            <h4 style="margin: 16px 0 8px; font-size: 0.95rem;">Operational Mitigations</h4>
+            <ul id="impactMitigationsList" class="mitigations-list"></ul>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnCloseImpact">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal: Submit for Review (Module 28) ── -->
+<div id="modalSubmitReview" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>Submit Change for Review</h3>
+            <button class="modal-close" id="btnCloseSubmitReviewModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="submitReviewConfigId">
+            <p class="diff-notice">Submit configuration revision <strong id="submitReviewVersionText"></strong> in <strong id="submitReviewEnvText"></strong> for formal change approval.</p>
+            <div class="form-group">
+                <label for="submitReviewSummary">Change Summary</label>
+                <input type="text" id="submitReviewSummary" class="form-control" placeholder="e.g. Updating endpoint to v2 webhook handler">
+            </div>
+            <div class="form-group">
+                <label for="submitReviewJustification">Business / Technical Justification</label>
+                <textarea id="submitReviewJustification" class="form-control" rows="3" placeholder="Explain why this change is needed and testing performed..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnCancelSubmitReview">Cancel</button>
+            <button class="btn btn-primary" id="btnConfirmSubmitReview">Submit for Review</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal: Review Decision (Module 28) ── -->
+<div id="modalReviewDecision" class="modal-backdrop" style="display:none;">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>Review Change Request</h3>
+            <button class="modal-close" id="btnCloseReviewDecisionModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="decisionConfigId">
+            <p class="diff-notice">Evaluate configuration version <strong id="decisionVersionText"></strong> requested by <strong id="decisionRequesterText"></strong>.</p>
+            <div id="decisionSeparationAlert" class="alert alert-warning" style="display:none;">
+                Separation of Duties Notice: You are the author of this change request. In production, another administrator must approve.
+            </div>
+            <div class="form-group">
+                <label for="decisionStatusSelect">Decision</label>
+                <select id="decisionStatusSelect" class="form-control">
+                    <option value="APPROVED">APPROVED — Grant production/runtime activation</option>
+                    <option value="CHANGES_REQUESTED">CHANGES_REQUESTED — Request author revisions</option>
+                    <option value="REJECTED">REJECTED — Deny this change request</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="decisionComments">Review Comments / Findings</label>
+                <textarea id="decisionComments" class="form-control" rows="3" placeholder="Provide feedback or sign-off rationale..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnCancelReviewDecision">Cancel</button>
+            <button class="btn btn-primary" id="btnConfirmReviewDecision">Submit Decision</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Toast Notifications Container ── -->
+<div id="toastContainer" class="toast-container"></div>
+
+<script src="/app/integrations/environments/script.js"></script>
+</body>
+</html>

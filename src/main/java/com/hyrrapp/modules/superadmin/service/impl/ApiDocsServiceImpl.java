@@ -456,6 +456,104 @@ public class ApiDocsServiceImpl implements ApiDocsService {
                 .resStatus("Success Response (200)")
                 .resBody("{\n  \"success\": true,\n  \"message\": \"User account permanently deleted\"\n}")
                 .build());
+
+        // Module 4: Verification API Contracts & Validation Architecture
+        endpoints.add(ApiEndpointDto.builder()
+                .id(29L)
+                .method("GET")
+                .path("/api/v1/company-verification/overview")
+                .desc("Retrieve authenticated company's full verification overview, stages, and progress.")
+                .auth("Required (Bearer Token)")
+                .resource("Verification")
+                .rateLimit("100 requests per minute")
+                .contentType("application/json")
+                .pathParams(Collections.emptyList())
+                .reqBody(null)
+                .resStatus("Success Response (200)")
+                .resBody("{\n  \"success\": true,\n  \"message\": \"Verification overview retrieved successfully\",\n  \"data\": {\n    \"caseNumber\": \"VER-2026-ABCD\",\n    \"status\": \"IN_PROGRESS\",\n    \"completionPercentage\": 45,\n    \"isFullyApproved\": false\n  }\n}")
+                .build());
+
+        endpoints.add(ApiEndpointDto.builder()
+                .id(30L)
+                .method("GET")
+                .path("/api/v1/company-verification/stages/{stageKey}/requirements")
+                .desc("Fetch stage prerequisite rules, mandatory fields, and evidence validation requirements.")
+                .auth("Required (Bearer Token)")
+                .resource("Verification")
+                .rateLimit("100 requests per minute")
+                .contentType("application/json")
+                .pathParams(List.of(
+                        PathParamDto.builder().name("stageKey").type("string").required("Yes").desc("Verification Stage Key (e.g., COMPANY_INFORMATION, REGISTRATION_DOCUMENTS)").build()
+                ))
+                .reqBody(null)
+                .resStatus("Success Response (200)")
+                .resBody("{\n  \"success\": true,\n  \"data\": {\n    \"stageKey\": \"COMPANY_INFORMATION\",\n    \"prerequisitesMet\": true,\n    \"requiredFields\": [\"legalName\", \"businessRegistrationNumber\", \"country\"]\n  }\n}")
+                .build());
+
+        endpoints.add(ApiEndpointDto.builder()
+                .id(31L)
+                .method("PUT")
+                .path("/api/v1/company-verification/company-info")
+                .desc("Update and validate legal company details, country-specific registration numbers, and tax identifiers.")
+                .auth("Required (Bearer Token)")
+                .resource("Verification")
+                .rateLimit("60 requests per minute")
+                .contentType("application/json")
+                .pathParams(Collections.emptyList())
+                .reqBody("{\n  \"legalName\": \"Acme Technologies Private Limited\",\n  \"businessRegistrationNumber\": \"U72200KA2020PTC134567\",\n  \"country\": \"India\",\n  \"taxId\": \"29AAAAA0000A1Z5\",\n  \"contactEmail\": \"compliance@acme.com\"\n}")
+                .resStatus("Success Response (200)")
+                .resBody("{\n  \"success\": true,\n  \"message\": \"Company verification information updated successfully\",\n  \"data\": { \"legalName\": \"Acme Technologies Private Limited\" }\n}")
+                .build());
+
+        endpoints.add(ApiEndpointDto.builder()
+                .id(32L)
+                .method("POST")
+                .path("/api/v1/company-verification/stages/{stageKey}/submit")
+                .desc("Submit verification stage with truthfulness declaration, evidence checks, and prerequisite validation.")
+                .auth("Required (Bearer Token)")
+                .resource("Verification")
+                .rateLimit("30 requests per minute")
+                .contentType("application/json")
+                .pathParams(List.of(
+                        PathParamDto.builder().name("stageKey").type("string").required("Yes").desc("Stage identifier to submit").build()
+                ))
+                .reqBody("{\n  \"stageKey\": \"COMPANY_INFORMATION\",\n  \"declarationAccepted\": true,\n  \"submissionNotes\": \"All business documents attached\"\n}")
+                .resStatus("Success Response (200)")
+                .resBody("{\n  \"success\": true,\n  \"message\": \"Verification stage submitted successfully\",\n  \"data\": { \"status\": \"SUBMITTED\", \"stageKey\": \"COMPANY_INFORMATION\" }\n}")
+                .build());
+
+        endpoints.add(ApiEndpointDto.builder()
+                .id(33L)
+                .method("GET")
+                .path("/api/v1/company-verification/corrections")
+                .desc("List outstanding clarification and correction directives issued by verification reviewers.")
+                .auth("Required (Bearer Token)")
+                .resource("Verification")
+                .rateLimit("100 requests per minute")
+                .contentType("application/json")
+                .pathParams(Collections.emptyList())
+                .reqBody(null)
+                .resStatus("Success Response (200)")
+                .resBody("{\n  \"success\": true,\n  \"data\": [\n    { \"category\": \"DOCUMENT_QUALITY\", \"reason\": \"GST certificate copy is blurred\", \"status\": \"PENDING\" }\n  ]\n}")
+                .build());
+
+        endpoints.add(ApiEndpointDto.builder()
+                .id(34L)
+                .method("POST")
+                .path("/api/v1/company-verification/review/cases/{caseId}/stages/{stageKey}/decision")
+                .desc("Record reviewer verification decision (APPROVE_STAGE, REQUEST_CORRECTIONS, REJECT_STAGE) with audit trail.")
+                .auth("Required (Role: ADMIN / SUPER_ADMIN)")
+                .resource("Verification Review")
+                .rateLimit("60 requests per minute")
+                .contentType("application/json")
+                .pathParams(List.of(
+                        PathParamDto.builder().name("caseId").type("integer").required("Yes").desc("Verification Case ID").build(),
+                        PathParamDto.builder().name("stageKey").type("string").required("Yes").desc("Stage key under review").build()
+                ))
+                .reqBody("{\n  \"decision\": \"APPROVE_STAGE\",\n  \"reviewerReason\": \"All documents and CIN records verified against regulatory registry\",\n  \"internalNotes\": \"Registry check passed at 11:30 AM\"\n}")
+                .resStatus("Success Response (200)")
+                .resBody("{\n  \"success\": true,\n  \"message\": \"Reviewer decision recorded successfully\"\n}")
+                .build());
     }
 
     @Override

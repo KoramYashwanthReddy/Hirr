@@ -6,15 +6,21 @@ import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.company.dto.CompanyRegistrationRequest;
 import com.hyrrapp.modules.company.dto.CompanyRegistrationResponse;
 import com.hyrrapp.modules.company.entity.CompanyDocument;
+import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.company.repository.CompanyDocumentRepository;
 import com.hyrrapp.modules.company.service.CompanyRegistrationService;
+import com.hyrrapp.modules.company.service.CompanyRegistrationOtpService;
+import com.hyrrapp.modules.email.dto.SendEmailRequest;
+import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,6 +28,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 @ActiveProfiles("dev")
@@ -39,6 +47,29 @@ public class CompanyRegistrationFileUploadTest {
 
     @Autowired
     private CompanyDocumentRepository documentRepository;
+
+    @Autowired
+    private CompanyRegistrationOtpService registrationOtpService;
+
+    @MockitoBean
+    private EmailCommunicationService emailService;
+
+    @Test
+    @DisplayName("Registration rejects missing and invalid pre-registration OTP sessions")
+    void testRegistrationRejectsMissingOrInvalidOtpSession() {
+        CompanyRegistrationRequest request = CompanyRegistrationRequest.builder()
+                .workEmail("owner@secure-corp.com")
+                .build();
+
+        BadRequestException missingToken = assertThrows(BadRequestException.class,
+                () -> registrationService.registerCompany(request));
+        assertTrue(missingToken.getMessage().contains("EMAIL_VERIFICATION_REQUIRED"));
+
+        request.setVerificationSessionToken("not-a-valid-session");
+        BadRequestException invalidToken = assertThrows(BadRequestException.class,
+                () -> registrationService.registerCompany(request));
+        assertTrue(invalidToken.getMessage().contains("EMAIL_VERIFICATION_REQUIRED"));
+    }
 
     @Test
     @DisplayName("End-to-end registration with verification document uploads")
@@ -62,6 +93,7 @@ public class CompanyRegistrationFileUploadTest {
                 .annualHiringVolume("51-200 hires/year")
                 .expectedRecruiters(3)
                 .expectedInterviewers(10)
+                .verificationSessionToken(verifyRegistrationEmail("john@acme-corp.com"))
                 .build();
 
         MockMultipartFile incDoc = new MockMultipartFile(
@@ -143,6 +175,7 @@ public class CompanyRegistrationFileUploadTest {
                 .country("United States")
                 .city("New York")
                 .description("Financial services provider.")
+                .verificationSessionToken(verifyRegistrationEmail("bob@beta-corp.com"))
                 .build();
 
         CompanyRegistrationResponse response = registrationService.registerCompany(request);
@@ -154,5 +187,15 @@ public class CompanyRegistrationFileUploadTest {
 
         List<CompanyDocument> storedDocs = documentRepository.findByCompanyIdOrderByUploadedAtDesc(response.getCompanyId());
         assertTrue(storedDocs.isEmpty());
+    }
+
+    private String verifyRegistrationEmail(String email) {
+        clearInvocations(emailService);
+        registrationOtpService.sendOtp(email);
+
+        ArgumentCaptor<SendEmailRequest> emailCaptor = ArgumentCaptor.forClass(SendEmailRequest.class);
+        verify(emailService).sendEmail(emailCaptor.capture());
+        String otpCode = String.valueOf(emailCaptor.getValue().getTemplateVariables().get("otpCode"));
+        return registrationOtpService.verifyOtp(email, otpCode).getVerificationSessionToken();
     }
 }

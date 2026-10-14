@@ -163,7 +163,8 @@ export function renderJobDetailHTML(job) {
                 <div class="lk-detail-top-company-row">
                     <div class="lk-detail-comp-brand">
                         <div class="lk-detail-sm-logo ${job.companyClass || 'default'}">${job.logoText || logoChar}</div>
-                        <span class="lk-detail-comp-title">${companyName}</span>
+                        <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(companyName)}${job.companyId ? `&companyId=${job.companyId}` : ''}" class="lk-detail-comp-title" style="color: inherit; text-decoration: none;">${companyName}</a>
+                        <div id="lk-company-follow-btn-container-${job.id}" class="lk-detail-follow-btn-wrap" style="margin-left: 10px;"></div>
                     </div>
 
                     <!-- Three Dots Button & Dropdown -->

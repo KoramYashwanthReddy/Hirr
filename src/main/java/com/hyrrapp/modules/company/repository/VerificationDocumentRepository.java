@@ -13,9 +13,19 @@ public interface VerificationDocumentRepository extends JpaRepository<Verificati
 
     List<VerificationDocument> findByVerificationCaseIdOrderByUploadedAtDesc(Long verificationCaseId);
 
+    List<VerificationDocument> findByVerificationCaseCompanyIdOrderByUploadedAtDesc(Long companyId);
+
+    Optional<VerificationDocument> findByIdAndVerificationCaseCompanyId(Long id, Long companyId);
+
     List<VerificationDocument> findByVerificationCaseIdAndVerificationStageId(Long verificationCaseId, Long verificationStageId);
 
+    List<VerificationDocument> findByVerificationStageId(Long verificationStageId);
+
+    List<VerificationDocument> findByVerificationCaseIdAndIsArchivedFalseOrderByUploadedAtDesc(Long verificationCaseId);
+
     Optional<VerificationDocument> findTopByVerificationCaseIdAndDocumentTypeOrderByUploadedAtDesc(Long verificationCaseId, VerificationDocumentType documentType);
+
+    Optional<VerificationDocument> findTopByVerificationCaseIdAndDocumentTypeOrderByVersionNumberDesc(Long verificationCaseId, VerificationDocumentType documentType);
 
     List<VerificationDocument> findByVerificationCaseIdAndDocumentTypeOrderByVersionNumberDesc(Long verificationCaseId, VerificationDocumentType documentType);
 }

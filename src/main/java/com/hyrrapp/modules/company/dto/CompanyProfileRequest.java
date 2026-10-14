@@ -4,6 +4,7 @@ import com.hyrrapp.modules.company.entity.CompanyType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -32,6 +33,7 @@ public class CompanyProfileRequest {
 
     @NotBlank(message = "Company website is required")
     @Size(max = 255, message = "Website URL must not exceed 255 characters")
+    @Pattern(regexp = "https?://[^\\s]+", message = "Website must be a valid HTTP or HTTPS URL")
     private String website;
 
     @NotBlank(message = "Country is required")

@@ -39,6 +39,7 @@ public class ProfileServiceImpl implements ProfileService {
     private final UserCauseRepository causeRepository;
     private final UserCareerBreakRepository careerBreakRepository;
     private final com.hyrrapp.modules.notification.service.NotificationService notificationService;
+    private final com.hyrrapp.modules.follow.service.ProfileIdentityService profileIdentityService;
 
     private void notifyProfileUpdate(User user, String sectionName) {
         if (user == null || notificationService == null) return;
@@ -71,12 +72,31 @@ public class ProfileServiceImpl implements ProfileService {
     @Override
     @Transactional
     public FullProfileResponse getFullProfileByUserId(Long userId) {
+        return getFullProfileByUserId(userId, null);
+    }
+
+    @Override
+    @Transactional
+    public FullProfileResponse getFullProfileByUserId(Long userId, com.hyrrapp.modules.auth.security.UserPrincipal viewerPrincipal) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
         UserProfile profile = userProfileRepository.findByUserId(user.getId())
                 .orElseGet(() -> createDefaultProfile(user));
 
-        return buildFullProfileResponse(user, profile);
+        FullProfileResponse response = buildFullProfileResponse(user, profile);
+
+        // Enrich with Follow & Network context (Module 04)
+        boolean isEligible = profileIdentityService.isProfileEligible(com.hyrrapp.modules.follow.domain.ProfileType.USER, userId);
+        boolean isSelf = viewerPrincipal != null && viewerPrincipal.getId() != null && viewerPrincipal.getId().equals(userId);
+        var followStatus = profileIdentityService.resolveViewerStatus(viewerPrincipal, com.hyrrapp.modules.follow.domain.ProfileType.USER, userId);
+
+        response.setProfileType("USER");
+        response.setFollowEligible(isEligible && !isSelf);
+        response.setIsFollowing(followStatus.isFollowing());
+        response.setFollowerCount(followStatus.getFollowerCount());
+        response.setFollowingCount(followStatus.getFollowingCount());
+
+        return response;
     }
 
     @Override

@@ -28,8 +28,10 @@ public class ProfileController {
     }
 
     @GetMapping({"/view/{userId}", "/{userId}"})
-    public ResponseEntity<ApiResponse<FullProfileResponse>> getProfileByUserId(@PathVariable Long userId) {
-        FullProfileResponse response = profileService.getFullProfileByUserId(userId);
+    public ResponseEntity<ApiResponse<FullProfileResponse>> getProfileByUserId(
+            @PathVariable Long userId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        FullProfileResponse response = profileService.getFullProfileByUserId(userId, userPrincipal);
         return ResponseEntity.ok(ApiResponse.success("User profile retrieved successfully", response));
     }
 

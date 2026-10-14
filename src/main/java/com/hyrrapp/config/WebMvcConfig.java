@@ -291,6 +291,26 @@ public class WebMvcConfig implements WebMvcConfigurer {
             addRoute(registry, "/superadmin/" + module + "/", "/app/superadmin/" + module + "/index.html");
         }
 
+        // ── Feature Flag Platform Views Mappings ──
+        String[][] featureFlagViews = {
+            {"environments", "/app/superadmin/environments/environment.html"},
+            {"targeting", "/app/superadmin/targeting/targeting.html"},
+            {"rollouts", "/app/superadmin/rollouts/rollout.html"},
+            {"schedules", "/app/superadmin/schedules/schedule.html"},
+            {"company-overrides", "/app/superadmin/company-overrides/company-overrides.html"},
+            {"dependencies", "/app/superadmin/dependencies/dependencies.html"},
+            {"feature-analytics", "/app/superadmin/feature-analytics/analytics.html"},
+            {"feature-audit", "/app/superadmin/feature-audit/audit.html"}
+        };
+        for (String[] fm : featureFlagViews) {
+            String slug = fm[0];
+            String view = fm[1];
+            addRoute(registry, "/app/superadmin/" + slug, view);
+            addRoute(registry, "/app/superadmin/" + slug + "/", view);
+            addRoute(registry, "/superadmin/" + slug, view);
+            addRoute(registry, "/superadmin/" + slug + "/", view);
+        }
+
         // ── Admin Suite Views Mappings ──
         addRoute(registry, "/app/admin", "/app/admin/index.html");
         addRoute(registry, "/app/admin/", "/app/admin/index.html");
@@ -309,6 +329,16 @@ public class WebMvcConfig implements WebMvcConfigurer {
             addRoute(registry, "/admin/" + module, "/app/admin/" + module + "/index.html");
             addRoute(registry, "/admin/" + module + "/", "/app/admin/" + module + "/index.html");
         }
+
+        // ── Shared Integration Platform Views Mappings (Module 04) ──
+        addRoute(registry, "/app/integrations", "/app/integrations/index.html");
+        addRoute(registry, "/app/integrations/", "/app/integrations/index.html");
+        addRoute(registry, "/integrations", "/app/integrations/index.html");
+        addRoute(registry, "/integrations/", "/app/integrations/index.html");
+        addRoute(registry, "/app/integrations/core", "/app/integrations/core/index.html");
+        addRoute(registry, "/app/integrations/core/", "/app/integrations/core/index.html");
+        addRoute(registry, "/app/integrations/readiness", "/app/integrations/readiness/index.html");
+        addRoute(registry, "/app/integrations/readiness/", "/app/integrations/readiness/index.html");
     }
 
     private void addRoute(ViewControllerRegistry registry, String urlPath, String targetView) {

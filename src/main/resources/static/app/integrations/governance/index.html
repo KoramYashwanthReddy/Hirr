@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit, Compliance &amp; Security Governance — HirrApp</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="gov-layout">
+    <!-- Page Header -->
+    <header class="page-header" role="banner">
+        <div class="header-title-block">
+            <div class="eyebrow">Enterprise Integration Platform &bull; Module 29</div>
+            <h1>Audit, Compliance &amp; Security Governance</h1>
+            <p class="header-sub">Immutable append-only audit trail with cryptographic SHA-256 hash chaining, policy governance, real-time security event surveillance, legal hold protection, and tamper-resistant evidence export.</p>
+        </div>
+        <div class="header-actions">
+            <button id="btnVerifyChainTop" class="btn btn-shield" title="Verify Cryptographic Hash Chain">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Verify Hash Chain
+            </button>
+            <button id="btnExportTop" class="btn btn-secondary" title="Export Evidence Pack">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export Evidence
+            </button>
+            <a href="/app/integrations/docs/" class="btn btn-secondary" title="API Docs &amp; Developer Portal (M30)">API Docs (M30)</a>
+            <a href="/app/integrations/environments/" class="btn btn-secondary" title="Environments &amp; Versions (M27/M28)">Environments (M27/28)</a>
+            <a href="/app/integrations/alerts/" class="btn btn-secondary" title="Alerts &amp; Incidents (M26)">Alerts (M26)</a>
+            <a href="/app/integrations/logs/" class="btn btn-secondary" title="Activity Explorer (M25)">Activity Explorer (M25)</a>
+            <a href="/app/integrations/" class="btn btn-primary" title="Back to Integrations Hub">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                Integrations Hub
+            </a>
+        </div>
+    </header>
+
+    <!-- KPI Summary Grid -->
+    <section class="metrics-grid" aria-label="Governance KPI Summary">
+        <div class="metric-card">
+            <div class="metric-label">Total Audit Records</div>
+            <div class="metric-value" id="valTotalAudits">-</div>
+            <div class="metric-sub">Immutable ledger entries</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Cryptographic Integrity</div>
+            <div class="metric-value" id="valChainIntegrity" style="color:var(--success);">-</div>
+            <div class="metric-sub" id="valLastVerifiedSub">Last verified: --</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Security Surveillance</div>
+            <div class="metric-value" id="valSecurityEvents" style="color:var(--warning);">-</div>
+            <div class="metric-sub">Active governance incidents</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Active Policies</div>
+            <div class="metric-value" id="valActivePolicies">-</div>
+            <div class="metric-sub">Compliance rules enforced</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Legal Hold Records</div>
+            <div class="metric-value" id="valLegalHoldCount" style="color:var(--shield);">-</div>
+            <div class="metric-sub">Protected from purge</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">Retention Eligible</div>
+            <div class="metric-value" id="valEligibleRetention">-</div>
+            <div class="metric-sub">Records past policy window</div>
+        </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="Governance Modules">
+        <button class="nav-tab active" data-tab="tab-audits" id="tabBtnAudits">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Audit Trail &amp; Hash Chain
+        </button>
+        <button class="nav-tab" data-tab="tab-integrity" id="tabBtnIntegrity">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Audit Integrity Verification
+        </button>
+        <button class="nav-tab" data-tab="tab-security" id="tabBtnSecurity">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Security Events &amp; Surveillance
+        </button>
+        <button class="nav-tab" data-tab="tab-policies" id="tabBtnPolicies">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Compliance Policies
+        </button>
+        <button class="nav-tab" data-tab="tab-retention" id="tabBtnRetention">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Data Retention &amp; Legal Hold
+        </button>
+        <button class="nav-tab" data-tab="tab-export" id="tabBtnExport">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Evidence &amp; Audit Export
+        </button>
+    </nav>
+
+    <!-- Tab 1: Audit Trail -->
+    <div id="tab-audits" class="tab-pane active">
+        <div class="filter-toolbar">
+            <input type="text" id="auditSearchQuery" class="filter-input" placeholder="Search actions, emails, resources..." style="flex:1; min-width:220px;">
+            <select id="auditFilterEvent" class="filter-select">
+                <option value="">All Event Types</option>
+                <option value="INTEGRATION_CREATED">Integration Created</option>
+                <option value="CREDENTIAL_ROTATED">Credential Rotated</option>
+                <option value="CONFIG_ACTIVATED">Config Activated</option>
+                <option value="CONFIG_ROLLBACK">Config Rollback</option>
+                <option value="CHANGE_APPROVAL_DECIDED">Approval Decided</option>
+                <option value="UNAUTHORIZED_ACCESS_ATTEMPT">Unauthorized Attempt</option>
+                <option value="EVIDENCE_EXPORTED">Evidence Exported</option>
+            </select>
+            <select id="auditFilterSeverity" class="filter-select">
+                <option value="">All Severities</option>
+                <option value="INFO">Info</option>
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+                <option value="CRITICAL">Critical</option>
+            </select>
+            <select id="auditFilterOutcome" class="filter-select">
+                <option value="">All Outcomes</option>
+                <option value="SUCCESS">Success</option>
+                <option value="FAILURE">Failure</option>
+                <option value="DENIED">Denied</option>
+            </select>
+            <button id="btnFilterAudit" class="btn btn-primary btn-sm">Filter</button>
+            <button id="btnResetAudit" class="btn btn-secondary btn-sm">Reset</button>
+        </div>
+
+        <div class="data-table-wrap">
+            <table class="data-table" id="tableAudits">
+                <thead>
+                <tr>
+                    <th>Seq #</th>
+                    <th>Timestamp</th>
+                    <th>Event Type</th>
+                    <th>Severity</th>
+                    <th>Actor</th>
+                    <th>Action Summary</th>
+                    <th>Outcome</th>
+                    <th>Record Hash (SHA-256)</th>
+                    <th>Hold</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="tbodyAudits">
+                <tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:32px;">Loading governance audit records...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 2: Integrity Verification -->
+    <div id="tab-integrity" class="tab-pane">
+        <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:20px; margin-bottom:24px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+                <div>
+                    <h3 style="font-size:1.125rem; font-weight:600; color:var(--text-primary);">Cryptographic Hash Chain Verifier</h3>
+                    <p style="font-size:0.8125rem; color:var(--text-secondary); margin-top:4px;">Recalculates canonical SHA-256 node hashes sequentially from genesis block, verifying unbroken linkage and detecting record tampering or sequence gaps.</p>
+                </div>
+                <button id="btnTriggerVerification" class="btn btn-shield">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Run Full Chain Verification
+                </button>
+            </div>
+            <div id="integrityResultBox" style="margin-top:16px; display:none; padding:12px 16px; border-radius:var(--radius); font-size:0.8125rem;"></div>
+        </div>
+
+        <h3 style="font-size:1rem; font-weight:600; margin-bottom:12px; color:var(--text-primary);">Verification History</h3>
+        <div class="data-table-wrap">
+            <table class="data-table" id="tableIntegrityHistory">
+                <thead>
+                <tr>
+                    <th>Run ID</th>
+                    <th>Execution Date</th>
+                    <th>Verified By</th>
+                    <th>Records Checked</th>
+                    <th>Status</th>
+                    <th>Last Verified Hash</th>
+                    <th>Details</th>
+                </tr>
+                </thead>
+                <tbody id="tbodyIntegrityHistory">
+                <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No verification runs recorded yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 3: Security Surveillance -->
+    <div id="tab-security" class="tab-pane">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <div>
+                <h3 style="font-size:1rem; font-weight:600; color:var(--text-primary);">Security Governance Incidents</h3>
+                <p style="font-size:0.8125rem; color:var(--text-secondary);">Surveillance alerts for repeated access denials, cross-tenant attempts, and cryptographic tamper alerts.</p>
+            </div>
+            <button id="btnRefreshSecurity" class="btn btn-secondary btn-sm">Refresh Surveillance</button>
+        </div>
+
+        <div class="data-table-wrap">
+            <table class="data-table" id="tableSecurityEvents">
+                <thead>
+                <tr>
+                    <th>Incident ID</th>
+                    <th>Fingerprint</th>
+                    <th>Title &amp; Summary</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Occurrences</th>
+                    <th>First Detected</th>
+                    <th>Last Detected</th>
+                </tr>
+                </thead>
+                <tbody id="tbodySecurityEvents">
+                <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:32px;">No active security governance incidents. System operating in clean state.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 4: Compliance Policies -->
+    <div id="tab-policies" class="tab-pane">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <div>
+                <h3 style="font-size:1rem; font-weight:600; color:var(--text-primary);">Compliance &amp; Governance Policy Catalog</h3>
+                <p style="font-size:0.8125rem; color:var(--text-secondary);">Enforced server-side standards for retention, data redaction, export limits, and privileged access.</p>
+            </div>
+            <button id="btnNewPolicy" class="btn btn-primary btn-sm">+ New Policy</button>
+        </div>
+
+        <div class="data-table-wrap">
+            <table class="data-table" id="tablePolicies">
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Category</th>
+                    <th>Policy Name</th>
+                    <th>Version</th>
+                    <th>Status</th>
+                    <th>Created By</th>
+                    <th>Activated At</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="tbodyPolicies">
+                <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:32px;">Loading compliance policies...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 5: Data Retention -->
+    <div id="tab-retention" class="tab-pane">
+        <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:20px; margin-bottom:24px;">
+            <h3 style="font-size:1.125rem; font-weight:600; color:var(--text-primary); margin-bottom:6px;">Data Retention Lifecycle &amp; Legal Hold Controls</h3>
+            <p style="font-size:0.8125rem; color:var(--text-secondary); margin-bottom:16px;">Evaluate and execute batch retention policies safely. Records flagged under <strong>Legal Hold</strong> are permanently immunized against automated expiration.</p>
+
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px;">
+                <label style="font-size:0.8125rem; color:var(--text-secondary);">Retention Window (Days):</label>
+                <input type="number" id="retentionDaysInput" class="filter-input" value="365" min="30" max="2555" style="width:100px;">
+                <button id="btnPreviewRetention" class="btn btn-secondary btn-sm">Preview Eligible Records</button>
+                <button id="btnExecuteRetentionDryRun" class="btn btn-secondary btn-sm">Simulate Dry Run</button>
+                <button id="btnExecuteRetentionReal" class="btn btn-danger btn-sm">Execute Purge Job</button>
+            </div>
+
+            <div id="retentionPreviewBox" style="display:none; padding:12px 16px; border-radius:var(--radius); font-size:0.8125rem; background:var(--bg-surface-elevated); border:1px solid var(--border-color-light);"></div>
+        </div>
+
+        <h3 style="font-size:1rem; font-weight:600; margin-bottom:12px; color:var(--text-primary);">Retention Job Execution History</h3>
+        <div class="data-table-wrap">
+            <table class="data-table" id="tableRetentionHistory">
+                <thead>
+                <tr>
+                    <th>Execution ID</th>
+                    <th>Date</th>
+                    <th>Executed By</th>
+                    <th>Retention Days</th>
+                    <th>Cutoff Date</th>
+                    <th>Eligible</th>
+                    <th>Processed</th>
+                    <th>Status</th>
+                    <th>Duration</th>
+                </tr>
+                </thead>
+                <tbody id="tbodyRetentionHistory">
+                <tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:24px;">No retention jobs executed yet.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 6: Evidence & Export -->
+    <div id="tab-export" class="tab-pane">
+        <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:24px; max-width:700px;">
+            <h3 style="font-size:1.125rem; font-weight:600; color:var(--text-primary); margin-bottom:6px;">Auditor Evidence Pack Generator</h3>
+            <p style="font-size:0.8125rem; color:var(--text-secondary); margin-bottom:16px;">Generates compliance audit evidence with automatic credential redaction and spreadsheet formula injection neutralization.</p>
+
+            <div class="form-group">
+                <label class="form-label">Export Format</label>
+                <select id="exportFormat" class="form-select">
+                    <option value="CSV">CSV (Neutralized Spreadsheet Format)</option>
+                    <option value="JSON">JSON (Machine-Readable DTO Stream)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Filter by Event Category</label>
+                <select id="exportCategory" class="form-select">
+                    <option value="">All Governance Events</option>
+                    <option value="CREDENTIAL_ROTATED">Credential Operations</option>
+                    <option value="CONFIG_ACTIVATED">Configuration Activations</option>
+                    <option value="UNAUTHORIZED_ACCESS_ATTEMPT">Security Violations</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Audit Business Justification / Purpose</label>
+                <input type="text" id="exportJustification" class="form-input" placeholder="e.g. Annual SOC2 Type II External Audit Review">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Max Record Row Limit</label>
+                <input type="number" id="exportLimit" class="form-input" value="2000" min="10" max="5000">
+            </div>
+            <button id="btnDownloadEvidence" class="btn btn-shield" style="margin-top:8px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Generate &amp; Download Signed Evidence
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Audit Detail -->
+<div class="modal-overlay" id="modalAuditDetail">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>Audit Record Details</h3>
+            <button class="modal-close" id="btnCloseAuditDetail">&times;</button>
+        </div>
+        <div id="auditDetailContent" style="font-size:0.8125rem; line-height:1.6;"></div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="btnDismissAuditDetail">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Create Policy -->
+<div class="modal-overlay" id="modalCreatePolicy">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>Create Compliance Policy</h3>
+            <button class="modal-close" id="btnCloseCreatePolicy">&times;</button>
+        </div>
+        <form id="formCreatePolicy">
+            <div class="form-group">
+                <label class="form-label">Policy Category</label>
+                <select id="newPolicyCategory" class="form-select" required>
+                    <option value="AUDIT_RETENTION">Audit Retention</option>
+                    <option value="SENSITIVE_DATA_REDACTION">Sensitive Data Redaction</option>
+                    <option value="EXPORT_AUTHORIZATION">Export Authorization</option>
+                    <option value="INTEGRITY_VERIFICATION">Integrity Verification</option>
+                    <option value="PRIVILEGED_ACCESS">Privileged Access</option>
+                    <option value="CHANGE_APPROVAL_ENFORCEMENT">Change Approval Enforcement</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Policy Name</label>
+                <input type="text" id="newPolicyName" class="form-input" placeholder="e.g. Standard 365-Day Retention" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <input type="text" id="newPolicyDescription" class="form-input" placeholder="Enforces SOC2 audit log preservation standards">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Rules Specification (JSON Object)</label>
+                <textarea id="newPolicyRules" class="form-textarea" required>{"retentionDays": 365}</textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btnCancelCreatePolicy">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create &amp; Activate Policy</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

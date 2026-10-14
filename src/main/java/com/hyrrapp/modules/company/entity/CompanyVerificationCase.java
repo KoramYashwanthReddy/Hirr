@@ -17,7 +17,9 @@ import java.util.List;
                 @Index(name = "idx_verif_cases_company_id", columnList = "company_id"),
                 @Index(name = "idx_verif_cases_owner_id", columnList = "owner_user_id"),
                 @Index(name = "idx_verif_cases_status", columnList = "status"),
-                @Index(name = "idx_verif_cases_current_stage", columnList = "current_stage")
+                @Index(name = "idx_verif_cases_current_stage", columnList = "current_stage"),
+                @Index(name = "idx_verif_cases_wf_ver", columnList = "workflow_version_id"),
+                @Index(name = "idx_verif_cases_comp_status", columnList = "company_id, status")
         }
 )
 @Getter
@@ -81,6 +83,28 @@ public class CompanyVerificationCase {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "workflow_version_id")
+    private Long workflowVersionId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "workflow_version_id", insertable = false, updatable = false)
+    private VerificationWorkflowVersion workflowVersion;
+
+    @Column(name = "decision_reason", columnDefinition = "TEXT")
+    private String decisionReason;
+
+    @Column(name = "final_decision_at")
+    private LocalDateTime finalDecisionAt;
+
+    @Column(name = "reopened_at")
+    private LocalDateTime reopenedAt;
+
+    @Column(name = "reopened_by", length = 100)
+    private String reopenedBy;
+
+    @Column(name = "reopened_reason", columnDefinition = "TEXT")
+    private String reopenedReason;
+
     @Version
     @Column(name = "version", nullable = false)
     @Builder.Default
@@ -94,6 +118,11 @@ public class CompanyVerificationCase {
     @OneToMany(mappedBy = "verificationCase", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<VerificationDocument> documents = new ArrayList<>();
+
+    @OneToMany(mappedBy = "verificationCase", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("createdAt DESC")
+    @Builder.Default
+    private List<VerificationReview> reviews = new ArrayList<>();
 
     @OneToMany(mappedBy = "verificationCase", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("createdAt DESC")

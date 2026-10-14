@@ -35,9 +35,12 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.*;
 
+import com.hyrrapp.common.exception.BadRequestException;
+import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.application.entity.EmploymentType;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
+import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 
 @RestController
 @RequestMapping("/api/recruiter")
@@ -51,7 +54,46 @@ public class RecruiterController {
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
     private final CompanyMemberRepository companyMemberRepository;
+    private final CompanyAccessPolicyService companyAccessPolicyService;
     private final com.hyrrapp.config.redis.CacheInvalidationService cacheInvalidationService;
+
+    private Long resolveUserCompanyId(UserPrincipal userPrincipal, Long explicitCompanyId) {
+        if (userPrincipal == null) {
+            throw new UnauthorizedException("Authentication is required");
+        }
+        User user = userRepository.findByEmail(userPrincipal.getUsername())
+                .orElseThrow(() -> new UnauthorizedException("Authenticated user no longer exists"));
+        if (!user.isEnabled()) {
+            throw new UnauthorizedException("This account is not active");
+        }
+        if (user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN) {
+            if (explicitCompanyId != null) {
+                return explicitCompanyId;
+            }
+            List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
+            if (!memberships.isEmpty() && memberships.get(0).getCompany() != null) {
+                return memberships.get(0).getCompany().getId();
+            }
+            return companyRepository.findAll().stream().map(Company::getId).findFirst()
+                    .orElseThrow(() -> new ResourceNotFoundException("No company found"));
+        }
+
+        List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId()).stream()
+                .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                .toList();
+        if (memberships.isEmpty()) {
+            throw new UnauthorizedException("Access denied: no active company membership found");
+        }
+        if (explicitCompanyId != null) {
+            boolean belongsToCompany = memberships.stream()
+                    .anyMatch(m -> m.getCompany() != null && m.getCompany().getId().equals(explicitCompanyId));
+            if (!belongsToCompany) {
+                throw new UnauthorizedException("Access denied: you do not have active membership in company " + explicitCompanyId);
+            }
+            return explicitCompanyId;
+        }
+        return memberships.get(0).getCompany().getId();
+    }
 
     @GetMapping("/dashboard")
     @Transactional(readOnly = true)
@@ -86,9 +128,15 @@ public class RecruiterController {
 
     @PostMapping("/jobs")
     @Transactional
-    public ResponseEntity<ApiResponse<JobPosting>> createJob(@RequestBody JobPosting job) {
+    public ResponseEntity<ApiResponse<JobPosting>> createJob(
+            @RequestBody JobPosting job,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "CREATE_JOB");
+        job.setCompanyId(targetCompanyId);
+        companyRepository.findById(targetCompanyId).ifPresent(c -> job.setCompany(c.getName()));
+
         if (job.getStatus() == null || job.getStatus().isBlank()) {
-            job.getStatus();
             job.setStatus("ACTIVE");
         }
         JobPosting saved = jobPostingRepository.save(job);
@@ -98,12 +146,17 @@ public class RecruiterController {
 
     @PutMapping("/jobs/{id}")
     @Transactional
-    public ResponseEntity<ApiResponse<JobPosting>> updateJob(@PathVariable Long id, @RequestBody JobPosting jobDetails) {
+    public ResponseEntity<ApiResponse<JobPosting>> updateJob(
+            @PathVariable Long id,
+            @RequestBody JobPosting jobDetails,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
         JobPosting job = jobPostingRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with id: " + id));
 
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
         job.setTitle(jobDetails.getTitle());
-        job.setCompany(jobDetails.getCompany());
         job.setLocation(jobDetails.getLocation());
         job.setEmploymentType(jobDetails.getEmploymentType());
         job.setDepartment(jobDetails.getDepartment());
@@ -125,33 +178,13 @@ public class RecruiterController {
             @RequestParam(required = false) String status,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_APPLICATIONS");
+
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Long targetCompanyId = companyId;
-        String companyName = null;
-
-        if (targetCompanyId == null && userPrincipal != null) {
-            User user = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
-            if (user != null && companyMemberRepository != null) {
-                List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
-                if (memberships != null && !memberships.isEmpty() && memberships.get(0).getCompany() != null) {
-                    targetCompanyId = memberships.get(0).getCompany().getId();
-                    companyName = memberships.get(0).getCompany().getName();
-                } else if (user.getCompanyName() != null && !user.getCompanyName().isBlank()) {
-                    companyName = user.getCompanyName();
-                }
-            }
-        }
-
-        if (targetCompanyId != null) {
-            Optional<Company> compOpt = companyRepository.findById(targetCompanyId);
-            if (compOpt.isPresent() && compOpt.get().getName() != null) {
-                companyName = compOpt.get().getName();
-            }
-        }
-
-        if (companyName == null || companyName.isBlank()) {
-            return ResponseEntity.ok(ApiResponse.success("Applications retrieved successfully", PageResponse.of(Page.empty(pageable))));
-        }
+        Company company = companyRepository.findById(targetCompanyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + targetCompanyId));
+        String companyName = company.getName();
 
         Page<JobApplication> apps;
         if (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL")) {
@@ -176,10 +209,14 @@ public class RecruiterController {
     @Transactional
     public ResponseEntity<ApiResponse<JobApplicationResponse>> updateApplicationStatus(
             @PathVariable Long id,
-            @RequestParam ApplicationStatus status) {
+            @RequestParam ApplicationStatus status,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
         JobApplication application = jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found with id: " + id));
+
+        Long targetCompanyId = resolveApplicationCompanyId(application.getCompanyName(), userPrincipal);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_APPLICATION_STATUS");
 
         application.setStatus(status);
         JobApplication updated = jobApplicationRepository.save(application);
@@ -192,30 +229,14 @@ public class RecruiterController {
             @RequestParam(required = false) Long companyId,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_PIPELINE");
+
+        Company company = companyRepository.findById(targetCompanyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + targetCompanyId));
+        String compName = company.getName();
+
         Map<String, Object> pipeline = new LinkedHashMap<>();
-        Long targetCompanyId = companyId;
-        String compName = null;
-
-        if (targetCompanyId == null && userPrincipal != null) {
-            User user = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
-            if (user != null && companyMemberRepository != null) {
-                List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
-                if (memberships != null && !memberships.isEmpty() && memberships.get(0).getCompany() != null) {
-                    targetCompanyId = memberships.get(0).getCompany().getId();
-                    compName = memberships.get(0).getCompany().getName();
-                } else if (user.getCompanyName() != null && !user.getCompanyName().isBlank()) {
-                    compName = user.getCompanyName();
-                }
-            }
-        }
-
-        if (targetCompanyId != null && compName == null) {
-            Optional<Company> compOpt = companyRepository.findById(targetCompanyId);
-            if (compOpt.isPresent()) {
-                compName = compOpt.get().getName();
-            }
-        }
-
         long total = 0;
         long applied = 0;
         long screening = 0;
@@ -259,20 +280,17 @@ public class RecruiterController {
     public ResponseEntity<ApiResponse<PageResponse<InterviewResponse>>> getInterviews(
             @RequestParam(required = false) Long companyId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_INTERVIEWS");
 
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "scheduledAt"));
-        Page<Interview> pageResult;
-        if (companyId != null) {
-            Optional<Company> compOpt = companyRepository.findById(companyId);
-            if (compOpt.isPresent() && compOpt.get().getName() != null) {
-                pageResult = interviewRepository.findByApplicationCompanyNameIgnoreCase(compOpt.get().getName(), pageable);
-            } else {
-                pageResult = Page.empty(pageable);
-            }
-        } else {
-            pageResult = Page.empty(pageable);
-        }
+        Company company = companyRepository.findById(targetCompanyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + targetCompanyId));
+
+        Page<Interview> pageResult = interviewRepository.findByApplicationCompanyNameIgnoreCase(company.getName(), pageable);
 
         List<InterviewResponse> dtoList = pageResult.getContent().stream()
                 .map(InterviewResponse::fromEntity)
@@ -298,9 +316,14 @@ public class RecruiterController {
 
     @PostMapping("/interviews")
     @Transactional
-    public ResponseEntity<ApiResponse<InterviewResponse>> scheduleInterview(@RequestBody ScheduleInterviewRequest req) {
+    public ResponseEntity<ApiResponse<InterviewResponse>> scheduleInterview(
+            @RequestBody ScheduleInterviewRequest req,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
         JobApplication app = jobApplicationRepository.findById(req.getApplicationId())
                 .orElseThrow(() -> new ResourceNotFoundException("Job Application not found with id: " + req.getApplicationId()));
+
+        Long targetCompanyId = resolveApplicationCompanyId(app.getCompanyName(), userPrincipal);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "SCHEDULE_INTERVIEWS");
 
         User interviewer = null;
         if (req.getInterviewerUserId() != null) {
@@ -339,6 +362,43 @@ public class RecruiterController {
         } catch (Exception e) {
             return InterviewRound.TECHNICAL;
         }
+    }
+
+    private Long resolveApplicationCompanyId(String applicationCompanyName, UserPrincipal userPrincipal) {
+        if (applicationCompanyName == null || applicationCompanyName.isBlank() || userPrincipal == null) {
+            throw new UnauthorizedException("Application company context is unavailable");
+        }
+
+        User actor = userRepository.findByEmail(userPrincipal.getUsername())
+                .orElseThrow(() -> new UnauthorizedException("Authenticated user no longer exists"));
+        if (!actor.isEnabled()) {
+            throw new UnauthorizedException("This account is not active");
+        }
+
+        boolean platformAdmin = actor.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN
+                || actor.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN;
+        if (platformAdmin) {
+            List<Company> matches = companyRepository.findAllByNameIgnoreCase(applicationCompanyName.trim());
+            if (matches.size() != 1) {
+                throw new UnauthorizedException("Application company context is missing or ambiguous");
+            }
+            return matches.get(0).getId();
+        }
+
+        List<Long> activeCompanyIds = companyMemberRepository.findByUserId(actor.getId()).stream()
+                .filter(member -> member.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                .map(member -> member.getCompany() != null ? member.getCompany().getId() : null)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        List<Company> matches = companyRepository.findAllById(activeCompanyIds).stream()
+                .filter(company -> company.getName() != null
+                        && company.getName().equalsIgnoreCase(applicationCompanyName.trim()))
+                .toList();
+        if (matches.size() != 1) {
+            throw new UnauthorizedException("Access denied: application belongs to another company");
+        }
+        return matches.get(0).getId();
     }
 
     private InterviewType parseInterviewType(String val) {

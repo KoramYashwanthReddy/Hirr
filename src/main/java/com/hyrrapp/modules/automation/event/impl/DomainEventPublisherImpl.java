@@ -11,15 +11,28 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.hyrrapp.modules.webhook.delivery.WebhookDeliveryEnqueuer;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class DomainEventPublisherImpl implements DomainEventPublisher {
 
     private final OutboxEventRepository outboxEventRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
     private final ObjectMapper objectMapper;
+    private final WebhookDeliveryEnqueuer webhookDeliveryEnqueuer;
+
+    public DomainEventPublisherImpl(OutboxEventRepository outboxEventRepository, ApplicationEventPublisher applicationEventPublisher, ObjectMapper objectMapper) {
+        this(outboxEventRepository, applicationEventPublisher, objectMapper, event -> { });
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public DomainEventPublisherImpl(OutboxEventRepository outboxEventRepository, ApplicationEventPublisher applicationEventPublisher, ObjectMapper objectMapper, WebhookDeliveryEnqueuer webhookDeliveryEnqueuer) {
+        this.outboxEventRepository = outboxEventRepository;
+        this.applicationEventPublisher = applicationEventPublisher;
+        this.objectMapper = objectMapper;
+        this.webhookDeliveryEnqueuer = webhookDeliveryEnqueuer;
+    }
 
     @Override
     @Transactional
@@ -50,6 +63,10 @@ public class DomainEventPublisherImpl implements DomainEventPublisher {
                 .build();
 
         outboxEventRepository.save(outboxEvent);
+        // Delivery registration is part of the same transaction as the outbox row.
+        // A persistence failure must roll back the event publication; it must not
+        // be reported as a successfully registered delivery.
+        webhookDeliveryEnqueuer.enqueue(event);
 
         log.info("Persisted OutboxEvent ID: {}, EventType: {}, Aggregate: {}#{}",
                 outboxEvent.getEventId(), outboxEvent.getEventType(),

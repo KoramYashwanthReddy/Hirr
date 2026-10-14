@@ -39,6 +39,10 @@ public class ExternalIdentity {
     @Column(name = "provider_subject", nullable = false, length = 150)
     private String providerSubject;
 
+    /** Issuer is part of the stable OIDC identity key; it is null for legacy fixed-provider links. */
+    @Column(name = "issuer", length = 500)
+    private String issuer;
+
     @Column(name = "provider_email", length = 100)
     private String providerEmail;
 

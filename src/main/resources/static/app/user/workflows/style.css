@@ -1,0 +1,215 @@
+:root {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    background: #f8fafc;
+}
+body {
+    margin: 0;
+}
+.workflow-shell {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 40px 22px;
+}
+header {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+.header-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.eyebrow {
+    font-size: 12px;
+    letter-spacing: .12em;
+    color: #2563eb;
+    font-weight: 700;
+    margin: 0 0 4px;
+}
+h1 {
+    margin: 4px 0 8px;
+    font-size: 32px;
+}
+h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+.muted {
+    color: #64748b;
+}
+
+/* Event Bus Overview Panel */
+.eventbus-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    align-items: center;
+    justify-content: space-between;
+}
+.eventbus-stats {
+    display: flex;
+    gap: 28px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.stat-item {
+    display: flex;
+    flex-direction: column;
+}
+.stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    font-weight: 600;
+}
+.stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+}
+.triggers-taglist {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+.tag {
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+.cards {
+    display: grid;
+    gap: 14px;
+}
+.card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px #0f172a0a;
+}
+.status {
+    display: inline-block;
+    margin: 8px 0 16px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+.active { background: #dcfce7; color: #166534; }
+.draft { background: #e0f2fe; color: #075985; }
+.paused { background: #fef3c7; color: #92400e; }
+.disabled, .archived { background: #f1f5f9; color: #475569; }
+.processed, .success { background: #dcfce7; color: #166534; }
+.pending { background: #fef3c7; color: #92400e; }
+.failed { background: #fee2e2; color: #991b1b; }
+
+.actions, .dialog-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+button {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    border-radius: 8px;
+    padding: 9px 15px;
+    font-weight: 500;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.15s ease;
+}
+button:hover {
+    background: #f1f5f9;
+}
+.primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+}
+.primary:hover {
+    background: #1d4ed8;
+}
+.notice {
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+}
+.success { background: #dcfce7; color: #166534; }
+.error { background: #fee2e2; color: #991b1b; }
+
+dialog {
+    border: 0;
+    border-radius: 14px;
+    width: min(720px, calc(100% - 32px));
+    padding: 24px;
+    box-shadow: 0 20px 70px rgba(15, 23, 42, 0.25);
+}
+form {
+    display: grid;
+    gap: 14px;
+}
+label {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+}
+input, textarea, select {
+    font: inherit;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 9px;
+}
+textarea {
+    min-height: 72px;
+    resize: vertical;
+}
+
+/* Event Bus Modal Table */
+.event-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 13px;
+}
+.event-table th, .event-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+.event-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+}
+.event-table tr:hover {
+    background: #f8fafc;
+}
+.mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+}
+.detail-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 8px;
+    font-size: 12px;
+}

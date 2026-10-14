@@ -40,4 +40,11 @@ public class CompanyProfileResponse {
 
     private String logoUrl;
     private String bannerUrl;
+
+    // Follow & Network Integration (Module 04)
+    private String profileType;
+    private Boolean followEligible;
+    private Boolean isFollowing;
+    private Long followerCount;
+    private Long followingCount;
 }

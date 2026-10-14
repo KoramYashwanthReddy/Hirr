@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integration Health Monitoring — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Authentication Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') ||
+                        localStorage.getItem('auth_token') ||
+                        localStorage.getItem('token') ||
+                        localStorage.getItem('careertrack_token');
+            if (!token) {
+                window.location.replace('/auth/login/');
+            }
+        })();
+    </script>
+</head>
+<body>
+    <div class="health-container">
+        <!-- Dashboard Header -->
+        <header class="dashboard-header">
+            <div class="header-title-area">
+                <p class="eyebrow">MODULE 23 — SRE & OBSERVABILITY</p>
+                <h1>Integration Health & Diagnostics</h1>
+                <p style="color:var(--text-muted); margin:0; font-size:14px;">
+                    Continuous telemetry across external adapters, webhook delivery pipelines, and internal event triggers.
+                </p>
+            </div>
+            <div class="header-controls">
+                <select id="timeWindow" class="time-select" aria-label="Select Telemetry Time Window">
+                    <option value="60">Last 1 Hour</option>
+                    <option value="1440" selected>Last 24 Hours</option>
+                    <option value="10080">Last 7 Days</option>
+                </select>
+                <button id="btnRefresh" class="btn" title="Refresh Telemetry">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    Refresh
+                </button>
+                <a href="/app/integrations/" class="btn btn-primary">&larr; Integrations Hub</a>
+            </div>
+        </header>
+
+        <!-- KPI Metrics Grid -->
+        <section class="kpi-grid" aria-label="Health KPI Summary">
+            <div class="kpi-card" id="cardOverall">
+                <div class="kpi-label">Overall Health</div>
+                <div id="valOverall" class="kpi-value" style="font-size:22px; text-transform:uppercase;">LOADING</div>
+            </div>
+            <div class="kpi-card kpi-healthy">
+                <div class="kpi-label">Healthy</div>
+                <div id="valHealthy" class="kpi-value">0</div>
+            </div>
+            <div class="kpi-card kpi-degraded">
+                <div class="kpi-label">Degraded</div>
+                <div id="valDegraded" class="kpi-value">0</div>
+            </div>
+            <div class="kpi-card kpi-unhealthy">
+                <div class="kpi-label">Unhealthy</div>
+                <div id="valUnhealthy" class="kpi-value">0</div>
+            </div>
+            <div class="kpi-card kpi-disabled">
+                <div class="kpi-label">Disabled</div>
+                <div id="valDisabled" class="kpi-value">0</div>
+            </div>
+            <div class="kpi-card kpi-unknown">
+                <div class="kpi-label">Unknown</div>
+                <div id="valUnknown" class="kpi-value">0</div>
+            </div>
+        </section>
+
+        <!-- Active Alerts Section -->
+        <section id="alertsSection" class="alerts-section" hidden>
+            <h2 class="section-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Active Health Alerts
+            </h2>
+            <div id="alertsList"></div>
+        </section>
+
+        <!-- Integration Connections Grid -->
+        <section style="margin-bottom:32px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h2 class="section-title" style="margin:0;">External Provider Connections</h2>
+                <span id="instanceCount" style="font-size:12px; color:var(--text-muted);">0 configured</span>
+            </div>
+            <div id="instancesGrid" class="cards-grid">
+                <div class="empty-state">Loading provider connections…</div>
+            </div>
+        </section>
+
+        <!-- Webhook Delivery Pipeline Health -->
+        <section style="margin-bottom:32px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h2 class="section-title" style="margin:0;">Webhook Endpoints & Delivery Engine</h2>
+                <a href="/app/user/webhooks/" class="btn" style="padding:4px 10px; font-size:12px;">Manage Webhooks &rarr;</a>
+            </div>
+            <div class="table-card">
+                <table class="health-table">
+                    <thead>
+                        <tr>
+                            <th>Endpoint</th>
+                            <th>Health</th>
+                            <th>Deliveries</th>
+                            <th>Success Rate</th>
+                            <th>Pending</th>
+                            <th>Oldest Pending</th>
+                            <th>Dead Letters</th>
+                        </tr>
+                    </thead>
+                    <tbody id="webhooksBody">
+                        <tr><td colspan="7" class="empty-state">Loading webhook metrics…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Workflows and Event Bus Health Grid -->
+        <section style="margin-bottom:32px;">
+            <h2 class="section-title">Workflow Engine & Transactional Outbox</h2>
+            <div class="cards-grid">
+                <!-- Workflow Card -->
+                <div class="instance-card">
+                    <div>
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">Workflow Automation (M18)</h3>
+                                <div class="card-subtitle">User-scoped event automation rules</div>
+                            </div>
+                            <span id="badgeWorkflow" class="badge badge-unknown">UNKNOWN</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="detail-row">
+                                <span style="color:var(--text-muted);">Configured Rules</span>
+                                <span id="wfTotalRules" style="font-weight:600;">-</span>
+                            </div>
+                            <div class="detail-row">
+                                <span style="color:var(--text-muted);">Success Rate</span>
+                                <span id="wfSuccessRate" style="font-weight:600;">-</span>
+                            </div>
+                            <div class="detail-row">
+                                <span style="color:var(--text-muted);">Stalled Executions</span>
+                                <span id="wfStalled" style="font-weight:600;">0</span>
+                            </div>
+                            <div class="detail-row">
+                                <span style="color:var(--text-muted);">Retry Exhausted</span>
+                                <span id="wfExhausted" style="font-weight:600;">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <a href="/app/user/workflows/" class="btn" style="font-size:12px;">Open Workflows &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- Event Bus Outbox Card -->
+                <div class="instance-card">
+                    <div>
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">Internal Event Bus & Outbox (M22)</h3>
+                                <div class="card-subtitle">Transactional at-least-once queue</div>
+                            </div>
+                            <span id="badgeEventBus" class="badge badge-unknown">UNKNOWN</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="detail-row">
+                                <span style="color:var(--text-muted);">Outbox Backlog</span>
+                                <span id="busBacklog" style="font-weight:600;">0</span>
+                            </div>
+                            <div class="detail-row">
+                                <span style="color:var(--text-muted);">Oldest Pending Age</span>
+                                <span id="busOldestAge" style="font-weight:600;">-</span>
+                            </div>
+                            <div class="detail-row">
+                                <span style="color:var(--text-muted);">Processed (Window)</span>
+                                <span id="busProcessed" style="font-weight:600;">0</span>
+                            </div>
+                            <div class="detail-row">
+                                <span style="color:var(--text-muted);">Failed (Window)</span>
+                                <span id="busFailed" style="font-weight:600;">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <span style="font-size:11px; color:var(--text-muted);">Transactional Outbox Active</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Scripts -->
+    <script src="api.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

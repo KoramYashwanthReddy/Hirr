@@ -143,6 +143,9 @@ public class CompanyRegistrationWorkflowService {
                 companyReq.getRegistrationNumber(),
                 companyReq.getTaxId()
         );
+        if (duplicateResult.getStatus() == DuplicateCheckStatus.CONFIRMED_MATCH) {
+            throw new DuplicateResourceException("A company with the submitted business identifier or domain already exists");
+        }
 
         // 4. Create Organization Company record under UNDER_VERIFICATION status
         String primaryRegionsStr = businessReq.getPrimaryHiringRegions() != null ?

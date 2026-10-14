@@ -20,7 +20,6 @@ public class OwnershipTransferResponse {
     private String currentOwnerEmail;
     private String proposedOwnerName;
     private String proposedOwnerEmail;
-    private String token;
     private OwnershipTransferStatus status;
     private LocalDateTime expiresAt;
     private LocalDateTime createdAt;

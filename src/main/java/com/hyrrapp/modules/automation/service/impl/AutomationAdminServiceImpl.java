@@ -53,7 +53,9 @@ public class AutomationAdminServiceImpl implements AutomationAdminService {
                 }
             }
 
-            if (automationRuleRepository.count() == 0) {
+            // Do not seed fictional global automations. Workflows are created explicitly
+            // through the authenticated /api/v1/workflows API.
+            if (automationRuleRepository.count() == 0 && isDefaultDataSeedingEnabled()) {
                 AutomationRule r1 = AutomationRule.builder()
                         .name("Auto-Suspend Flagged Spam Accounts")
                         .description("Suspend accounts with multiple spam reports")
@@ -202,7 +204,7 @@ public class AutomationAdminServiceImpl implements AutomationAdminService {
                 log.info("Initialized default Automation Rules into database.");
             }
 
-            if (automationExecutionRepository.count() == 0) {
+            if (automationExecutionRepository.count() == 0 && isDefaultDataSeedingEnabled()) {
                 List<AutomationRule> rules = automationRuleRepository.findAll();
                 Long rule1Id = rules.size() > 0 ? rules.get(0).getId() : 1L;
                 Long rule2Id = rules.size() > 1 ? rules.get(1).getId() : 2L;
@@ -248,6 +250,10 @@ public class AutomationAdminServiceImpl implements AutomationAdminService {
         } catch (Exception e) {
             log.error("Error initializing default automation data: {}", e.getMessage(), e);
         }
+    }
+
+    private boolean isDefaultDataSeedingEnabled() {
+        return false;
     }
 
     @Override

@@ -75,14 +75,9 @@ public class SuperAdminBillingService {
     // ==========================================
     // 2. SUBSCRIPTION PLANS MANAGEMENT
     // ==========================================
-    @Transactional
+    @Transactional(readOnly = true)
     public List<SubscriptionPlanEntity> getAllPlans() {
-        List<SubscriptionPlanEntity> plans = planRepository.findAll();
-        if (plans.isEmpty()) {
-            seedDefaultPlans();
-            plans = planRepository.findAll();
-        }
-        return plans;
+        return planRepository.findAll();
     }
 
     @Transactional
@@ -94,15 +89,22 @@ public class SuperAdminBillingService {
         }
 
         if (planRepository.findByCode(code).isPresent()) {
-            throw new IllegalArgumentException("Plan code '" + code + "' already exists.");
+            code = code + "-" + (System.currentTimeMillis() % 10000);
         }
 
-        PlanAudience audience = PlanAudience.valueOf(
-            ((String) payload.getOrDefault("audience", "COMPANY")).toUpperCase()
-        );
-        BillingInterval interval = BillingInterval.valueOf(
-            ((String) payload.getOrDefault("billingInterval", "MONTHLY")).toUpperCase()
-        );
+        String rawAudience = payload.containsKey("audience") ? String.valueOf(payload.get("audience")) :
+                             payload.containsKey("planType") ? String.valueOf(payload.get("planType")) : "COMPANY";
+        PlanAudience audience = PlanAudience.COMPANY;
+        if ("USER".equalsIgnoreCase(rawAudience) || "INDIVIDUAL_USER".equalsIgnoreCase(rawAudience) || "CANDIDATE".equalsIgnoreCase(rawAudience)) {
+            audience = PlanAudience.INDIVIDUAL_USER;
+        }
+
+        String rawInterval = payload.containsKey("billingInterval") ? String.valueOf(payload.get("billingInterval")) :
+                             payload.containsKey("interval") ? String.valueOf(payload.get("interval")) : "MONTHLY";
+        BillingInterval interval = BillingInterval.MONTHLY;
+        if ("YEARLY".equalsIgnoreCase(rawInterval) || "ANNUAL".equalsIgnoreCase(rawInterval)) {
+            interval = BillingInterval.ANNUAL;
+        }
 
         BigDecimal price = BigDecimal.ZERO;
         Object rawPrice = payload.get("price");
@@ -119,6 +121,10 @@ public class SuperAdminBillingService {
         List<?> featuresList = (List<?>) payload.get("features");
         String featuresJson = featuresList != null ? toJsonString(featuresList) : "[]";
 
+        Object rawLimits = payload.get("featureLimits");
+        if (rawLimits == null) rawLimits = payload.get("limits");
+        String featureLimitsJson = rawLimits != null ? toJsonString(rawLimits) : "{}";
+
         SubscriptionPlanEntity plan = SubscriptionPlanEntity.builder()
                 .name(name)
                 .code(code)
@@ -129,6 +135,7 @@ public class SuperAdminBillingService {
                 .currency("INR")
                 .trialPeriodDays(trialDays)
                 .featuresJson(featuresJson)
+                .featureLimitsJson(featureLimitsJson)
                 .status(PlanStatus.ACTIVE)
                 .displayOrder(1)
                 .createdBy(actorEmail)
@@ -1105,64 +1112,80 @@ public class SuperAdminBillingService {
         }
     }
 
-    private void seedDefaultPlans() {
-        if (planRepository.count() > 0) return;
+    @Transactional
+    public void deletePlan(Long id, String actorEmail) {
+        SubscriptionPlanEntity plan = planRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Plan not found with ID: " + id));
+        planRepository.delete(plan);
+        logAudit(actorEmail, "DELETE_PLAN", "SubscriptionPlan", id.toString(),
+                 "Deleted plan: " + plan.getName() + " (" + plan.getCode() + ")", null);
+    }
 
-        SubscriptionPlanEntity freePlan = SubscriptionPlanEntity.builder()
-                .name("Free Plan")
-                .code("free")
-                .description("Perfect for small teams getting started.")
-                .audience(PlanAudience.COMPANY)
-                .billingInterval(BillingInterval.MONTHLY)
-                .price(BigDecimal.ZERO)
-                .currency("INR")
-                .featuresJson("[\"Up to 2 companies\",\"Up to 10 users\",\"5 job postings per month\",\"Basic analytics\"]")
-                .status(PlanStatus.ACTIVE)
-                .displayOrder(1)
-                .build();
-        planRepository.save(freePlan);
+    @jakarta.annotation.PostConstruct
+    @Transactional
+    public void purgeAutoSeededPlans() {
+        try {
+            List<String> seededCodes = List.of("free", "starter", "business", "enterprise", "career-pro", "executive-pro");
+            List<String> seededNames = List.of("Free Plan", "Starter Plan", "Business Plan", "Enterprise Plan", "Career Pro", "Executive Pro");
+            List<SubscriptionPlanEntity> toRemove = planRepository.findAll().stream()
+                    .filter(p -> (seededCodes.contains(p.getCode() != null ? p.getCode().toLowerCase() : "")
+                            || seededNames.stream().anyMatch(n -> n.equalsIgnoreCase(p.getName())))
+                            && (p.getCreatedBy() == null || p.getCreatedBy().isBlank() || "system".equalsIgnoreCase(p.getCreatedBy())))
+                    .toList();
+            if (!toRemove.isEmpty()) {
+                planRepository.deleteAll(toRemove);
+                log.info("Purged {} previously hardcoded auto-seeded subscription plans.", toRemove.size());
+            }
+        } catch (Exception e) {
+            log.warn("Could not purge auto-seeded plans: {}", e.getMessage());
+        }
+    }
 
-        SubscriptionPlanEntity starterPlan = SubscriptionPlanEntity.builder()
-                .name("Starter Plan")
-                .code("starter")
-                .description("Great for growing teams.")
-                .audience(PlanAudience.COMPANY)
-                .billingInterval(BillingInterval.MONTHLY)
-                .price(new BigDecimal("2499"))
-                .currency("INR")
-                .featuresJson("[\"Up to 5 companies\",\"Up to 50 users\",\"Unlimited job postings\",\"Advanced analytics\",\"Email support\"]")
-                .status(PlanStatus.ACTIVE)
-                .displayOrder(2)
-                .build();
-        planRepository.save(starterPlan);
+    @Transactional(readOnly = true)
+    public Map<String, Object> getActiveSubscriptionOverview() {
+        Map<String, Object> sub = new LinkedHashMap<>();
+        List<SubscriptionEntity> activeSubs = subscriptionRepository.findByStatus(SubscriptionStatus.ACTIVE);
 
-        SubscriptionPlanEntity bizPlan = SubscriptionPlanEntity.builder()
-                .name("Business Plan")
-                .code("business")
-                .description("For established companies.")
-                .audience(PlanAudience.COMPANY)
-                .billingInterval(BillingInterval.MONTHLY)
-                .price(new BigDecimal("6999"))
-                .currency("INR")
-                .featuresJson("[\"Up to 20 companies\",\"Up to 200 users\",\"Unlimited job postings\",\"Advanced analytics & reports\",\"Priority support\"]")
-                .status(PlanStatus.ACTIVE)
-                .displayOrder(3)
-                .build();
-        planRepository.save(bizPlan);
+        String planName = "No Active Plan";
+        String status = "Inactive";
+        String validUntil = "-";
 
-        SubscriptionPlanEntity entPlan = SubscriptionPlanEntity.builder()
-                .name("Enterprise Plan")
-                .code("enterprise")
-                .description("For large organizations.")
-                .audience(PlanAudience.COMPANY)
-                .billingInterval(BillingInterval.MONTHLY)
-                .price(new BigDecimal("24999"))
-                .currency("INR")
-                .featuresJson("[\"Unlimited companies\",\"Unlimited users\",\"All features included\",\"Custom integrations\",\"Dedicated account manager\"]")
-                .status(PlanStatus.ACTIVE)
-                .displayOrder(4)
-                .build();
-        planRepository.save(entPlan);
+        if (!activeSubs.isEmpty()) {
+            SubscriptionEntity activeSub = activeSubs.get(0);
+            status = activeSub.getStatus() != null ? activeSub.getStatus().name() : "Active";
+            if (activeSub.getNextBillingDate() != null) {
+                validUntil = activeSub.getNextBillingDate().toLocalDate().toString();
+            }
+            if (activeSub.getPlanId() != null) {
+                Optional<SubscriptionPlanEntity> pOpt = planRepository.findById(activeSub.getPlanId());
+                if (pOpt.isPresent()) {
+                    planName = pOpt.get().getName();
+                }
+            }
+        } else {
+            List<SubscriptionPlanEntity> allPlans = planRepository.findAll();
+            if (!allPlans.isEmpty()) {
+                planName = allPlans.get(0).getName();
+                status = "Available";
+            }
+        }
+
+        sub.put("planName", planName);
+        sub.put("status", status);
+        sub.put("validUntil", validUntil);
+        sub.put("detailsUrl", "#");
+
+        long compCount = companyRepository.count();
+        long userCount = userRepository.count();
+
+        Map<String, Object> metrics = new LinkedHashMap<>();
+        metrics.put("companies", String.valueOf(compCount));
+        metrics.put("users", String.valueOf(userCount));
+        metrics.put("jobs", "Unlimited");
+        metrics.put("storage", "50 GB");
+        sub.put("metrics", metrics);
+
+        return sub;
     }
 
     // ==========================================

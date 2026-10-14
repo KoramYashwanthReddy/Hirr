@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Company verification | HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <script>
+        (() => {
+            const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="verification.css">
+</head>
+<body class="co-body">
+<div class="co-app-layout">
+    <aside class="co-sidebar" id="co-sidebar"></aside>
+    <div class="co-main-wrapper">
+        <header class="co-topbar" id="co-topbar"></header>
+        <main class="co-content-body" id="main-content">
+            <div class="vp-shell">
+                <div class="vp-page-heading">
+                    <div>
+                        <p class="vp-eyebrow">COMPANY WORKSPACE</p>
+                        <h1>Company verification</h1>
+                        <p class="vp-lede">Track your review and complete the information your company needs for verification.</p>
+                    </div>
+                    <label class="vp-company-picker" for="vp-company-select">
+                        <span>Company</span>
+                        <select id="vp-company-select" aria-label="Select an active company"></select>
+                    </label>
+                </div>
+
+                <div class="vp-state" id="vp-state" role="status" aria-live="polite">Loading your authorized company workspace…</div>
+                <div id="vp-content" hidden>
+                    <section class="vp-hero" aria-labelledby="vp-company-name">
+                        <div class="vp-hero-main">
+                            <div class="vp-kicker-row">
+                                <span class="vp-status" id="vp-status">Loading</span>
+                                <span class="vp-case-number" id="vp-case-number"></span>
+                            </div>
+                            <h2 id="vp-company-name"></h2>
+                            <p id="vp-status-copy"></p>
+                            <div class="vp-progress-label"><span>Verification progress</span><strong id="vp-progress-text">—</strong></div>
+                            <div class="vp-progress-track" role="progressbar" aria-label="Verification progress" aria-valuemin="0" aria-valuemax="100" id="vp-progressbar">
+                                <span id="vp-progress-fill"></span>
+                            </div>
+                            <p class="vp-next-action" id="vp-next-action"></p>
+                        </div>
+                        <aside class="vp-gate" id="vp-gate" aria-live="polite">
+                            <span class="vp-gate-icon" aria-hidden="true">✓</span>
+                            <div><strong id="vp-gate-title">Recruitment access</strong><p id="vp-gate-copy"></p></div>
+                        </aside>
+                    </section>
+
+                    <nav class="vp-nav" aria-label="Verification sections">
+                        <a href="#overview">Overview</a>
+                        <a href="#progress">Progress</a>
+                        <a href="#company-information">Company information</a>
+                        <a href="#documents">Documents</a>
+                        <a href="#corrections">Corrections</a>
+                        <a href="/app/company-owner/tickets/">Support</a>
+                    </nav>
+
+                    <section class="vp-section" id="overview" aria-labelledby="vp-overview-title">
+                        <div class="vp-section-heading"><div><p class="vp-eyebrow">YOUR NEXT STEPS</p><h2 id="vp-overview-title">Verification overview</h2></div><button class="vp-button vp-button-quiet" id="vp-refresh" type="button">Refresh status</button></div>
+                        <div class="vp-overview-grid">
+                            <article class="vp-card vp-next-card"><span class="vp-card-icon" aria-hidden="true">↗</span><div><h3>What happens next</h3><p id="vp-next-summary">Your verification details will appear here.</p><a href="#progress" class="vp-text-link">View verification progress <span aria-hidden="true">→</span></a></div></article>
+                            <article class="vp-card"><div class="vp-card-heading"><h3>Case details</h3><span class="vp-subtle" id="vp-workflow-name"></span></div><dl class="vp-details"><div><dt>Case number</dt><dd id="vp-case-detail">—</dd></div><div><dt>Current stage</dt><dd id="vp-current-stage">—</dd></div><div><dt>Application submitted</dt><dd id="vp-submitted-at">—</dd></div></dl></article>
+                        </div>
+                    </section>
+
+                    <section class="vp-section" id="progress" aria-labelledby="vp-progress-title">
+                        <div class="vp-section-heading"><div><p class="vp-eyebrow">LIVE WORKFLOW</p><h2 id="vp-progress-title">Verification progress</h2><p class="vp-section-copy">Stages and prerequisites come from your company’s active verification workflow.</p></div></div>
+                        <ol class="vp-stage-list" id="vp-stage-list" aria-label="Verification workflow stages"></ol>
+                        <section class="vp-card vp-stage-panel" id="vp-stage-panel" aria-labelledby="vp-selected-stage-name" hidden>
+                            <div class="vp-stage-panel-heading">
+                                <div>
+                                    <p class="vp-eyebrow" id="vp-selected-stage-position"></p>
+                                    <h3 id="vp-selected-stage-name"></h3>
+                                    <p class="vp-stage-description" id="vp-selected-stage-description"></p>
+                                </div>
+                                <span class="vp-stage-status" id="vp-selected-stage-status"></span>
+                            </div>
+                            <p class="vp-stage-guidance" id="vp-stage-guidance" role="status" aria-live="polite"></p>
+                            <div class="vp-stage-correction" id="vp-stage-correction" hidden></div>
+                            <div class="vp-stage-requirements" id="vp-stage-requirements"></div>
+                            <form class="vp-stage-form" id="vp-stage-form" novalidate>
+                                <div class="vp-stage-fields" id="vp-stage-fields"></div>
+                                <label class="vp-declaration" id="vp-declaration-label" hidden>
+                                    <input type="checkbox" name="declarationAccepted" required>
+                                    <span>I confirm that the information and documents provided for this stage are accurate to the best of my knowledge.</span>
+                                </label>
+                                <div class="vp-stage-actions">
+                                    <button class="vp-button vp-button-quiet" id="vp-start-stage" type="button" hidden>Start this stage</button>
+                                    <button class="vp-button" id="vp-save-stage" type="button" hidden>Save draft</button>
+                                    <button class="vp-button vp-button-primary" id="vp-submit-stage" type="submit" hidden>Submit for review</button>
+                                </div>
+                                <p class="vp-form-note" id="vp-stage-save-state" role="status" aria-live="polite"></p>
+                            </form>
+                            <form class="vp-stage-evidence" id="vp-stage-evidence-form" hidden>
+                                <h4>Attach evidence to this stage</h4>
+                                <div class="vp-evidence-controls">
+                                    <label>Evidence category
+                                        <select name="documentType" required>
+                                            <option value="" disabled selected>Choose a configured category</option>
+                                        </select>
+                                    </label>
+                                    <label>Choose a PDF, JPG, or PNG (up to 10 MB)
+                                        <input name="file" type="file" accept="application/pdf,image/jpeg,image/png" required>
+                                    </label>
+                                    <button class="vp-button vp-button-primary" id="vp-stage-upload" type="submit">Upload evidence</button>
+                                </div>
+                                <p class="vp-form-note" id="vp-stage-evidence-note" role="status" aria-live="polite"></p>
+                            </form>
+                        </section>
+                    </section>
+
+                    <section class="vp-section" id="company-information" aria-labelledby="vp-info-title">
+                        <div class="vp-section-heading"><div><p class="vp-eyebrow">COMPANY PROFILE</p><h2 id="vp-info-title">Company information</h2><p class="vp-section-copy">Review the business details associated with this verification case.</p></div></div>
+                        <p class="vp-profile-completion" id="vp-profile-completion" role="status" aria-live="polite"></p>
+                        <form class="vp-card vp-form" id="vp-company-form">
+                            <div class="vp-form-grid">
+                                <label>Legal company name *<input name="legalName" autocomplete="organization" required></label>
+                                <label>Display name<input name="displayName" autocomplete="organization"></label>
+                                <label>Business registration number *<input name="businessRegistrationNumber" autocomplete="off" required></label>
+                                <label>Tax identifier<input name="taxId" autocomplete="off"></label>
+                                <label>Company type *<input name="companyType" required></label>
+                                <label>Primary industry<input name="industry" autocomplete="organization-title"></label>
+                                <label>Company size<input name="companySize" placeholder="For example, 11–50"></label>
+                                <label>Year established<input name="foundedYear" type="number" min="1800" max="9999" inputmode="numeric"></label>
+                                <label>Website<input name="websiteUrl" type="url" inputmode="url"></label>
+                                <label>Contact email *<input name="contactEmail" type="email" autocomplete="email" required></label>
+                                <label>Contact phone<input name="contactPhone" type="tel" autocomplete="tel"></label>
+                                <label>Country *<input name="country" autocomplete="country-name" required></label>
+                                <label>State or region<input name="stateOrRegion" autocomplete="address-level1"></label>
+                                <label>City<input name="city" autocomplete="address-level2"></label>
+                                <label class="vp-full">Registered business address<textarea name="businessAddress" autocomplete="street-address" rows="3"></textarea></label>
+                                <label class="vp-full">Company description<textarea name="description" rows="3"></textarea></label>
+                            </div>
+                            <div class="vp-form-footer"><p id="vp-form-note" class="vp-form-note" role="status" aria-live="polite">Server validation applies when you save.</p><button class="vp-button vp-button-primary" id="vp-save-company" type="submit">Save information</button></div>
+                        </form>
+                    </section>
+
+                    <section class="vp-section" id="documents" aria-labelledby="vp-docs-title">
+                        <div class="vp-section-heading"><div><p class="vp-eyebrow">SECURE EVIDENCE</p><h2 id="vp-docs-title">Business documents</h2><p class="vp-section-copy">PDF, JPG, or PNG files up to 10 MB. Files are sent to the authenticated verification endpoint.</p></div></div>
+                        <p class="vp-form-note" id="vp-upload-note">Choose an applicable workflow stage above to see its configured evidence categories and attach a file. Uploading a file does not submit or approve a stage.</p>
+                        <div class="vp-document-list" id="vp-document-list" aria-live="polite"></div>
+                    </section>
+
+                    <section class="vp-section" id="corrections" aria-labelledby="vp-corrections-title">
+                        <div class="vp-section-heading"><div><p class="vp-eyebrow">REVIEW FEEDBACK</p><h2 id="vp-corrections-title">Corrections and requests</h2><p class="vp-section-copy">Requests returned by the verification team for your authorized company.</p></div></div>
+                        <div class="vp-request-list" id="vp-correction-list" aria-live="polite"></div>
+                    </section>
+
+                    <section class="vp-section" id="activity" aria-labelledby="vp-activity-title">
+                        <div class="vp-section-heading"><div><p class="vp-eyebrow">CASE ACTIVITY</p><h2 id="vp-activity-title">Recent verification activity</h2></div></div>
+                        <div class="vp-activity-list" id="vp-activity-list" aria-live="polite"></div>
+                    </section>
+                    <footer class="vp-footer"><span>Need help with verification?</span><a href="/app/company-owner/tickets/">Contact support <span aria-hidden="true">→</span></a></footer>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div class="vp-toast" id="vp-toast" role="status" aria-live="polite"></div>
+<script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
+<script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
+<script type="module" src="/app/company-owner/layout/notifications/notifications.js"></script>
+<script type="module" src="/app/company-owner/layout/profile-menu/profile-menu.js"></script>
+<script type="module" src="verification.js"></script>
+</body>
+</html>

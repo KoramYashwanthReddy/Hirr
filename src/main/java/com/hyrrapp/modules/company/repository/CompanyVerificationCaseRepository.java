@@ -9,7 +9,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
 
 import java.util.Optional;
 
@@ -20,9 +22,21 @@ public interface CompanyVerificationCaseRepository extends JpaRepository<Company
 
     Optional<CompanyVerificationCase> findByCompanyId(Long companyId);
 
+    Optional<CompanyVerificationCase> findByIdAndCompanyId(Long id, Long companyId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from CompanyVerificationCase c where c.id = :id")
+    Optional<CompanyVerificationCase> findByIdForUpdate(@Param("id") Long id);
+
+    Optional<CompanyVerificationCase> findByCaseNumberAndCompanyId(String caseNumber, Long companyId);
+
     Optional<CompanyVerificationCase> findByOwnerUserId(Long ownerUserId);
 
     boolean existsByCompanyId(Long companyId);
+
+    java.util.List<CompanyVerificationCase> findByWorkflowVersionId(Long workflowVersionId);
+
+    long countByWorkflowVersionId(Long workflowVersionId);
 
     @Query("""
         SELECT c FROM CompanyVerificationCase c

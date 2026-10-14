@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Targeting & Scope Management — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="targeting.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-targeting-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span>Features</span> &rsaquo; <span class="active">Targeting &amp; Scope</span>
+                            </div>
+                            <h1 class="sa-page-title">Targeting &amp; Scope Management</h1>
+                            <p class="sa-page-desc">Define deterministic inclusion and exclusion rules for features across companies, users, and roles.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <button class="sa-btn sa-btn-secondary" id="btnOpenPreviewModal" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Preview Targeting
+                            </button>
+                            <button class="sa-btn sa-btn-primary" id="btnOpenCreateRule" style="height:38px; background:#2563eb; border-color:#2563eb;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                Create Targeting Rule
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SELECTOR CARD: FEATURE FLAG & ENVIRONMENT -->
+                    <div class="sa-selector-card">
+                        <div class="sa-selector-group">
+                            <label for="selectFeature">Feature Flag:</label>
+                            <select id="selectFeature" class="sa-selector-select">
+                                <option value="">Loading features...</option>
+                            </select>
+                        </div>
+                        <div class="sa-selector-group">
+                            <label for="selectEnvironment">Environment:</label>
+                            <select id="selectEnvironment" class="sa-selector-select">
+                                <option value="">Loading environments...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- FILTER BAR -->
+                    <div class="sa-filter-bar">
+                        <div class="sa-filter-left">
+                            <div class="sa-search-input-wrap">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" id="ruleSearchInput" placeholder="Search rules by name, description, subject...">
+                            </div>
+                            <select class="sa-filter-select" id="ruleEffectFilter">
+                                <option value="ALL">All Effects</option>
+                                <option value="INCLUDE">Include</option>
+                                <option value="EXCLUDE">Exclude</option>
+                            </select>
+                            <select class="sa-filter-select" id="ruleSubjectTypeFilter">
+                                <option value="ALL">All Subject Types</option>
+                                <option value="ALL_ELIGIBLE_USERS">All Users</option>
+                                <option value="COMPANY">Company</option>
+                                <option value="USER">User</option>
+                                <option value="ROLE">Role</option>
+                            </select>
+                            <select class="sa-filter-select" id="ruleStatusFilter">
+                                <option value="ALL">All Statuses</option>
+                                <option value="ACTIVE">Active</option>
+                                <option value="INACTIVE">Inactive</option>
+                                <option value="ARCHIVED">Archived</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- RULES TABLE -->
+                    <div class="sa-table-card">
+                        <table class="sa-table" id="targetingRulesTable">
+                            <thead>
+                                <tr>
+                                    <th>Rule Name</th>
+                                    <th>Subject Scope</th>
+                                    <th>Effect</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                    <th>Last Updated</th>
+                                    <th style="text-align:right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="targetingRulesTableBody">
+                                <tr>
+                                    <td colspan="7" style="text-align:center; padding:32px; color:#94a3b8;">
+                                        Select a feature flag and environment to view targeting rules.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- CREATE TARGETING RULE MODAL -->
+    <div class="sa-modal-overlay" id="createRuleModal">
+        <div class="sa-modal-dialog">
+            <div class="sa-modal-header">
+                <h3 class="sa-modal-title">Create Targeting Rule</h3>
+                <button class="sa-modal-close" id="btnCloseCreateRuleModal">&times;</button>
+            </div>
+            <form id="createRuleForm">
+                <div class="sa-modal-body">
+                    <div class="sa-form-group">
+                        <label for="createRuleName">Rule Name *</label>
+                        <input type="text" id="createRuleName" required placeholder="e.g. Beta Company Inclusion" maxlength="150">
+                    </div>
+                    <div class="sa-form-group">
+                        <label for="createRuleDesc">Description</label>
+                        <textarea id="createRuleDesc" rows="2" placeholder="Purpose or context of this targeting rule" maxlength="500"></textarea>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div class="sa-form-group">
+                            <label for="createRuleSubjectType">Subject Type *</label>
+                            <select id="createRuleSubjectType" required>
+                                <option value="COMPANY">Company</option>
+                                <option value="USER">User</option>
+                                <option value="ROLE">Role</option>
+                                <option value="ALL_ELIGIBLE_USERS">All Eligible Users</option>
+                            </select>
+                        </div>
+                        <div class="sa-form-group">
+                            <label for="createRuleEffect">Effect *</label>
+                            <select id="createRuleEffect" required>
+                                <option value="INCLUDE">INCLUDE</option>
+                                <option value="EXCLUDE">EXCLUDE</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="sa-form-group" id="groupSubjectReference">
+                        <label for="createRuleSubjectRef" id="labelSubjectRef">Company ID *</label>
+                        <input type="text" id="createRuleSubjectRef" placeholder="e.g. 1">
+                        <div class="sa-form-hint" id="hintSubjectRef">Enter the numeric database ID of the target company.</div>
+                    </div>
+                    <div class="sa-form-group">
+                        <label for="createRulePriority">Evaluation Priority</label>
+                        <input type="number" id="createRulePriority" value="100" min="1" max="9999">
+                        <div class="sa-form-hint">Lower number = evaluated first. Note: Exclusions always take precedence over ordinary inclusions.</div>
+                    </div>
+                </div>
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btnCancelCreateRule">Cancel</button>
+                    <button type="submit" class="sa-btn sa-btn-primary" style="background:#2563eb; border-color:#2563eb;">Save Rule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PREVIEW TARGETING MODAL -->
+    <div class="sa-modal-overlay" id="previewModal">
+        <div class="sa-modal-dialog">
+            <div class="sa-modal-header">
+                <h3 class="sa-modal-title">Preview Targeting Evaluation</h3>
+                <button class="sa-modal-close" id="btnClosePreviewModal">&times;</button>
+            </div>
+            <form id="previewForm">
+                <div class="sa-modal-body">
+                    <p style="font-size:0.8125rem; color:#64748b; margin-top:0;">
+                        Inspect how the active targeting rules evaluate for a specific subject context without altering production settings.
+                    </p>
+                    <div class="sa-form-group">
+                        <label for="previewCompanyId">Company ID (Optional)</label>
+                        <input type="number" id="previewCompanyId" placeholder="e.g. 1">
+                    </div>
+                    <div class="sa-form-group">
+                        <label for="previewUserId">User ID (Optional)</label>
+                        <input type="number" id="previewUserId" placeholder="e.g. 2">
+                    </div>
+                    <div class="sa-form-group">
+                        <label for="previewRole">Role (Optional)</label>
+                        <select id="previewRole">
+                            <option value="">-- None --</option>
+                            <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="USER">USER</option>
+                        </select>
+                    </div>
+
+                    <!-- PREVIEW OUTCOME BOX -->
+                    <div id="previewResultBox" style="display:none; margin-top:16px; padding:14px; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc;">
+                        <div style="font-size:0.75rem; font-weight:600; text-transform:uppercase; color:#64748b; margin-bottom:4px;">Result</div>
+                        <div id="previewOutcomeBadge" style="margin-bottom:8px;"></div>
+                        <div id="previewReason" style="font-size:0.8125rem; color:#334155;"></div>
+                    </div>
+                </div>
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btnClosePreviewFooter">Close</button>
+                    <button type="submit" class="sa-btn sa-btn-primary" style="background:#2563eb; border-color:#2563eb;">Run Preview</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div class="sa-toast" id="saToast"></div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script src="targeting.api.js"></script>
+    <script src="targeting.js"></script>
+</body>
+</html>

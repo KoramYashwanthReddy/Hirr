@@ -219,8 +219,11 @@ body.lk-jobs-body {
     text-decoration: none;
 }
 
-/* Date Posted Popover Dropdown Card (Image 2) */
-.lk-date-posted-popover {
+/* Date Posted, Workplace, Experience Popover Dropdowns */
+.lk-date-posted-popover,
+.lk-workplace-popover,
+.lk-experience-popover,
+.lk-filter-popover {
     position: absolute;
     top: calc(100% + 8px);
     left: 0;
@@ -253,15 +256,18 @@ body.lk-jobs-body {
     gap: 16px;
 }
 
-.lk-popover-radio-item {
+.lk-popover-radio-item,
+.lk-popover-checkbox-item {
     display: flex;
     align-items: center;
     gap: 12px;
     cursor: pointer;
     user-select: none;
+    position: relative;
 }
 
-.lk-popover-radio-item input[type="radio"] {
+.lk-popover-radio-item input[type="radio"],
+.lk-popover-checkbox-item input[type="checkbox"] {
     position: absolute;
     opacity: 0;
     width: 0;
@@ -282,6 +288,36 @@ body.lk-jobs-body {
 .lk-popover-radio-item input[type="radio"]:checked+.lk-custom-radio-circle {
     border-color: #0A66C2;
     background: radial-gradient(circle, #0A66C2 40%, #FFFFFF 45%);
+}
+
+.lk-custom-checkbox-box {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #64748B;
+    border-radius: 4px;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #FFFFFF;
+}
+
+.lk-popover-checkbox-item input[type="checkbox"]:checked+.lk-custom-checkbox-box {
+    border-color: #0A66C2;
+    background: #0A66C2;
+}
+
+.lk-popover-checkbox-item input[type="checkbox"]:checked+.lk-custom-checkbox-box::after {
+    content: '';
+    display: block;
+    width: 5px;
+    height: 10px;
+    border: solid #FFFFFF;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-bottom: 2px;
 }
 
 .lk-radio-label-text {

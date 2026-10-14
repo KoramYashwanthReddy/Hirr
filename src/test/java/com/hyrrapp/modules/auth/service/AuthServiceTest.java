@@ -128,6 +128,7 @@ class AuthServiceTest {
 
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
+        when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
         when(tokenProvider.generateToken(authentication)).thenReturn("mock.jwt.token");
         when(tokenProvider.getExpirationMs()).thenReturn(86400000L);
 

@@ -7,6 +7,23 @@ let currentWizardStep = 1;
 let featurePoints = ["Feature 1", "Feature 2", "Feature 3"];
 
 document.addEventListener('DOMContentLoaded', async () => {
+    // Purge any legacy hardcoded plans from previous test runs
+    try {
+        const legacyCodes = ['free', 'starter', 'business', 'enterprise', 'career-pro', 'executive-pro'];
+        const raw = localStorage.getItem('hyrr_subscription_plans');
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                const cleaned = parsed.filter(p => {
+                    if (!p || !p.name) return false;
+                    const c = (p.code || String(p.id || '')).toLowerCase();
+                    return !legacyCodes.includes(c);
+                });
+                localStorage.setItem('hyrr_subscription_plans', JSON.stringify(cleaned));
+            }
+        }
+    } catch (e) {}
+
     // 1. Initialize Shared Components
     if (window.SuperAdminSidebar && typeof window.SuperAdminSidebar.render === 'function') {
         window.SuperAdminSidebar.render();
@@ -49,31 +66,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     initNotificationListeners();
     initAnalyticsListeners();
     initSecurityListeners();
+
+    // 4. Activate initial tab from URL hash or sessionStorage
+    const initialHash = (window.location.hash || '').replace('#tab-', '').replace('#', '');
+    const activeTab = initialHash || sessionStorage.getItem('sa_billing_active_tab') || 'overview';
+    switchTopTab(activeTab);
 });
 
 async function loadBillingOverview() {
     const data = await window.BillingAPI.fetchBillingOverview();
     if (!data) return;
 
-    setElementText('kpi-companies', data.totalCompanies || '12');
-    setElementText('kpi-users', data.totalUsers || '248');
-    setElementText('kpi-pending-invoices', data.pendingInvoices || '2');
-    setElementText('kpi-revenue', data.totalRevenue || '₹148,900');
+    setElementText('kpi-companies', data.totalCompanies !== undefined ? data.totalCompanies : '0');
+    setElementText('kpi-users', data.totalUsers !== undefined ? data.totalUsers : '0');
+    setElementText('kpi-pending-invoices', data.pendingInvoices !== undefined ? data.pendingInvoices : '0');
+    setElementText('kpi-revenue', data.totalRevenue || '₹0');
+    setElementText('ov-pulse-mrr', data.mrr || data.totalRevenue || '₹0');
 }
 
 async function loadActiveSubscription() {
     const data = await window.BillingAPI.fetchActiveSubscription();
     if (!data) return;
 
-    setElementText('active-plan-name', data.planName || 'Professional Plan');
-    setElementText('active-plan-status', data.status || 'Active');
-    setElementText('active-plan-validity', data.validUntil ? `Valid until ${data.validUntil}` : 'Valid until Nov 30, 2026');
+    setElementText('active-plan-name', data.planName || 'No Active Plan');
+    setElementText('active-plan-status', data.status || 'Inactive');
+    setElementText('active-plan-validity', data.validUntil ? `Valid until ${data.validUntil}` : '-');
 
     if (data.metrics) {
-        setElementText('metric-companies', data.metrics.companies || '5 / 10');
-        setElementText('metric-users', data.metrics.users || '120 / 500');
-        setElementText('metric-jobs', data.metrics.jobs || 'Unlimited');
-        setElementText('metric-storage', data.metrics.storage || '50 GB');
+        setElementText('metric-companies', data.metrics.companies || '0 / 0');
+        setElementText('metric-users', data.metrics.users || '0 / 0');
+        setElementText('metric-jobs', data.metrics.jobs || '0');
+        setElementText('metric-storage', data.metrics.storage || '0 GB');
     }
 }
 
@@ -93,36 +116,42 @@ function renderPlansGrid(filterType = 'all') {
         filtered = allPlansData.filter(p => (p.planType || 'company').toLowerCase() === filterType.toLowerCase());
     }
 
-    const planIcons = {
-        free: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
-        starter: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
-        business: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>`,
-        enterprise: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
-        company: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/></svg>`
-    };
+    const defaultIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`;
 
     if (filtered.length === 0) {
-        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 40px; text-align: center; color: #64748B;">No subscription plans found for this category.</div>`;
+        container.innerHTML = `
+            <div style="grid-column: 1 / -1; padding: 60px 20px; text-align: center; background: #ffffff; border: 1px dashed #CBD5E1; border-radius: 12px; margin: 16px 0;">
+                <div style="width: 56px; height: 56px; border-radius: 50%; background: #EFF6FF; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px; color: #3B82F6;">
+                    ${defaultIcon}
+                </div>
+                <h3 style="font-size: 18px; font-weight: 600; color: #1E293B; margin-bottom: 8px;">No Subscription Plans Available</h3>
+                <p style="color: #64748B; font-size: 14px; max-width: 440px; margin: 0 auto 20px auto;">
+                    Plans are 100% dynamic. Click below to create your first subscription tier for companies or job seekers.
+                </p>
+                <button class="sa-btn-primary" onclick="document.getElementById('btn-open-create-modal')?.click()" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; margin: 0 auto; cursor: pointer;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    Create Subscription Plan
+                </button>
+            </div>
+        `;
         return;
     }
 
     container.innerHTML = filtered.map(plan => {
-        const isCurrent = plan.isCurrent || plan.id === 'business' || plan.badge === 'ACTIVE';
+        const isCurrent = plan.isCurrent || plan.badge === 'ACTIVE' || (plan.status && plan.status.toUpperCase() === 'ACTIVE');
         const cardClass = isCurrent ? 'sa-plan-card sa-plan-card-active' : 'sa-plan-card';
         
         let badgeHtml = '';
-        if (isCurrent || plan.badge === 'ACTIVE') {
+        if (plan.badge === 'ACTIVE' || isCurrent) {
             badgeHtml = `<span class="sa-plan-badge-active">ACTIVE</span>`;
         } else if (plan.badge === 'Current Plan') {
             badgeHtml = `<span class="sa-plan-badge-current">Current Plan</span>`;
-        } else if (plan.badge === 'Most Popular') {
-            badgeHtml = `<span class="sa-plan-badge-popular">Most Popular</span>`;
         } else if (plan.badge) {
             badgeHtml = `<span class="sa-plan-badge-popular">${plan.badge}</span>`;
         }
 
-        const iconBoxClass = (plan.id === 'business' || isCurrent) ? 'sa-plan-icon-box sa-plan-icon-blue' : 'sa-plan-icon-box sa-plan-icon-blue';
-        const iconSvg = planIcons[plan.id] || planIcons[plan.planType] || planIcons.company;
+        const iconBoxClass = 'sa-plan-icon-box sa-plan-icon-blue';
+        const iconSvg = defaultIcon;
 
         const checkIconSvg = `<svg class="sa-check-icon-green" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
@@ -133,12 +162,7 @@ function renderPlansGrid(filterType = 'all') {
             </li>
         `).join('');
 
-        let buttonHtml = '';
-        if (isCurrent || plan.id === 'business') {
-            buttonHtml = `<button class="sa-btn-manage-plan-solid" onclick="handleManagePlan('${plan.name}')">Manage Plan</button>`;
-        } else {
-            buttonHtml = `<button class="sa-btn-edit-plan-outline" onclick="handleEditPlan('${plan.name}')">Edit Plan</button>`;
-        }
+        const targetId = plan.dbId || plan.id;
 
         return `
             <div class="${cardClass}">
@@ -147,7 +171,7 @@ function renderPlansGrid(filterType = 'all') {
                     ${iconSvg}
                 </div>
                 <h3 class="sa-plan-name">${plan.name}</h3>
-                <p class="sa-plan-tagline">${plan.tagline || plan.desc || ''}</p>
+                <p class="sa-plan-tagline">${plan.tagline || plan.description || ''}</p>
                 
                 <div class="sa-plan-pricing-row">
                     <span class="sa-plan-price">${plan.price}</span>
@@ -158,7 +182,12 @@ function renderPlansGrid(filterType = 'all') {
                     ${featuresHtml}
                 </ul>
 
-                ${buttonHtml}
+                <div style="display: flex; gap: 8px; margin-top: auto; padding-top: 14px;">
+                    <button class="sa-btn-manage-plan-solid" style="flex: 1;" onclick="handleEditPlan('${plan.name}')">Edit Plan</button>
+                    <button class="sa-btn-secondary" style="color: #EF4444; border-color: #FECACA; padding: 8px 12px;" title="Delete Plan" onclick="handleDeletePlan('${targetId}', '${plan.name}')">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    </button>
+                </div>
             </div>
         `;
     }).join('');
@@ -172,6 +201,19 @@ window.handleManagePlan = function(planName) {
 window.handleEditPlan = function(planName) {
     const btnOpenModal = document.getElementById('btn-open-create-modal');
     if (btnOpenModal) btnOpenModal.click();
+};
+
+window.handleDeletePlan = async function(planId, planName) {
+    if (!confirm(`Are you sure you want to delete the plan "${planName}"?\nThis plan will be removed across all portals.`)) {
+        return;
+    }
+    try {
+        await window.BillingAPI.deleteSubscriptionPlan(planId);
+        alert(`Plan "${planName}" deleted successfully.`);
+        await loadSubscriptionPlans();
+    } catch (err) {
+        alert('Could not delete plan: ' + err.message);
+    }
 };
 
 async function loadInvoiceStats() {
@@ -356,74 +398,164 @@ async function handleResendInvoice() {
 }
 
 function switchTopTab(target) {
-    const kpiGrid = document.querySelector('.sa-billing-kpi-grid');
-    const activeSubCard = document.querySelector('.sa-active-sub-card');
-    const plansSection = document.querySelector('.sa-plans-section');
-    const customBanner = document.querySelector('.sa-custom-plan-banner');
-    
+    const validTabs = ['overview', 'plans', 'invoices', 'company-subs', 'quotas', 'gateways', 'notifications', 'analytics', 'security'];
+    if (!target || !validTabs.includes(target)) {
+        target = 'overview';
+    }
+
+    // 1. Update top tabs active class
+    const topTabs = document.querySelectorAll('.sa-top-tab');
+    topTabs.forEach(tab => {
+        if (tab.getAttribute('data-top-tab') === target) {
+            tab.classList.add('active');
+        } else {
+            tab.classList.remove('active');
+        }
+    });
+
+    // 2. Hide all tab panes, show only the targeted tab pane
+    const panes = document.querySelectorAll('.sa-tab-pane');
+    panes.forEach(pane => {
+        pane.classList.remove('active');
+    });
+
+    const targetPane = document.getElementById(`pane-${target}`);
+    if (targetPane) {
+        targetPane.classList.add('active');
+    }
+
+    // 3. Save state in sessionStorage and URL hash
+    try {
+        sessionStorage.setItem('sa_billing_active_tab', target);
+        if (window.location.hash !== `#tab-${target}`) {
+            window.history.replaceState(null, '', `#tab-${target}`);
+        }
+    } catch (e) {}
+
+    // 4. Scroll to top of content
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // 5. Special tab initializations
+    if (target === 'quotas') {
+        loadTenantQuotas();
+    } else if (target === 'analytics' && typeof renderAnalyticsVisuals === 'function') {
+        setTimeout(() => {
+            if (window.lastAnalyticsData) {
+                renderAnalyticsVisuals(window.lastAnalyticsData);
+            }
+        }, 60);
+    }
+}
+window.switchTopTab = switchTopTab;
+
+function switchInvoicesSubTab(subPane) {
+    const subTabs = document.querySelectorAll('.sa-sub-tab');
+    subTabs.forEach(tab => {
+        if (tab.getAttribute('data-sub-pane') === subPane) {
+            tab.classList.add('active');
+        } else {
+            tab.classList.remove('active');
+        }
+    });
+
     const invoicesSection = document.getElementById('sa-invoices-section');
     const txSection = document.getElementById('sa-transactions-section');
     const refundsSection = document.getElementById('sa-refunds-section');
-    const renewalsSection = document.getElementById('sa-renewals-section');
-    const paymentMethodsSection = document.getElementById('sa-payment-methods-section');
-    const notificationsSection = document.getElementById('sa-notifications-section');
-    const analyticsSection = document.getElementById('sa-analytics-section');
-    const securitySection = document.getElementById('sa-security-section');
 
-    if (target === 'overview') {
-        if (kpiGrid) kpiGrid.style.display = 'grid';
-        if (activeSubCard) activeSubCard.style.display = 'block';
-        if (plansSection) plansSection.style.display = 'block';
-        if (customBanner) customBanner.style.display = 'flex';
+    if (subPane === 'all') {
         if (invoicesSection) invoicesSection.style.display = 'block';
         if (txSection) txSection.style.display = 'block';
         if (refundsSection) refundsSection.style.display = 'block';
-        if (renewalsSection) renewalsSection.style.display = 'block';
-        if (paymentMethodsSection) paymentMethodsSection.style.display = 'block';
-        return;
+    } else if (subPane === 'invoices') {
+        if (invoicesSection) invoicesSection.style.display = 'block';
+        if (txSection) txSection.style.display = 'none';
+        if (refundsSection) refundsSection.style.display = 'none';
+    } else if (subPane === 'transactions') {
+        if (invoicesSection) invoicesSection.style.display = 'none';
+        if (txSection) txSection.style.display = 'block';
+        if (refundsSection) refundsSection.style.display = 'none';
+    } else if (subPane === 'refunds') {
+        if (invoicesSection) invoicesSection.style.display = 'none';
+        if (txSection) txSection.style.display = 'none';
+        if (refundsSection) refundsSection.style.display = 'block';
     }
+}
+window.switchInvoicesSubTab = switchInvoicesSubTab;
 
-    if (target === 'plans') {
-        if (plansSection) {
-            plansSection.style.display = 'block';
-            plansSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+async function loadTenantQuotas() {
+    const tbody = document.getElementById('quotas-table-body');
+    if (!tbody) return;
+
+    try {
+        const tenants = await window.BillingAPI.fetchTenantQuotas();
+        if (!tenants || tenants.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 30px; color: #64748B;">No tenant subscription quota records found.</td></tr>`;
+            return;
         }
-    } else if (target === 'invoices') {
-        if (invoicesSection) {
-            invoicesSection.style.display = 'block';
-            invoicesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    } else if (target === 'company-subs') {
-        if (renewalsSection) {
-            renewalsSection.style.display = 'block';
-            renewalsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    } else if (target === 'quotas') {
-        if (activeSubCard) {
-            activeSubCard.style.display = 'block';
-            activeSubCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    } else if (target === 'gateways') {
-        if (paymentMethodsSection) {
-            paymentMethodsSection.style.display = 'block';
-            paymentMethodsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+
+        tbody.innerHTML = tenants.map(t => {
+            const status = (t.status || 'NORMAL').toUpperCase();
+            let badge = `<span style="display: inline-block; padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; background: #DCFCE7; color: #166534;">WITHIN LIMIT</span>`;
+            if (status === 'WARNING') {
+                badge = `<span style="display: inline-block; padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; background: #FFFBEB; color: #92400E;">APPROACHING LIMIT (90%)</span>`;
+            } else if (status === 'EXCEEDED') {
+                badge = `<span style="display: inline-block; padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; background: #FEE2E2; color: #991B1B;">QUOTA EXCEEDED</span>`;
+            }
+
+            const name = t.accountName || t.name || `Tenant #${t.companyId || t.subscriptionId}`;
+            const planName = t.planName || t.tier || 'Custom Plan';
+            const seats = t.recruiterSeatsUsage || t.seats || '0 / 0';
+            const jobs = t.activeJobsUsage || t.jobs || '0 / 0';
+            const storage = t.storageUsage || t.storage || '-';
+
+            return `
+                <tr>
+                    <td style="font-weight: 600; color: #0F172A;">${name}</td>
+                    <td><span style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; background: #EFF6FF; color: #2563EB;">${planName}</span></td>
+                    <td>${seats}</td>
+                    <td>${jobs}</td>
+                    <td>${storage}</td>
+                    <td>${badge}</td>
+                    <td>
+                        <button class="sa-btn-billing-settings" onclick="switchTopTab('plans')" style="padding: 4px 10px; font-size: 0.75rem;">Manage Plan</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 30px; color: #64748B;">No tenant subscription quota records found.</td></tr>`;
     }
 }
 
 function bindEvents() {
-    // Top Navigation Tabs Switching
+    // 1. Top Navigation Tabs Switching
     const topTabs = document.querySelectorAll('.sa-top-tab');
     topTabs.forEach(tab => {
         tab.addEventListener('click', () => {
-            topTabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
             const target = tab.getAttribute('data-top-tab');
             switchTopTab(target);
         });
     });
 
-    // Filter Tabs
+    // 2. Invoices Sub Navigation Tabs Switching
+    const subTabs = document.querySelectorAll('.sa-sub-tab');
+    subTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const sub = tab.getAttribute('data-sub-pane');
+            switchInvoicesSubTab(sub);
+        });
+    });
+
+    // 3. Quick Jump buttons using data-switch-tab
+    document.querySelectorAll('[data-switch-tab]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = btn.getAttribute('data-switch-tab');
+            if (target) switchTopTab(target);
+        });
+    });
+
+    // 4. Filter Tabs in Plans Section
     const tabs = document.querySelectorAll('.sa-plan-tab');
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
@@ -434,7 +566,7 @@ function bindEvents() {
         });
     });
 
-    // Billing Settings Button
+    // 5. Billing Settings Button
     const btnSettings = document.getElementById('btn-billing-settings');
     const modalSettings = document.getElementById('modal-billing-settings');
     const btnCloseSettings = document.getElementById('btn-close-settings-modal');
@@ -493,11 +625,11 @@ function bindEvents() {
         });
     }
 
-    // Other Buttons
+    // 6. Navigation Buttons on Active Subscription Card
     const btnManageSub = document.getElementById('btn-manage-subscription');
     if (btnManageSub) {
         btnManageSub.addEventListener('click', () => {
-            alert('Manage Subscription panel opened. Configure tenant quotas, tier limits, and enterprise custom terms.');
+            switchTopTab('plans');
         });
     }
 
@@ -505,7 +637,7 @@ function bindEvents() {
     if (btnViewDetails) {
         btnViewDetails.addEventListener('click', (e) => {
             e.preventDefault();
-            alert('Active Plan Details:\nPlan: Professional Plan\nStatus: Active\nValid Until: Nov 30, 2026\nCompanies: 5 / 10\nUsers: 120 / 500\nJobs: Unlimited\nStorage: 50 GB');
+            switchTopTab('plans');
         });
     }
 
@@ -515,6 +647,11 @@ function bindEvents() {
             alert('Contact Sales inquiry submitted. Our Enterprise team will contact you.');
         });
     }
+
+    // 7. Refresh Quotas Button
+    document.getElementById('btn-refresh-quotas')?.addEventListener('click', () => {
+        loadTenantQuotas();
+    });
 }
 
 window.switchSettingsTab = function(tabName) {
@@ -595,7 +732,7 @@ function initModalWizard() {
 
     if (inputName) {
         inputName.addEventListener('input', (e) => {
-            const val = e.target.value.trim() || 'Professional Plan';
+            const val = e.target.value.trim() || 'New Plan';
             setElementText('preview-title', val);
             setElementText('review-plan-name', val);
         });
@@ -795,23 +932,39 @@ async function submitNewPlan() {
     const desc = document.getElementById('input-plan-desc')?.value.trim() || 'Plan description';
     const planType = document.querySelector('input[name="planType"]:checked')?.value || 'company';
     const rawPrice = document.getElementById('input-monthly-price')?.value.trim();
-    const priceStr = rawPrice ? `₹${Number(rawPrice).toLocaleString('en-IN')}` : '₹0';
-    
+    const numPrice = rawPrice ? parseFloat(rawPrice.replace(/[^0-9.]/g, '')) || 0 : 0;
+    const priceStr = `₹${numPrice.toLocaleString('en-IN')}`;
+    const code = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(Math.random() * 900 + 100);
+
     const validFeatures = featurePoints.filter(f => f.trim().length > 0);
+    const finalFeatures = validFeatures.length > 0 ? validFeatures : ['Full feature access', 'Standard analytics'];
 
     const planPayload = {
         name: name,
+        code: code,
+        description: desc,
         tagline: desc,
+        audience: planType === 'user' ? 'INDIVIDUAL_USER' : 'COMPANY',
         planType: planType,
-        price: priceStr,
+        billingInterval: 'MONTHLY',
+        price: numPrice,
+        priceFormatted: priceStr,
         period: '/ month',
         isCurrent: false,
-        features: validFeatures.length > 0 ? validFeatures : ['Full feature access', 'Standard analytics']
+        status: 'ACTIVE',
+        features: finalFeatures
     };
 
-    await window.BillingAPI.createSubscriptionPlan(planPayload);
-    alert(`Subscription Plan "${name}" created successfully!`);
-    await loadSubscriptionPlans();
+    try {
+        await window.BillingAPI.createSubscriptionPlan(planPayload);
+        alert(`Subscription Plan "${name}" created successfully!\nIt is now active and accessible across all roles.`);
+        await loadSubscriptionPlans();
+        if (typeof window.switchTopTab === 'function') {
+            window.switchTopTab('plans');
+        }
+    } catch (err) {
+        alert('Could not create plan: ' + err.message);
+    }
 }
 
 window.handleChoosePlan = function(planName) {

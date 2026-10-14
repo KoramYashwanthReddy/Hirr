@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
     <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="jobs.css">
+    <link rel="stylesheet" href="/css/follow.css">
     <link rel="stylesheet" href="/app/user/jobs/preferences-modal/preferences-modal.css">
     <link rel="stylesheet" href="/app/user/jobs/open-to-work-modal/open-to-work-modal.css">
     <link rel="stylesheet" href="/app/user/jobs/job-alerts-modal/job-alerts-modal.css">
@@ -70,11 +71,16 @@
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
 
-                    <!-- Popover Dropdown Card (Image 2) -->
-                    <div class="lk-date-posted-popover" id="lk-date-posted-popover" style="display: none;" onclick="event.stopPropagation()">
+                    <!-- Popover Dropdown Card -->
+                    <div class="lk-date-posted-popover lk-filter-popover" id="lk-date-posted-popover" style="display: none;" onclick="event.stopPropagation()">
                         <div class="lk-popover-options-group">
                             <label class="lk-popover-radio-item">
-                                <input type="radio" name="datePostedOption" value="month" checked>
+                                <input type="radio" name="datePostedOption" value="any" checked>
+                                <span class="lk-custom-radio-circle"></span>
+                                <span class="lk-radio-label-text">Any time</span>
+                            </label>
+                            <label class="lk-popover-radio-item">
+                                <input type="radio" name="datePostedOption" value="month">
                                 <span class="lk-custom-radio-circle"></span>
                                 <span class="lk-radio-label-text">Past month</span>
                             </label>
@@ -99,22 +105,94 @@
                     </div>
                 </div>
 
-                <button class="lk-subnav-pill active" id="pill-easy-apply" onclick="window.toggleSubnavFilter('easy', this)">
+                <!-- Easy Apply Pill -->
+                <button class="lk-subnav-pill" id="pill-easy-apply" onclick="window.toggleSubnavFilter('easy', this)">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                     Easy Apply
                 </button>
+
+                <!-- Under 10 Applicants Pill -->
                 <button class="lk-subnav-pill" id="pill-under-10" onclick="window.toggleSubnavFilter('under10', this)">
                     Under 10 applicants
                 </button>
-                <button class="lk-subnav-pill" id="pill-workplace" onclick="window.toggleSubnavFilter('hybrid', this)">
-                    Workplace: Hybrid / Remote
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <button class="lk-subnav-pill" id="pill-experience" onclick="window.toggleSubnavFilter('experience', this)">
-                    Experience level: Lead / Staff
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <button class="lk-subnav-pill clear-pill" onclick="window.resetSubnavFilters()">
+
+                <!-- Workplace Filter Pill + Popover Dropdown -->
+                <div class="lk-subnav-pill-wrapper">
+                    <button class="lk-subnav-pill" id="pill-workplace" onclick="window.toggleWorkplaceDropdown(event)">
+                        <span id="txt-workplace">Workplace</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <div class="lk-date-posted-popover lk-filter-popover" id="lk-workplace-popover" style="display: none;" onclick="event.stopPropagation()">
+                        <div class="lk-popover-options-group">
+                            <label class="lk-popover-checkbox-item">
+                                <input type="checkbox" name="workplaceOption" value="On-site">
+                                <span class="lk-custom-checkbox-box"></span>
+                                <span class="lk-radio-label-text">On-site</span>
+                            </label>
+                            <label class="lk-popover-checkbox-item">
+                                <input type="checkbox" name="workplaceOption" value="Hybrid">
+                                <span class="lk-custom-checkbox-box"></span>
+                                <span class="lk-radio-label-text">Hybrid</span>
+                            </label>
+                            <label class="lk-popover-checkbox-item">
+                                <input type="checkbox" name="workplaceOption" value="Remote">
+                                <span class="lk-custom-checkbox-box"></span>
+                                <span class="lk-radio-label-text">Remote</span>
+                            </label>
+                        </div>
+
+                        <div class="lk-popover-divider"></div>
+
+                        <div class="lk-popover-actions-row">
+                            <button class="lk-btn-popover-reset" onclick="window.resetWorkplaceFilter(event)">Reset</button>
+                            <button class="lk-btn-popover-apply" onclick="window.applyWorkplaceFilter(event)">Show results</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Experience Level Filter Pill + Popover Dropdown -->
+                <div class="lk-subnav-pill-wrapper">
+                    <button class="lk-subnav-pill" id="pill-experience" onclick="window.toggleExperienceDropdown(event)">
+                        <span id="txt-experience">Experience level</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <div class="lk-date-posted-popover lk-filter-popover" id="lk-experience-popover" style="display: none;" onclick="event.stopPropagation()">
+                        <div class="lk-popover-options-group">
+                            <label class="lk-popover-checkbox-item">
+                                <input type="checkbox" name="experienceOption" value="Entry-level">
+                                <span class="lk-custom-checkbox-box"></span>
+                                <span class="lk-radio-label-text">Entry level / Associate</span>
+                            </label>
+                            <label class="lk-popover-checkbox-item">
+                                <input type="checkbox" name="experienceOption" value="Mid-Senior">
+                                <span class="lk-custom-checkbox-box"></span>
+                                <span class="lk-radio-label-text">Mid-Senior level</span>
+                            </label>
+                            <label class="lk-popover-checkbox-item">
+                                <input type="checkbox" name="experienceOption" value="Lead">
+                                <span class="lk-custom-checkbox-box"></span>
+                                <span class="lk-radio-label-text">Lead / Staff</span>
+                            </label>
+                            <label class="lk-popover-checkbox-item">
+                                <input type="checkbox" name="experienceOption" value="Director">
+                                <span class="lk-custom-checkbox-box"></span>
+                                <span class="lk-radio-label-text">Director / Executive</span>
+                            </label>
+                        </div>
+
+                        <div class="lk-popover-divider"></div>
+
+                        <div class="lk-popover-actions-row">
+                            <button class="lk-btn-popover-reset" onclick="window.resetExperienceFilter(event)">Reset</button>
+                            <button class="lk-btn-popover-apply" onclick="window.applyExperienceFilter(event)">Show results</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reset Button -->
+                <button class="lk-subnav-pill clear-pill" id="pill-reset-filters" onclick="window.resetSubnavFilters()">
                     Reset
                 </button>
             </div>
@@ -309,7 +387,7 @@
         <main class="lk-col-center">
 
             <!-- Card 1: Premium Jobs Card (Reference Image Match) -->
-            <div class="lk-card lk-premium-section-card">
+            <div class="lk-card lk-premium-section-card" id="premium-jobs-section-card">
                 <div class="lk-premium-sec-header">
                     <div class="lk-prem-header-content">
                         <div class="lk-prem-top-label">
@@ -321,176 +399,26 @@
                     </div>
                 </div>
 
-                <div class="lk-jobs-feed-list">
-                    <!-- Item 1: HCLTech -->
-                    <div class="lk-job-list-item" onclick="window.enterSplitView('hcl-1', 'premium')">
-                        <button class="lk-list-dismiss-btn" onclick="event.stopPropagation(); this.closest('.lk-job-list-item').remove()">✕</button>
-                        <div class="lk-job-item-left">
-                            <div class="lk-job-logo-box hcltech">HCLTech</div>
-                            <div class="lk-job-item-details">
-                                <div class="lk-job-item-title-row">
-                                    <h3 class="lk-job-item-title">Java Software Engineer</h3>
-                                    <svg class="lk-verified-badge" width="15" height="15" viewBox="0 0 24 24" fill="#0F172A"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                                </div>
-                                <p class="lk-job-item-company">HCLTech • Hyderabad (On-site)</p>
-                                <div class="lk-job-item-alumni">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-                                    <span>10 school alumni work here</span>
-                                </div>
-                                <div class="lk-job-item-meta">
-                                    <span>21 hours ago</span>
-                                    <span class="lk-meta-dot">•</span>
-                                    <span class="lk-early-applicant-text">Be an early applicant</span>
-                                    <span class="lk-meta-dot">•</span>
-                                    <span class="lk-linkedin-easy-apply">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#0A66C2"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10h2v7H7v-7zm1-3a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 3h2v1.1c.4-.7 1.2-1.3 2.3-1.3 2.1 0 2.7 1.4 2.7 3.3V17h-2v-3.2c0-1.1-.3-1.8-1.2-1.8-.8 0-1.2.6-1.4 1.1V17h-2v-7z" fill="#FFF"/></svg>
-                                        <span>Easy Apply</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Item 2: TCS Hyderabad -->
-                    <div class="lk-job-list-item" onclick="window.enterSplitView('tcs-1', 'premium')">
-                        <button class="lk-list-dismiss-btn" onclick="event.stopPropagation(); this.closest('.lk-job-list-item').remove()">✕</button>
-                        <div class="lk-job-item-left">
-                            <div class="lk-job-logo-box tcs">
-                                <span class="tcs-sub">TATA CONSULTANCY SERVICES</span>
-                                <span class="tcs-main">tcs</span>
-                            </div>
-                            <div class="lk-job-item-details">
-                                <div class="lk-job-item-title-row">
-                                    <h3 class="lk-job-item-title">Java Software Engineer</h3>
-                                    <svg class="lk-verified-badge" width="15" height="15" viewBox="0 0 24 24" fill="#0F172A"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                                </div>
-                                <p class="lk-job-item-company">Tata Consultancy Services • Hyderabad (On-site)</p>
-                                <div class="lk-job-item-alumni active-review">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                                    <span>Actively reviewing applicants</span>
-                                </div>
-                                <div class="lk-job-item-meta">
-                                    <span>2 weeks ago</span>
-                                    <span class="lk-meta-dot">•</span>
-                                    <span class="lk-linkedin-easy-apply">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#0A66C2"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10h2v7H7v-7zm1-3a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 3h2v1.1c.4-.7 1.2-1.3 2.3-1.3 2.1 0 2.7 1.4 2.7 3.3V17h-2v-3.2c0-1.1-.3-1.8-1.2-1.8-.8 0-1.2.6-1.4 1.1V17h-2v-7z" fill="#FFF"/></svg>
-                                        <span>Easy Apply</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Item 3: TCS Greater Hyderabad -->
-                    <div class="lk-job-list-item" onclick="window.enterSplitView('tcs-2', 'premium')">
-                        <button class="lk-list-dismiss-btn" onclick="event.stopPropagation(); this.closest('.lk-job-list-item').remove()">✕</button>
-                        <div class="lk-job-item-left">
-                            <div class="lk-job-logo-box tcs">
-                                <span class="tcs-sub">TATA CONSULTANCY SERVICES</span>
-                                <span class="tcs-main">tcs</span>
-                            </div>
-                            <div class="lk-job-item-details">
-                                <div class="lk-job-item-title-row">
-                                    <h3 class="lk-job-item-title">Java Software Engineer</h3>
-                                    <svg class="lk-verified-badge" width="15" height="15" viewBox="0 0 24 24" fill="#0F172A"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                                </div>
-                                <p class="lk-job-item-company">Tata Consultancy Services • Greater Hyderabad Area (On-site)</p>
-                                <div class="lk-job-item-alumni active-review">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                                    <span>Actively reviewing applicants</span>
-                                </div>
-                                <div class="lk-job-item-meta">
-                                    <span>3 weeks ago</span>
-                                    <span class="lk-meta-dot">•</span>
-                                    <span class="lk-linkedin-easy-apply">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#0A66C2"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10h2v7H7v-7zm1-3a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm4 3h2v1.1c.4-.7 1.2-1.3 2.3-1.3 2.1 0 2.7 1.4 2.7 3.3V17h-2v-3.2c0-1.1-.3-1.8-1.2-1.8-.8 0-1.2.6-1.4 1.1V17h-2v-7z" fill="#FFF"/></svg>
-                                        <span>Easy Apply</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="lk-jobs-feed-list" id="premium-jobs-container">
+                    <!-- Real Database Job Cards Rendered Dynamically Here -->
                 </div>
 
                 <div class="lk-recent-footer">
-                    <button class="lk-recent-toggle-btn" onclick="window.enterSplitView('hcl-1', 'premium')">
+                    <button class="lk-recent-toggle-btn" onclick="window.enterSplitView(null, 'premium')">
                         <span>Show all</span>
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                     </button>
                 </div>
             </div>
 
-            <!-- Card 2: Recent Job Searches Card (Image Reference Match) -->
-            <div class="lk-card lk-recent-card">
+            <!-- Card 2: Recent Job Searches Card -->
+            <div class="lk-card lk-recent-card" id="recent-searches-card">
                 <div class="lk-recent-header">
                     <h3 class="lk-recent-title">Recent job searches</h3>
                     <button class="lk-clear-btn" id="btn-clear-history">Clear</button>
                 </div>
                 <div class="lk-recent-list" id="lk-recent-list">
-                    <!-- Item 1 -->
-                    <div class="lk-recent-item" onclick="window.applyRecentSearch('entry-level software engineer', 'Greater Hyderabad Area')">
-                        <div class="lk-recent-item-left">
-                            <div class="lk-recent-icon-wrap">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                            </div>
-                            <div class="lk-recent-info">
-                                <div class="lk-recent-query">entry-level software engineer</div>
-                                <div class="lk-recent-sub">Greater Hyderabad Area</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Item 2 -->
-                    <div class="lk-recent-item" onclick="window.applyRecentSearch('Junior Software Engineer', 'India')">
-                        <div class="lk-recent-item-left">
-                            <div class="lk-recent-icon-wrap">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                            </div>
-                            <div class="lk-recent-info">
-                                <div class="lk-recent-query">Junior Software Engineer</div>
-                                <div class="lk-recent-sub">India</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Item 3 -->
-                    <div class="lk-recent-item" onclick="window.applyRecentSearch('Junior Java Developer', 'Bengaluru, Karnataka, India')">
-                        <div class="lk-recent-item-left">
-                            <div class="lk-recent-icon-wrap">
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="#334155" stroke="none"><path d="M12 22a2.98 2.98 0 0 0 2.818-2H9.182A2.98 2.98 0 0 0 12 22zm7-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C8.64 5.36 7 7.92 7 11v5l-2 2v1h14v-1l-2-2z"/></svg>
-                            </div>
-                            <div class="lk-recent-info">
-                                <div class="lk-recent-query">Junior Java Developer</div>
-                                <div class="lk-recent-sub">Bengaluru, Karnataka, India • 40 kilometers</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Item 4 -->
-                    <div class="lk-recent-item lk-recent-extra-item" onclick="window.applyRecentSearch('Junior Java Developer', 'Hyderabad, Telangana, India')">
-                        <div class="lk-recent-item-left">
-                            <div class="lk-recent-icon-wrap">
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="#334155" stroke="none"><path d="M12 22a2.98 2.98 0 0 0 2.818-2H9.182A2.98 2.98 0 0 0 12 22zm7-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C8.64 5.36 7 7.92 7 11v5l-2 2v1h14v-1l-2-2z"/></svg>
-                            </div>
-                            <div class="lk-recent-info">
-                                <div class="lk-recent-query">Junior Java Developer</div>
-                                <div class="lk-recent-sub">Hyderabad, Telangana, India • 40 kilometers</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Item 5 -->
-                    <div class="lk-recent-item lk-recent-extra-item" onclick="window.applyRecentSearch('Software Engineer', 'India')">
-                        <div class="lk-recent-item-left">
-                            <div class="lk-recent-icon-wrap">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                            </div>
-                            <div class="lk-recent-info">
-                                <div class="lk-recent-query">Software Engineer</div>
-                                <div class="lk-recent-sub">India</div>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- Dynamically populated or hidden if none -->
                 </div>
 
                 <div class="lk-recent-footer">
@@ -502,7 +430,7 @@
             </div>
 
             <!-- Card 4: Jobs based on your preferences -->
-            <div class="lk-card lk-recommended-card">
+            <div class="lk-card lk-recommended-card" id="preferences-jobs-card">
                 <div class="lk-recommended-header">
                     <div>
                         <h2 class="lk-rec-title">Jobs based on your preferences</h2>
@@ -515,11 +443,11 @@
                     <!-- Dynamic Job List Items Rendered Here -->
                 </div>
 
-                <button class="lk-show-all-footer-btn" onclick="window.enterSplitView('dine-1', 'recommended')">Show all ➔</button>
+                <button class="lk-show-all-footer-btn" onclick="window.enterSplitView(null, 'recommended')">Show all ➔</button>
             </div>
 
             <!-- Card 5: More jobs for you -->
-            <div class="lk-card lk-more-jobs-card">
+            <div class="lk-card lk-more-jobs-card" id="more-jobs-card">
                 <div class="lk-recommended-header">
                     <div>
                         <h2 class="lk-rec-title">More jobs for you</h2>
@@ -531,7 +459,7 @@
                     <!-- Additional jobs feed rendered here -->
                 </div>
 
-                <button class="lk-show-all-footer-btn" onclick="window.enterSplitView('uber-1', 'more')">Show all ➔</button>
+                <button class="lk-show-all-footer-btn" onclick="window.enterSplitView(null, 'more')">Show all ➔</button>
             </div>
 
         </main>
@@ -548,16 +476,16 @@
                     <div>
                         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
                             <h1 class="lk-saved-title">Saved Jobs</h1>
-                            <span class="lk-saved-count-pill" id="saved-count-pill">4 Saved Roles</span>
+                            <span class="lk-saved-count-pill" id="saved-count-pill">0 Saved Roles</span>
                         </div>
                         <p class="lk-saved-desc">Manage and track opportunities you have bookmarked for easy application.</p>
                     </div>
                 </div>
                 <div class="lk-saved-filter-bar">
                     <div class="lk-saved-tab-pills">
-                        <button class="lk-saved-tab-pill active" onclick="window.filterSavedTab('all', this)">All Saved (4)</button>
-                        <button class="lk-saved-tab-pill" onclick="window.filterSavedTab('applied', this)">Applied (0)</button>
-                        <button class="lk-saved-tab-pill" onclick="window.filterSavedTab('drafts', this)">Drafts (2)</button>
+                        <button class="lk-saved-tab-pill active" onclick="window.filterSavedTab('all', this)" id="saved-tab-all">All Saved (0)</button>
+                        <button class="lk-saved-tab-pill" onclick="window.filterSavedTab('applied', this)" id="saved-tab-applied">Applied (0)</button>
+                        <button class="lk-saved-tab-pill" onclick="window.filterSavedTab('drafts', this)" id="saved-tab-drafts">Drafts (0)</button>
                     </div>
                     <div class="lk-saved-sort-wrapper">
                         <label>Sort by:</label>
@@ -591,9 +519,9 @@
                 </div>
                 <div class="lk-pref-row">
                     <span>Target Roles</span>
-                    <strong>Lead / Staff Distribut...</strong>
+                    <strong id="saved-pref-target-roles">Relevant Roles</strong>
                 </div>
-                <button class="lk-btn-outline-full" onclick="alert('Opening Job Alert Settings modal...')">
+                <button class="lk-btn-outline-full" onclick="window.openJobAlertsModal(event)">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
                     Manage Job Alerts
                 </button>
@@ -606,52 +534,19 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
                         <h3>Track Applications</h3>
                     </div>
-                    <span class="lk-badge-active-green">8 active</span>
+                    <span class="lk-badge-active-green" id="sidebar-track-active-badge">0 active</span>
                 </div>
-                <p class="lk-track-desc">You have 8 submitted applications undergoing recruiter review and technical interview scheduling.</p>
-                <div class="lk-track-stat-row">
-                    <span>Awaiting review</span>
-                    <strong>5</strong>
-                </div>
-                <div class="lk-track-stat-row">
-                    <span>In screening rounds</span>
-                    <strong>3</strong>
-                </div>
+                <p class="lk-track-desc" id="sidebar-track-desc">Review and track your submitted job applications.</p>
                 <a href="/app/user/applications/applications.html" class="lk-btn-light-full">View My Applications →</a>
             </div>
 
             <!-- Suggested Based On Your Saves Card -->
-            <div class="lk-card lk-sidebar-suggested-card">
+            <div class="lk-card lk-sidebar-suggested-card" id="sidebar-suggested-card" style="display: none;">
                 <div class="lk-suggested-head">
                     <h3>Suggested based on your saves</h3>
                     <span class="lk-badge-ai">AI Match</span>
                 </div>
-                <div class="lk-suggested-list">
-                    <div class="lk-suggested-item">
-                        <div>
-                            <strong>Senior Staff Cloud Platform Architect</strong>
-                            <p>Snowflake • Bengaluru (Hybrid)</p>
-                            <span class="lk-sug-salary">₹80L - ₹1.2Cr PA</span>
-                        </div>
-                        <button class="lk-btn-icon-save" onclick="window.saveSuggestedJob(this, 'sug-1', 'Senior Staff Cloud Platform Architect')" title="Save">Save</button>
-                    </div>
-                    <div class="lk-suggested-item">
-                        <div>
-                            <strong>Principal Infrastructure Reliability Lead</strong>
-                            <p>Databricks • Remote India</p>
-                            <span class="lk-sug-salary">₹85L - ₹1.3Cr PA</span>
-                        </div>
-                        <button class="lk-btn-icon-save" onclick="window.saveSuggestedJob(this, 'sug-2', 'Principal Infrastructure Reliability Lead')" title="Save">Save</button>
-                    </div>
-                    <div class="lk-suggested-item">
-                        <div>
-                            <strong>Head of Distributed Systems & Compute</strong>
-                            <p>Razorpay • Bengaluru</p>
-                            <span class="lk-sug-salary">₹1.1Cr - ₹1.6Cr PA</span>
-                        </div>
-                        <button class="lk-btn-icon-save" onclick="window.saveSuggestedJob(this, 'sug-3', 'Head of Distributed Systems & Compute')" title="Save">Save</button>
-                    </div>
-                </div>
+                <div class="lk-suggested-list" id="sidebar-suggested-jobs-list"></div>
                 <a href="/app/user/jobs/jobs.html" class="lk-suggested-more-link">Explore more recommendations →</a>
             </div>
 

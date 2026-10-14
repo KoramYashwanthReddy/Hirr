@@ -9,6 +9,7 @@ public interface ProfileService {
 
     FullProfileResponse getFullProfile(String email);
     FullProfileResponse getFullProfileByUserId(Long userId);
+    FullProfileResponse getFullProfileByUserId(Long userId, com.hyrrapp.modules.auth.security.UserPrincipal viewerPrincipal);
 
     // Primary Section Updates
     FullProfileResponse updateHeaderIntro(String email, ProfileRequests.HeaderIntroRequest request);

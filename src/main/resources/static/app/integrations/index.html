@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integration Platform — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Shared Integration Design System (Module 04) -->
+    <link rel="stylesheet" href="/app/integrations/ui/integration-design-system.css">
+
+    <!-- Authentication Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') ||
+                        localStorage.getItem('auth_token') ||
+                        localStorage.getItem('token') ||
+                        localStorage.getItem('careertrack_token');
+            if (!token) {
+                window.location.replace('/auth/login/');
+            }
+        })();
+    </script>
+</head>
+<body class="ir-body">
+    <div class="ir-layout">
+        <!-- TOP NAVBAR -->
+        <header class="ir-navbar" role="banner">
+            <div class="ir-navbar-left">
+                <a href="/app/dashboard/" class="ir-logo-link" id="navHomeLink" style="display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--ir-text-primary);">
+                    <div class="ir-brand-badge">HIRR</div>
+                    <span style="font-weight:700; font-size:1.05rem;">Integrations</span>
+                </a>
+                <nav class="ir-breadcrumb" aria-label="Breadcrumb">
+                    <span style="color:var(--ir-text-muted);">&rsaquo;</span>
+                    <a href="#" id="navContextBreadcrumb">Platform</a>
+                    <span style="color:var(--ir-text-muted);">&rsaquo;</span>
+                    <span style="color:var(--ir-text-primary); font-weight:600;">Shared Hub</span>
+                </nav>
+            </div>
+
+            <div class="ir-navbar-right">
+                <a href="/app/integrations/readiness/" class="ir-btn ir-btn-secondary ir-btn-sm" style="text-decoration:none;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>Readiness Audit (M01)</span>
+                </a>
+                <a href="/app/integrations/health/" class="ir-btn ir-btn-secondary ir-btn-sm" style="text-decoration:none;" title="Integration Health & Observability">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    <span>Health Diagnostics (M23)</span>
+                </a>
+                <a href="/app/integrations/analytics/" class="ir-btn ir-btn-secondary ir-btn-sm" style="text-decoration:none;" title="Integration Analytics & Usage Reporting">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                    <span>Analytics &amp; Usage (M24)</span>
+                </a>
+                <a href="/app/integrations/logs/" class="ir-btn ir-btn-secondary ir-btn-sm" style="text-decoration:none;" title="Integration Activity Explorer (M25)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span>Activity Explorer (M25)</span>
+                </a>
+                <a href="/app/integrations/alerts/" class="ir-btn ir-btn-secondary ir-btn-sm" style="text-decoration:none;" title="Alerts &amp; Notifications (M26)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span>Alerts &amp; Notifications (M26)</span>
+                </a>
+                <a href="/app/integrations/environments/" class="ir-btn ir-btn-secondary ir-btn-sm" style="text-decoration:none;" title="Environments &amp; Configuration (M27)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    <span>Environments (M27)</span>
+                </a>
+                <a href="/app/integrations/governance/" class="ir-btn ir-btn-secondary ir-btn-sm" style="text-decoration:none;" title="Audit, Compliance &amp; Security Governance (M29)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>Governance (M29)</span>
+                </a>
+                <a href="/app/integrations/docs/" class="ir-btn ir-btn-secondary ir-btn-sm" style="text-decoration:none;" title="Integration API Documentation &amp; Developer Portal (M30)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                    <span>API Docs (M30)</span>
+                </a>
+                <button type="button" class="ir-btn ir-btn-secondary ir-btn-sm" id="btnRefresh">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    <span>Sync</span>
+                </button>
+                <a href="/app/dashboard/" class="ir-btn ir-btn-secondary ir-btn-sm" id="backBtn" style="text-decoration:none;">
+                    &larr; Dashboard
+                </a>
+            </div>
+        </header>
+
+        <!-- MAIN VIEW -->
+        <main class="ir-main-content" role="main">
+            <!-- PAGE HEADER -->
+            <div id="pageHeaderContainer"></div>
+
+            <!-- KPI SUMMARY CARDS -->
+            <section class="ir-kpi-grid" aria-label="Integration Platform Metrics">
+                <div class="ir-kpi-card">
+                    <span class="ir-kpi-title">Catalog Providers</span>
+                    <div class="ir-kpi-value" id="kpiTotalProviders">-</div>
+                    <div class="ir-kpi-subtitle">Available integration connectors</div>
+                </div>
+                <div class="ir-kpi-card">
+                    <span class="ir-kpi-title">Configured Instances</span>
+                    <div class="ir-kpi-value" id="kpiTotalInstances">-</div>
+                    <div class="ir-kpi-subtitle">In authorized scope</div>
+                </div>
+                <div class="ir-kpi-card">
+                    <span class="ir-kpi-title">Active Connections</span>
+                    <div class="ir-kpi-value" id="kpiConnectedInstances" style="color:var(--ir-success);">-</div>
+                    <div class="ir-kpi-subtitle">Operational status: CONNECTED</div>
+                </div>
+                <div class="ir-kpi-card">
+                    <span class="ir-kpi-title">Attention Required</span>
+                    <div class="ir-kpi-value" id="kpiPendingInstances" style="color:var(--ir-warning);">-</div>
+                    <div class="ir-kpi-subtitle">Pending authorization / error</div>
+                </div>
+            </section>
+
+            <!-- TOOLBAR & MULTI-TENANT FILTER CONTROLS -->
+            <section class="ir-toolbar" aria-label="Filters and Search Controls">
+                <div class="ir-toolbar-left">
+                    <!-- Scope Filter Tabs -->
+                    <div class="ir-tabs-group" id="scopeTabGroup" role="tablist" aria-label="Filter by ownership scope">
+                        <button type="button" class="ir-tab-btn active" role="tab" aria-selected="true" data-scope="">All Scopes</button>
+                        <button type="button" class="ir-tab-btn" role="tab" aria-selected="false" data-scope="COMPANY">Company</button>
+                        <button type="button" class="ir-tab-btn" role="tab" aria-selected="false" data-scope="PERSONAL_USER">Personal</button>
+                        <button type="button" class="ir-tab-btn" role="tab" aria-selected="false" data-scope="PLATFORM" id="tabPlatformScope" style="display:none;">Platform</button>
+                    </div>
+
+                    <!-- Category Dropdown -->
+                    <select class="ir-select" id="filterCategory" aria-label="Filter by provider category">
+                        <option value="">All Categories</option>
+                        <option value="COMMUNICATION">Communication &amp; Chat</option>
+                        <option value="VIDEO_CONFERENCING">Video Conferencing</option>
+                        <option value="CALENDAR">Calendar Scheduling</option>
+                        <option value="STORAGE">Cloud Storage</option>
+                        <option value="CRM">CRM &amp; Candidates</option>
+                        <option value="SOURCING">Job Boards &amp; Sourcing</option>
+                        <option value="SIGNATURE">Electronic Signature</option>
+                        <option value="HRIS">HRIS &amp; Payroll</option>
+                    </select>
+
+                    <!-- Status Dropdown -->
+                    <select class="ir-select" id="filterStatus" aria-label="Filter by lifecycle state">
+                        <option value="">All Lifecycle States</option>
+                        <option value="CONNECTED">Connected</option>
+                        <option value="PENDING_AUTHORIZATION">Pending Authorization</option>
+                        <option value="CONFIGURING">Configuring</option>
+                        <option value="NOT_CONFIGURED">Not Configured</option>
+                        <option value="DEGRADED">Degraded</option>
+                        <option value="DISABLED">Disabled</option>
+                        <option value="DISCONNECTED">Disconnected</option>
+                        <option value="ERROR">Error</option>
+                    </select>
+                </div>
+
+                <div class="ir-toolbar-right">
+                    <!-- Live Search Input -->
+                    <div class="ir-search-box">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="search" class="ir-search-input" id="searchIntegration" placeholder="Search by name, key, or provider..." aria-label="Search integrations">
+                    </div>
+
+                    <!-- View Toggle (Grid / Table) -->
+                    <div class="ir-view-toggle" role="group" aria-label="Display View Mode">
+                        <button type="button" class="ir-view-toggle-btn active" id="btnViewGrid" title="Card Grid View" aria-pressed="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                        </button>
+                        <button type="button" class="ir-view-toggle-btn" id="btnViewTable" title="Detailed Table View" aria-pressed="false">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                        </button>
+                    </div>
+
+                    <!-- Add Instance Trigger -->
+                    <button type="button" class="ir-btn ir-btn-primary" id="btnOpenRegisterModal">
+                        + Register Instance
+                    </button>
+                </div>
+            </section>
+
+            <!-- ERROR CONTAINER -->
+            <div id="errorStateContainer"></div>
+
+            <!-- SECTION 1: INSTANCES -->
+            <section style="margin-bottom:36px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <h2 style="font-size:1.15rem; font-weight:700; color:var(--ir-text-primary);">Configured Integration Instances</h2>
+                    <span id="instanceCountLabel" style="font-size:0.8rem; color:var(--ir-text-muted);">Showing 0 instances</span>
+                </div>
+
+                <!-- Grid View Container -->
+                <div id="instancesGridContainer" class="ir-cards-grid">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- Table View Container -->
+                <div id="instancesTableContainer" class="ir-table-container" style="display:none;">
+                    <table class="ir-table" aria-label="Integration Instances Table">
+                        <thead>
+                            <tr>
+                                <th>Instance &amp; Key</th>
+                                <th>Provider</th>
+                                <th>Scope</th>
+                                <th>Owner / Boundary</th>
+                                <th>Lifecycle State</th>
+                                <th>Last Updated</th>
+                                <th style="text-align:right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="instancesTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Container -->
+                <div id="paginationContainer"></div>
+            </section>
+
+            <!-- SECTION 2: PROVIDER CATALOG & REGISTRY (Module 05) -->
+            <section style="margin-bottom:36px;" id="catalogSection">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2 style="font-size:1.15rem; font-weight:700; color:var(--ir-text-primary);">Integration Catalog &amp; Provider Registry</h2>
+                        <p style="font-size:0.82rem; color:var(--ir-text-muted); margin-top:2px;">Discover, search, and evaluate integration providers and their verified capabilities.</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span id="catalogCountLabel" style="font-size:0.8rem; color:var(--ir-text-muted);">Showing 0 providers</span>
+                        <button type="button" class="ir-btn ir-btn-primary ir-btn-sm" id="btnOpenNewProviderModal" style="display:none;">
+                            + Register Provider
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Catalog Toolbar (Faceted filters & search) -->
+                <div class="ir-toolbar" style="margin-bottom:18px;" aria-label="Catalog Filtering Controls">
+                    <div class="ir-toolbar-left" style="flex-wrap:wrap; gap:8px;">
+                        <!-- Category Filter -->
+                        <select class="ir-select" id="catalogFilterCategory" aria-label="Filter catalog by category">
+                            <option value="">All Categories</option>
+                        </select>
+
+                        <!-- Auth Method Filter -->
+                        <select class="ir-select" id="catalogFilterAuthType" aria-label="Filter catalog by authentication type">
+                            <option value="">All Auth Methods</option>
+                            <option value="OAUTH2">OAuth 2.0</option>
+                            <option value="API_KEY">API Key</option>
+                            <option value="BASIC_AUTH">Basic Auth / SMTP</option>
+                            <option value="NONE">None / Public</option>
+                        </select>
+
+                        <!-- Lifecycle Filter (Admins only) -->
+                        <select class="ir-select" id="catalogFilterLifecycle" aria-label="Filter catalog by lifecycle state" style="display:none;">
+                            <option value="">All Lifecycle States</option>
+                            <option value="ACTIVE">Active</option>
+                            <option value="DEPRECATED">Deprecated</option>
+                            <option value="DRAFT">Draft</option>
+                            <option value="DISABLED">Disabled</option>
+                        </select>
+                    </div>
+
+                    <div class="ir-toolbar-right">
+                        <div class="ir-search-box">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="search" class="ir-search-input" id="searchCatalog" placeholder="Search catalog providers..." aria-label="Search catalog providers">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="catalogGridContainer" class="ir-cards-grid">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- Catalog Pagination -->
+                <div id="catalogPaginationContainer" style="margin-top:16px;"></div>
+            </section>
+
+            <!-- SECTION 3: PLATFORM API KEY MANAGEMENT (Module 11) -->
+            <section style="margin-bottom:36px;" id="apiKeysSection">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2 style="font-size:1.15rem; font-weight:700; color:var(--ir-text-primary);">Platform API Keys</h2>
+                        <p style="font-size:0.82rem; color:var(--ir-text-muted); margin-top:2px;">Manage machine-to-machine developer credentials and access tokens with granular scopes.</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span id="apiKeyCountLabel" style="font-size:0.8rem; color:var(--ir-text-muted);">Showing 0 keys</span>
+                        <button type="button" class="ir-btn ir-btn-primary ir-btn-sm" id="btnOpenCreateApiKeyModal">
+                            + Generate API Key
+                        </button>
+                    </div>
+                </div>
+
+                <div id="apiKeysGridContainer" class="ir-cards-grid">
+                    <!-- Populated dynamically via renderApiKeyCard -->
+                </div>
+            </section>
+
+            <!-- SECTION 4: ROLE-BASED INTEGRATION PERMISSIONS (Module 12) -->
+            <section style="margin-bottom:36px;" id="rolePermissionsSection">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2 style="font-size:1.15rem; font-weight:700; color:var(--ir-text-primary);">Role-Based Integration Permissions</h2>
+                        <p style="font-size:0.82rem; color:var(--ir-text-muted); margin-top:2px;">Centralized access control enforcing granular least-privilege capability assignments across platform and company roles.</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span id="rolePermissionsCountLabel" style="font-size:0.8rem; color:var(--ir-text-muted);">Showing 0 roles</span>
+                    </div>
+                </div>
+
+                <div id="rolePermissionsGridContainer" class="ir-cards-grid">
+                    <!-- Populated dynamically via renderRolePermissionCard -->
+                </div>
+            </section>
+
+            <!-- SECTION 5: INTEGRATION CONSENT & AUTHORIZATION MANAGEMENT (Module 13) -->
+            <section style="margin-bottom:36px;" id="consentSection">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h2 style="font-size:1.15rem; font-weight:700; color:var(--ir-text-primary);">Integration Consent &amp; Authorization Management</h2>
+                        <p style="font-size:0.82rem; color:var(--ir-text-muted); margin-top:2px;">Track, approve, renew, and revoke authorized data access scopes granted to third-party integrations.</p>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span id="consentCountLabel" style="font-size:0.8rem; color:var(--ir-text-muted);">Showing 0 consents</span>
+                        <select class="ir-select" id="consentFilterStatus" style="font-size:0.8rem;" aria-label="Filter consents by status">
+                            <option value="">All Statuses</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="PENDING">Pending Review</option>
+                            <option value="REVOKED">Revoked</option>
+                            <option value="EXPIRED">Expired</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="consentGridContainer" class="ir-cards-grid">
+                    <!-- Populated dynamically via renderConsentCard -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ── MODALS FOR MODULE 13: CONSENT & AUTHORIZATION ── -->
+    <!-- Modal: Review & Approve Consent -->
+    <div class="ir-modal-backdrop" id="modalConsentApprovalBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+        <div class="ir-modal" style="background:#fff; border-radius:var(--ir-radius-md); max-width:560px; width:92vw; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1); max-height:85vh; display:flex; flex-direction:column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--ir-border); padding-bottom:12px;">
+                <div>
+                    <h3 style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ir-text-primary);">&#10003; Review &amp; Approve Consent</h3>
+                    <div id="modalApproveConsentSubtitle" style="font-size:0.8rem; color:var(--ir-text-muted); margin-top:2px;">Target: -</div>
+                </div>
+                <button type="button" class="ir-modal-close" id="btnCloseApproveConsentModal" style="background:none; border:none; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="formApproveConsent" onsubmit="return false;" style="display:flex; flex-direction:column; overflow:hidden; flex:1;">
+                <input type="hidden" id="approveConsentKeyInput">
+                <div style="overflow-y:auto; flex:1; padding-right:6px; margin-bottom:14px;">
+                    <p style="font-size:0.82rem; color:var(--ir-text-secondary); margin-bottom:12px;">
+                        Select the granular scopes to authorize. Unchecked scopes will remain withheld from the external integration.
+                    </p>
+                    <div class="ir-form-group" style="margin-bottom:12px;">
+                        <label class="ir-form-label">Requested Scopes</label>
+                        <div id="approveConsentScopesContainer" style="display:grid; grid-template-columns:1fr; gap:6px; font-size:0.82rem; background:#F8FAFC; padding:12px; border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm);">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="approveConsentNotesInput">Approval Notes / Governance Justification</label>
+                        <input type="text" id="approveConsentNotesInput" class="ir-form-input" placeholder="e.g. Verified security assessment and recruitment necessity" maxlength="255">
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--ir-border); padding-top:12px;">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCancelApproveConsent">Cancel</button>
+                    <button type="submit" class="ir-btn ir-btn-primary" id="btnSubmitApproveConsent">Confirm &amp; Grant Scopes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Reject Consent -->
+    <div class="ir-modal-backdrop" id="modalConsentRejectBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+        <div class="ir-modal" style="background:#fff; border-radius:var(--ir-radius-md); max-width:480px; width:92vw; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ir-text-primary);">&#10007; Reject Consent Request</h3>
+                <button type="button" class="ir-modal-close" id="btnCloseRejectConsentModal" style="background:none; border:none; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="formRejectConsent" onsubmit="return false;">
+                <input type="hidden" id="rejectConsentKeyInput">
+                <p style="font-size:0.82rem; color:var(--ir-text-secondary); margin-bottom:12px;">
+                    Rejecting this consent request will withhold access and record a rejected decision in the compliance ledger.
+                </p>
+                <div class="ir-form-group" style="margin-bottom:14px;">
+                    <label class="ir-form-label" for="rejectConsentReasonInput">Rejection Reason *</label>
+                    <textarea id="rejectConsentReasonInput" class="ir-form-input" required rows="3" placeholder="e.g. Excessive scope request exceeding company security policy" maxlength="500"></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCancelRejectConsent">Cancel</button>
+                    <button type="submit" class="ir-btn ir-btn-danger" id="btnSubmitRejectConsent">Reject Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Revoke Consent -->
+    <div class="ir-modal-backdrop" id="modalConsentRevokeBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+        <div class="ir-modal" style="background:#fff; border-radius:var(--ir-radius-md); max-width:500px; width:92vw; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ir-danger);">&#128683; Revoke Integration Consent</h3>
+                <button type="button" class="ir-modal-close" id="btnCloseRevokeConsentModal" style="background:none; border:none; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="formRevokeConsent" onsubmit="return false;">
+                <input type="hidden" id="revokeConsentKeyInput">
+                <p style="font-size:0.82rem; color:var(--ir-text-secondary); margin-bottom:12px;">
+                    Revoking consent immediately halts authorized operations. Protected APIs will reject requests from this integration.
+                </p>
+                <div class="ir-form-group" style="margin-bottom:12px;">
+                    <label class="ir-form-label" for="revokeConsentReasonInput">Revocation Reason *</label>
+                    <textarea id="revokeConsentReasonInput" class="ir-form-input" required rows="2" placeholder="e.g. Periodic security offboarding or compromised key" maxlength="500"></textarea>
+                </div>
+                <div class="ir-form-group" style="margin-bottom:16px;">
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; cursor:pointer;">
+                        <input type="checkbox" id="revokeConsentRemoteProviderCheck" checked>
+                        <span>Attempt remote OAuth provider token revocation if supported</span>
+                    </label>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCancelRevokeConsent">Cancel</button>
+                    <button type="submit" class="ir-btn ir-btn-danger" id="btnSubmitRevokeConsent">Revoke Consent</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Consent History -->
+    <div class="ir-modal-backdrop" id="modalConsentHistoryBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+        <div class="ir-modal" style="background:#fff; border-radius:var(--ir-radius-md); max-width:720px; width:92vw; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1); max-height:85vh; display:flex; flex-direction:column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--ir-border); padding-bottom:12px;">
+                <div>
+                    <h3 style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ir-text-primary);">&#128220; Consent Audit Trail</h3>
+                    <div id="modalConsentHistorySubtitle" style="font-size:0.8rem; color:var(--ir-text-muted); margin-top:2px;">Target: -</div>
+                </div>
+                <button type="button" class="ir-modal-close" id="btnCloseConsentHistoryModal" style="background:none; border:none; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <div id="consentHistoryTableContainer" style="overflow-y:auto; flex:1; margin-bottom:14px;">
+                <!-- Populated dynamically via renderConsentHistoryTable -->
+            </div>
+            <div style="display:flex; justify-content:flex-end; border-top:1px solid var(--ir-border); padding-top:12px;">
+                <button type="button" class="ir-btn ir-btn-secondary" id="btnCloseConsentHistoryBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── MODAL: CONFIGURE ROLE INTEGRATION PERMISSIONS (Module 12) ── -->
+    <div class="ir-modal-backdrop" id="modalRolePermissionsBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+        <div class="ir-modal" style="background:#fff; border-radius:var(--ir-radius-md); max-width:620px; width:92vw; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1); max-height:85vh; display:flex; flex-direction:column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--ir-border); padding-bottom:12px;">
+                <div>
+                    <h3 style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ir-text-primary);">&#9881; Configure Role Permissions</h3>
+                    <div id="modalRolePermSubtitle" style="font-size:0.8rem; color:var(--ir-text-muted); margin-top:2px;">Target Role: -</div>
+                </div>
+                <button type="button" class="ir-modal-close" id="btnCloseRolePermissionsModal" style="background:none; border:none; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="formConfigureRolePermissions" onsubmit="return false;" style="display:flex; flex-direction:column; overflow:hidden; flex:1;">
+                <input type="hidden" id="permRoleTargetInput">
+                <div style="overflow-y:auto; flex:1; padding-right:6px; margin-bottom:14px;">
+                    <div class="ir-form-group" style="margin-bottom:12px;">
+                        <label class="ir-form-label">Available Integration Permissions</label>
+                        <p style="font-size:0.75rem; color:var(--ir-text-muted); margin-bottom:8px;">Check the capabilities members of this role should be authorized to execute.</p>
+                        <div id="rolePermCheckboxesContainer" style="display:grid; grid-template-columns:1fr; gap:6px; font-size:0.82rem; background:#F8FAFC; padding:12px; border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm);">
+                            <!-- Populated dynamically from definitions -->
+                        </div>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="permRoleReasonInput">Modification Reason (Audit Trail)</label>
+                        <input type="text" id="permRoleReasonInput" class="ir-form-input" placeholder="e.g. Updated recruiter connection delegation policy" maxlength="255">
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--ir-border); padding-top:12px;">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCancelRolePermissions">Cancel</button>
+                    <button type="submit" class="ir-btn ir-btn-primary" id="btnSubmitRolePermissions">Save Permissions</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── MODAL: GENERATE API KEY (Module 11) ── -->
+    <div class="ir-modal-backdrop" id="modalCreateApiKeyBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+        <div class="ir-modal" style="background:#fff; border-radius:var(--ir-radius-md); max-width:520px; width:92vw; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h3 style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ir-text-primary);">&#128273; Generate Platform API Key</h3>
+                <button type="button" class="ir-modal-close" id="btnCloseCreateApiKeyModal" style="background:none; border:none; font-size:1.4rem; cursor:pointer;">&times;</button>
+            </div>
+            <form id="formCreateApiKey" onsubmit="return false;">
+                <div class="ir-form-group" style="margin-bottom:12px;">
+                    <label class="ir-form-label" for="apiKeyNameInput">Key Name *</label>
+                    <input type="text" id="apiKeyNameInput" class="ir-form-input" required maxlength="150" placeholder="e.g. CI/CD ATS Sourcing Key">
+                </div>
+                <div class="ir-form-group" style="margin-bottom:12px;">
+                    <label class="ir-form-label" for="apiKeyDescInput">Description</label>
+                    <input type="text" id="apiKeyDescInput" class="ir-form-input" maxlength="500" placeholder="Purpose or service consuming this key">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="apiKeyScopeSelect">Ownership Scope *</label>
+                        <select id="apiKeyScopeSelect" class="ir-select" style="width:100%;">
+                            <option value="COMPANY">Company</option>
+                            <option value="PERSONAL_USER">Personal User</option>
+                            <option value="PLATFORM">Platform Admin</option>
+                        </select>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="apiKeyEnvSelect">Environment</label>
+                        <select id="apiKeyEnvSelect" class="ir-select" style="width:100%;">
+                            <option value="live">Live (Production)</option>
+                            <option value="test">Test / Sandbox</option>
+                            <option value="dev">Development</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ir-form-group" style="margin-bottom:12px;">
+                    <label class="ir-form-label">Granted Permission Scopes *</label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:0.8rem; background:#F8FAFC; padding:10px; border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm);">
+                        <label><input type="checkbox" name="apiScope" value="READ_JOBS" checked> READ_JOBS</label>
+                        <label><input type="checkbox" name="apiScope" value="WRITE_JOBS"> WRITE_JOBS</label>
+                        <label><input type="checkbox" name="apiScope" value="READ_APPLICATIONS" checked> READ_APPLICATIONS</label>
+                        <label><input type="checkbox" name="apiScope" value="WRITE_APPLICATIONS"> WRITE_APPLICATIONS</label>
+                        <label><input type="checkbox" name="apiScope" value="READ_COMPANY" checked> READ_COMPANY</label>
+                        <label><input type="checkbox" name="apiScope" value="WRITE_COMPANY"> WRITE_COMPANY</label>
+                        <label><input type="checkbox" name="apiScope" value="MANAGE_INTEGRATIONS"> MANAGE_INTEGRATIONS</label>
+                        <label><input type="checkbox" name="apiScope" value="READ_ANALYTICS"> READ_ANALYTICS</label>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="apiKeyRateLimit">Rate Limit (req/min)</label>
+                        <input type="number" id="apiKeyRateLimit" class="ir-form-input" min="10" max="10000" placeholder="Default: 60">
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="apiKeyExpiryDays">Expiry (Days)</label>
+                        <select id="apiKeyExpiryDays" class="ir-select" style="width:100%;">
+                            <option value="30">30 Days</option>
+                            <option value="90" selected>90 Days</option>
+                            <option value="365">1 Year</option>
+                            <option value="">Never Expires</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCancelCreateApiKey">Cancel</button>
+                    <button type="submit" class="ir-btn ir-btn-primary" id="btnSubmitCreateApiKey">Generate Key</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── MODAL: ONE-TIME SECRET REVEAL (Module 11) ── -->
+    <div class="ir-modal-backdrop" id="modalSecretRevealBackdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:10000; align-items:center; justify-content:center;">
+        <div class="ir-modal" style="background:#fff; border-radius:var(--ir-radius-md); max-width:540px; width:92vw; padding:24px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1);">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+                <span style="font-size:1.4rem;">&#9888;&#65039;</span>
+                <h3 style="margin:0; font-size:1.1rem; font-weight:700; color:var(--ir-text-primary);">Save Your API Key Secret</h3>
+            </div>
+            <p style="font-size:0.85rem; color:var(--ir-danger); margin-bottom:14px; font-weight:600;">
+                This secret will NOT be shown again! Copy and store it immediately in your secure secret manager.
+            </p>
+            <div style="background:#F1F5F9; border:1px solid #CBD5E1; border-radius:var(--ir-radius-sm); padding:12px; margin-bottom:16px;">
+                <div style="font-size:0.75rem; color:var(--ir-text-muted); margin-bottom:4px;">RAW API KEY SECRET:</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="text" id="revealedSecretInput" readonly style="flex:1; font-family:var(--ir-font-mono); font-size:0.85rem; padding:6px 10px; border:1px solid #CBD5E1; border-radius:4px; background:#fff;">
+                    <button type="button" class="ir-btn ir-btn-primary ir-btn-sm" id="btnCopyRevealedSecret">
+                        Copy
+                    </button>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end;">
+                <button type="button" class="ir-btn ir-btn-secondary" id="btnCloseRevealModal">
+                    I Have Saved My Secret
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── DRAWER: PROVIDER DETAILS (Module 05) ── -->
+    <div class="ir-drawer-backdrop" id="drawerProviderBackdrop" role="dialog" aria-modal="true" aria-labelledby="drawerProviderTitle">
+        <div class="ir-drawer">
+            <div class="ir-drawer-header">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div id="drawerProviderIcon" style="width:36px; height:36px; border-radius:var(--ir-radius-sm); background:var(--ir-primary-light); color:var(--ir-primary); display:flex; align-items:center; justify-content:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="ir-drawer-title" id="drawerProviderTitle">-</h3>
+                        <div id="drawerProviderKey" style="font-size:0.75rem; color:var(--ir-text-muted); font-family:var(--ir-font-mono);">-</div>
+                    </div>
+                </div>
+                <button type="button" class="ir-modal-close" id="btnCloseProviderDrawer" aria-label="Close details drawer">&times;</button>
+            </div>
+            <div class="ir-drawer-body">
+                <div style="margin-bottom:18px;">
+                    <span id="drawerProviderCategoryBadge" class="ir-badge" style="background:var(--ir-primary-light); color:var(--ir-primary); font-weight:700;">-</span>
+                    <span id="drawerProviderConnectionBadge" class="ir-badge" style="margin-left:6px;">-</span>
+                    <span id="drawerProviderLifecycleBadge" class="ir-badge" style="margin-left:6px;">-</span>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <h4 style="font-size:0.82rem; font-weight:700; color:var(--ir-text-muted); text-transform:uppercase; margin-bottom:6px;">Overview</h4>
+                    <p id="drawerProviderDescription" style="font-size:0.88rem; color:var(--ir-text-secondary); line-height:1.5;">-</p>
+                </div>
+
+                <div id="drawerDetailedDescGroup" style="margin-bottom:18px; display:none;">
+                    <h4 style="font-size:0.82rem; font-weight:700; color:var(--ir-text-muted); text-transform:uppercase; margin-bottom:6px;">Capabilities &amp; Workflow</h4>
+                    <p id="drawerProviderDetailedDescription" style="font-size:0.85rem; color:var(--ir-text-secondary); line-height:1.5;">-</p>
+                </div>
+
+                <div style="background:#F8FAFC; border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm); padding:14px; margin-bottom:18px;">
+                    <h4 style="font-size:0.82rem; font-weight:700; color:var(--ir-text-muted); text-transform:uppercase; margin-bottom:8px;">Integration Specifications</h4>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.82rem;">
+                        <div>
+                            <span style="color:var(--ir-text-muted); display:block;">Auth Protocol:</span>
+                            <strong id="drawerProviderAuthType" style="color:var(--ir-text-primary);">-</strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--ir-text-muted); display:block;">Provider Type:</span>
+                            <strong id="drawerProviderType" style="color:var(--ir-text-primary);">-</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <h4 style="font-size:0.82rem; font-weight:700; color:var(--ir-text-muted); text-transform:uppercase; margin-bottom:8px;">Supported Scopes</h4>
+                    <div id="drawerProviderScopes" style="display:flex; flex-wrap:wrap; gap:6px;">-</div>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <h4 style="font-size:0.82rem; font-weight:700; color:var(--ir-text-muted); text-transform:uppercase; margin-bottom:8px;">Registered Capabilities</h4>
+                    <div id="drawerProviderCapabilities" style="display:flex; flex-wrap:wrap; gap:6px;">-</div>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <h4 style="font-size:0.82rem; font-weight:700; color:var(--ir-text-muted); text-transform:uppercase; margin-bottom:8px;">References</h4>
+                    <div style="display:flex; gap:10px;">
+                        <a id="drawerDocsLink" href="#" target="_blank" rel="noopener noreferrer" class="ir-btn ir-btn-secondary ir-btn-sm" style="display:none; text-decoration:none;">
+                            Documentation &nearr;
+                        </a>
+                        <a id="drawerWebsiteLink" href="#" target="_blank" rel="noopener noreferrer" class="ir-btn ir-btn-secondary ir-btn-sm" style="display:none; text-decoration:none;">
+                            Official Website &nearr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="ir-drawer-footer">
+                <button type="button" class="ir-btn ir-btn-secondary" id="btnCloseProviderDrawerBtn">Close</button>
+                <button type="button" class="ir-btn ir-btn-primary" id="drawerBtnConfigure">Configure Instance</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── DRAWER: INTEGRATION INSTANCE DETAILS & LIFECYCLE (Module 07) ── -->
+    <div class="ir-drawer-backdrop" id="drawerInstanceBackdrop" role="dialog" aria-modal="true" aria-labelledby="drawerInstanceTitle">
+        <div class="ir-drawer" style="width:520px; max-width:92vw;">
+            <div class="ir-drawer-header">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div id="drawerInstIcon" style="width:38px; height:38px; border-radius:var(--ir-radius-sm); background:var(--ir-primary-light); color:var(--ir-primary); display:flex; align-items:center; justify-content:center;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="4"></rect><path d="M7 12h10M12 7v10"></path></svg>
+                    </div>
+                    <div>
+                        <h3 class="ir-drawer-title" id="drawerInstanceTitle">-</h3>
+                        <div id="drawerInstanceKey" style="font-size:0.75rem; color:var(--ir-text-muted); font-family:var(--ir-font-mono);">-</div>
+                    </div>
+                </div>
+                <button type="button" class="ir-modal-close" id="btnCloseInstanceDrawer" aria-label="Close instance drawer">&times;</button>
+            </div>
+            <div class="ir-drawer-body" style="padding:20px;">
+                <!-- Status Badges Bar -->
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:18px;">
+                    <span id="drawerInstStatusBadge">-</span>
+                    <span id="drawerInstHealthBadge" class="ir-badge">-</span>
+                    <span id="drawerInstScopeBadge">-</span>
+                </div>
+
+                <!-- Provider Identity Card -->
+                <div style="background:#F8FAFC; border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm); padding:14px; margin-bottom:18px;">
+                    <h4 style="font-size:0.82rem; font-weight:700; color:var(--ir-text-muted); text-transform:uppercase; margin-bottom:8px;">Connector Provider</h4>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:0.85rem;">
+                        <div>
+                            <span style="color:var(--ir-text-muted); display:block; font-size:0.75rem;">Provider:</span>
+                            <strong id="drawerInstProviderName" style="color:var(--ir-text-primary);">-</strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--ir-text-muted); display:block; font-size:0.75rem;">Category:</span>
+                            <span id="drawerInstCategory">-</span>
+                        </div>
+                        <div>
+                            <span style="color:var(--ir-text-muted); display:block; font-size:0.75rem;">Adapter Readiness:</span>
+                            <span id="drawerInstAdapterReadiness">-</span>
+                        </div>
+                        <div>
+                            <span style="color:var(--ir-text-muted); display:block; font-size:0.75rem;">Tenant Context:</span>
+                            <span id="drawerInstTenantContext">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Module 09: Secure Credential Vault Card -->
+                <div id="drawerInstCredentialVaultContainer" style="margin-bottom:18px;">
+                    <!-- Injected dynamically via renderCredentialVaultCard -->
+                </div>
+
+                <!-- Module 10: OAuth 2.0 External Account Card -->
+                <div id="drawerInstOAuthAccountContainer" style="margin-bottom:18px;">
+                    <!-- Injected dynamically via renderExternalAccountCard -->
+                </div>
+
+                <!-- Module 16B: synchronization and safe recruitment import workflow. -->
+                <section id="drawerInstSyncContainer" style="display:none; background:var(--ir-surface); border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm); padding:16px; margin-bottom:18px;" aria-labelledby="drawerSyncHeading">
+                    <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; margin-bottom:10px;">
+                        <div><h4 id="drawerSyncHeading" style="font-size:0.85rem; font-weight:700; margin:0;">Recruitment synchronization &amp; import</h4><p style="font-size:0.75rem; color:var(--ir-text-muted); margin:4px 0 0;">Greenhouse jobs import as company-owned drafts. Candidates and applications remain inspection-only until their internal relationships are supported.</p></div>
+                        <button type="button" class="ir-btn ir-btn-secondary ir-btn-sm" id="btnDrawerRefreshSync">Refresh</button>
+                    </div>
+                    <div id="drawerSyncActions" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
+                    <div id="drawerSyncHistory" aria-live="polite" style="overflow-x:auto;"></div>
+                </section>
+
+                <section id="drawerInstSlackContainer" style="display:none; background:var(--ir-surface); border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm); padding:16px; margin-bottom:18px;" aria-labelledby="drawerSlackHeading">
+                    <h4 id="drawerSlackHeading" style="font-size:0.85rem; font-weight:700; margin:0 0 4px;">Slack workspace</h4>
+                    <p style="font-size:0.75rem; color:var(--ir-text-muted); margin:0 0 10px;">Read only the workspace and channels authorized for this connected Slack app.</p>
+                    <div id="drawerSlackActions" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
+                    <div id="drawerSlackResult" aria-live="polite" style="font-size:0.78rem;color:var(--ir-text-secondary);"></div>
+                </section>
+
+                <section id="drawerInstAiContainer" style="display:none; background:var(--ir-surface); border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm); padding:16px; margin-bottom:18px;" aria-labelledby="drawerAiHeading">
+                    <h4 id="drawerAiHeading" style="font-size:0.85rem; font-weight:700; margin:0 0 4px;">OpenAI screening</h4>
+                    <p style="font-size:0.75rem; color:var(--ir-text-muted); margin:0 0 10px;">Send only authorized, minimal recruitment text. OpenAI output is untrusted analysis and is not persisted automatically.</p>
+                    <label class="ir-form-label" for="drawerAiPrompt">Screening prompt</label>
+                    <textarea id="drawerAiPrompt" class="ir-form-textarea" maxlength="12000" rows="4" aria-describedby="drawerAiHint"></textarea>
+                    <div id="drawerAiHint" class="ir-form-hint">Maximum 12,000 characters. Do not include credentials or unrelated personal data.</div>
+                    <button type="button" class="ir-btn ir-btn-primary ir-btn-sm" id="btnDrawerAiScreen" style="margin-top:8px;">Run screening</button>
+                    <div id="drawerAiResult" aria-live="polite" style="white-space:pre-wrap;font-size:0.78rem;color:var(--ir-text-secondary);margin-top:10px;"></div>
+                </section>
+
+                <!-- Module 15: only rendered for operational SMTP or Slack instances. -->
+                <section id="drawerInstDeliveryContainer" style="display:none; background:var(--ir-surface); border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm); padding:16px; margin-bottom:18px;" aria-labelledby="drawerDeliveryHeading">
+                    <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; margin-bottom:10px;">
+                        <div>
+                            <h4 id="drawerDeliveryHeading" style="font-size:0.85rem; font-weight:700; color:var(--ir-text-primary); margin:0;">Test Delivery &amp; Recent History</h4>
+                            <p style="font-size:0.75rem; color:var(--ir-text-muted); margin:4px 0 0;">Acceptance confirms provider submission, not recipient delivery or reading.</p>
+                        </div>
+                        <button type="button" class="ir-btn ir-btn-secondary ir-btn-sm" id="btnDrawerRefreshDeliveries">Refresh</button>
+                    </div>
+                    <form id="formDrawerTestDelivery" novalidate>
+                        <div class="ir-form-group" style="margin-bottom:10px;">
+                            <label class="ir-form-label" id="drawerDeliveryDestinationLabel" for="drawerDeliveryDestination">Recipient email</label>
+                            <input id="drawerDeliveryDestination" class="ir-form-input" autocomplete="off" maxlength="320" required>
+                            <div class="ir-form-hint" id="drawerDeliveryHint">A safe test message will be queued for the configured provider.</div>
+                            <div id="drawerDeliveryValidation" role="alert" style="display:none; font-size:0.78rem; color:var(--ir-danger); margin-top:5px;"></div>
+                        </div>
+                        <button type="submit" class="ir-btn ir-btn-primary ir-btn-sm" id="btnDrawerSendTestDelivery">Queue Test Email</button>
+                    </form>
+                    <div id="drawerDeliveryResult" aria-live="polite" style="display:none; margin-top:10px; font-size:0.8rem;"></div>
+                    <div id="drawerDeliveryHistory" style="margin-top:14px; overflow-x:auto;"></div>
+                </section>
+
+                <!-- Display Name & Metadata Editing Form -->
+                <div style="background:var(--ir-surface); border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm); padding:16px; margin-bottom:18px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h4 style="font-size:0.85rem; font-weight:700; color:var(--ir-text-primary);">Instance Configuration</h4>
+                        <span id="drawerInstSaveStatus" style="font-size:0.75rem; color:var(--ir-text-muted);"></span>
+                    </div>
+                    <form id="formDrawerUpdateInstance" onsubmit="return false;">
+                        <div class="ir-form-group" style="margin-bottom:12px;">
+                            <label class="ir-form-label" for="drawerInstNameInput">Display Name *</label>
+                            <input type="text" id="drawerInstNameInput" class="ir-form-input" required maxlength="150">
+                        </div>
+                        <div class="ir-form-group" style="margin-bottom:12px;">
+                            <label class="ir-form-label" for="drawerInstConfigMetadata">Non-Secret Settings (JSON)</label>
+                            <textarea id="drawerInstConfigMetadata" class="ir-form-textarea" style="height:90px; font-family:var(--ir-font-mono); font-size:0.8rem;"></textarea>
+                            <div class="ir-form-hint">Never store passwords or credentials in settings metadata.</div>
+                        </div>
+                        <button type="submit" class="ir-btn ir-btn-primary ir-btn-sm" id="btnDrawerSaveSettings">
+                            Save Settings
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Live Health & Validation Details -->
+                <div style="background:#F8FAFC; border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm); padding:14px; margin-bottom:18px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <h4 style="font-size:0.82rem; font-weight:700; color:var(--ir-text-muted); text-transform:uppercase; margin:0;">Connection Health &amp; Validation</h4>
+                        <button type="button" class="ir-btn ir-btn-secondary ir-btn-sm" id="btnDrawerRevalidate">
+                            &#8635; Validate Connection
+                        </button>
+                    </div>
+                    <div style="font-size:0.82rem; line-height:1.6; color:var(--ir-text-secondary);">
+                        <div>Last Validated: <strong id="drawerInstLastValidated">-</strong></div>
+                        <div>Validation Status: <span id="drawerInstValidationStatus">-</span></div>
+                        <div id="drawerInstErrorRow" style="display:none; color:var(--ir-danger); margin-top:4px;">
+                            Error: <span id="drawerInstErrorSummary">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timestamps & Lifecycle Metadata -->
+                <div style="font-size:0.78rem; color:var(--ir-text-muted); margin-bottom:18px; line-height:1.6;">
+                    <div>Created by: <span id="drawerInstCreatedBy" style="font-weight:600; color:var(--ir-text-secondary);">-</span> on <span id="drawerInstCreatedAt">-</span></div>
+                    <div>Last updated by: <span id="drawerInstUpdatedBy" style="font-weight:600; color:var(--ir-text-secondary);">-</span> on <span id="drawerInstUpdatedAt">-</span></div>
+                    <div id="drawerInstDecommissionRow" style="display:none; color:var(--ir-text-muted); margin-top:4px;">
+                        Decommissioned: <span id="drawerInstDecommissionedAt">-</span> (<span id="drawerInstDecommissionReason">-</span>)
+                    </div>
+                </div>
+
+                <!-- Actions Section -->
+                <div>
+                    <h4 style="font-size:0.82rem; font-weight:700; color:var(--ir-text-muted); text-transform:uppercase; margin-bottom:10px;">Lifecycle Actions</h4>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <button type="button" class="ir-btn ir-btn-secondary ir-btn-sm" id="btnDrawerToggleEnable">
+                            Disable Instance
+                        </button>
+                        <button type="button" class="ir-btn ir-btn-secondary ir-btn-sm" id="btnDrawerReauthorize">
+                            Reauthorize
+                        </button>
+                        <button type="button" class="ir-btn ir-btn-secondary ir-btn-sm" id="btnDrawerDisconnect">
+                            Disconnect
+                        </button>
+                        <button type="button" class="ir-btn ir-btn-danger ir-btn-sm" id="btnDrawerDecommission">
+                            Decommission
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="ir-drawer-footer">
+                <button type="button" class="ir-btn ir-btn-secondary" id="btnCloseInstanceDrawerBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ── MODAL: ADMIN PROVIDER REGISTRATION / EDIT (Module 05) ── -->
+    <div class="ir-modal-backdrop" id="modalProviderAdmin" role="dialog" aria-modal="true" aria-labelledby="modalProviderAdminTitle">
+        <div class="ir-modal" style="max-width:580px;">
+            <div class="ir-modal-header">
+                <h3 class="ir-modal-title" id="modalProviderAdminTitle">Register Integration Provider</h3>
+                <button type="button" class="ir-modal-close" id="btnCloseProviderAdminModal" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="formProviderAdmin">
+                <input type="hidden" id="adminIsEditMode" value="false">
+                <div class="ir-modal-body">
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="adminProviderKey">Provider Key (Slug) *</label>
+                        <input type="text" id="adminProviderKey" class="ir-form-input" placeholder="e.g. workday-hcm" required pattern="^[a-z0-9-]+$" maxlength="64">
+                        <div class="ir-form-hint">Unique lowercase alphanumeric key with hyphens. Immutable once created.</div>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="adminProviderName">Display Name *</label>
+                        <input type="text" id="adminProviderName" class="ir-form-input" placeholder="e.g. Workday HCM" required maxlength="120">
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="adminProviderDescription">Short Description *</label>
+                        <textarea id="adminProviderDescription" class="ir-form-textarea" placeholder="Brief summary of integration purpose and features..." required maxlength="500"></textarea>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="adminProviderDetailedDescription">Detailed Description / Instructions</label>
+                        <textarea id="adminProviderDetailedDescription" class="ir-form-textarea" placeholder="Comprehensive breakdown of supported sync operations and administrator guidance..."></textarea>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div class="ir-form-group">
+                            <label class="ir-form-label" for="adminProviderCategory">Category *</label>
+                            <select id="adminProviderCategory" class="ir-select" style="width:100%;" required>
+                                <option value="COMMUNICATIONS">Communications</option>
+                                <option value="CALENDAR_CONFERENCING">Calendar &amp; Video</option>
+                                <option value="RECRUITMENT_ATS">Recruitment ATS</option>
+                                <option value="AUTHENTICATION_SSO">Authentication &amp; SSO</option>
+                                <option value="AI_ANALYTICS">AI &amp; Analytics</option>
+                                <option value="PAYMENTS_BILLING">Payments &amp; Billing</option>
+                                <option value="STORAGE_DOCUMENTS">Storage &amp; Documents</option>
+                                <option value="PRODUCTIVITY">Productivity</option>
+                                <option value="OTHER">Other</option>
+                            </select>
+                        </div>
+                        <div class="ir-form-group">
+                            <label class="ir-form-label" for="adminProviderAuthType">Auth Protocol *</label>
+                            <select id="adminProviderAuthType" class="ir-select" style="width:100%;" required>
+                                <option value="OAUTH2">OAuth 2.0</option>
+                                <option value="API_KEY">API Key</option>
+                                <option value="BASIC_AUTH">Basic Auth</option>
+                                <option value="NONE">None</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div class="ir-form-group">
+                            <label class="ir-form-label" for="adminProviderType">Provider Type</label>
+                            <select id="adminProviderType" class="ir-select" style="width:100%;">
+                                <option value="EXTERNAL_SERVICE">External Service</option>
+                                <option value="INTERNAL_SERVICE">Internal Service</option>
+                                <option value="WEBHOOK_GATEWAY">Webhook Gateway</option>
+                                <option value="IDENTITY_PROVIDER">Identity Provider</option>
+                            </select>
+                        </div>
+                        <div class="ir-form-group">
+                            <label class="ir-form-label" for="adminProviderLifecycle">Lifecycle Status</label>
+                            <select id="adminProviderLifecycle" class="ir-select" style="width:100%;">
+                                <option value="DRAFT">Draft</option>
+                                <option value="ACTIVE">Active</option>
+                                <option value="DEPRECATED">Deprecated</option>
+                                <option value="DISABLED">Disabled</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label">Supported Scopes *</label>
+                        <div style="display:flex; gap:16px; margin-top:6px;">
+                            <label><input type="checkbox" name="adminScope" value="PLATFORM"> Platform</label>
+                            <label><input type="checkbox" name="adminScope" value="COMPANY" checked> Company</label>
+                            <label><input type="checkbox" name="adminScope" value="PERSONAL_USER"> Personal</label>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div class="ir-form-group">
+                            <label class="ir-form-label" for="adminProviderDocsUrl">Documentation URL</label>
+                            <input type="url" id="adminProviderDocsUrl" class="ir-form-input" placeholder="https://docs.example.com">
+                        </div>
+                        <div class="ir-form-group">
+                            <label class="ir-form-label" for="adminProviderWebsiteUrl">Website URL</label>
+                            <input type="url" id="adminProviderWebsiteUrl" class="ir-form-input" placeholder="https://example.com">
+                        </div>
+                    </div>
+                    <div class="ir-form-group">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                            <input type="checkbox" id="adminAdapterImplemented">
+                            <span style="font-weight:600; font-size:0.85rem;">Adapter Implemented (Ready for connection)</span>
+                        </label>
+                        <div class="ir-form-hint">&#9888;&#65039; Keep unchecked if adapter is planned/mocked to display honest status in catalog.</div>
+                    </div>
+                </div>
+                <div class="ir-modal-footer">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCancelProviderAdmin">Cancel</button>
+                    <button type="submit" class="ir-btn ir-btn-primary" id="btnSubmitProviderAdmin">Save Provider</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── MODAL: UNIVERSAL ADD INTEGRATION WIZARD (Module 06) ── -->
+    <div class="ir-modal-backdrop" id="modalWizard" role="dialog" aria-modal="true" aria-labelledby="modalWizardTitle">
+        <div class="ir-modal" style="max-width:880px; width:95%;">
+            <div class="ir-modal-header" style="border-bottom:1px solid var(--ir-border); padding:16px 24px;">
+                <div>
+                    <h3 class="ir-modal-title" id="modalWizardTitle">Add Integration Connector</h3>
+                    <div id="wizStepIndicatorLabel" style="font-size:0.8rem; color:var(--ir-text-muted); margin-top:2px;">Step 1 of 8: Select Provider</div>
+                </div>
+                <button type="button" class="ir-modal-close" id="btnWizardClose" aria-label="Close wizard">&times;</button>
+            </div>
+
+            <!-- 8-Stage Visual Progress Stepper -->
+            <div class="wiz-stepper-container">
+                <div class="wiz-stepper" id="wizStepper">
+                    <div class="wiz-step-item active" data-step="1">
+                        <div class="wiz-step-circle">1</div>
+                        <span class="wiz-step-name">Provider</span>
+                    </div>
+                    <div class="wiz-step-line" data-line="1"></div>
+                    <div class="wiz-step-item" data-step="2">
+                        <div class="wiz-step-circle">2</div>
+                        <span class="wiz-step-name">Scope</span>
+                    </div>
+                    <div class="wiz-step-line" data-line="2"></div>
+                    <div class="wiz-step-item" data-step="3">
+                        <div class="wiz-step-circle">3</div>
+                        <span class="wiz-step-name">Requirements</span>
+                    </div>
+                    <div class="wiz-step-line" data-line="3"></div>
+                    <div class="wiz-step-item" data-step="4">
+                        <div class="wiz-step-circle">4</div>
+                        <span class="wiz-step-name">Configure</span>
+                    </div>
+                    <div class="wiz-step-line" data-line="4"></div>
+                    <div class="wiz-step-item" data-step="5">
+                        <div class="wiz-step-circle">5</div>
+                        <span class="wiz-step-name">Authorize</span>
+                    </div>
+                    <div class="wiz-step-line" data-line="5"></div>
+                    <div class="wiz-step-item" data-step="6">
+                        <div class="wiz-step-circle">6</div>
+                        <span class="wiz-step-name">Validate</span>
+                    </div>
+                    <div class="wiz-step-line" data-line="6"></div>
+                    <div class="wiz-step-item" data-step="7">
+                        <div class="wiz-step-circle">7</div>
+                        <span class="wiz-step-name">Confirm</span>
+                    </div>
+                    <div class="wiz-step-line" data-line="7"></div>
+                    <div class="wiz-step-item" data-step="8">
+                        <div class="wiz-step-circle">8</div>
+                        <span class="wiz-step-name">Complete</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wizard Stage Bodies -->
+            <div class="ir-modal-body" style="min-height:360px; max-height:60vh; overflow-y:auto; padding:24px;">
+                <!-- Error banner inside wizard -->
+                <div id="wizErrorBanner" style="display:none; padding:12px 16px; border-radius:var(--ir-radius-sm); background:var(--ir-danger-light); border:1px solid var(--ir-danger-border); color:var(--ir-danger); margin-bottom:16px; font-size:0.88rem;"></div>
+
+                <!-- STAGE 1: SELECT PROVIDER -->
+                <div id="wizStage1" class="wiz-stage-view">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px; flex-wrap:wrap;">
+                        <div class="ir-search-box" style="flex:1; max-width:340px;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="search" id="wizSearchProvider" class="ir-search-input" placeholder="Search catalog connectors..." aria-label="Search available providers">
+                        </div>
+                        <select id="wizFilterCategory" class="ir-select" aria-label="Filter providers by category">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    <div id="wizProviderGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:12px;">
+                        <!-- Dynamically populated from catalog API -->
+                    </div>
+                </div>
+
+                <!-- STAGE 2: SELECT OWNERSHIP SCOPE -->
+                <div id="wizStage2" class="wiz-stage-view" style="display:none;">
+                    <div style="margin-bottom:16px;">
+                        <h4 style="font-size:1rem; font-weight:700; color:var(--ir-text-primary);">Select Ownership Scope</h4>
+                        <p style="font-size:0.85rem; color:var(--ir-text-muted);">Choose who owns and can govern this integration connection.</p>
+                    </div>
+                    <div id="wizScopeCardsContainer" style="display:grid; grid-template-columns:1fr; gap:12px;">
+                        <!-- Injected dynamically based on user role and provider supported scopes -->
+                    </div>
+                    <div id="wizCompanyPickerGroup" style="margin-top:16px; display:none;">
+                        <label class="ir-form-label" for="wizCompanyIdInput">Target Company ID * (Admin Override)</label>
+                        <input type="number" id="wizCompanyIdInput" class="ir-form-input" placeholder="Enter target company ID">
+                    </div>
+                </div>
+
+                <!-- STAGE 3: REVIEW REQUIREMENTS -->
+                <div id="wizStage3" class="wiz-stage-view" style="display:none;">
+                    <div id="wizRequirementsContent">
+                        <!-- Populated from getRequirements API -->
+                    </div>
+                </div>
+
+                <!-- STAGE 4: CONFIGURE CONNECTION -->
+                <div id="wizStage4" class="wiz-stage-view" style="display:none;">
+                    <div style="margin-bottom:16px;">
+                        <h4 style="font-size:1rem; font-weight:700; color:var(--ir-text-primary);">Connector Configuration</h4>
+                        <p style="font-size:0.85rem; color:var(--ir-text-muted);">Specify the configuration properties defined by the provider registry schema.</p>
+                    </div>
+                    <form id="wizConfigForm" onsubmit="return false;">
+                        <div id="wizDynamicFieldsContainer"></div>
+                    </form>
+                </div>
+
+                <!-- STAGE 5: AUTHORIZE PROVIDER -->
+                <div id="wizStage5" class="wiz-stage-view" style="display:none;">
+                    <div id="wizAuthContainer">
+                        <!-- Rendered dynamically based on provider auth type and adapter status -->
+                    </div>
+                </div>
+
+                <!-- STAGE 6: VALIDATE CONNECTION -->
+                <div id="wizStage6" class="wiz-stage-view" style="display:none;">
+                    <div id="wizValidateContainer">
+                        <!-- Rendered with validation test card -->
+                    </div>
+                </div>
+
+                <!-- STAGE 7: REVIEW AND CONFIRM -->
+                <div id="wizStage7" class="wiz-stage-view" style="display:none;">
+                    <div id="wizReviewContainer">
+                        <!-- Final summary of provider, scope, redacted configs, validation outcome -->
+                    </div>
+                </div>
+
+                <!-- STAGE 8: COMPLETE SETUP -->
+                <div id="wizStage8" class="wiz-stage-view" style="display:none;">
+                    <div id="wizCompleteContainer" style="text-align:center; padding:28px 16px;">
+                        <!-- Success animation and connection confirmation -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wizard Footer Controls -->
+            <div class="ir-modal-footer" style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--ir-border); padding:16px 24px;">
+                <button type="button" class="ir-btn ir-btn-secondary" id="wizBtnCancel">Cancel</button>
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="wizBtnBack" style="display:none;">&larr; Back</button>
+                    <button type="button" class="ir-btn ir-btn-primary" id="wizBtnNext">Continue &rarr;</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── MODAL 1: REGISTER INSTANCE ── -->
+    <div class="ir-modal-backdrop" id="modalRegister" role="dialog" aria-modal="true" aria-labelledby="modalRegisterTitle">
+        <div class="ir-modal">
+            <div class="ir-modal-header">
+                <h3 class="ir-modal-title" id="modalRegisterTitle">Register Integration Instance</h3>
+                <button type="button" class="ir-modal-close" id="btnCloseRegisterModal" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="formRegisterInstance">
+                <div class="ir-modal-body">
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="regProviderId">Integration Provider *</label>
+                        <select id="regProviderId" class="ir-select" style="width:100%;" required>
+                            <option value="">Select a provider...</option>
+                        </select>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="regName">Instance Name / Alias *</label>
+                        <input type="text" id="regName" class="ir-form-input" placeholder="e.g. Engineering Slack Alerts" required maxlength="150">
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="regScope">Ownership Scope *</label>
+                        <select id="regScope" class="ir-select" style="width:100%;" required>
+                            <option value="COMPANY">COMPANY (Organization-wide)</option>
+                            <option value="PERSONAL_USER">PERSONAL_USER (Personal account)</option>
+                            <option value="PLATFORM" id="regScopePlatformOption" style="display:none;">PLATFORM (Platform Admin only)</option>
+                        </select>
+                    </div>
+                    <div class="ir-form-group" id="regCompanyGroup" style="display:none;">
+                        <label class="ir-form-label" for="regCompanyId">Company ID (Platform Admin override)</label>
+                        <input type="number" id="regCompanyId" class="ir-form-input" placeholder="Enter target company ID">
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="regConfigMetadata">Non-Secret Configuration (JSON)</label>
+                        <textarea id="regConfigMetadata" class="ir-form-textarea" placeholder='{"channel": "#recruiting", "syncIntervalMinutes": 15}'></textarea>
+                        <div class="ir-form-hint">&#9888;&#65039; Warning: Do not store API keys or OAuth secrets here. Secrets are managed securely by the Credential Vault (Module 09).</div>
+                    </div>
+                </div>
+                <div class="ir-modal-footer">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCancelRegister">Cancel</button>
+                    <button type="submit" class="ir-btn ir-btn-primary" id="btnSubmitRegister">Register Instance</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── MODAL 2: CHANGE LIFECYCLE STATUS ── -->
+    <div class="ir-modal-backdrop" id="modalStatus" role="dialog" aria-modal="true" aria-labelledby="modalStatusTitle">
+        <div class="ir-modal">
+            <div class="ir-modal-header">
+                <h3 class="ir-modal-title" id="modalStatusTitle">Transition Lifecycle Status</h3>
+                <button type="button" class="ir-modal-close" id="btnCloseStatusModal" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="formChangeStatus">
+                <input type="hidden" id="statusInstanceId">
+                <div class="ir-modal-body">
+                    <div class="ir-form-group">
+                        <label class="ir-form-label">Instance</label>
+                        <div id="statusInstanceName" style="font-weight:600; color:var(--ir-text-primary); font-size:0.95rem;">-</div>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label">Current State</label>
+                        <div id="statusCurrentBadge">-</div>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="statusTargetState">Permitted Next State *</label>
+                        <select id="statusTargetState" class="ir-select" style="width:100%;" required>
+                            <!-- Populated with valid transitions -->
+                        </select>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="statusReason">Reason / Status Note</label>
+                        <input type="text" id="statusReason" class="ir-form-input" placeholder="e.g. Webhook configured, ready for test" maxlength="500">
+                    </div>
+                </div>
+                <div class="ir-modal-footer">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCancelStatus">Cancel</button>
+                    <button type="submit" class="ir-btn ir-btn-primary" id="btnSubmitStatus">Apply Transition</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── MODAL 3: ACTIVITY TRAIL ── -->
+    <div class="ir-modal-backdrop" id="modalActivity" role="dialog" aria-modal="true" aria-labelledby="modalActivityTitle">
+        <div class="ir-modal" style="max-width:760px;">
+            <div class="ir-modal-header">
+                <h3 class="ir-modal-title" id="modalActivityTitle">Integration Activity Audit Trail</h3>
+                <button type="button" class="ir-modal-close" id="btnCloseActivityModal" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="ir-modal-body">
+                <div class="ir-table-container">
+                    <table class="ir-table" aria-label="Activity logs table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Event</th>
+                                <th>Transition</th>
+                                <th>Actor &amp; Role</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activityTableBody">
+                            <tr><td colspan="5" style="text-align:center;">Loading activity trail...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="ir-modal-footer">
+                <button type="button" class="ir-btn ir-btn-secondary" id="btnCloseActivityBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── MODAL 4: OWNERSHIP BOUNDARIES (Module 03) ── -->
+    <div class="ir-modal-backdrop" id="modalOwnership" role="dialog" aria-modal="true" aria-labelledby="modalOwnershipTitle">
+        <div class="ir-modal" style="max-width:680px;">
+            <div class="ir-modal-header">
+                <h3 class="ir-modal-title" id="modalOwnershipTitle">Ownership &amp; Multi-Tenant Boundaries</h3>
+                <button type="button" class="ir-modal-close" id="btnCloseOwnershipModal" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="ir-modal-body">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <div>
+                        <div id="ownInstanceName" style="font-weight:700; font-size:1.1rem; color:var(--ir-text-primary);">-</div>
+                        <div id="ownInstanceKey" style="font-size:0.75rem; color:var(--ir-text-muted); font-family:var(--ir-font-mono);">-</div>
+                    </div>
+                    <div id="ownScopeBadge">-</div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+                    <div class="ir-kpi-card" style="margin-bottom:0;">
+                        <span class="ir-kpi-title">Tenant Organization</span>
+                        <div id="ownCompanyName" style="font-weight:700; font-size:1rem; margin-top:4px;">-</div>
+                        <div id="ownCompanyMeta" style="font-size:0.78rem; color:var(--ir-text-muted);">-</div>
+                    </div>
+                    <div class="ir-kpi-card" style="margin-bottom:0;">
+                        <span class="ir-kpi-title">Account Owner</span>
+                        <div id="ownUserName" style="font-weight:700; font-size:1rem; margin-top:4px;">-</div>
+                        <div id="ownUserMeta" style="font-size:0.78rem; color:var(--ir-text-muted);">-</div>
+                    </div>
+                </div>
+
+                <div style="background-color:#F8FAFC; border:1px solid var(--ir-border); border-radius:var(--ir-radius-sm); padding:14px; margin-bottom:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <span style="font-weight:600; font-size:0.85rem;">Ownership Integrity &amp; Invariants</span>
+                        <span id="ownIntegrityBadge" class="ir-badge">-</span>
+                    </div>
+                    <div id="ownIntegrityNotes" style="font-size:0.78rem; color:var(--ir-text-muted);">Verifying tenant boundary isolation...</div>
+                </div>
+
+                <div style="font-size:0.78rem; color:var(--ir-text-muted);">
+                    <div>Created by: <span id="ownCreatedBy" style="font-weight:600; color:var(--ir-text-secondary);">-</span> on <span id="ownCreatedAt">-</span></div>
+                    <div>Last updated by: <span id="ownUpdatedBy" style="font-weight:600; color:var(--ir-text-secondary);">-</span> on <span id="ownUpdatedAt">-</span></div>
+                </div>
+            </div>
+            <div class="ir-modal-footer" style="justify-content:space-between;">
+                <button type="button" class="ir-btn ir-btn-secondary ir-btn-sm" id="btnVerifyOwnershipIntegrity">
+                    &#10003; Verify Invariants
+                </button>
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCloseOwnershipBtn">Close</button>
+                    <button type="button" class="ir-btn ir-btn-primary" id="btnOpenTransferFromOwnership" style="display:none;">Transfer Ownership</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── MODAL 5: TRANSFER OWNERSHIP (Module 03) ── -->
+    <div class="ir-modal-backdrop" id="modalTransfer" role="dialog" aria-modal="true" aria-labelledby="modalTransferTitle">
+        <div class="ir-modal">
+            <div class="ir-modal-header">
+                <h3 class="ir-modal-title" id="modalTransferTitle">Transfer Integration Ownership</h3>
+                <button type="button" class="ir-modal-close" id="btnCloseTransferModal" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="formTransferOwnership">
+                <input type="hidden" id="transferInstanceId">
+                <div class="ir-modal-body">
+                    <div class="ir-form-group">
+                        <label class="ir-form-label">Integration Instance</label>
+                        <div id="transferInstanceName" style="font-weight:600; color:var(--ir-text-primary);">-</div>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="transferTargetScope">Destination Ownership Scope *</label>
+                        <select id="transferTargetScope" class="ir-select" style="width:100%;" required>
+                            <option value="COMPANY">COMPANY (Company-wide tenant)</option>
+                            <option value="PERSONAL_USER">PERSONAL_USER (Personal account)</option>
+                            <option value="PLATFORM" id="transferScopePlatformOption" style="display:none;">PLATFORM (Platform Admin only)</option>
+                        </select>
+                    </div>
+                    <div class="ir-form-group" id="transferCompanyGroup">
+                        <label class="ir-form-label" for="transferTargetCompanyId">Destination Company ID *</label>
+                        <input type="number" id="transferTargetCompanyId" class="ir-form-input" placeholder="Enter target company ID">
+                        <div class="ir-form-hint">Must be an active, verified company where you have administrative authority.</div>
+                    </div>
+                    <div class="ir-form-group" id="transferUserGroup" style="display:none;">
+                        <label class="ir-form-label" for="transferTargetUserId">Destination User ID *</label>
+                        <input type="number" id="transferTargetUserId" class="ir-form-input" placeholder="Enter target user ID">
+                        <div class="ir-form-hint">Must be an active user account.</div>
+                    </div>
+                    <div class="ir-form-group">
+                        <label class="ir-form-label" for="transferReason">Transfer Reason / Governance Note *</label>
+                        <input type="text" id="transferReason" class="ir-form-input" placeholder="e.g. Workspace reorganization or team realignment" required maxlength="500">
+                    </div>
+                </div>
+                <div class="ir-modal-footer">
+                    <button type="button" class="ir-btn ir-btn-secondary" id="btnCancelTransfer">Cancel</button>
+                    <button type="submit" class="ir-btn ir-btn-primary" id="btnSubmitTransfer">Execute Transfer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="ir-toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <script type="module" src="/app/integrations/script.js"></script>
+</body>
+</html>

@@ -183,13 +183,15 @@ public class NotificationServiceImpl implements NotificationService {
 
         Notification saved;
         try {
-            saved = notificationRepository.saveAndFlush(notification);
+            saved = notificationRepository.save(notification);
         } catch (Exception e) {
             log.warn("Failed to save notification with type {}, retrying with GENERAL type: {}", command.getType(), e.getMessage());
             notification.setType(NotificationType.GENERAL);
             saved = notificationRepository.save(notification);
         }
-        log.info("Notification ID {} created for user ID {}", saved.getId(), user.getId());
+        if (saved != null) {
+            log.info("Notification ID {} created for user ID {}", saved.getId(), user.getId());
+        }
 
         // Dispatch Email Notification
         dispatchEmailNotification(user, saved);

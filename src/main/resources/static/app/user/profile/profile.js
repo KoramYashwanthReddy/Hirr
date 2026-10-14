@@ -2,6 +2,7 @@ import { initTopbar } from '../layout/topbar/topbar.js';
 import { initFooter } from '../layout/footer/footer.js';
 import { profileApi } from './profile.api.js';
 import { storage } from '/js/core/storage.js';
+import { FollowCounts, openRelationshipModal } from '/js/components/follow/index.js';
 import { initProfilePhotoModal, syncAvatarToModalPreview } from './photo-modal/photo-modal.js';
 import { initEditPhotoModal, openEditPhotoModal } from './edit-photo-modal/edit-photo-modal.js';
 import { initPremiumAnalytics, showPremiumAnalyticsView, syncUserProfileHeader } from './premium-analytics/premium-analytics.js';
@@ -331,6 +332,36 @@ function populateUserInfo(userData) {
         } else {
             pfLocationPinWrap.style.display = 'none';
         }
+    }
+
+    // Mount authoritative FollowCounts in profile hero
+    const currentUserId = user.userId || user.id || (storage.getUser() ? storage.getUser().id : null);
+    const countsMount = document.getElementById('pf-follow-counts-mount');
+    if (countsMount && currentUserId) {
+        countsMount.innerHTML = '';
+        new FollowCounts(countsMount, {
+            targetType: 'USER',
+            targetId: currentUserId,
+            mode: 'both',
+            onFollowersClick: () => {
+                openRelationshipModal({
+                    targetType: 'USER',
+                    targetId: currentUserId,
+                    targetName: name,
+                    initialTab: 'followers',
+                    triggerElement: countsMount
+                });
+            },
+            onFollowingClick: () => {
+                openRelationshipModal({
+                    targetType: 'USER',
+                    targetId: currentUserId,
+                    targetName: name,
+                    initialTab: 'following',
+                    triggerElement: countsMount
+                });
+            }
+        });
     }
 
     if (pfAvatar) {

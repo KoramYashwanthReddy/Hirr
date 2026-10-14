@@ -161,6 +161,16 @@ function getActionBtnHtml(notif) {
     const title = (notif.title || '').toLowerCase();
     const msg = (notif.message || '').toLowerCase();
 
+    if (type === 'NETWORK_COMPANY_FOLLOWER') {
+        return `<a href="/app/user/network/network.html?tab=followers" class="nt-btn-action">View Followers</a>`;
+    }
+    if (type === 'NETWORK_NEW_FOLLOWER' || resType === 'NETWORK_PROFILE') {
+        const actorId = notif.relatedResourceId;
+        if (actorId) {
+            return `<a href="/app/user/view-profile/view-profile.html?id=${encodeURIComponent(actorId)}" class="nt-btn-action">View Profile</a>`;
+        }
+        return `<a href="/app/user/network/network.html?tab=followers" class="nt-btn-action">View Network</a>`;
+    }
     if (resType === 'APPLICATION' || type.includes('APPLICATION') || msg.includes('application')) {
         return `<a href="/app/user/applications/applications.html" class="nt-btn-action">View Application</a>`;
     }
@@ -169,6 +179,9 @@ function getActionBtnHtml(notif) {
     }
     if (resType === 'JOB_POSTING' || type.includes('JOB') || title.includes('job alert') || msg.includes('matching your alert')) {
         return `<a href="/app/user/jobs/jobs.html" class="nt-btn-action">View Job</a>`;
+    }
+    if (title.includes('follower') || msg.includes('following') || title.includes('network')) {
+        return `<a href="/app/user/network/network.html?tab=followers" class="nt-btn-action">View Network</a>`;
     }
     if (title.includes('profile') || msg.includes('profile')) {
         return `<a href="/app/user/profile/profile.html" class="nt-btn-action">View Profile</a>`;

@@ -29,31 +29,38 @@ export const viewProfileApi = {
     async getFollowStatus(userId) {
         if (!userId) return null;
         try {
-            const res = await apiClient.request(`/api/follows/status?targetType=USER&targetId=${userId}`);
+            const res = await apiClient.request(`/api/v1/network/follows/status/USER/${userId}`);
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewProfileAPI] Failed to get follow status:', err);
-            return null;
+            try {
+                const fallbackRes = await apiClient.request(`/api/follows/status?targetType=USER&targetId=${userId}`);
+                return fallbackRes && fallbackRes.data ? fallbackRes.data : fallbackRes;
+            } catch (fallbackErr) {
+                console.warn('[ViewProfileAPI] Failed to get follow status:', fallbackErr);
+                return null;
+            }
         }
     },
 
     async followUser(userId) {
         try {
-            const res = await apiClient.request(`/api/users/${userId}/follow`, { method: 'POST' });
+            const res = await apiClient.request(`/api/v1/network/follows/USER/${userId}`, { method: 'POST' });
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewProfileAPI] Follow endpoint error:', err);
-            throw err;
+            console.warn('[ViewProfileAPI] Retrying with legacy follow endpoint...', err);
+            const res = await apiClient.request(`/api/users/${userId}/follow`, { method: 'POST' });
+            return res && res.data ? res.data : res;
         }
     },
 
     async unfollowUser(userId) {
         try {
-            const res = await apiClient.request(`/api/users/${userId}/unfollow`, { method: 'POST' });
+            const res = await apiClient.request(`/api/v1/network/follows/USER/${userId}`, { method: 'DELETE' });
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewProfileAPI] Unfollow endpoint error:', err);
-            throw err;
+            console.warn('[ViewProfileAPI] Retrying with legacy unfollow endpoint...', err);
+            const res = await apiClient.request(`/api/users/${userId}/unfollow`, { method: 'POST' });
+            return res && res.data ? res.data : res;
         }
     },
 

@@ -5,12 +5,26 @@
 
 import { subscriptionBillingApi } from './subscription-billing.api.js';
 
+let currentActiveSubscription = null;
+let organizationPlans = [];
+
 // ==================================================
 // INITIALIZATION
 // ==================================================
 export async function initSubscriptionBilling() {
     setupEventListeners();
     await loadSubscriptionData();
+    await loadAvailablePlans();
+
+    // Listen for plans created by Super Admin in real-time
+    window.addEventListener('hyrr-plan-created', async () => {
+        await loadAvailablePlans();
+    });
+    window.addEventListener('storage', async (e) => {
+        if (e.key === 'hyrr_subscription_plans') {
+            await loadAvailablePlans();
+        }
+    });
 }
 
 if (document.readyState === 'loading') {
@@ -26,7 +40,10 @@ function setupEventListeners() {
     const manageBtn = document.getElementById('co-btn-manage-plan');
     if (manageBtn) {
         manageBtn.addEventListener('click', () => {
-            alert('Tier management & billing portal will be connected in the detailed integration phase.');
+            const grid = document.querySelector('.co-plans-comparison') || document.querySelector('.co-plans-grid');
+            if (grid) {
+                grid.scrollIntoView({ behavior: 'smooth' });
+            }
         });
     }
 }
@@ -43,10 +60,91 @@ async function loadSubscriptionData() {
             companyId = user.companyId || user.company_id;
         }
 
-        if (companyId) {
-            await subscriptionBillingApi.getSubscription(companyId);
-        }
+        const res = await subscriptionBillingApi.getSubscription(companyId || 1);
+        currentActiveSubscription = res.data || res;
     } catch (e) {
-        console.warn('Subscription details loaded with active enterprise defaults.');
+        console.warn('No active subscription found.');
+        currentActiveSubscription = null;
     }
 }
+
+async function loadAvailablePlans() {
+    const container = document.getElementById('co-plans-grid') || document.querySelector('.co-plans-grid');
+    if (!container) return;
+
+    try {
+        organizationPlans = await subscriptionBillingApi.getAvailablePlans();
+        renderPlansGrid(container, organizationPlans);
+    } catch (err) {
+        console.warn('Failed to load organization plans:', err);
+    }
+}
+
+function renderPlansGrid(container, plans) {
+    if (!plans || plans.length === 0) {
+        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 36px; text-align: center; color: #64748B;">No organization subscription tiers currently configured by system administration.</div>`;
+        return;
+    }
+
+    const currentName = (currentActiveSubscription?.planName || '').toLowerCase();
+
+    container.innerHTML = plans.map(plan => {
+        let features = [];
+        if (Array.isArray(plan.features)) {
+            features = plan.features;
+        } else if (typeof plan.featuresJson === 'string') {
+            try { features = JSON.parse(plan.featuresJson); } catch (e) { features = []; }
+        }
+
+        const nameLower = (plan.name || '').toLowerCase();
+        const isCurrent = plan.isCurrent || nameLower.includes(currentName) || currentName.includes(nameLower);
+
+        // Price formatting
+        let priceDisplay = '';
+        if (typeof plan.price === 'number') {
+            const curr = plan.currency === 'INR' ? '₹' : (plan.currency || '₹');
+            priceDisplay = `${curr}${plan.price.toLocaleString()} <span>/ mo</span>`;
+        } else if (typeof plan.price === 'string') {
+            if (plan.price.toLowerCase().includes('custom')) {
+                priceDisplay = 'Custom';
+            } else {
+                priceDisplay = `${plan.price} <span>/ mo</span>`;
+            }
+        } else {
+            priceDisplay = 'Custom';
+        }
+
+        const cardClass = isCurrent ? 'co-tier-card current' : 'co-tier-card';
+        const currentTagHtml = isCurrent ? '<div class="co-current-tag">CURRENT PLAN</div>' : '';
+
+        let buttonHtml = '';
+        if (isCurrent) {
+            buttonHtml = '<button class="co-btn-disabled" disabled>Active</button>';
+        } else if (String(plan.price).toLowerCase().includes('custom')) {
+            buttonHtml = `<button class="co-btn-primary" onclick="window.handleSelectTier('${plan.name}')">Contact Sales</button>`;
+        } else {
+            buttonHtml = `<button class="co-btn-outline" onclick="window.handleSelectTier('${plan.name}')">Switch to ${plan.name}</button>`;
+        }
+
+        const featuresHtml = features.map(f => `<li>✓ ${f}</li>`).join('');
+
+        return `
+            <div class="${cardClass}">
+                ${currentTagHtml}
+                <h3 class="co-tier-name">${plan.name}</h3>
+                <div class="co-tier-price">${priceDisplay}</div>
+                <p class="co-tier-desc">${plan.description || plan.tagline || 'Organization subscription tier.'}</p>
+                <ul class="co-tier-features">
+                    ${featuresHtml}
+                </ul>
+                ${buttonHtml}
+            </div>
+        `;
+    }).join('');
+}
+
+window.handleSelectTier = function(planName) {
+    if (confirm(`Do you want to switch your organization plan to ${planName}?`)) {
+        alert(`Plan switch request for "${planName}" submitted successfully! Your account administrator will be notified.`);
+    }
+};

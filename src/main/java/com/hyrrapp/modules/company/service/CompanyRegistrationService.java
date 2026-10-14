@@ -112,6 +112,9 @@ public class CompanyRegistrationService {
                 request.getRegistrationNumber(),
                 request.getTaxId()
         );
+        if (duplicateResult.getStatus() == DuplicateCheckStatus.CONFIRMED_MATCH) {
+            throw new DuplicateResourceException("A company with the submitted business identifier or domain already exists");
+        }
 
         // 3. Risk Evaluation
         RiskEvaluationService.RiskEvaluationResult riskResult = riskEvaluationService.evaluateRisk(
@@ -200,6 +203,17 @@ public class CompanyRegistrationService {
                 .build();
         vCase = caseRepository.save(vCase);
         workflowEngine.initializeDefaultStages(vCase);
+        auditEventRepository.save(VerificationAuditEvent.builder()
+                .verificationCase(vCase)
+                .actorId(ownerUser.getId())
+                .actorEmail(ownerUser.getEmail())
+                .actorType("USER")
+                .action("VERIFICATION_CASE_CREATED")
+                .stage("REGISTRATION")
+                .newStatus(vCase.getStatus().name())
+                .details("Verification case created from company registration")
+                .correlationId("REG-" + UUID.randomUUID().toString().substring(0, 8))
+                .build());
 
         // Record EMAIL_OWNERSHIP_VERIFIED signal for compliance case
         VerificationSignal emailSignal = VerificationSignal.builder()
@@ -226,33 +240,14 @@ public class CompanyRegistrationService {
         auditLogService.logAction(ownerUser.getId(), ownerUser.getEmail(), savedCompany.getId(), savedCompany.getEmail(), "ORGANIZATION_CREATED", "Registered company: " + savedCompany.getName() + " with Risk Level: " + riskResult.getLevel());
         auditLogService.logAction(ownerUser.getId(), ownerUser.getEmail(), savedCompany.getId(), savedCompany.getEmail(), "RISK_ASSESSMENT_COMPLETED", "Risk Score: " + riskResult.getScore() + " (" + riskResult.getLevel() + "). Reasons: " + String.join(", ", riskResult.getReasons()));
 
-        // 8. Auto Approval vs Manual Review Routing
-        boolean autoApprove = (riskResult.getLevel() == RiskLevel.LOW && domainMatched && duplicateResult.getStatus() == DuplicateCheckStatus.NO_MATCH);
-        String finalMessage;
-
-        if (autoApprove) {
-            verificationEngine.transitionState(verification, VerificationStatus.APPROVED, "system@hyrrapp.com", "Auto-approved due to LOW risk score and verified company domain match");
-            savedCompany.setStatus("ACTIVE");
-            savedCompany.setVerification("VERIFIED");
-            savedCompany.setVerificationStatus(VerificationStatus.APPROVED.name());
-            companyRepository.save(savedCompany);
-
-            onboarding.setVerificationCompleted(true);
-            onboardingRepository.save(onboarding);
-
-            workflowEngine.activateCompany(vCase, null);
-
-            auditLogService.logAction(null, "system@hyrrapp.com", savedCompany.getId(), savedCompany.getEmail(), "ORGANIZATION_AUTO_APPROVED", "Company auto-approved cleanly.");
-            finalMessage = "Congratulations! Your company registration has been auto-verified and your workspace is now active.";
-        } else {
-            verificationEngine.transitionState(verification, VerificationStatus.UNDER_REVIEW, "system@hyrrapp.com", "Routed to Super Admin Manual Review Queue due to risk evaluation signals (" + riskResult.getLevel() + ")");
-            savedCompany.setStatus("UNDER_REVIEW");
-            savedCompany.setVerification("PENDING");
-            savedCompany.setVerificationStatus(VerificationStatus.UNDER_REVIEW.name());
-            companyRepository.save(savedCompany);
-
-            finalMessage = "Your company registration has been submitted and is currently under review by our compliance team.";
-        }
+        // Registration only creates a pending case. Approval is an explicit reviewer decision.
+        verificationEngine.transitionState(verification, VerificationStatus.UNDER_REVIEW, "system@hyrrapp.com",
+                "Registration submitted for compliance review (risk level " + riskResult.getLevel() + ")");
+        savedCompany.setStatus("UNDER_VERIFICATION");
+        savedCompany.setVerification("PENDING");
+        savedCompany.setVerificationStatus(VerificationStatus.UNDER_REVIEW.name());
+        companyRepository.save(savedCompany);
+        String finalMessage = "Your company registration has been submitted and is pending verification by our compliance team.";
 
         // Send Email Verification / Registration Email
         try {
@@ -328,9 +323,12 @@ public class CompanyRegistrationService {
 
         // Dynamically update onboarding progress percentage based on profile completeness, verification, and documents count
         int docBonus = Math.min(savedDocsCount * 15, 30);
-        int finalProgress = Math.min(100, 35 + docBonus + (autoApprove ? 35 : 0));
+        int finalProgress = Math.min(65, 35 + docBonus);
         onboarding.setProgressPercentage(finalProgress);
         onboardingRepository.save(onboarding);
+
+        // Consume the verified pre-registration session so a retry cannot create a second company.
+        registrationOtpService.consumeVerifiedSession(otpSession);
 
         // Generate JWT Token for seamless login
         com.hyrrapp.modules.auth.security.UserPrincipal principal = com.hyrrapp.modules.auth.security.UserPrincipal.create(ownerUser);
@@ -348,6 +346,8 @@ public class CompanyRegistrationService {
                 .riskLevel(riskResult.getLevel())
                 .riskScore(riskResult.getScore())
                 .ownerEmail(ownerUser.getEmail())
+                .caseId(vCase.getId())
+                .caseNumber(vCase.getCaseNumber())
                 .token(jwtToken)
                 .message(finalMessage)
                 .uploadedDocumentsCount(savedDocsCount)
@@ -424,8 +424,8 @@ public class CompanyRegistrationService {
                         .status(s.getStatus())
                         .submittedAt(s.getSubmittedAt())
                         .reviewedAt(s.getReviewedAt())
-                        .reviewedByEmail(s.getReviewedBy() != null ? s.getReviewedBy().getEmail() : null)
-                        .reviewNotes(s.getReviewNotes())
+                        .reviewedByEmail(null)
+                        .reviewNotes(null)
                         .build())
                 .collect(java.util.stream.Collectors.toList());
 

@@ -9,6 +9,8 @@ import com.hyrrapp.modules.superadmin.repository.WebhookConfigRepository;
 import com.hyrrapp.modules.superadmin.repository.ApiIntegrationConfigRepository;
 import com.hyrrapp.modules.superadmin.repository.IntegrationLogRepository;
 import com.hyrrapp.modules.superadmin.service.ApiIntegrationsService;
+import com.hyrrapp.modules.integration.vault.crypto.EncryptedPayload;
+import com.hyrrapp.modules.integration.vault.crypto.VaultEncryptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,7 @@ public class ApiIntegrationsServiceImpl implements ApiIntegrationsService {
     private final WebhookConfigRepository webhookRepository;
     private final JdbcTemplate jdbcTemplate;
     private final org.springframework.core.env.Environment env;
+    private final VaultEncryptionService vaultEncryptionService;
 
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("hh:mm a");
     private static final DateTimeFormatter VERIFIED_FORMATTER = DateTimeFormatter.ofPattern("MMM d, yyyy hh:mm a");
@@ -293,15 +296,20 @@ public class ApiIntegrationsServiceImpl implements ApiIntegrationsService {
     @Override
     @Transactional
     public WebhookConfigDto createWebhook(CreateWebhookRequest request, String adminUsername) {
+        String signingSecret = request.getSecretToken() != null && !request.getSecretToken().isBlank()
+                ? request.getSecretToken() : "whsec_" + UUID.randomUUID();
         WebhookConfig config = WebhookConfig.builder()
                 .name(request.getName())
                 .url(request.getUrl())
                 .events(request.getEvents())
-                .secretToken(request.getSecretToken() != null ? request.getSecretToken() : UUID.randomUUID().toString())
+                .secretToken(null)
                 .active(true)
                 .lastStatus("PENDING")
                 .build();
         WebhookConfig saved = webhookRepository.save(config);
+        EncryptedPayload encrypted = vaultEncryptionService.encrypt(signingSecret, "webhook:" + saved.getId());
+        saved.setSecretToken(String.join("|", encrypted.cipherText(), encrypted.nonce(), encrypted.keyVersion(), encrypted.algorithm()));
+        saved = webhookRepository.save(saved);
         recordLog("WEBHOOK", "New webhook created: " + saved.getName(), saved.getUrl(), "SUCCESS", "green");
         return mapToWebhookDto(saved);
     }
@@ -428,7 +436,8 @@ public class ApiIntegrationsServiceImpl implements ApiIntegrationsService {
                 .name(config.getName())
                 .url(config.getUrl())
                 .events(config.getEvents())
-                .secretToken(config.getSecretToken())
+                // Signing secrets are write-only and must never be returned by ordinary details APIs.
+                .secretToken(null)
                 .active(config.getActive())
                 .lastTriggered(config.getLastTriggered())
                 .lastStatus(config.getLastStatus())

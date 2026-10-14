@@ -4,6 +4,7 @@ import com.hyrrapp.common.exception.BusinessException;
 import com.hyrrapp.modules.auth.entity.OAuthProvider;
 import com.hyrrapp.modules.auth.service.OAuthStateService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -32,10 +33,33 @@ public class OAuthStateServiceImpl implements OAuthStateService {
         }
     }
 
+    public static final int MAX_STATE_ENTRIES = 10_000;
+
     private final Map<String, StateEntry> stateCache = new ConcurrentHashMap<>();
+
+    @Scheduled(fixedDelay = 60000)
+    public void cleanupExpiredStates() {
+        Instant now = Instant.now();
+        int initialSize = stateCache.size();
+        stateCache.entrySet().removeIf(e -> now.isAfter(e.getValue().expiresAt));
+        int removed = initialSize - stateCache.size();
+        if (removed > 0) {
+            log.debug("Cleaned up {} expired OAuth states", removed);
+        }
+    }
+
+    public int getActiveStateCount() {
+        return stateCache.size();
+    }
 
     @Override
     public String generateState(OAuthProvider provider, String codeVerifier) {
+        cleanupExpiredStates();
+        if (stateCache.size() >= MAX_STATE_ENTRIES) {
+            var it = stateCache.keySet().iterator();
+            if (it.hasNext()) stateCache.remove(it.next());
+        }
+
         byte[] bytes = new byte[32];
         secureRandom.nextBytes(bytes);
         String state = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

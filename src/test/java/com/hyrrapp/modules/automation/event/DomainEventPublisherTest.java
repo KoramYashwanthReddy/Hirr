@@ -13,6 +13,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import com.hyrrapp.modules.webhook.delivery.WebhookDeliveryEnqueuer;
 
 import java.util.Map;
 
@@ -60,5 +61,15 @@ class DomainEventPublisherTest {
         assertThat(saved.getPayload()).contains("Google");
 
         verify(applicationEventPublisher).publishEvent(event);
+    }
+
+    @Test
+    @DisplayName("Delivery registration failure propagates from event publication")
+    void deliveryRegistrationFailureIsNotReportedAsSuccess() {
+        WebhookDeliveryEnqueuer enqueuer = org.mockito.Mockito.mock(WebhookDeliveryEnqueuer.class);
+        org.mockito.Mockito.doThrow(new IllegalStateException("delivery database unavailable")).when(enqueuer).enqueue(org.mockito.Mockito.any());
+        DomainEventPublisher failingPublisher = new DomainEventPublisherImpl(outboxEventRepository, applicationEventPublisher, new ObjectMapper(), enqueuer);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> failingPublisher.publish(DomainEvent.builder().eventType(EventType.APPLICATION_CREATED).userId(1L).build()));
+        org.mockito.Mockito.verify(applicationEventPublisher, org.mockito.Mockito.never()).publishEvent(org.mockito.Mockito.any());
     }
 }

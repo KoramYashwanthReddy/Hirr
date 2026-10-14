@@ -18,5 +18,7 @@ public class FollowerUserResponse {
     private String avatarUrl;
     private String location;
     private TargetType targetType;
+    private com.hyrrapp.modules.follow.domain.ProfileType profileType;
+    private Boolean isFollowing;
     private LocalDateTime followedAt;
 }

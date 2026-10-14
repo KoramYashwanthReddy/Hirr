@@ -101,7 +101,7 @@ public class AdminVerificationService {
     public List<VerificationDocumentResponse> getDocumentVersionHistory(Long caseId, VerificationDocumentType docType) {
         return documentRepository.findByVerificationCaseIdAndDocumentTypeOrderByVersionNumberDesc(caseId, docType)
                 .stream()
-                .map(documentService::mapToDocumentResponse)
+                .map(document -> documentService.mapToDocumentResponse(document, true))
                 .collect(Collectors.toList());
     }
 

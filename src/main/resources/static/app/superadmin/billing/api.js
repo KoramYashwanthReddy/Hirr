@@ -23,16 +23,16 @@ window.BillingAPI = (function() {
             } catch (err) {
                 console.warn('BillingAPI: using fallback overview data');
                 return {
-                    totalCompanies: 4,
+                    totalCompanies: 0,
                     activeCompaniesSubtext: 'Active companies',
-                    totalUsers: 13,
+                    totalUsers: 0,
                     registeredUsersSubtext: 'Registered users',
-                    pendingInvoices: 2,
+                    pendingInvoices: 0,
                     pendingInvoicesSubtext: 'Awaiting payment',
                     totalRevenue: '₹0',
                     totalRevenueSubtext: 'This month',
                     mrr: '₹0',
-                    activeSubscriptions: 4
+                    activeSubscriptions: 0
                 };
             }
         },
@@ -46,108 +46,151 @@ window.BillingAPI = (function() {
             } catch (err) {
                 console.warn('BillingAPI: using fallback subscription data');
                 return {
-                    planName: 'Business Plan',
-                    status: 'Active',
-                    validUntil: 'Nov 30, 2026',
+                    planName: 'No Active Subscription',
+                    status: 'Inactive',
+                    validUntil: '-',
                     metrics: {
-                        companies: '5 / 20',
-                        users: '120 / 200',
-                        jobs: 'Unlimited',
-                        storage: '50 GB'
+                        companies: '0 / 0',
+                        users: '0 / 0',
+                        jobs: '0',
+                        storage: '0 GB'
                     }
                 };
             }
         },
 
         async fetchSubscriptionPlans() {
+            let apiPlans = [];
             try {
                 const res = await fetch(`${BASE_URL}/plans`, { headers: getHeaders() });
-                if (!res.ok) throw new Error('Failed to fetch plans');
-                const data = await res.json();
-                return data.data || data;
+                if (res.ok) {
+                    const data = await res.json();
+                    apiPlans = data.data || data || [];
+                }
             } catch (err) {
                 console.warn('BillingAPI: using fallback plans data');
-                return [
-                    {
-                        id: 'free',
-                        name: 'Free Plan',
-                        tagline: 'For basic exploration and evaluations.',
-                        price: '₹0',
-                        period: '/ month',
-                        isCurrent: false,
-                        planType: 'company',
-                        features: [
-                            '1 Company',
-                            '5 Team Users',
-                            '10 Active Jobs',
-                            '5 GB Storage'
-                        ]
-                    },
-                    {
-                        id: 'starter',
-                        name: 'Starter Plan',
-                        tagline: 'For early stage scaling recruitment teams.',
-                        price: '₹1,999',
-                        period: '/ month',
-                        isCurrent: false,
-                        planType: 'company',
-                        features: [
-                            '2 Companies',
-                            '50 Team Users',
-                            'Unlimited Jobs',
-                            '20 GB Storage'
-                        ]
-                    },
-                    {
-                        id: 'business',
-                        name: 'Business Plan',
-                        tagline: 'For growing recruitment workflows.',
-                        price: '₹4,999',
-                        period: '/ month',
-                        isCurrent: true,
-                        badge: 'ACTIVE',
-                        badgeType: 'active',
-                        planType: 'company',
-                        features: [
-                            '5 Companies',
-                            '200 Team Users',
-                            'Unlimited Jobs',
-                            '50 GB Storage'
-                        ]
-                    },
-                    {
-                        id: 'enterprise',
-                        name: 'Enterprise Plan',
-                        tagline: 'For multi organization global operations.',
-                        price: '₹14,999',
-                        period: '/ month',
-                        isCurrent: false,
-                        planType: 'company',
-                        features: [
-                            'Unlimited Companies',
-                            'Unlimited Users',
-                            '500 GB Storage',
-                            'Dedicated Support 24/7'
-                        ]
-                    }
-                ];
             }
+
+            const normalize = (p) => {
+                let features = [];
+                if (Array.isArray(p.features)) {
+                    features = p.features;
+                } else if (typeof p.featuresJson === 'string') {
+                    try { features = JSON.parse(p.featuresJson); } catch (e) { features = []; }
+                }
+                const isUser = p.audience === 'INDIVIDUAL_USER' || p.planType === 'user' || p.planType === 'candidate';
+                const isAddon = p.planType === 'addon';
+                const planType = isUser ? 'user' : (isAddon ? 'addon' : 'company');
+
+                let priceStr = p.priceFormatted || p.price;
+                if (typeof p.price === 'number' || (typeof p.price === 'string' && !p.price.includes('₹') && !p.price.includes('$'))) {
+                    priceStr = '₹' + Number(p.price).toLocaleString('en-IN');
+                }
+
+                return {
+                    id: p.code || String(p.id || 'plan-' + Math.random()),
+                    dbId: p.id,
+                    name: p.name,
+                    code: p.code || (p.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                    tagline: p.description || p.tagline || 'Subscription tier',
+                    description: p.description || p.tagline || 'Subscription tier',
+                    price: priceStr || '₹0',
+                    numericPrice: parseFloat(p.price) || 0,
+                    period: p.billingInterval === 'ANNUAL' ? '/ year' : '/ month',
+                    billingInterval: p.billingInterval || 'MONTHLY',
+                    audience: p.audience || (isUser ? 'INDIVIDUAL_USER' : 'COMPANY'),
+                    planType: planType,
+                    isCurrent: !!p.isCurrent,
+                    badge: p.badge || (p.isCurrent ? 'ACTIVE' : (p.status === 'ACTIVE' ? '' : p.status)),
+                    status: p.status || 'ACTIVE',
+                    trialPeriodDays: p.trialPeriodDays || 0,
+                    features: features.length > 0 ? features : ['Full platform access']
+                };
+            };
+
+            const planMap = new Map();
+            if (Array.isArray(apiPlans) && apiPlans.length > 0) {
+                apiPlans.forEach(p => planMap.set(p.code || p.name, normalize(p)));
+            }
+
+            // Merge with any custom plans created in this session, excluding legacy hardcoded ones
+            try {
+                const legacyCodes = ['free', 'starter', 'business', 'enterprise', 'career-pro', 'executive-pro'];
+                const local = localStorage.getItem('hyrr_subscription_plans');
+                if (local) {
+                    const parsed = JSON.parse(local);
+                    if (Array.isArray(parsed)) {
+                        const cleanParsed = parsed.filter(p => {
+                            if (!p || !p.name) return false;
+                            const c = (p.code || String(p.id || '')).toLowerCase();
+                            return !legacyCodes.includes(c);
+                        });
+                        if (cleanParsed.length !== parsed.length) {
+                            localStorage.setItem('hyrr_subscription_plans', JSON.stringify(cleanParsed));
+                        }
+                        cleanParsed.forEach(p => {
+                            if (p && p.name && !planMap.has(p.code || p.name)) {
+                                planMap.set(p.code || p.name, normalize(p));
+                            }
+                        });
+                    }
+                }
+            } catch (e) {}
+
+            return Array.from(planMap.values());
         },
 
         async createSubscriptionPlan(planData) {
+            let created = null;
             try {
                 const res = await fetch(`${BASE_URL}/plans`, {
                     method: 'POST',
                     headers: getHeaders(),
                     body: JSON.stringify(planData)
                 });
-                if (!res.ok) throw new Error('Failed to create plan');
-                const data = await res.json();
-                return data.data || data;
+                if (res.ok) {
+                    const data = await res.json();
+                    created = data.data || data;
+                }
             } catch (err) {
-                console.warn('BillingAPI: fallback plan creation');
-                return planData;
+                console.warn('BillingAPI: fallback plan creation', err);
             }
+
+            const planToSave = created || planData;
+            try {
+                const raw = localStorage.getItem('hyrr_subscription_plans');
+                const list = raw ? JSON.parse(raw) : [];
+                list.unshift(planToSave);
+                localStorage.setItem('hyrr_subscription_plans', JSON.stringify(list));
+                window.dispatchEvent(new CustomEvent('hyrr-plan-created', { detail: planToSave }));
+            } catch (e) {}
+
+            return planToSave;
+        },
+
+        async deleteSubscriptionPlan(planId) {
+            try {
+                const res = await fetch(`${BASE_URL}/plans/${planId}`, {
+                    method: 'DELETE',
+                    headers: getHeaders()
+                });
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    console.warn('BillingAPI: server delete response', errData);
+                }
+            } catch (err) {
+                console.warn('BillingAPI: error deleting plan on server', err);
+            }
+            try {
+                const raw = localStorage.getItem('hyrr_subscription_plans');
+                if (raw) {
+                    const list = JSON.parse(raw);
+                    const filtered = list.filter(p => String(p.id) !== String(planId) && String(p.dbId) !== String(planId) && p.code !== String(planId));
+                    localStorage.setItem('hyrr_subscription_plans', JSON.stringify(filtered));
+                }
+                window.dispatchEvent(new CustomEvent('hyrr-plan-deleted', { detail: { id: planId } }));
+            } catch (e) {}
+            return true;
         },
 
         async fetchRecentInvoices() {
@@ -711,6 +754,17 @@ window.BillingAPI = (function() {
             }
         },
 
+        async fetchTenantQuotas() {
+            try {
+                const res = await fetch(`${BASE_URL}/quotas`, { headers: getHeaders() });
+                if (!res.ok) throw new Error('Failed to fetch quotas');
+                const data = await res.json();
+                return data.data || data;
+            } catch (err) {
+                return [];
+            }
+        },
+
         // Billing & Financial Analytics APIs
         async fetchAnalyticsSummary(period = 'last30days', startDate = '', endDate = '') {
             try {
@@ -728,39 +782,32 @@ window.BillingAPI = (function() {
                 console.warn('BillingAPI: using fallback analytics summary data');
                 return {
                     period: period || 'last30days',
-                    startDate: startDate || '2026-09-10',
-                    endDate: endDate || '2026-10-10',
+                    startDate: startDate || '',
+                    endDate: endDate || '',
                     currency: 'INR',
-                    grossCashCollected: 148900.00,
+                    grossCashCollected: 0.00,
                     refundedAmount: 0.00,
-                    netCashCollected: 148900.00,
-                    outstandingInvoiceAmount: 8258.82,
-                    mrr: 148900.00,
-                    arr: 1786800.00,
-                    grossCashGrowthPercent: 14.2,
-                    netCashGrowthPercent: 12.5,
-                    mrrGrowthPercent: 4.2,
-                    activeSubscribersGrowthPercent: 5.8,
+                    netCashCollected: 0.00,
+                    outstandingInvoiceAmount: 0.00,
+                    mrr: 0.00,
+                    arr: 0.00,
+                    grossCashGrowthPercent: 0.0,
+                    netCashGrowthPercent: 0.0,
+                    mrrGrowthPercent: 0.0,
+                    activeSubscribersGrowthPercent: 0.0,
                     churnRatePercent: 0.0,
-                    totalSubscriptions: 12,
-                    activeSubscriptions: 12,
-                    newSubscriptions: 3,
-                    companySubscribersCount: 8,
-                    individualSubscribersCount: 4,
-                    successfulPaymentsCount: 15,
+                    totalSubscriptions: 0,
+                    activeSubscriptions: 0,
+                    newSubscriptions: 0,
+                    companySubscribersCount: 0,
+                    individualSubscribersCount: 0,
+                    successfulPaymentsCount: 0,
                     failedPaymentsCount: 0,
                     paymentFailureRatePercent: 0.0,
-                    providerDistribution: { "RAZORPAY": { successfulTransactions: 15, revenue: 148900.00 } },
-                    usageAnalytics: { totalJobPostings: 45, recruiterSeatsActive: 248, accountsNearLimitsCount: 1, accountsExceedingLimitsCount: 0 },
-                    planPerformance: [
-                        { planName: 'Professional Plan', audience: 'COMPANY', billingInterval: 'MONTHLY', price: 6999.00, activeSubscribers: 8, periodGrossRevenue: 55992.00, distributionPercentage: 37.6 },
-                        { planName: 'Starter Plan', audience: 'COMPANY', billingInterval: 'MONTHLY', price: 2499.00, activeSubscribers: 4, periodGrossRevenue: 9996.00, distributionPercentage: 6.7 }
-                    ],
-                    timeSeries: [
-                        { label: 'Oct 01', grossRevenue: 15000, refunds: 0, netRevenue: 15000 },
-                        { label: 'Oct 05', grossRevenue: 24000, refunds: 0, netRevenue: 24000 },
-                        { label: 'Oct 10', grossRevenue: 32000, refunds: 0, netRevenue: 32000 }
-                    ]
+                    providerDistribution: {},
+                    usageAnalytics: { totalJobPostings: 0, recruiterSeatsActive: 0, accountsNearLimitsCount: 0, accountsExceedingLimitsCount: 0 },
+                    planPerformance: [],
+                    timeSeries: []
                 };
             }
         },
@@ -799,12 +846,12 @@ window.BillingAPI = (function() {
             } catch (err) {
                 console.warn('BillingAPI: using fallback security stats data');
                 return {
-                    totalAuditEvents: 142,
+                    totalAuditEvents: 0,
                     authorizationDenials: 0,
-                    securityWarnings: 2,
+                    securityWarnings: 0,
                     failedWebhookAttempts: 0,
-                    billingConfigChanges: 4,
-                    refundActionsExecuted: 1
+                    billingConfigChanges: 0,
+                    refundActionsExecuted: 0
                 };
             }
         },
@@ -826,14 +873,11 @@ window.BillingAPI = (function() {
             } catch (err) {
                 console.warn('BillingAPI: using fallback audit log data');
                 return {
-                    content: [
-                        { id: 1, eventId: 'SEC-AUD-1001', actorEmail: 'superadmin@hyrrapp.com', actorRole: 'ROLE_SUPER_ADMIN', action: 'UPDATE_BILLING_SETTING', targetEntity: 'BillingSetting', targetEntityId: 'tax_rate_percent', outcome: 'SUCCESS', severity: 'INFO', safeSummary: 'Updated tax rate percentage', createdAt: new Date().toISOString() },
-                        { id: 2, eventId: 'SEC-AUD-1002', actorEmail: 'superadmin@hyrrapp.com', actorRole: 'ROLE_SUPER_ADMIN', action: 'EXPORT_BILLING_ANALYTICS', targetEntity: 'SYSTEM', targetEntityId: '0', outcome: 'SUCCESS', severity: 'INFO', safeSummary: 'Exported billing analytics report to CSV', createdAt: new Date().toISOString() }
-                    ],
+                    content: [],
                     page: 0,
                     size: 15,
-                    totalElements: 2,
-                    totalPages: 1
+                    totalElements: 0,
+                    totalPages: 0
                 };
             }
         },

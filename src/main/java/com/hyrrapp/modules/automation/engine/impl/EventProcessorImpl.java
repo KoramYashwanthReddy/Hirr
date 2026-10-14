@@ -13,13 +13,13 @@ import com.hyrrapp.modules.automation.enums.OutboxStatus;
 import com.hyrrapp.modules.automation.repository.AutomationExecutionRepository;
 import com.hyrrapp.modules.automation.repository.AutomationRuleRepository;
 import com.hyrrapp.modules.automation.repository.OutboxEventRepository;
+import com.hyrrapp.modules.automation.service.AutomationDeliveryClaimService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class EventProcessorImpl implements EventProcessor {
 
@@ -38,13 +37,36 @@ public class EventProcessorImpl implements EventProcessor {
     private final ConditionEvaluator conditionEvaluator;
     private final AutomationProperties automationProperties;
     private final ObjectMapper objectMapper;
+    private final AutomationDeliveryClaimService claimService;
+
+    public EventProcessorImpl(OutboxEventRepository outboxEventRepository, AutomationRuleRepository automationRuleRepository,
+                              AutomationExecutionRepository automationExecutionRepository, AutomationActionRegistry actionRegistry,
+                              ConditionEvaluator conditionEvaluator, AutomationProperties automationProperties, ObjectMapper objectMapper) {
+        this(outboxEventRepository, automationRuleRepository, automationExecutionRepository, actionRegistry, conditionEvaluator, automationProperties, objectMapper, null);
+    }
+
+    @Autowired
+    public EventProcessorImpl(OutboxEventRepository outboxEventRepository, AutomationRuleRepository automationRuleRepository,
+                              AutomationExecutionRepository automationExecutionRepository, AutomationActionRegistry actionRegistry,
+                              ConditionEvaluator conditionEvaluator, AutomationProperties automationProperties, ObjectMapper objectMapper,
+                              AutomationDeliveryClaimService claimService) {
+        this.outboxEventRepository = outboxEventRepository;
+        this.automationRuleRepository = automationRuleRepository;
+        this.automationExecutionRepository = automationExecutionRepository;
+        this.actionRegistry = actionRegistry;
+        this.conditionEvaluator = conditionEvaluator;
+        this.automationProperties = automationProperties;
+        this.objectMapper = objectMapper;
+        this.claimService = claimService;
+    }
 
     @Override
-    @Transactional
     public int processPendingEvents() {
         if (!automationProperties.isEnabled()) {
             return 0;
         }
+
+        if (claimService != null) return processPendingEventsReliably();
 
         List<OutboxEvent> pendingEvents = outboxEventRepository.findByStatusAndAvailableAtBeforeOrderByAvailableAtAsc(
                 OutboxStatus.PENDING,
@@ -66,11 +88,12 @@ public class EventProcessorImpl implements EventProcessor {
     }
 
     @Override
-    @Transactional
     public int processRetryableExecutions() {
         if (!automationProperties.isEnabled()) {
             return 0;
         }
+
+        if (claimService != null) return processRetryableExecutionsReliably();
 
         List<AutomationExecution> retryableList = automationExecutionRepository
                 .findByStatusAndNextAttemptAtBeforeOrderByNextAttemptAtAsc(
@@ -84,7 +107,7 @@ public class EventProcessorImpl implements EventProcessor {
             OutboxEvent event = outboxEventRepository.findByEventId(execution.getEventId()).orElse(null);
             if (event != null) {
                 AutomationRule rule = automationRuleRepository.findById(execution.getRuleId()).orElse(null);
-                if (rule != null && rule.isEnabled()) {
+                if (rule != null && rule.isEnabled() && isActiveOwnedWorkflow(rule, event)) {
                     executeAction(event, rule, execution, parsePayload(event.getPayload()));
                     retryCount++;
                 }
@@ -105,6 +128,14 @@ public class EventProcessorImpl implements EventProcessor {
         boolean hasFailures = false;
 
         for (AutomationRule rule : rules) {
+            // Owned workflows may only react to events belonging to their owner.
+            // Legacy ownerless rules remain compatible with the existing engine.
+            if (rule.getOwnerUserId() != null && !rule.getOwnerUserId().equals(event.getUserId())) {
+                continue;
+            }
+            if (rule.getOwnerUserId() != null && !"ACTIVE".equalsIgnoreCase(rule.getStatus())) {
+                continue;
+            }
             boolean matches = conditionEvaluator.evaluate(rule.getConditions(), payload);
             if (!matches) {
                 log.debug("Rule '{}' (ID: {}) condition evaluation failed for eventId: {}", rule.getName(), rule.getId(), event.getEventId());
@@ -117,6 +148,7 @@ public class EventProcessorImpl implements EventProcessor {
                             .eventId(event.getEventId())
                             .ruleId(rule.getId())
                             .actionType(rule.getActionType())
+                            .workflowVersion(rule.getWorkflowVersion())
                             .userId(event.getUserId())
                             .status(ExecutionStatus.PENDING)
                             .attemptCount(0)
@@ -143,6 +175,11 @@ public class EventProcessorImpl implements EventProcessor {
         }
 
         outboxEventRepository.save(event);
+    }
+
+    private boolean isActiveOwnedWorkflow(AutomationRule rule, OutboxEvent event) {
+        return rule.getOwnerUserId() == null
+                || (rule.getOwnerUserId().equals(event.getUserId()) && "ACTIVE".equalsIgnoreCase(rule.getStatus()));
     }
 
     private boolean executeAction(OutboxEvent event, AutomationRule rule, AutomationExecution execution, Map<String, Object> payload) {
@@ -195,5 +232,72 @@ public class EventProcessorImpl implements EventProcessor {
             log.warn("Failed to parse event payload JSON: {}", ex.getMessage());
             return Collections.emptyMap();
         }
+    }
+
+    private int processPendingEventsReliably() {
+        LocalDateTime now = LocalDateTime.now();
+        claimService.recoverExpiredClaims(now);
+        List<OutboxEvent> candidates = outboxEventRepository.findByStatusAndAvailableAtBeforeOrderByAvailableAtAsc(OutboxStatus.PENDING, now, PageRequest.of(0, automationProperties.getBatchSize()));
+        int processed = 0;
+        for (OutboxEvent event : candidates) {
+            var claim = claimService.claimEvent(event.getEventId(), now);
+            if (claim.isEmpty()) continue;
+            boolean failed = processClaimedEvent(event);
+            claimService.completeEvent(event.getEventId(), claim.get().token(), failed);
+            processed++;
+        }
+        return processed;
+    }
+
+    private boolean processClaimedEvent(OutboxEvent event) {
+        boolean failed = false;
+        Map<String, Object> payload = parsePayload(event.getPayload());
+        List<AutomationRule> rules = automationRuleRepository.findByEventTypeAndEnabledTrueOrderByPriorityAsc(event.getEventType());
+        for (AutomationRule rule : rules) {
+            if (rule.getOwnerUserId() != null && (!rule.getOwnerUserId().equals(event.getUserId()) || !"ACTIVE".equalsIgnoreCase(rule.getStatus()))) continue;
+            if (!conditionEvaluator.evaluate(rule.getConditions(), payload)) continue;
+            var claim = claimService.claimExecution(event, rule, LocalDateTime.now());
+            if (claim.isEmpty()) continue;
+            boolean success = false;
+            String failure = null;
+            LocalDateTime nextAttempt = null;
+            AutomationActionHandler handler = actionRegistry.getHandler(rule.getActionType());
+            try {
+                if (handler == null) throw new IllegalStateException("No handler found for actionType: " + rule.getActionType());
+                // The claim transaction has completed before this external call begins.
+                handler.execute(event, rule, claim.get().execution(), payload);
+                success = true;
+            } catch (Exception ex) {
+                failure = ex.getMessage();
+                int attempts = claim.get().execution().getAttemptCount();
+                if (attempts < automationProperties.getMaxAttempts()) {
+                    long delay = Math.min((long) (automationProperties.getRetryDelaySeconds() * Math.pow(2, attempts - 1)), automationProperties.getMaxRetryDelaySeconds());
+                    nextAttempt = LocalDateTime.now().plusSeconds(delay);
+                }
+                failed = true;
+                log.error("Action '{}' failed for eventId {}: {}", rule.getActionType(), event.getEventId(), ex.getMessage());
+            }
+            if (!claimService.completeExecution(claim.get().id(), claim.get().token(), success, failure, nextAttempt)) failed = true;
+        }
+        return failed;
+    }
+
+    private int processRetryableExecutionsReliably() {
+        LocalDateTime now = LocalDateTime.now();
+        claimService.recoverExpiredClaims(now);
+        List<AutomationExecution> retryable = automationExecutionRepository.findByStatusAndNextAttemptAtBeforeOrderByNextAttemptAtAsc(ExecutionStatus.RETRYING, now, PageRequest.of(0, automationProperties.getBatchSize()));
+        int retried = 0;
+        for (AutomationExecution existing : retryable) {
+            OutboxEvent event = outboxEventRepository.findByEventId(existing.getEventId()).orElse(null);
+            AutomationRule rule = event == null ? null : automationRuleRepository.findById(existing.getRuleId()).orElse(null);
+            if (event == null || rule == null || !rule.isEnabled() || (rule.getOwnerUserId() != null && (!rule.getOwnerUserId().equals(event.getUserId()) || !"ACTIVE".equalsIgnoreCase(rule.getStatus())))) continue;
+            var claim = claimService.claimExecution(event, rule, now);
+            if (claim.isEmpty()) continue;
+            boolean success = false; String failure = null; LocalDateTime nextAttempt = null;
+            try { AutomationActionHandler handler = actionRegistry.getHandler(rule.getActionType()); if (handler == null) throw new IllegalStateException("No handler found for actionType: " + rule.getActionType()); handler.execute(event, rule, claim.get().execution(), parsePayload(event.getPayload())); success = true; }
+            catch (Exception ex) { failure = ex.getMessage(); int attempts = claim.get().execution().getAttemptCount(); if (attempts < automationProperties.getMaxAttempts()) { long delay = Math.min((long) (automationProperties.getRetryDelaySeconds() * Math.pow(2, attempts - 1)), automationProperties.getMaxRetryDelaySeconds()); nextAttempt = LocalDateTime.now().plusSeconds(delay); } }
+            claimService.completeExecution(claim.get().id(), claim.get().token(), success, failure, nextAttempt); retried++;
+        }
+        return retried;
     }
 }

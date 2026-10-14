@@ -57,7 +57,6 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
     @Transactional
     public List<TeamMemberResponse> getTeamMembers(Long companyId, String search, CompanyRole role, String department, CompanyMemberStatus status, User currentUser) {
         verifyCompanyAccess(companyId, currentUser);
-        ensureCompanyMembersSeeded(companyId, currentUser);
         List<CompanyMember> members = companyMemberRepository.findByCompanyId(companyId);
 
         return members.stream()
@@ -128,8 +127,6 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
     @Transactional
     public TeamSectionStatsResponse getTeamStats(Long companyId, User currentUser) {
         verifyCompanyAccess(companyId, currentUser);
-        ensureCompanyMembersSeeded(companyId, currentUser);
-
         List<CompanyMember> members = companyMemberRepository.findByCompanyId(companyId);
         List<CompanyMember> activeMembers = members.stream()
                 .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
@@ -170,10 +167,7 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         CompanyMember actorMember = verifyCompanyManagementAccess(companyId, currentUser);
 
         if (request.getRole() == CompanyRole.COMPANY_OWNER) {
-            if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN &&
-                (actorMember == null || actorMember.getRole() != CompanyRole.COMPANY_OWNER)) {
-                throw new AccessDeniedException("Only a COMPANY_OWNER can invite or assign another COMPANY_OWNER");
-            }
+            throw new AccessDeniedException("Ownership can only be granted through the ownership-transfer workflow");
         }
 
         Company company = companyRepository.findById(companyId)
@@ -271,10 +265,7 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         }
 
         if (request.getRole() == CompanyRole.COMPANY_OWNER) {
-            if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN &&
-                (actorMember == null || actorMember.getRole() != CompanyRole.COMPANY_OWNER)) {
-                throw new AccessDeniedException("Only a COMPANY_OWNER can assign COMPANY_OWNER role");
-            }
+            throw new AccessDeniedException("Ownership can only be granted through the ownership-transfer workflow");
         }
 
         targetMember.setRole(request.getRole());
@@ -304,12 +295,6 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         }
         if (request.getPermissions() != null) {
             targetMember.setPermissions(String.join(",", request.getPermissions()));
-        }
-
-        User user = targetMember.getUser();
-        if (user.getRole() != Role.ADMIN && user.getRole() != Role.SUPER_ADMIN) {
-            user.setRole(mapCompanyRoleToPlatformRole(request.getRole()));
-            userRepository.save(user);
         }
 
         CompanyMember updated = companyMemberRepository.save(targetMember);
@@ -856,151 +841,31 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
     }
 
     private void verifyCompanyAccess(Long companyId, User currentUser) {
-        ensureCompanyMembersSeeded(companyId, currentUser);
-        if (currentUser == null) return;
+        if (currentUser == null || !currentUser.isEnabled()) {
+            throw new AccessDeniedException("Access denied: active authentication is required");
+        }
         if (currentUser.getRole() == Role.ADMIN || currentUser.getRole() == Role.SUPER_ADMIN) {
             return;
         }
-        boolean isMember = companyMemberRepository.existsByUserIdAndCompanyId(currentUser.getId(), companyId);
-        if (!isMember) {
-            Company company = companyRepository.findById(companyId).orElse(null);
-            if (company != null) {
-                CompanyMember ownerMember = CompanyMember.builder()
-                        .company(company)
-                        .user(currentUser)
-                        .role(CompanyRole.COMPANY_OWNER)
-                        .status(CompanyMemberStatus.ACTIVE)
-                        .department("Management")
-                        .title("Company Owner")
-                        .accessType("FULL")
-                        .joinedAt(LocalDateTime.now())
-                        .lastActive(LocalDateTime.now())
-                        .build();
-                companyMemberRepository.save(ownerMember);
-                return;
-            }
+        CompanyMember member = companyMemberRepository.findByUserIdAndCompanyId(currentUser.getId(), companyId)
+                .filter(found -> found.getStatus() == CompanyMemberStatus.ACTIVE)
+                .orElse(null);
+        if (member == null) {
             throw new AccessDeniedException("Access denied: You are not a member of company ID " + companyId);
         }
     }
 
-    private static final List<SeedTeamMemberDef> INITIAL_COMPANY_TEAM = List.of(
-        new SeedTeamMemberDef("bhopalreddy71@gmail.com", "Koram Bhupal Reddy", CompanyRole.COMPANY_OWNER, "Executive Management", "Chief Executive Officer & Owner"),
-        new SeedTeamMemberDef("koramsuguna@gmail.com", "Koram Suguna", CompanyRole.COMPANY_ADMIN, "Engineering & Operations", "Company Administrator"),
-        new SeedTeamMemberDef("sneha.patel@gmail.com", "Sneha Patel", CompanyRole.RECRUITER, "HR & Talent Acquisition", "Talent Acquisition Specialist"),
-        new SeedTeamMemberDef("ananya.s@technova.com", "Ananya Sharma", CompanyRole.RECRUITER, "HR & Talent Acquisition", "Senior Technical Recruiter"),
-        new SeedTeamMemberDef("rahul.v@technova.com", "Rahul Verma", CompanyRole.HIRING_MANAGER, "Engineering", "Engineering Lead & Hiring Manager"),
-        new SeedTeamMemberDef("koramyashwanthr@gmail.com", "Koram Yashwanth Reddy", CompanyRole.INTERVIEWER, "Product & Engineering", "Panel Evaluator & Systems Architect")
-    );
-
-    private record SeedTeamMemberDef(String email, String name, CompanyRole role, String department, String title) {}
-
-    private void ensureCompanyMembersSeeded(Long companyId, User currentUser) {
-        Company company = companyRepository.findById(companyId).orElseGet(() -> {
-            Company newComp = Company.builder()
-                    .name("HirrApp Workspace")
-                    .legalRegisteredName("HirrApp Technologies Inc.")
-                    .domain("hirrapp.com")
-                    .email("support@hirrapp.com")
-                    .status("ACTIVE")
-                    .membersCount(1)
-                    .jobsCount(0)
-                    .build();
-            return companyRepository.save(newComp);
-        });
-
-        // 1. Ensure current authenticated user is linked to this company
-        if (currentUser != null && !companyMemberRepository.existsByUserIdAndCompanyId(currentUser.getId(), company.getId())) {
-            List<CompanyMember> existingMembers = companyMemberRepository.findByCompanyId(company.getId());
-            boolean hasOwner = existingMembers.stream().anyMatch(m -> m.getRole() == CompanyRole.COMPANY_OWNER && m.getStatus() == CompanyMemberStatus.ACTIVE);
-
-            CompanyRole cRole = mapPlatformRoleToCompanyRole(currentUser.getRole(), hasOwner);
-            String dept = currentUser.getDepartment() != null && !currentUser.getDepartment().isBlank()
-                    ? currentUser.getDepartment()
-                    : (cRole == CompanyRole.COMPANY_OWNER ? "Executive Management" : "General");
-            String title = currentUser.getTitle() != null && !currentUser.getTitle().isBlank()
-                    ? currentUser.getTitle()
-                    : (cRole == CompanyRole.COMPANY_OWNER ? "Company Owner" : "Team Member");
-
-            CompanyMember newMember = CompanyMember.builder()
-                    .company(company)
-                    .user(currentUser)
-                    .role(cRole)
-                    .status(CompanyMemberStatus.ACTIVE)
-                    .department(dept)
-                    .title(title)
-                    .accessType(cRole == CompanyRole.COMPANY_OWNER || cRole == CompanyRole.COMPANY_ADMIN ? "FULL" : "STANDARD")
-                    .joinedAt(LocalDateTime.now())
-                    .lastActive(LocalDateTime.now())
-                    .build();
-            companyMemberRepository.save(newMember);
-        }
-
-        // 2. Ensure initial company team members spanning all roles are registered for this company ONLY if company has no members
-        List<CompanyMember> currentMembers = companyMemberRepository.findByCompanyId(company.getId());
-        if (currentMembers.isEmpty()) {
-            for (SeedTeamMemberDef seed : INITIAL_COMPANY_TEAM) {
-                String email = seed.email().trim().toLowerCase();
-                User user = userRepository.findByEmail(email).orElseGet(() -> {
-                    String[] parts = seed.name().split("\\s+", 2);
-                    String first = parts[0];
-                    String last = parts.length > 1 ? parts[1] : "";
-                    User newUser = User.builder()
-                            .email(email)
-                            .firstName(first)
-                            .lastName(last)
-                            .name(seed.name())
-                            .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                            .role(mapCompanyRoleToPlatformRole(seed.role()))
-                            .active(true)
-                            .department(seed.department())
-                            .title(seed.title())
-                            .build();
-                    return userRepository.save(newUser);
-                });
-
-                if (!companyMemberRepository.existsByUserIdAndCompanyId(user.getId(), company.getId())) {
-                    CompanyMember cm = CompanyMember.builder()
-                            .company(company)
-                            .user(user)
-                            .role(seed.role())
-                            .status(CompanyMemberStatus.ACTIVE)
-                            .department(seed.department())
-                            .title(seed.title())
-                            .accessType(seed.role() == CompanyRole.COMPANY_OWNER || seed.role() == CompanyRole.COMPANY_ADMIN ? "FULL" : "STANDARD")
-                            .joinedAt(LocalDateTime.now().minusMonths(2))
-                            .lastActive(LocalDateTime.now())
-                            .build();
-                    companyMemberRepository.save(cm);
-                }
-            }
-        }
-
-        long activeCount = companyMemberRepository.findByCompanyId(company.getId()).stream()
-                .filter(m -> m.getStatus() != CompanyMemberStatus.REMOVED && m.getStatus() != CompanyMemberStatus.DELETED)
-                .count();
-        company.setMembersCount((int) activeCount);
-        companyRepository.save(company);
-    }
-
-    private CompanyRole mapPlatformRoleToCompanyRole(Role platformRole, boolean hasOwnerAlready) {
-        if (platformRole == null) return hasOwnerAlready ? CompanyRole.RECRUITER : CompanyRole.COMPANY_OWNER;
-        return switch (platformRole) {
-            case COMPANY_OWNER -> CompanyRole.COMPANY_OWNER;
-            case COMPANY_ADMIN, ADMIN, SUPER_ADMIN, MODERATOR -> hasOwnerAlready ? CompanyRole.COMPANY_ADMIN : CompanyRole.COMPANY_OWNER;
-            case RECRUITER -> CompanyRole.RECRUITER;
-            case HIRING_MANAGER -> CompanyRole.HIRING_MANAGER;
-            case INTERVIEWER -> CompanyRole.INTERVIEWER;
-            case USER -> CompanyRole.RECRUITER;
-        };
-    }
-
 
     private CompanyMember verifyCompanyManagementAccess(Long companyId, User currentUser) {
+        if (currentUser == null || !currentUser.isEnabled()) {
+            throw new AccessDeniedException("Access denied: active authentication is required");
+        }
         if (currentUser.getRole() == Role.ADMIN || currentUser.getRole() == Role.SUPER_ADMIN) {
             return null;
         }
         CompanyMember member = companyMemberRepository.findByUserIdAndCompanyId(currentUser.getId(), companyId)
-                .orElseThrow(() -> new AccessDeniedException("Access denied: Not a member of company ID " + companyId));
+                .filter(found -> found.getStatus() == CompanyMemberStatus.ACTIVE)
+                .orElseThrow(() -> new AccessDeniedException("Access denied: Not an active member of this company"));
 
         if (member.getRole() != CompanyRole.COMPANY_OWNER && member.getRole() != CompanyRole.COMPANY_ADMIN) {
             throw new AccessDeniedException("Access denied: Only COMPANY_OWNER and COMPANY_ADMIN can manage team members");
@@ -1129,46 +994,9 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
 
         List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
         CompanyMember member = memberships.stream()
-                .filter(m -> m.getRole() == CompanyRole.COMPANY_OWNER)
+                .filter(m -> m.getRole() == CompanyRole.COMPANY_OWNER && m.getStatus() == CompanyMemberStatus.ACTIVE)
                 .findFirst()
-                .orElseGet(() -> memberships.isEmpty() ? null : memberships.get(0));
-
-        if (member == null) {
-            Company defaultCompany = companyRepository.findById(1L).orElseGet(() -> {
-                Company newComp = Company.builder()
-                        .name("HirrApp Workspace")
-                        .legalRegisteredName("HirrApp Technologies Inc.")
-                        .domain("hirrapp.com")
-                        .email("support@hirrapp.com")
-                        .status("ACTIVE")
-                        .membersCount(1)
-                        .jobsCount(0)
-                        .build();
-                return companyRepository.save(newComp);
-            });
-
-            member = CompanyMember.builder()
-                    .company(defaultCompany)
-                    .user(user)
-                    .role(CompanyRole.COMPANY_OWNER)
-                    .status(CompanyMemberStatus.ACTIVE)
-                    .department("Executive Management")
-                    .title("Company Owner & Founder")
-                    .phone("+91 98765 43210")
-                    .location("Bangalore, Karnataka, India")
-                    .about("Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.")
-                    .accessType("FULL")
-                    .experience("5+ years")
-                    .linkedinUrl("https://www.linkedin.com/in/bhopalreddy")
-                    .skills("Executive Leadership, Talent Acquisition, Operations, Strategic Management")
-                    .emergencyContactName("Rajesh Reddy")
-                    .emergencyContactPhone("+91 98123 45678")
-                    .emergencyContactRelation("Co-Founder / Partner")
-                    .joinedAt(LocalDateTime.now())
-                    .lastActive(LocalDateTime.now())
-                    .build();
-            member = companyMemberRepository.save(member);
-        }
+                .orElseThrow(() -> new AccessDeniedException("No active company-owner membership is associated with this account"));
 
         List<String> skillsList = member.getSkills() != null && !member.getSkills().isBlank()
                 ? Arrays.stream(member.getSkills().split(","))
@@ -1225,30 +1053,9 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
 
         List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
         CompanyMember member = memberships.stream()
-                .filter(m -> m.getRole() == CompanyRole.COMPANY_OWNER)
+                .filter(m -> m.getRole() == CompanyRole.COMPANY_OWNER && m.getStatus() == CompanyMemberStatus.ACTIVE)
                 .findFirst()
-                .orElseGet(() -> memberships.isEmpty() ? null : memberships.get(0));
-
-        if (member == null) {
-            Company defaultCompany = companyRepository.findById(1L).orElseGet(() -> {
-                Company newComp = Company.builder()
-                        .name("HirrApp Workspace")
-                        .legalRegisteredName("HirrApp Technologies Inc.")
-                        .domain("hirrapp.com")
-                        .email("support@hirrapp.com")
-                        .status("ACTIVE")
-                        .membersCount(1)
-                        .jobsCount(0)
-                        .build();
-                return companyRepository.save(newComp);
-            });
-            member = CompanyMember.builder()
-                    .company(defaultCompany)
-                    .user(user)
-                    .role(CompanyRole.COMPANY_OWNER)
-                    .status(CompanyMemberStatus.ACTIVE)
-                    .build();
-        }
+                .orElseThrow(() -> new AccessDeniedException("No active company-owner membership is associated with this account"));
 
         if (request.getPhone() != null) member.setPhone(request.getPhone().trim());
         if (request.getTitle() != null) member.setTitle(request.getTitle().trim());

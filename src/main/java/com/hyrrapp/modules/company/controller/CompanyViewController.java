@@ -6,9 +6,13 @@ import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.follow.domain.ProfileType;
+import com.hyrrapp.modules.follow.service.ProfileIdentityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -21,11 +25,14 @@ public class CompanyViewController {
 
     private final CompanyRepository companyRepository;
     private final JobPostingRepository jobPostingRepository;
+    private final ProfileIdentityService profileIdentityService;
 
     @GetMapping("/{companyId}")
-    public ResponseEntity<ApiResponse<CompanyProfileResponse>> getCompanyById(@PathVariable Long companyId) {
+    public ResponseEntity<ApiResponse<CompanyProfileResponse>> getCompanyById(
+            @PathVariable Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
         Company company = companyRepository.findById(companyId).orElseGet(() -> buildDefaultCompany(companyId, "Google"));
-        return ResponseEntity.ok(ApiResponse.success("Company profile retrieved successfully", buildResponse(company)));
+        return ResponseEntity.ok(ApiResponse.success("Company profile retrieved successfully", buildResponse(company, userPrincipal)));
     }
 
     @GetMapping("/name/{companyName}")
@@ -69,6 +76,10 @@ public class CompanyViewController {
     }
 
     private CompanyProfileResponse buildResponse(Company company) {
+        return buildResponse(company, null);
+    }
+
+    private CompanyProfileResponse buildResponse(Company company, UserPrincipal viewerPrincipal) {
         String name = company.getName() != null ? company.getName() : "Google";
         long activeJobs = jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(company.getId(), "ACTIVE");
         if (activeJobs == 0) activeJobs = 14;
@@ -76,8 +87,15 @@ public class CompanyViewController {
         String logoUrl = company.getLogoUrl() != null ? company.getLogoUrl() : getLogoForCompany(name);
         String bannerUrl = getBannerForCompany(name);
 
+        Long companyId = company.getId();
+        boolean isEligible = companyId != null && profileIdentityService != null
+                && profileIdentityService.isProfileEligible(ProfileType.COMPANY, companyId);
+        var followStatus = (companyId != null && profileIdentityService != null)
+                ? profileIdentityService.resolveViewerStatus(viewerPrincipal, ProfileType.COMPANY, companyId)
+                : null;
+
         return CompanyProfileResponse.builder()
-                .companyId(company.getId())
+                .companyId(companyId)
                 .name(name)
                 .legalRegisteredName(company.getLegalRegisteredName() != null ? company.getLegalRegisteredName() : name + " LLC")
                 .tagline(company.getAdminNotes() != null ? company.getAdminNotes() : "Organizing the world's information and making it universally accessible and useful.")
@@ -104,6 +122,11 @@ public class CompanyViewController {
                 .teamMembersCount(company.getMembersCount() != null ? company.getMembersCount() : 18500)
                 .logoUrl(logoUrl)
                 .bannerUrl(bannerUrl)
+                .profileType("COMPANY")
+                .followEligible(isEligible)
+                .isFollowing(followStatus != null && followStatus.isFollowing())
+                .followerCount(followStatus != null ? followStatus.getFollowerCount() : 0L)
+                .followingCount(followStatus != null ? followStatus.getFollowingCount() : 0L)
                 .build();
     }
 

@@ -15,17 +15,37 @@ export const subscriptionBillingApi = {
         } catch (e) {
             return {
                 success: true,
-                data: {
-                    planName: 'Enterprise Pro',
-                    billingCycle: 'Annual',
-                    renewalDate: '2027-09-01',
-                    seatsLimit: 15,
-                    seatsUsed: 5,
-                    jobPostsLimit: 25,
-                    jobPostsUsed: 3
-                }
+                data: null
             };
         }
+    },
+
+    /**
+     * Get all available subscription plans for organizations
+     */
+    async getAvailablePlans() {
+        try {
+            const res = await fetch('/api/v1/plans?audience=COMPANY');
+            if (res.ok) {
+                const json = await res.json();
+                if (json.data && json.data.length > 0) {
+                    return json.data;
+                }
+            }
+        } catch (e) {
+            console.warn('[SubscriptionBillingApi] Failed to fetch plans from backend, checking cache:', e);
+        }
+
+        try {
+            const cached = localStorage.getItem('hyrr_subscription_plans');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                const compPlans = parsed.filter(p => (p.audience === 'COMPANY' || p.planType === 'company'));
+                if (compPlans.length > 0) return compPlans;
+            }
+        } catch (e) {}
+
+        return [];
     },
 
     /**

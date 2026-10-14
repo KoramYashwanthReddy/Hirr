@@ -99,6 +99,14 @@ public class AutomationRule {
     @Column(name = "created_by", length = 150)
     private String createdBy;
 
+    /** Owner is always taken from the authenticated principal; never from the request body. */
+    @Column(name = "owner_user_id")
+    private Long ownerUserId;
+
+    @Column(name = "workflow_version", nullable = false)
+    @Builder.Default
+    private Integer workflowVersion = 1;
+
     @Column(name = "status", length = 50)
     @Builder.Default
     private String status = "Active";
@@ -145,6 +153,7 @@ public class AutomationRule {
         if (this.executions == null) this.executions = 0;
         if (this.status == null) this.status = "Active";
         if (this.successRate == null) this.successRate = "100%";
+        if (this.workflowVersion == null) this.workflowVersion = 1;
     }
 
     @PreUpdate

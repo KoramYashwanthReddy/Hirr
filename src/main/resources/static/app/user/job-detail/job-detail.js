@@ -1,9 +1,10 @@
 import { initTopbar } from '../layout/topbar/topbar.js';
 import { initFooter } from '../layout/footer/footer.js';
-import { ALL_JOBS } from './job-detail.data.js';
+import { apiClient } from '/js/core/api-client.js';
 import { openReportJobModal } from './report-job-modal/report-job-modal.js';
+import { FollowButton, followApi } from '/js/components/follow/index.js';
 
-function startJobDetail() {
+async function startJobDetail() {
     try {
         initTopbar();
         initFooter();
@@ -12,30 +13,54 @@ function startJobDetail() {
     }
 
     const params = new URLSearchParams(window.location.search);
-    const jobId = params.get('id') || 'dine-1';
+    const jobId = params.get('id');
 
-    // Find requested job or fallback to default
-    let job = ALL_JOBS.find(j => j.id === jobId);
+    let job = null;
+    if (jobId) {
+        try {
+            const res = await apiClient.request(`/api/jobs/${jobId}`, { method: 'GET' });
+            if (res && res.data) {
+                const j = res.data;
+                const lowLoc = (j.location || '').toLowerCase();
+                const workplaceType = lowLoc.includes('remote') ? 'Remote' : (lowLoc.includes('hybrid') ? 'Hybrid' : 'On-site');
+                job = {
+                    id: String(j.id),
+                    companyId: j.companyId || null,
+                    title: j.title || 'Untitled Role',
+                    company: j.company || 'Enterprise Company',
+                    companyClass: 'default',
+                    logoText: (j.company || j.title || 'H')[0].toUpperCase(),
+                    location: j.location || 'Remote / On-site',
+                    postedTime: 'Recently posted',
+                    applicantsCount: j.applicationsCount || 0,
+                    todayApplicants: Math.min(j.applicationsCount || 0, 5),
+                    salary: j.salaryRange || j.salary || 'Competitive Compensation',
+                    workplaceType: workplaceType,
+                    jobType: j.employmentType || 'Full-time',
+                    verified: true,
+                    easyApply: true,
+                    skillsList: j.skills ? j.skills.split(/[\s,]+/).filter(Boolean) : [],
+                    aboutRole: j.description || 'No detailed description provided for this job posting in the database.',
+                    responsibilities: Array.isArray(j.responsibilities) ? j.responsibilities : (typeof j.responsibilities === 'string' ? j.responsibilities.split('\n').filter(Boolean) : [])
+                };
+            }
+        } catch (err) {
+            console.warn('Could not fetch real job from backend:', err);
+        }
+    }
+
     if (!job) {
-        job = {
-            id: jobId,
-            title: 'D365 Business Central Developer',
-            company: 'TGS Systems Pvt Ltd',
-            companyClass: 'dine',
-            logoText: 'BDS',
-            location: 'Hyderabad (On-site)',
-            postedTime: '1 day ago',
-            applicantsCount: '100+',
-            todayApplicants: '64',
-            salary: '₹25L - ₹45L / yr',
-            workplaceType: 'On-site',
-            jobType: 'Full-time',
-            verified: true,
-            easyApply: true,
-            skillsList: ['Dynamics 365', 'AL Language', 'Business Central', 'C/AL', 'SQL Server', 'Power Platform'],
-            aboutRole: 'TGS Systems is seeking a skilled D365 Business Central Developer to customize, extend, and deploy enterprise ERP implementations.',
-            recruiter: { avatar: 'PK', name: 'Praveen Kumar M L', title: 'Senior Technical Recruiter / Talent Acquisition Specialist at TGS', status: 'Actively hiring' }
-        };
+        const wrapper = document.querySelector('.jd-page-wrapper');
+        if (wrapper) {
+            wrapper.innerHTML = `
+                <div style="padding: 60px 20px; text-align: center; max-width: 600px; margin: 40px auto; background: #fff; border-radius: 12px; border: 1px solid #E2E8F0;">
+                    <h2 style="font-size: 20px; font-weight: 700; color: #1E293B; margin-bottom: 8px;">Job not found</h2>
+                    <p style="color: #64748B; margin-bottom: 24px;">This job posting does not exist or may have been removed.</p>
+                    <a href="/app/user/jobs/jobs.html" style="display: inline-flex; align-items: center; gap: 8px; background: #0A66C2; color: #fff; padding: 10px 20px; border-radius: 20px; text-decoration: none; font-weight: 600;">← Back to Jobs</a>
+                </div>
+            `;
+        }
+        return;
     }
 
     renderFullJobDetailPage(job);
@@ -358,13 +383,13 @@ function renderFullJobDetailPage(job) {
                             <div class="jd-logo-box ${companyClass}">${logoText}</div>
                             <div>
                                 <h3 class="jd-company-card-name">
-                                    ${companyName}
+                                    <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(companyName)}${job.companyId ? `&companyId=${job.companyId}` : ''}" style="color: inherit; text-decoration: none;">${companyName}</a>
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="#0A66C2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
                                 </h3>
-                                <p class="jd-company-card-sub">${job.followersCount || '42,850 followers'} • IT Services & IT Consulting</p>
+                                <p class="jd-company-card-sub" id="jd-company-followers-sub">${job.followersCount || '42,850 followers'} • IT Services & IT Consulting</p>
                             </div>
                         </div>
-                        <button class="jd-btn-follow" id="btn-follow-comp" onclick="this.textContent = this.textContent.includes('Following') ? '+ Follow' : 'Following ✓'">+ Follow</button>
+                        <div id="jd-company-follow-btn-container" class="jd-company-follow-btn-wrap"></div>
                     </div>
 
                     <p class="jd-company-bio-text">
@@ -621,6 +646,48 @@ function renderFullJobDetailPage(job) {
                 showToast(`Job alert disabled.`);
             }
         });
+    }
+
+    // Mount Shared FollowButton for Company
+    const compFollowContainer = document.getElementById('jd-company-follow-btn-container');
+    if (compFollowContainer) {
+        (async () => {
+            try {
+                let resolvedCompId = job.companyId;
+                if (!resolvedCompId && companyName) {
+                    try {
+                        const compRes = await apiClient.request(`/api/companies/public/name/${encodeURIComponent(companyName)}`);
+                        const compData = compRes && compRes.data ? compRes.data : compRes;
+                        if (compData && compData.id) {
+                            resolvedCompId = compData.id;
+                            job.companyId = resolvedCompId;
+                        }
+                    } catch (cErr) {
+                        console.warn('[JobDetail] Could not resolve company ID by name:', cErr);
+                    }
+                }
+
+                if (resolvedCompId) {
+                    new FollowButton(compFollowContainer, {
+                        targetType: 'COMPANY',
+                        targetId: resolvedCompId,
+                        targetName: companyName,
+                        autoFetchStatus: true,
+                        size: 'md',
+                        variant: 'pill',
+                        onStatusChange: ({ isFollowing }) => {
+                            showToast(isFollowing ? `Now following ${companyName}` : `Unfollowed ${companyName}`);
+                        }
+                    });
+                } else {
+                    compFollowContainer.innerHTML = `
+                        <button class="jd-btn-follow" type="button" onclick="alert('Company profile is not currently eligible for following.')">+ Follow</button>
+                    `;
+                }
+            } catch (fbErr) {
+                console.warn('[JobDetail] Failed to mount FollowButton:', fbErr);
+            }
+        })();
     }
 
     // Render Sticky Job Header Bar (appears when scrolling past header card)

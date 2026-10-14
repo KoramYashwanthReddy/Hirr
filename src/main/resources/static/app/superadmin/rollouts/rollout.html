@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rollout Management — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="rollout.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-rollout-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span>Features</span> &rsaquo; <span class="active">Rollouts</span>
+                            </div>
+                            <h1 class="sa-page-title">Feature Rollout Management</h1>
+                            <p class="sa-page-desc">Manage deterministic gradual feature rollouts (0% - 100%) with stable SHA-256 bucketing.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <button class="sa-btn sa-btn-primary" id="btnOpenCreateRollout" style="height:38px; background:#2563eb; border-color:#2563eb;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                Create New Rollout
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STATS CARDS -->
+                    <div class="sa-stats-grid" id="statsGrid">
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Total Rollouts</div>
+                            <div class="sa-stat-val" id="statTotal">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Active</div>
+                            <div class="sa-stat-val" id="statActive" style="color:#16a34a;">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Paused</div>
+                            <div class="sa-stat-val" id="statPaused" style="color:#ca8a04;">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Stopped</div>
+                            <div class="sa-stat-val" id="statStopped" style="color:#dc2626;">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Draft</div>
+                            <div class="sa-stat-val" id="statDraft" style="color:#64748b;">-</div>
+                        </div>
+                    </div>
+
+                    <!-- FILTER & SEARCH BAR -->
+                    <div class="sa-filter-bar">
+                        <input type="text" id="searchInput" class="sa-filter-input" placeholder="Search rollouts or flags..." style="min-width:240px;">
+                        
+                        <select id="filterStatus" class="sa-filter-select">
+                            <option value="">All Statuses</option>
+                            <option value="DRAFT">DRAFT</option>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="PAUSED">PAUSED</option>
+                            <option value="STOPPED">STOPPED</option>
+                            <option value="ARCHIVED">ARCHIVED</option>
+                        </select>
+
+                        <select id="filterUnit" class="sa-filter-select">
+                            <option value="">All Units</option>
+                            <option value="USER">USER</option>
+                            <option value="COMPANY">COMPANY</option>
+                        </select>
+
+                        <button id="btnRefresh" class="sa-btn sa-btn-secondary" style="margin-left:auto;">
+                            Refresh
+                        </button>
+                    </div>
+
+                    <!-- ROLLOUTS TABLE -->
+                    <div class="sa-table-wrapper">
+                        <table class="sa-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Feature Flag</th>
+                                    <th>Environment</th>
+                                    <th>Unit</th>
+                                    <th>Rollout %</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rolloutsTableBody">
+                                <tr>
+                                    <td colspan="7" style="text-align:center; padding:30px; color:#64748b;">Loading rollouts...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- CREATE / EDIT ROLLOUT MODAL -->
+    <div id="rolloutModal" class="sa-modal hidden">
+        <div class="sa-modal-card">
+            <div class="sa-modal-header">
+                <h3 class="sa-modal-title" id="rolloutModalTitle">Create Rollout</h3>
+                <button class="sa-modal-close" id="btnCloseModal">&times;</button>
+            </div>
+            <form id="rolloutForm">
+                <input type="hidden" id="rolloutId">
+                <div class="sa-modal-body">
+                    <div class="sa-form-group" id="groupFeatureSelect">
+                        <label class="sa-form-label">Feature Flag *</label>
+                        <select id="fieldFeatureFlag" class="sa-form-select" required></select>
+                    </div>
+
+                    <div class="sa-form-group" id="groupEnvSelect">
+                        <label class="sa-form-label">Environment *</label>
+                        <select id="fieldEnvironment" class="sa-form-select" required></select>
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Rollout Name *</label>
+                        <input type="text" id="fieldName" class="sa-form-input" required placeholder="e.g., 20% Beta Rollout">
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Description</label>
+                        <textarea id="fieldDescription" class="sa-form-textarea" rows="2" placeholder="Optional notes..."></textarea>
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Rollout Unit *</label>
+                        <select id="fieldUnit" class="sa-form-select" required>
+                            <option value="USER">USER (Hashed by User ID)</option>
+                            <option value="COMPANY">COMPANY (Hashed by Company ID)</option>
+                        </select>
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Rollout Percentage *</label>
+                        <div class="range-slider-wrapper">
+                            <input type="range" id="fieldPercentage" min="0" max="100" value="0">
+                            <span class="range-val-badge" id="rangeValDisplay">0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btnCancelModal">Cancel</button>
+                    <button type="submit" class="sa-btn sa-btn-primary" id="btnSubmitModal">Save Rollout</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PREVIEW / TEST BUCKET MODAL -->
+    <div id="previewModal" class="sa-modal hidden">
+        <div class="sa-modal-card">
+            <div class="sa-modal-header">
+                <h3 class="sa-modal-title">Deterministic Preview</h3>
+                <button class="sa-modal-close" id="btnClosePreview">&times;</button>
+            </div>
+            <form id="previewForm">
+                <input type="hidden" id="previewRolloutId">
+                <div class="sa-modal-body">
+                    <p style="font-size:13px; color:#64748b; margin-bottom:8px;">
+                        Evaluate if a specific subject ID qualifies for this rollout based on SHA-256 hash bucketing.
+                    </p>
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Subject ID (User ID or Company ID) *</label>
+                        <input type="text" id="previewSubjectId" class="sa-form-input" required placeholder="e.g. 1042">
+                    </div>
+                    <div id="previewResultBox" class="preview-result-box hidden"></div>
+                </div>
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btnCancelPreview">Close</button>
+                    <button type="submit" class="sa-btn sa-btn-primary">Evaluate Bucket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="rollout.api.js"></script>
+    <script src="rollout.js"></script>
+</body>
+</html>

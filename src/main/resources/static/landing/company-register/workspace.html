@@ -14,84 +14,606 @@
         })();
     </script>
     <style>
-        .ws-body { background: #0B0F19; color: #F8FAFC; font-family: 'Inter', sans-serif; min-height: 100vh; padding: 0; margin: 0; }
-        .ws-nav { background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(12px); border-bottom: 1px solid #1E293B; height: 68px; display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; position: sticky; top: 0; z-index: 100; }
-        .ws-logo { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.25rem; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 0.75rem; }
-        .ws-badge { background: #1E293B; border: 1px solid #334155; color: #94A3B8; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em; }
-        .ws-container { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; }
-        
-        .ws-header-card { background: #111827; border: 1px solid #1F2937; border-radius: 16px; padding: 1.75rem; margin-bottom: 2rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3); }
-        .ws-header-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-        .ws-company-name { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.75rem; font-weight: 800; color: #F8FAFC; margin: 0; }
-        .ws-case-num { font-size: 0.875rem; color: #64748B; font-family: monospace; }
-        
-        .status-pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.85rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-        .status-pill.under_review { background: rgba(245, 158, 11, 0.15); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); }
-        .status-pill.changes_requested { background: rgba(239, 68, 68, 0.15); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.3); }
-        .status-pill.approved { background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        :root {
+            --bg-page: #F8FAFC;
+            --surface-card: #FFFFFF;
+            --text-primary: #111827;
+            --text-secondary: #4B5563;
+            --text-muted: #6B7280;
+            --text-subtle: #9CA3AF;
+            --border-light: #E5E7EB;
+            --border-subtle: #F1F5F9;
+            --border-dark: #111827;
+            --primary-blue: #2563EB;
+            --primary-blue-hover: #1D4ED8;
+            --primary-dark: #111827;
+            --primary-dark-hover: #1F2937;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+        }
 
-        .progress-bar-wrap { background: #1F2937; height: 8px; border-radius: 9999px; overflow: hidden; margin-top: 1rem; }
-        .progress-bar-fill { background: linear-gradient(90deg, #2563EB, #3B82F6); height: 100%; width: 0%; transition: width 0.4s ease; }
+        * { box-sizing: border-box; }
 
-        /* 6 Stage Stepper */
-        .stepper-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
-        .step-card { background: #111827; border: 1px solid #1F2937; border-radius: 12px; padding: 1.25rem; text-align: center; position: relative; transition: all 0.2s ease; }
-        .step-card.approved { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.03); }
-        .step-card.under_review { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.03); }
-        .step-card.changes_requested { border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.04); }
-        .step-card.locked { opacity: 0.5; cursor: not-allowed; }
-        
-        .step-num { width: 32px; height: 32px; border-radius: 50%; background: #1F2937; color: #94A3B8; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.875rem; margin: 0 auto 0.75rem auto; }
-        .step-card.approved .step-num { background: #10B981; color: #FFFFFF; }
-        .step-card.under_review .step-num { background: #F59E0B; color: #FFFFFF; }
-        .step-card.changes_requested .step-num { background: #EF4444; color: #FFFFFF; }
-        .step-title { font-size: 0.875rem; font-weight: 600; color: #E2E8F0; margin-bottom: 0.25rem; }
-        .step-status { font-size: 0.75rem; color: #64748B; font-weight: 500; }
+        .ws-body {
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .ws-nav {
+            background: #FFFFFF;
+            border-bottom: 1px solid var(--border-light);
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .ws-logo {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            letter-spacing: -0.02em;
+        }
+
+        .ws-brand-square {
+            width: 28px;
+            height: 28px;
+            background: #111827;
+            color: #FFFFFF;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 13px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+        }
+
+        .ws-brand-text {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #111827;
+        }
+
+        .ws-brand-divider {
+            color: #D1D5DB;
+            font-size: 1rem;
+            font-weight: 300;
+            margin: 0 2px;
+        }
+
+        .ws-badge {
+            background: #F3F4F6;
+            border: 1px solid var(--border-light);
+            color: var(--text-secondary);
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .ws-container {
+            max-width: 1200px;
+            margin: 2.25rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .user-email-pill {
+            background: #F8FAFC;
+            border: 1px solid var(--border-light);
+            color: var(--text-secondary);
+            font-size: 0.8125rem;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .user-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #10B981;
+        }
+
+        .ws-header-card {
+            background: var(--surface-card);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 1.75rem;
+            box-shadow: var(--shadow-card);
+        }
+
+        .ws-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        .ws-company-name {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.625rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin: 0;
+            letter-spacing: -0.025em;
+        }
+
+        .ws-case-num {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 500;
+            margin-top: 4px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.9rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .status-pill.under_review, .status-pill.submitted {
+            background: #EFF6FF;
+            color: #1D4ED8;
+            border: 1px solid #BFDBFE;
+        }
+
+        .status-pill.changes_requested, .status-pill.rejected, .status-pill.action_required {
+            background: #FEF2F2;
+            color: #B91C1C;
+            border: 1px solid #FECACA;
+        }
+
+        .status-pill.approved, .status-pill.verified, .status-pill.completed {
+            background: #ECFDF5;
+            color: #047857;
+            border: 1px solid #A7F3D0;
+        }
+
+        .status-pill.locked, .status-pill.pending, .status-pill.not_started {
+            background: #F1F5F9;
+            color: #475569;
+            border: 1px solid #E2E8F0;
+        }
+
+        .progress-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .progress-val-text {
+            font-weight: 700;
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .progress-bar-wrap {
+            background: #F1F5F9;
+            height: 8px;
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-top: 0.625rem;
+        }
+
+        .progress-bar-fill {
+            background: linear-gradient(90deg, #2563EB, #3B82F6);
+            height: 100%;
+            width: 0%;
+            border-radius: 9999px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 7 Stage Stepper */
+        .stepper-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 0.875rem;
+            margin-bottom: 1.75rem;
+        }
+
+        @media (max-width: 1100px) {
+            .stepper-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 680px) {
+            .stepper-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        .step-card {
+            background: var(--surface-card);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 1.25rem 0.75rem;
+            text-align: center;
+            position: relative;
+            transition: all 0.15s ease;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+        }
+
+        .step-card:hover {
+            border-color: #CBD5E1;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transform: translateY(-1px);
+        }
+
+        .step-card.approved, .step-card.completed {
+            border-color: #A7F3D0;
+            background: #F0FDF4;
+        }
+
+        .step-card.under_review, .step-card.submitted, .step-card.in_progress {
+            border-color: #BFDBFE;
+            background: #F8FAFC;
+        }
+
+        .step-card.changes_requested, .step-card.action_required {
+            border-color: #FECACA;
+            background: #FEF2F2;
+        }
+
+        .step-card.locked, .step-card.not_applicable {
+            opacity: 0.75;
+            background: #FAFAFA;
+        }
+
+        .step-num {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #F8FAFC;
+            color: #64748B;
+            border: 1px solid #E2E8F0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8125rem;
+            margin: 0 auto 0.75rem auto;
+            transition: all 0.15s ease;
+        }
+
+        .step-card.approved .step-num, .step-card.completed .step-num {
+            background: #10B981;
+            color: #FFFFFF;
+            border-color: #10B981;
+        }
+
+        .step-card.under_review .step-num, .step-card.submitted .step-num, .step-card.in_progress .step-num {
+            background: var(--primary-blue);
+            color: #FFFFFF;
+            border-color: var(--primary-blue);
+            box-shadow: 0 2px 6px rgba(37,99,235,0.25);
+        }
+
+        .step-card.changes_requested .step-num, .step-card.action_required .step-num {
+            background: #EF4444;
+            color: #FFFFFF;
+            border-color: #EF4444;
+        }
+
+        .step-title {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+            line-height: 1.35;
+        }
+
+        .step-status {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
 
         /* Banner Alert */
-        .alert-banner { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; display: flex; align-items: flex-start; gap: 1rem; }
-        .alert-icon { font-size: 1.5rem; color: #EF4444; line-height: 1; }
-        .alert-title { font-size: 1rem; font-weight: 700; color: #FCA5A5; margin-bottom: 0.25rem; }
-        .alert-desc { font-size: 0.875rem; color: #FECACA; }
+        .alert-banner {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.75rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .alert-icon {
+            font-size: 1.25rem;
+            color: #EF4444;
+            line-height: 1;
+            margin-top: 2px;
+        }
+
+        .alert-title {
+            font-size: 0.9375rem;
+            font-weight: 700;
+            color: #991B1B;
+            margin-bottom: 0.25rem;
+        }
+
+        .alert-desc {
+            font-size: 0.8125rem;
+            color: #B91C1C;
+            line-height: 1.5;
+        }
 
         /* Workspace Grid */
-        .ws-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; }
-        @media (max-width: 900px) { .ws-grid { grid-template-columns: 1fr; } }
+        .ws-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.75rem;
+        }
 
-        .ws-panel { background: #111827; border: 1px solid #1F2937; border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; }
-        .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid #1F2937; }
-        .panel-title { font-size: 1.125rem; font-weight: 700; color: #F8FAFC; margin: 0; }
+        @media (max-width: 900px) {
+            .ws-grid { grid-template-columns: 1fr; }
+            .ws-nav { padding: 0 1.25rem; }
+        }
 
-        .doc-item { display: flex; align-items: center; justify-content: space-between; padding: 1rem; background: #1F2937; border-radius: 10px; margin-bottom: 0.75rem; }
-        .doc-info { display: flex; align-items: center; gap: 0.85rem; }
-        .doc-icon { width: 36px; height: 36px; border-radius: 8px; background: rgba(37, 99, 235, 0.2); color: #60A5FA; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; }
-        .doc-name { font-size: 0.875rem; font-weight: 600; color: #F1F5F9; }
-        .doc-meta { font-size: 0.75rem; color: #94A3B8; margin-top: 2px; }
+        .ws-panel {
+            background: var(--surface-card);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 1.75rem;
+            margin-bottom: 1.75rem;
+            box-shadow: var(--shadow-card);
+        }
 
-        .timeline-list { list-style: none; padding: 0; margin: 0; position: relative; }
-        .timeline-item { position: relative; padding-left: 1.75rem; padding-bottom: 1.25rem; border-left: 2px solid #1F2937; }
-        .timeline-item:last-child { border-left-color: transparent; }
-        .timeline-dot { position: absolute; left: -6px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #3B82F6; }
-        .timeline-time { font-size: 0.75rem; color: #64748B; font-weight: 500; }
-        .timeline-action { font-size: 0.875rem; font-weight: 600; color: #E2E8F0; margin-top: 2px; }
-        .timeline-detail { font-size: 0.8125rem; color: #94A3B8; margin-top: 2px; }
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.25rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
 
-        .btn-primary { background: #2563EB; color: #FFFFFF; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s ease; }
-        .btn-primary:hover { background: #1D4ED8; }
-        .btn-secondary { background: #1F2937; color: #E2E8F0; border: 1px solid #374151; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
-        .btn-secondary:hover { background: #374151; }
+        .panel-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+            letter-spacing: -0.015em;
+        }
+
+        .doc-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.875rem 1rem;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+            transition: all 0.15s ease;
+        }
+
+        .doc-item:hover {
+            background: #F1F5F9;
+            border-color: #CBD5E1;
+        }
+
+        .doc-info {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .doc-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: #EFF6FF;
+            color: var(--primary-blue);
+            border: 1px solid #DBEAFE;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.75rem;
+            letter-spacing: 0.02em;
+        }
+
+        .doc-name {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .version-badge {
+            background: #EFF6FF;
+            color: var(--primary-blue);
+            border: 1px solid #BFDBFE;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        .doc-meta {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .timeline-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            position: relative;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 1.75rem;
+            padding-bottom: 1.25rem;
+            border-left: 2px solid #E2E8F0;
+        }
+
+        .timeline-item:last-child {
+            border-left-color: transparent;
+            padding-bottom: 0;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -6px;
+            top: 3px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 0 0 2px #BFDBFE;
+        }
+
+        .timeline-time {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .timeline-action {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-top: 2px;
+        }
+
+        .timeline-detail {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+            line-height: 1.45;
+        }
+
+        /* Buttons matching Login & Register */
+        .btn-primary {
+            background: #111827;
+            color: #FFFFFF;
+            border: 1px solid #111827;
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: var(--shadow-sm);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-primary:hover {
+            background: #1F2937;
+            border-color: #1F2937;
+        }
+
+        .btn-secondary {
+            background: #FFFFFF;
+            color: #374151;
+            border: 1px solid var(--border-light);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+
+        .btn-secondary:hover {
+            background: #F9FAFB;
+            border-color: #D1D5DB;
+            color: var(--text-primary);
+        }
+
+        .btn-action-resubmit {
+            background: #DC2626;
+            color: #FFFFFF;
+            border: 1px solid #DC2626;
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-action-resubmit:hover {
+            background: #B91C1C;
+            border-color: #B91C1C;
+        }
     </style>
 </head>
 <body class="ws-body">
 
     <nav class="ws-nav">
         <a href="/" class="ws-logo">
-            <svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M10 9v14M22 9v14M10 16h12" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/></svg>
-            HIRRAPP <span class="ws-badge">VERIFICATION WORKSPACE</span>
+            <div class="ws-brand-square">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M7 4V20M17 4V20M7 12H17" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <span class="ws-brand-text">Hirr</span>
+            <span class="ws-brand-divider">/</span>
+            <span class="ws-badge">VERIFICATION WORKSPACE</span>
         </a>
-        <div style="display:flex; align-items:center; gap: 1rem;">
-            <span id="user-email-display" style="font-size:0.875rem; color:#94A3B8;">Loading...</span>
-            <button onclick="localStorage.clear(); window.location.href='/landing/company-register/';" class="btn-secondary" style="font-size:0.8rem;">Sign Out</button>
+        <div style="display:flex; align-items:center; gap: 0.875rem;">
+            <div class="user-email-pill">
+                <span class="user-dot"></span>
+                <span id="user-email-display">Owner Account</span>
+            </div>
+            <button onclick="localStorage.clear(); window.location.href='/landing/company-register/';" class="btn-secondary">Sign Out</button>
         </div>
     </nav>
 
@@ -107,9 +629,9 @@
                     <span id="ws-status-pill" class="status-pill under_review">UNDER REVIEW</span>
                 </div>
             </div>
-            <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.875rem; color:#94A3B8;">
+            <div class="progress-label-row">
                 <span>Verification Progress</span>
-                <span id="ws-progress-text" style="font-weight:700; color:#F8FAFC;">35%</span>
+                <span class="progress-val-text" id="ws-progress-text">35%</span>
             </div>
             <div class="progress-bar-wrap">
                 <div class="progress-bar-fill" id="ws-progress-bar"></div>
@@ -125,39 +647,44 @@
                 <div class="alert-title">Compliance Action Required</div>
                 <div class="alert-desc" id="ws-alert-desc">Our verification team requested changes for your company registration details. Please update the requested fields below and click Resubmit.</div>
             </div>
-            <button class="btn-primary" onclick="openResubmitModal()" style="white-space:nowrap; background:#EF4444;">Resubmit Updates</button>
+            <button class="btn-action-resubmit" onclick="openResubmitModal()" style="white-space:nowrap;">Resubmit Updates</button>
         </div>
 
-        <!-- 6 STAGE STEPPER -->
+        <!-- 7 STAGE STEPPER -->
         <div class="stepper-grid" id="stepper-grid">
-            <div class="step-card approved">
-                <div class="step-num"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
-                <div class="step-title">1. Registration</div>
-                <div class="step-status">Approved</div>
+            <div class="step-card">
+                <div class="step-num">1</div>
+                <div class="step-title">1. Company Identity</div>
+                <div class="step-status">Not Started</div>
             </div>
-            <div class="step-card under_review">
+            <div class="step-card locked">
                 <div class="step-num">2</div>
-                <div class="step-title">2. Company Info</div>
-                <div class="step-status">Under Review</div>
+                <div class="step-title">2. Business Registration</div>
+                <div class="step-status">Locked</div>
             </div>
-            <div class="step-card under_review">
+            <div class="step-card not_applicable">
                 <div class="step-num">3</div>
-                <div class="step-title">3. Profile</div>
-                <div class="step-status">Under Review</div>
+                <div class="step-title">3. Tax Identification</div>
+                <div class="step-status">Not Applicable</div>
             </div>
-            <div class="step-card">
+            <div class="step-card locked">
                 <div class="step-num">4</div>
-                <div class="step-title">4. Documents</div>
-                <div class="step-status">Pending</div>
+                <div class="step-title">4. Authorized Representative</div>
+                <div class="step-status">Locked</div>
             </div>
-            <div class="step-card">
+            <div class="step-card locked">
                 <div class="step-num">5</div>
-                <div class="step-title">5. Signals</div>
-                <div class="step-status">Pending</div>
+                <div class="step-title">5. Business Address</div>
+                <div class="step-status">Locked</div>
             </div>
             <div class="step-card locked">
                 <div class="step-num">6</div>
-                <div class="step-title">6. Activation</div>
+                <div class="step-title">6. Final Review</div>
+                <div class="step-status">Locked</div>
+            </div>
+            <div class="step-card locked">
+                <div class="step-num">7</div>
+                <div class="step-title">7. Decision Activation</div>
                 <div class="step-status">Locked</div>
             </div>
         </div>
@@ -173,7 +700,7 @@
                         <input type="file" id="upload-input" style="display:none;" onchange="handleDocUpload(this)">
                     </div>
                     <div id="docs-list">
-                        <div style="color:#64748B; font-size:0.875rem;">Loading documents...</div>
+                        <div style="color:var(--text-muted); font-size:0.875rem;">Loading documents...</div>
                     </div>
                 </div>
             </div>
@@ -198,12 +725,17 @@
     </div>
 
     <!-- RESUBMIT MODAL -->
-    <div id="resubmit-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(4px); z-index:200; align-items:center; justify-content:center;">
-        <div style="background:#111827; border:1px solid #1F2937; border-radius:16px; max-width:500px; width:90%; padding:2rem; color:#F8FAFC;">
-            <h2 style="margin-top:0; font-family:'Plus Jakarta Sans',sans-serif;">Resubmit Updates to Compliance Team</h2>
-            <p style="color:#94A3B8; font-size:0.875rem;">Please detail the changes made to resolve compliance feedback:</p>
-            <textarea id="resubmit-notes" style="width:100%; height:100px; background:#1F2937; border:1px solid #374151; border-radius:8px; color:#FFFFFF; padding:0.75rem; margin-bottom:1.5rem;" placeholder="e.g. Uploaded revised Certificate of Incorporation (v2) and updated tax identification number."></textarea>
-            <div style="display:flex; justify-content:flex-end; gap:1rem;">
+    <div id="resubmit-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); backdrop-filter:blur(4px); z-index:200; align-items:center; justify-content:center;">
+        <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; max-width:520px; width:92%; padding:2rem; box-shadow:0 25px 50px -12px rgba(15,23,42,0.25);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
+                <div>
+                    <h2 style="margin:0; font-family:'Plus Jakarta Sans',sans-serif; font-size:1.15rem; font-weight:700; color:#111827;">Resubmit Updates to Compliance Team</h2>
+                    <p style="color:#64748B; font-size:0.8125rem; margin:6px 0 0 0;">Please detail the changes made to resolve compliance feedback:</p>
+                </div>
+                <button type="button" onclick="closeResubmitModal()" style="background:none; border:none; font-size:1.25rem; color:#9CA3AF; cursor:pointer; line-height:1; padding:2px;">&times;</button>
+            </div>
+            <textarea id="resubmit-notes" style="width:100%; height:110px; background:#FFFFFF; border:1px solid #D1D5DB; border-radius:8px; color:#111827; padding:0.75rem; font-family:inherit; font-size:0.875rem; margin-bottom:1.5rem; outline:none; resize:vertical; transition:border-color 0.15s ease;" placeholder="e.g. Uploaded revised Certificate of Incorporation (v2) and updated tax identification number." onfocus="this.style.borderColor='#2563EB'; this.style.boxShadow='0 0 0 3px rgba(37,99,235,0.12)';" onblur="this.style.borderColor='#D1D5DB'; this.style.boxShadow='none';"></textarea>
+            <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
                 <button class="btn-secondary" onclick="closeResubmitModal()">Cancel</button>
                 <button class="btn-primary" onclick="submitResubmission()">Submit for Review</button>
             </div>

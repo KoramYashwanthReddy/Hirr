@@ -11,5 +11,5 @@ public interface CompanyDocumentService {
     CompanyVerificationFullResponse getFullVerificationData(Long companyId);
     List<CompanyVerificationFullResponse.DocumentItemDto> getCompanyDocuments(Long companyId);
     CompanyDocument uploadDocument(Long companyId, String docType, MultipartFile file) throws IOException;
-    CompanyDocument getDocumentById(Long documentId);
+    CompanyDocument getDocumentById(Long companyId, Long documentId);
 }

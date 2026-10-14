@@ -112,12 +112,14 @@ public class OAuthServiceImpl implements OAuthService {
             return existingIdentity.get().getUser();
         }
 
-        // 2. Find user by email or create a new user
+        // 2. Never use an email match as proof of account ownership. Existing accounts
+        // must explicitly link the provider while authenticated; JIT creation is the
+        // only automatic path for this legacy fixed-provider flow.
         String email = userInfo.getEmail() != null ? userInfo.getEmail().trim().toLowerCase() : "";
         User user;
 
         if (!email.isBlank() && userRepository.existsByEmail(email)) {
-            user = userRepository.findByEmail(email).orElseThrow();
+            throw new BusinessException("This provider identity is not linked. Sign in with your HirrApp account and link it from Identity Settings.");
         } else {
             String fName = userInfo.getFirstName() != null && !userInfo.getFirstName().isBlank()
                     ? userInfo.getFirstName()

@@ -1,6 +1,7 @@
 import { initTopbar } from '../layout/topbar/topbar.js';
 import { initFooter } from '../layout/footer/footer.js';
 import { viewProfileApi } from './view-profile.api.js';
+import { FollowButton, FollowCounts, openRelationshipModal } from '/js/components/follow/index.js';
 
 let currentProfileData = null;
 let currentUser = null;
@@ -187,34 +188,59 @@ function renderHero(data, initials, isSelf) {
         openWorkCard.style.display = data.recruiterSignal ? 'block' : 'none';
     }
 
+    // Mount FollowCounts in Hero details
+    const countsMount = document.getElementById('vp-follow-counts-mount');
+    if (countsMount && targetUserId) {
+        countsMount.innerHTML = '';
+        new FollowCounts(countsMount, {
+            targetType: 'USER',
+            targetId: targetUserId,
+            mode: 'both',
+            onFollowersClick: () => {
+                openRelationshipModal({
+                    targetType: 'USER',
+                    targetId: targetUserId,
+                    targetName: data.fullName,
+                    initialTab: 'followers',
+                    triggerElement: countsMount
+                });
+            },
+            onFollowingClick: () => {
+                openRelationshipModal({
+                    targetType: 'USER',
+                    targetId: targetUserId,
+                    targetName: data.fullName,
+                    initialTab: 'following',
+                    triggerElement: countsMount
+                });
+            }
+        });
+    }
+
+    const followBtnMount = document.getElementById('vp-follow-btn-mount');
+
     if (isSelf) {
-        if (followBtn) followBtn.style.display = 'none';
+        if (followBtnMount) followBtnMount.innerHTML = '';
         if (messageBtn) messageBtn.style.display = 'none';
         if (editProfileBtn) editProfileBtn.style.display = 'inline-flex';
     } else {
-        if (followBtn) followBtn.style.display = 'inline-flex';
+        if (followBtnMount && targetUserId) {
+            followBtnMount.innerHTML = '';
+            new FollowButton(followBtnMount, {
+                targetType: 'USER',
+                targetId: targetUserId,
+                targetName: data.fullName,
+                initialIsFollowing: isFollowingUser,
+                size: 'md',
+                variant: 'primary',
+                showSelfBadge: false
+            });
+        }
         if (messageBtn) {
             messageBtn.style.display = 'inline-flex';
             messageBtn.href = `/app/user/messaging/messaging.html?user=${encodeURIComponent(data.fullName)}`;
         }
         if (editProfileBtn) editProfileBtn.style.display = 'none';
-        updateFollowBtnUI(isFollowingUser);
-    }
-}
-
-function updateFollowBtnUI(following) {
-    const followBtn = document.getElementById('vp-btn-follow');
-    const followText = document.getElementById('vp-follow-text');
-    if (!followBtn) return;
-
-    if (following) {
-        followBtn.classList.remove('pf-btn-primary');
-        followBtn.classList.add('pf-btn-secondary');
-        if (followText) followText.textContent = 'Following';
-    } else {
-        followBtn.classList.remove('pf-btn-secondary');
-        followBtn.classList.add('pf-btn-primary');
-        if (followText) followText.textContent = 'Follow';
     }
 }
 
@@ -486,28 +512,7 @@ async function loadSidebarPeople(userId) {
 }
 
 function setupEventListeners() {
-    // 1. Follow Button Toggle
-    const followBtn = document.getElementById('vp-btn-follow');
-    if (followBtn) {
-        followBtn.addEventListener('click', async () => {
-            if (!targetUserId) return;
-            followBtn.disabled = true;
-            try {
-                if (isFollowingUser) {
-                    await viewProfileApi.unfollowUser(targetUserId);
-                    isFollowingUser = false;
-                } else {
-                    await viewProfileApi.followUser(targetUserId);
-                    isFollowingUser = true;
-                }
-                updateFollowBtnUI(isFollowingUser);
-            } catch (err) {
-                console.error('[ViewProfile] Follow toggle error:', err);
-            } finally {
-                followBtn.disabled = false;
-            }
-        });
-    }
+    // 1. Follow button actions are handled by FollowButton component mounted in renderHero
 
     // 2. Copy Link Button
     const copyBtn = document.getElementById('vp-btn-copy-url');

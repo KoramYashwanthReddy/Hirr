@@ -123,12 +123,14 @@ public class RedisCacheService implements CacheService {
 
     @Override
     public boolean hasKey(String key) {
-        if (!isOperational() || stringRedisTemplate == null) return false;
+        if (!isOperational() || stringRedisTemplate == null) {
+            throw new IllegalStateException("Redis is unavailable for security-state lookup");
+        }
         try {
             return Boolean.TRUE.equals(stringRedisTemplate.hasKey(key));
         } catch (Exception ex) {
             log.warn("Redis HASKEY failed for key [{}]: {}", key, ex.getMessage());
-            return false;
+            throw new IllegalStateException("Redis security-state lookup failed", ex);
         }
     }
 

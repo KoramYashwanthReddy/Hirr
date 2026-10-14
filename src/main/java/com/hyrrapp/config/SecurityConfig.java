@@ -39,6 +39,7 @@ public class SecurityConfig {
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final CustomAccessDeniedHandler customAccessDeniedHandler;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final com.hyrrapp.modules.integration.apikey.security.ApiKeyAuthenticationFilter apiKeyAuthenticationFilter;
     private final CorrelationFilter correlationFilter;
     private final RateLimitingFilter rateLimitingFilter;
 
@@ -85,12 +86,14 @@ public class SecurityConfig {
                                 "/favicon.ico",
                                 "/api/auth/register",
                                 "/api/auth/login",
-                                "/api/auth/logout",
                                 "/api/auth/send-otp",
                                 "/api/auth/verify-otp",
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password",
                                 "/api/auth/oauth/**",
+                                "/api/v1/identity/providers",
+                                "/api/v1/identity/providers/*/authorize",
+                                "/api/v1/identity/providers/*/callback",
                                 "/api/auth/2fa/verify",
                                 "/api/auth/2fa/resend",
                                 "/api/company/register/**",
@@ -98,6 +101,10 @@ public class SecurityConfig {
                                 "/api/company/invitations/verify",
                                 "/api/invitations/**",
                                 "/api/calendar/*/callback",
+                                "/api/v1/integrations/oauth/callback",
+                                "/api/v1/integrations/oauth/callback/**",
+                                "/api/v1/integrations/docs/**",
+                                "/api/v1/integrations/portal/**",
                                 "/api/skills/**",
                                 "/api/v1/search/**",
                                 "/ws/**",
@@ -106,24 +113,27 @@ public class SecurityConfig {
                                 "/actuator/health/liveness",
                                 "/actuator/health/readiness",
                                 "/actuator/info",
-                                "/api/admin/applications/**",
-                                "/api/admin/users/**",
-                                "/api/admin/dashboard/**",
-                                "/api/admin/audit-logs/**",
-                                "/api/admin/system-health/**",
-                                "/api/admin/automations/**",
-                                "/api/admin/companies/**",
-                                "/api/admin/interviews/**",
-                                "/api/admin/communications/**",
-                                "/api/super-admin/companies/**",
-                                "/api/companies/**",
                                 "/api/v1/webhooks/payments/**",
-                                "/api/webhooks/payments/**"
+                                "/api/webhooks/payments/**",
+                                "/api/v1/plans/**",
+                                "/api/plans/**"
+                        ).permitAll()
+                        .requestMatchers(
+                                org.springframework.http.HttpMethod.GET,
+                                "/api/v1/network/profiles/**",
+                                "/api/v1/network/follows/**",
+                                "/api/v1/network/recommendations/**",
+                                "/api/follows/counts/**"
                         ).permitAll()
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/super-admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/workflows/**").authenticated()
+                        .requestMatchers("/api/v1/eventbus/**").authenticated()
+                        .requestMatchers("/api/v1/integrations/health/**").authenticated()
                         .requestMatchers("/api/company/**").authenticated()
+                        .requestMatchers("/api/company-verification/**").authenticated()
+                        .requestMatchers("/api/v1/company-verification/**").authenticated()
                         .requestMatchers("/api/recruiter/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER")
                         .requestMatchers("/api/hiring-manager/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "HIRING_MANAGER")
                         .requestMatchers("/api/interviewer/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "COMPANY_OWNER", "COMPANY_ADMIN", "RECRUITER", "HIRING_MANAGER", "INTERVIEWER")
@@ -138,10 +148,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/preferences/**").authenticated()
                         .requestMatchers("/api/analytics/**").authenticated()
                         .requestMatchers("/api/reports/**").authenticated()
+                        .requestMatchers("/api/v1/integrations/**").authenticated()
+                        .requestMatchers("/api/v1/identity/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(correlationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(rateLimitingFilter, CorrelationFilter.class)
+                .addFilterBefore(apiKeyAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -167,9 +180,6 @@ public class SecurityConfig {
                     .filter(s -> !s.isEmpty())
                     .collect(Collectors.toList());
             configuration.setAllowedOrigins(origins);
-            configuration.setAllowCredentials(true);
-        } else {
-            configuration.setAllowedOriginPatterns(List.of("*"));
             configuration.setAllowCredentials(true);
         }
 

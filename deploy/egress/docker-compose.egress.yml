@@ -1,0 +1,48 @@
+# ==============================================================================
+# Docker Compose Egress Network Isolation Architecture
+# ==============================================================================
+# Enforces that the HirrApp backend container has NO direct WAN egress route.
+# The backend container is connected ONLY to 'internal-net'.
+# Only the 'egress-proxy' container is connected to 'egress-net' (WAN).
+# All outbound requests from the backend must traverse http://egress-proxy:4750.
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  backend:
+    environment:
+      # Instruct the JVM to route outbound HTTP/HTTPS through the egress proxy while exempting loopback
+      JAVA_TOOL_OPTIONS: "-Dhttps.proxyHost=egress-proxy -Dhttps.proxyPort=4750 -Dhttp.proxyHost=egress-proxy -Dhttp.proxyPort=4750 -Dhttp.nonProxyHosts=localhost|127.0.0.1"
+      EGRESS_PROXY_ENABLED: "true"
+      EGRESS_PROXY_HOST: "egress-proxy"
+      EGRESS_PROXY_PORT: "4750"
+      HYRRAPP_INTEGRATION_OUTBOUND_EGRESS_PROXY_ENABLED: "true"
+      HYRRAPP_INTEGRATION_OUTBOUND_EGRESS_PROXY_HOST: "egress-proxy"
+      HYRRAPP_INTEGRATION_OUTBOUND_EGRESS_PROXY_PORT: "4750"
+    networks:
+      - internal-net
+    depends_on:
+      - egress-proxy
+
+  # Production choice: Stripe Smokescreen (dedicated connection-level SSRF / rebinding proxy)
+  # Alternative choice: Envoy proxy (can be swapped by pointing to envoy.yaml)
+  egress-proxy:
+    image: stripe/smokescreen:latest
+    container_name: hyrrapp-egress-proxy
+    volumes:
+      - ./smokescreen.config.yaml:/etc/smokescreen/config.yaml:ro
+    command: ["/usr/bin/smokescreen", "--config", "/etc/smokescreen/config.yaml"]
+    restart: unless-stopped
+    networks:
+      - internal-net
+      - egress-net
+
+networks:
+  # Internal network: isolated from external internet, connects backend to db, cache, and proxy
+  internal-net:
+    internal: true
+
+  # Egress network: has internet connectivity; only the proxy is connected here
+  egress-net:
+    internal: false

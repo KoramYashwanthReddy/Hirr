@@ -59,6 +59,15 @@ class JwtTokenProviderTest {
     }
 
     @Test
+    @DisplayName("Rejects weak signing secrets instead of padding them")
+    void rejectsWeakSigningSecret() {
+        JwtTokenProvider weakKeyProvider = new JwtTokenProvider();
+        ReflectionTestUtils.setField(weakKeyProvider, "jwtSecret", "too-short");
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, weakKeyProvider::init);
+    }
+
+    @Test
     @DisplayName("Should reject token when expired")
     void testExpiredToken() {
         JwtTokenProvider shortLivedProvider = new JwtTokenProvider();

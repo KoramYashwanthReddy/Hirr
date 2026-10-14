@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feature Dependencies — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('hyrrapp_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="dependencies.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-deps-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span>Features</span> &rsaquo; <span class="active">Dependencies</span>
+                            </div>
+                            <h1 class="sa-page-title">Feature Dependencies Management</h1>
+                            <p class="sa-page-desc">Enforce prerequisite feature relationships, detect circular dependency graphs, and preview dependency evaluation.</p>
+                        </div>
+                        <div class="sa-header-actions" style="display:flex; gap:10px;">
+                            <button class="sa-btn sa-btn-secondary" id="btnOpenPreviewModal" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Evaluation Preview
+                            </button>
+                            <button class="sa-btn sa-btn-primary" id="btnOpenCreateDep" style="height:38px; background:#2563eb; border-color:#2563eb;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                Add Dependency
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STATS CARDS -->
+                    <div class="sa-stats-grid" id="statsGrid">
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Total Dependencies</div>
+                            <div class="sa-stat-val" id="statTotal">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Active Relationships</div>
+                            <div class="sa-stat-val" id="statActive" style="color:#16a34a;">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Inactive / Disabled</div>
+                            <div class="sa-stat-val" id="statInactive" style="color:#64748b;">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Features with Dependencies</div>
+                            <div class="sa-stat-val" id="statFeaturesWithDeps" style="color:#2563eb;">-</div>
+                        </div>
+                    </div>
+
+                    <!-- FILTERS -->
+                    <div class="sa-filter-bar">
+                        <input type="text" id="searchInput" class="sa-filter-input" placeholder="Search by feature key or description..." style="min-width:260px;">
+                        
+                        <select id="dependentFilter" class="sa-filter-select">
+                            <option value="">All Dependent Features</option>
+                        </select>
+
+                        <select id="requiredFilter" class="sa-filter-select">
+                            <option value="">All Required Features</option>
+                        </select>
+
+                        <select id="statusFilter" class="sa-filter-select">
+                            <option value="ALL">All Statuses</option>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="INACTIVE">INACTIVE</option>
+                        </select>
+
+                        <button class="sa-btn sa-btn-secondary" id="btnFilterReset" style="padding:7px 12px; font-size:13px;">Reset</button>
+                    </div>
+
+                    <!-- DEPENDENCIES TABLE -->
+                    <div class="sa-table-card">
+                        <div class="sa-table-header-wrap">
+                            <div class="sa-table-header-title">Configured Relationships</div>
+                            <span id="recordCount" style="font-size:12px; color:#64748b;">Loading...</span>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="sa-table">
+                                <thead>
+                                    <tr>
+                                        <th>Dependent Feature</th>
+                                        <th>Relationship</th>
+                                        <th>Required Feature</th>
+                                        <th>Status</th>
+                                        <th>Description</th>
+                                        <th>Created By</th>
+                                        <th style="text-align:right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="depsTableBody">
+                                    <tr>
+                                        <td colspan="7" style="text-align:center; padding:32px; color:#94a3b8;">
+                                            Loading dependencies...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="sa-pagination">
+                            <span id="pageInfo">Page 1 of 1</span>
+                            <div style="display:flex; gap:8px;">
+                                <button class="sa-btn sa-btn-secondary" id="btnPrevPage" style="padding:4px 10px; font-size:12px;" disabled>Previous</button>
+                                <button class="sa-btn sa-btn-secondary" id="btnNextPage" style="padding:4px 10px; font-size:12px;" disabled>Next</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- CREATE / EDIT MODAL -->
+    <div class="sa-modal-overlay" id="depModal">
+        <div class="sa-modal-card">
+            <div class="sa-modal-header">
+                <div class="sa-modal-title" id="depModalTitle">Create Feature Dependency</div>
+                <button class="btn-icon" id="btnCloseModal">&times;</button>
+            </div>
+            <form id="depForm">
+                <input type="hidden" id="depId">
+                <div class="sa-modal-body">
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Dependent Feature (Feature that requires another) *</label>
+                        <select id="modalDependentId" class="sa-form-select" required>
+                            <option value="">Select Dependent Feature</option>
+                        </select>
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Required Prerequisite (Feature that must be enabled) *</label>
+                        <select id="modalRequiredId" class="sa-form-select" required>
+                            <option value="">Select Required Feature</option>
+                        </select>
+                    </div>
+
+                    <div class="sa-form-group" id="statusGroup" style="display:none;">
+                        <label class="sa-form-label">Status *</label>
+                        <select id="modalStatus" class="sa-form-select">
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="INACTIVE">INACTIVE</option>
+                        </select>
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Administrative Reason / Notes</label>
+                        <textarea id="modalDescription" class="sa-form-textarea" rows="3" placeholder="Provide justification for this dependency relationship..."></textarea>
+                    </div>
+
+                    <div id="validationFeedback" class="sa-validation-feedback"></div>
+                </div>
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btnValidateRelationship">Check for Cycles</button>
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btnCancelModal">Cancel</button>
+                    <button type="submit" class="sa-btn sa-btn-primary" id="btnSaveDep" style="background:#2563eb; border-color:#2563eb;">Save Dependency</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PREVIEW EVALUATION MODAL -->
+    <div class="sa-modal-overlay" id="previewModal">
+        <div class="sa-modal-card" style="max-width:640px;">
+            <div class="sa-modal-header">
+                <div class="sa-modal-title">Dependency Evaluation Preview</div>
+                <button class="btn-icon" id="btnClosePreviewModal">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div class="sa-form-group">
+                    <label class="sa-form-label">Inspect Feature</label>
+                    <select id="previewFeatureSelect" class="sa-form-select">
+                        <option value="">Select Feature to Preview</option>
+                    </select>
+                </div>
+                <button type="button" class="sa-btn sa-btn-primary" id="btnRunPreview" style="width:100%; margin-top:6px;">Preview Evaluation Chain</button>
+
+                <div id="previewResultBox" style="display:none; margin-top:16px;">
+                    <div style="font-weight:700; font-size:15px; margin-bottom:8px;" id="previewOverallTitle">Overall Result</div>
+                    <div id="previewOverallReason" style="font-size:13px; margin-bottom:14px; color:#475569;"></div>
+                    
+                    <div style="font-weight:600; font-size:13px; margin-bottom:8px; color:#0f172a;">Prerequisite Dependencies:</div>
+                    <div id="previewDepsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary" id="btnClosePreview">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIT HISTORY MODAL -->
+    <div class="sa-modal-overlay" id="historyModal">
+        <div class="sa-modal-card" style="max-width:680px;">
+            <div class="sa-modal-header">
+                <div class="sa-modal-title">Dependency Audit Trail</div>
+                <button class="btn-icon" id="btnCloseHistoryModal">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div id="historyContent" style="display:flex; flex-direction:column; gap:12px; font-size:13px;">
+                    Loading audit trail...
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary" id="btnCloseHistory">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global App JS -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/script.js"></script>
+    <script src="dependencies.api.js"></script>
+    <script src="dependencies.js"></script>
+</body>
+</html>

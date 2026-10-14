@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Network — HirrApp Professional Network</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/follow.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="network.css">
+</head>
+<body class="net-body">
+
+    <!-- Topbar Navigation -->
+    <div id="user-topbar"></div>
+
+    <!-- Main Content Container -->
+    <div class="net-main-container">
+
+        <!-- LEFT COLUMN: Manage My Network Sidebar -->
+        <aside class="net-col-left" aria-label="Manage Network Navigation">
+            <div class="net-card">
+                <h2 class="net-sidebar-title">Manage my network</h2>
+                <ul class="net-sidebar-menu">
+                    <li>
+                        <div class="net-sidebar-item active" data-tab="overview" role="button" tabindex="0" aria-label="View Overview">
+                            <span class="net-sidebar-item-left">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                <span>Overview</span>
+                            </span>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="net-sidebar-item" data-tab="following" role="button" tabindex="0" aria-label="View Following">
+                            <span class="net-sidebar-item-left">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                                <span>Following</span>
+                            </span>
+                            <span class="net-sidebar-count" id="net-count-following">0</span>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="net-sidebar-item" data-tab="followers" role="button" tabindex="0" aria-label="View Followers">
+                            <span class="net-sidebar-item-left">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                                <span>Followers</span>
+                            </span>
+                            <span class="net-sidebar-count" id="net-count-followers">0</span>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="net-sidebar-item" data-tab="people" role="button" tabindex="0" aria-label="Discover People">
+                            <span class="net-sidebar-item-left">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                                <span>Discover People</span>
+                            </span>
+                            <span class="net-sidebar-count" id="net-count-people-followed">0</span>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="net-sidebar-item" data-tab="companies" role="button" tabindex="0" aria-label="Companies">
+                            <span class="net-sidebar-item-left">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                <span>Companies</span>
+                            </span>
+                            <span class="net-sidebar-count" id="net-count-companies">0</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Compact Left Sidebar Footer -->
+            <div id="left-sidebar-footer" class="usr-compact-footer-container">
+                <div class="usr-compact-footer">
+                    <div class="usr-compact-footer-links">
+                        <a href="/app/user/profile/profile.html">About</a>
+                        <a href="#">Accessibility</a>
+                        <a href="/app/user/help/help.html">Help Center</a>
+                        <a href="#">Privacy &amp; Terms <span class="usr-caret">▾</span></a>
+                        <a href="#">Ad Choices</a>
+                        <a href="#">Advertising</a>
+                        <a href="#">Business Services <span class="usr-caret">▾</span></a>
+                        <a href="#">Get the Hirr app</a>
+                        <a href="#">More</a>
+                    </div>
+                    <div class="usr-compact-footer-copy">
+                        <div class="usr-compact-logo">
+                            <img src="/assets/logo-light.svg" alt="Hirr Logo" class="usr-compact-logo-full logo-light-mode">
+                            <img src="/assets/logo-dark.svg" alt="Hirr Logo" class="usr-compact-logo-full logo-dark-mode">
+                        </div>
+                        <span>Corporation © 2026</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER COLUMN: Network Main Content -->
+        <main class="net-col-center">
+
+            <!-- 1. Header Card & Network Summary -->
+            <div class="net-card net-header-card">
+                <div class="net-header-top">
+                    <div>
+                        <h1 class="net-header-title">My Network</h1>
+                        <p class="net-header-subtitle">Stay connected with professionals, hiring managers, recruiters, and companies shaping your industry.</p>
+                    </div>
+                </div>
+
+                <!-- Network Summary Metrics Grid -->
+                <div class="net-summary-stats-grid" id="net-summary-stats-grid" aria-label="Network Summary Statistics">
+                    <div class="net-stat-box" data-action-tab="followers" role="button" tabindex="0" aria-label="Total Followers">
+                        <span class="net-stat-num" id="stat-followers-num">0</span>
+                        <span class="net-stat-label">Followers</span>
+                    </div>
+                    <div class="net-stat-box" data-action-tab="following" role="button" tabindex="0" aria-label="Total Following">
+                        <span class="net-stat-num" id="stat-following-num">0</span>
+                        <span class="net-stat-label">Total Following</span>
+                    </div>
+                    <div class="net-stat-box" data-action-tab="following" role="button" tabindex="0" aria-label="People Followed">
+                        <span class="net-stat-num" id="stat-people-num">0</span>
+                        <span class="net-stat-label">People Followed</span>
+                    </div>
+                    <div class="net-stat-box" data-action-tab="companies" role="button" tabindex="0" aria-label="Companies Followed">
+                        <span class="net-stat-num" id="stat-companies-num">0</span>
+                        <span class="net-stat-label">Companies</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <div class="net-tabs-bar" role="tablist" aria-label="Network Categories">
+                    <button class="net-tab-btn active" data-tab="overview" role="tab" aria-selected="true" aria-controls="net-content-container">
+                        <span>Overview</span>
+                    </button>
+                    <button class="net-tab-btn" data-tab="following" role="tab" aria-selected="false" aria-controls="net-content-container">
+                        <span>Following</span>
+                        <span class="net-tab-badge" id="badge-tab-following">0</span>
+                    </button>
+                    <button class="net-tab-btn" data-tab="followers" role="tab" aria-selected="false" aria-controls="net-content-container">
+                        <span>Followers</span>
+                        <span class="net-tab-badge" id="badge-tab-followers">0</span>
+                    </button>
+                    <button class="net-tab-btn" data-tab="people" role="tab" aria-selected="false" aria-controls="net-content-container">
+                        <span>Discover People</span>
+                    </button>
+                    <button class="net-tab-btn" data-tab="companies" role="tab" aria-selected="false" aria-controls="net-content-container">
+                        <span>Companies</span>
+                        <span class="net-tab-badge" id="badge-tab-companies">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Dynamic Network Content Area -->
+            <div class="net-card" id="net-content-container" role="tabpanel">
+                <div id="net-content-area">
+                    <!-- Populated dynamically via network.js -->
+                </div>
+            </div>
+
+            <!-- 3. Designated Recommendations Section (Live Discoveries Anchor) -->
+            <div class="net-card net-rec-shell-card" id="net-rec-shell-section">
+                <div class="net-rec-shell-header">
+                    <h3 class="net-rec-shell-title">People you may want to connect with</h3>
+                    <span class="net-rec-badge">DISCOVERY</span>
+                </div>
+                <div id="net-overview-discovery-container">
+                    <!-- Populated dynamically with eligible profiles -->
+                </div>
+            </div>
+
+        </main>
+
+        <!-- RIGHT COLUMN: Network Insights & Tips -->
+        <aside class="net-col-right">
+            <div class="net-card net-sidecard">
+                <h3 class="net-sidecard-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    Network Privacy &amp; Visibility
+                </h3>
+                <p class="net-sidecard-text">Following is directional and public across eligible HirrApp profiles. Following a profile does not grant access to private contact info or confidential applications.</p>
+                <a href="/app/user/settings/settings.html" class="net-sidecard-link">Review Privacy Settings →</a>
+            </div>
+
+            <div class="net-card net-sidecard">
+                <h3 class="net-sidecard-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    Grow Your Reach
+                </h3>
+                <p class="net-sidecard-text">Candidates who follow at least 5 target companies and engage with peers are 3x more likely to be contacted directly by technical recruiters.</p>
+                <a href="/app/user/jobs/jobs.html" class="net-sidecard-link">Explore Hiring Companies →</a>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- Footer Component (Hidden when sidebar compact footer is used) -->
+    <div id="user-footer" style="display:none;"></div>
+
+    <script type="module" src="network.js"></script>
+</body>
+</html>

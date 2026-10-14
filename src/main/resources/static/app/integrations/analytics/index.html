@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integration Analytics &amp; Usage Reporting (M24) — HirrApp</title>
+    <link rel="stylesheet" href="/app/integrations/analytics/style.css">
+</head>
+<body>
+    <div class="analytics-container">
+        <!-- Dashboard Header -->
+        <header class="dashboard-header">
+            <div class="header-title-area">
+                <p class="eyebrow">Integration Platform &bull; Module 24</p>
+                <h1>Integration Analytics &amp; Usage</h1>
+                <p style="margin:0; font-size:14px; color:var(--text-muted);">
+                    Historical operations, delivery analytics, workflow performance, and provider metrics.
+                </p>
+            </div>
+            <div class="header-actions">
+                <select id="timeRangeSelect" class="select-ctrl" aria-label="Select reporting window">
+                    <option value="24h">Last 24 Hours</option>
+                    <option value="7d" selected>Last 7 Days</option>
+                    <option value="30d">Last 30 Days</option>
+                    <option value="90d">Last 90 Days</option>
+                </select>
+
+                <select id="intervalSelect" class="select-ctrl" aria-label="Select aggregation interval">
+                    <option value="HOURLY">Hourly Interval</option>
+                    <option value="DAILY" selected>Daily Interval</option>
+                    <option value="WEEKLY">Weekly Interval</option>
+                    <option value="MONTHLY">Monthly Interval</option>
+                </select>
+
+                <button id="btnRefresh" class="btn btn-secondary" title="Refresh metrics">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    Refresh
+                </button>
+
+                <button id="btnExport" class="btn btn-secondary" title="Export audit records to CSV">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                    Export CSV
+                </button>
+
+                <a href="/app/integrations/health/" class="btn btn-secondary" title="Health diagnostics">
+                    Health (M23)
+                </a>
+
+                <a href="/app/integrations/" class="btn btn-primary" title="Back to Integrations Hub">
+                    &larr; Integrations Hub
+                </a>
+            </div>
+        </header>
+
+        <!-- Error Banner -->
+        <div id="errorBanner" class="error-banner" role="alert"></div>
+
+        <!-- KPI Summary Cards -->
+        <section class="kpi-grid" aria-label="Key Performance Indicators">
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-title">Total Operations</span>
+                    <span id="kpiOpsDelta" class="kpi-delta delta-neutral">-</span>
+                </div>
+                <div id="kpiTotalOps" class="kpi-value">-</div>
+                <div class="kpi-subtitle">Across all active subsystems</div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-title">Overall Success Rate</span>
+                    <span id="kpiRateDelta" class="kpi-delta delta-neutral">-</span>
+                </div>
+                <div id="kpiSuccessRate" class="kpi-value" style="color:var(--success-text);">-</div>
+                <div class="kpi-subtitle">Completed without failure</div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-title">Webhook Deliveries</span>
+                </div>
+                <div id="kpiWebhooks" class="kpi-value">-</div>
+                <div id="kpiWebhooksSub" class="kpi-subtitle">-</div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-title">Workflow Executions</span>
+                </div>
+                <div id="kpiWorkflows" class="kpi-value">-</div>
+                <div id="kpiWorkflowsSub" class="kpi-subtitle">-</div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-title">Event Bus Backlog/Delays</span>
+                </div>
+                <div id="kpiEventBus" class="kpi-value">-</div>
+                <div id="kpiEventBusSub" class="kpi-subtitle">-</div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-title">Average Latency</span>
+                </div>
+                <div id="kpiLatency" class="kpi-value">-</div>
+                <div class="kpi-subtitle">Mean execution duration</div>
+            </div>
+        </section>
+
+        <!-- Tab Navigation -->
+        <nav class="tabs-nav" role="tablist">
+            <button class="tab-btn active" data-tab="tabOverview" role="tab">Overview &amp; Timeline</button>
+            <button class="tab-btn" data-tab="tabWebhooks" role="tab">Webhook Deliveries</button>
+            <button class="tab-btn" data-tab="tabWorkflows" role="tab">Workflows Automation</button>
+            <button class="tab-btn" data-tab="tabEventBus" role="tab">Event Bus &amp; Outbox</button>
+            <button class="tab-btn" data-tab="tabProviders" role="tab">Providers &amp; AI Usage</button>
+        </nav>
+
+        <!-- TAB 1: OVERVIEW & TIMELINE -->
+        <section id="tabOverview" class="tab-content active" role="tabpanel">
+            <div class="panel">
+                <div class="panel-title">
+                    <span>Operations Timeline</span>
+                    <span id="timelineWindowLabel" style="font-size:12px; font-weight:normal; color:var(--text-muted);">-</span>
+                </div>
+                <div id="timelineChart" class="chart-container" aria-label="Timeline bar chart">
+                    <div class="state-box" style="width:100%;">Loading timeline data...</div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Subsystem Breakdown</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Subsystem</th>
+                            <th>Total Operations</th>
+                            <th>Successful</th>
+                            <th>Failed</th>
+                            <th>Success Rate</th>
+                            <th>Avg Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody id="overviewSubsystemsTable">
+                        <tr><td colspan="6" class="state-box">Loading breakdown...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 2: WEBHOOKS -->
+        <section id="tabWebhooks" class="tab-content" role="tabpanel">
+            <div class="panel">
+                <div class="panel-title">Delivery Latency Percentiles</div>
+                <div class="percentile-grid">
+                    <div class="percentile-box">
+                        <div class="percentile-title">Average</div>
+                        <div id="whAvgLatency" class="percentile-val">-</div>
+                    </div>
+                    <div class="percentile-box">
+                        <div class="percentile-title">Median (P50)</div>
+                        <div id="whP50" class="percentile-val">-</div>
+                    </div>
+                    <div class="percentile-box">
+                        <div class="percentile-title">90th Percentile (P90)</div>
+                        <div id="whP90" class="percentile-val">-</div>
+                    </div>
+                    <div class="percentile-box">
+                        <div class="percentile-title">95th Percentile (P95)</div>
+                        <div id="whP95" class="percentile-val">-</div>
+                    </div>
+                    <div class="percentile-box">
+                        <div class="percentile-title">Dead Letters</div>
+                        <div id="whDeadLetters" class="percentile-val">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Destination Endpoints</div>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Endpoint Name</th>
+                                <th>Target URL</th>
+                                <th>Unique Events</th>
+                                <th>Total Attempts</th>
+                                <th>Success</th>
+                                <th>Failed</th>
+                                <th>Dead Letters</th>
+                                <th>Success Rate</th>
+                                <th>Avg Latency</th>
+                            </tr>
+                        </thead>
+                        <tbody id="webhookDestinationsTable">
+                            <tr><td colspan="9" class="state-box">Loading destinations...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: WORKFLOWS -->
+        <section id="tabWorkflows" class="tab-content" role="tabpanel">
+            <div class="panel">
+                <div class="panel-title">Automation Rule Performance</div>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Rule Name</th>
+                                <th>Trigger Event</th>
+                                <th>Action Type</th>
+                                <th>Status</th>
+                                <th>Executions</th>
+                                <th>Successful</th>
+                                <th>Failed</th>
+                                <th>Retries</th>
+                                <th>Success Rate</th>
+                                <th>Avg Duration</th>
+                            </tr>
+                        </thead>
+                        <tbody id="workflowRulesTable">
+                            <tr><td colspan="10" class="state-box">Loading rules...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: EVENT BUS -->
+        <section id="tabEventBus" class="tab-content" role="tabpanel">
+            <div class="panel">
+                <div class="panel-title">Outbox Publication &amp; Processing</div>
+                <div class="percentile-grid">
+                    <div class="percentile-box">
+                        <div class="percentile-title">Published</div>
+                        <div id="ebPublished" class="percentile-val">-</div>
+                    </div>
+                    <div class="percentile-box">
+                        <div class="percentile-title">Processed</div>
+                        <div id="ebProcessed" class="percentile-val">-</div>
+                    </div>
+                    <div class="percentile-box">
+                        <div class="percentile-title">Pending / In-Flight</div>
+                        <div id="ebPending" class="percentile-val">-</div>
+                    </div>
+                    <div class="percentile-box">
+                        <div class="percentile-title">Failed</div>
+                        <div id="ebFailed" class="percentile-val">-</div>
+                    </div>
+                    <div class="percentile-box">
+                        <div class="percentile-title">Avg Processing Delay</div>
+                        <div id="ebAvgDelay" class="percentile-val">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Event Type Distribution</div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Domain Event Type</th>
+                            <th>Event Count</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ebEventTypesTable">
+                        <tr><td colspan="2" class="state-box">Loading event types...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 5: PROVIDERS & AI USAGE -->
+        <section id="tabProviders" class="tab-content" role="tabpanel">
+            <!-- AI Transparency Box -->
+            <div class="notice-box">
+                <div class="notice-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <div>
+                    <strong style="color:#1e3a8a;">AI &amp; Provider Measurement Policy:</strong>
+                    <p id="aiMeasurementNotice" class="notice-text">
+                        The current OpenAI screening integration operates via stateless on-demand inference. Token counts and provider costs are not tracked by the stateless OpenAI adapter, and are therefore reported as unmeasured rather than fabricated estimates.
+                    </p>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Registered Integration Connectors</div>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Instance Name</th>
+                                <th>Provider ID</th>
+                                <th>Scope</th>
+                                <th>State</th>
+                                <th>Active Operations</th>
+                                <th>Last Activity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="providersTable">
+                            <tr><td colspan="6" class="state-box">Loading providers...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/integrations/analytics/api.js"></script>
+    <script src="/app/integrations/analytics/script.js"></script>
+</body>
+</html>

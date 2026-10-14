@@ -19,6 +19,19 @@ public class EntitlementService {
     private final AddonPurchaseRepository addonPurchaseRepository;
     private final CreditLedgerRepository creditLedgerRepository;
 
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    private Map<String, Object> parsePlanLimits(SubscriptionPlanEntity plan) {
+        if (plan == null || plan.getFeatureLimitsJson() == null || plan.getFeatureLimitsJson().isBlank()) {
+            return Collections.emptyMap();
+        }
+        try {
+            return objectMapper.readValue(plan.getFeatureLimitsJson(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            return Collections.emptyMap();
+        }
+    }
+
     /**
      * Evaluates if a company can post a new job based on their active subscription quota.
      */
@@ -36,15 +49,20 @@ public class EntitlementService {
         if (planOpt.isEmpty()) return currentActiveJobs < 5;
 
         SubscriptionPlanEntity plan = planOpt.get();
-        String code = plan.getCode().toLowerCase();
-
-        if (code.contains("enterprise") || code.contains("business")) {
-            return true;
-        } else if (code.contains("starter")) {
-            return currentActiveJobs < 15;
+        Map<String, Object> limits = parsePlanLimits(plan);
+        if (limits.containsKey("jobPostings") || limits.containsKey("jobs")) {
+            Object val = limits.getOrDefault("jobPostings", limits.get("jobs"));
+            if (val != null) {
+                if ("unlimited".equalsIgnoreCase(String.valueOf(val))) return true;
+                try {
+                    int maxJobs = Integer.parseInt(String.valueOf(val));
+                    return currentActiveJobs < maxJobs;
+                } catch (NumberFormatException ignored) {}
+            }
         }
 
-        return currentActiveJobs < 5;
+        // Active paid plans allow job posting; free/unspecified default to 5
+        return (plan.getPrice() != null && plan.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0) || currentActiveJobs < 5;
     }
 
     /**
@@ -57,8 +75,12 @@ public class EntitlementService {
             Optional<SubscriptionEntity> subOpt = subscriptionRepository.findByCompanyIdAndStatus(companyId, SubscriptionStatus.ACTIVE);
             if (subOpt.isPresent()) {
                 Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(subOpt.get().getPlanId());
-                if (planOpt.isPresent() && planOpt.get().getCode().toLowerCase().contains("starter")) {
-                    limit = 15;
+                if (planOpt.isPresent()) {
+                    Map<String, Object> limits = parsePlanLimits(planOpt.get());
+                    Object val = limits.getOrDefault("jobPostings", limits.get("jobs"));
+                    if (val != null) {
+                        try { limit = Integer.parseInt(String.valueOf(val)); } catch (Exception ignored) {}
+                    }
                 }
             }
             throw new com.hyrrapp.modules.billing.exception.UsageLimitExceededException(
@@ -93,32 +115,6 @@ public class EntitlementService {
             list.add(item);
         }
 
-        if (list.isEmpty()) {
-            Map<String, Object> demo1 = new LinkedHashMap<>();
-            demo1.put("subscriptionId", 101);
-            demo1.put("companyId", 1);
-            demo1.put("accountName", "Acme Corporation");
-            demo1.put("subscriberType", "COMPANY");
-            demo1.put("planName", "Business Plan");
-            demo1.put("status", "ACTIVE");
-            demo1.put("activeJobsUsage", "5 / 20");
-            demo1.put("recruiterSeatsUsage", "12 / 50");
-            demo1.put("resetDate", "2026-11-01");
-            list.add(demo1);
-
-            Map<String, Object> demo2 = new LinkedHashMap<>();
-            demo2.put("subscriptionId", 102);
-            demo2.put("companyId", 2);
-            demo2.put("accountName", "TechCorp Ltd");
-            demo2.put("subscriberType", "COMPANY");
-            demo2.put("planName", "Starter Plan");
-            demo2.put("status", "ACTIVE");
-            demo2.put("activeJobsUsage", "5 / 5");
-            demo2.put("recruiterSeatsUsage", "3 / 3");
-            demo2.put("resetDate", "2026-11-05");
-            list.add(demo2);
-        }
-
         return list;
     }
 
@@ -137,13 +133,19 @@ public class EntitlementService {
         if (planOpt.isEmpty()) return currentSeats < 3;
 
         SubscriptionPlanEntity plan = planOpt.get();
-        String code = plan.getCode().toLowerCase();
+        Map<String, Object> limits = parsePlanLimits(plan);
+        if (limits.containsKey("seats") || limits.containsKey("recruiterSeats")) {
+            Object val = limits.getOrDefault("seats", limits.get("recruiterSeats"));
+            if (val != null) {
+                if ("unlimited".equalsIgnoreCase(String.valueOf(val))) return true;
+                try {
+                    int maxSeats = Integer.parseInt(String.valueOf(val));
+                    return currentSeats < maxSeats;
+                } catch (NumberFormatException ignored) {}
+            }
+        }
 
-        if (code.contains("enterprise")) return true;
-        if (code.contains("business")) return currentSeats < 50;
-        if (code.contains("starter")) return currentSeats < 10;
-
-        return currentSeats < 3;
+        return (plan.getPrice() != null && plan.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0) || currentSeats < 3;
     }
 
     /**
@@ -154,19 +156,26 @@ public class EntitlementService {
         if (userId == null) return false;
 
         Optional<SubscriptionEntity> subOpt = subscriptionRepository.findByUserIdAndStatus(userId, SubscriptionStatus.ACTIVE);
-        if (subOpt.isEmpty()) return currentMonthExportCount < 2; // Free tier = 2 exports
+        if (subOpt.isEmpty()) return currentMonthExportCount < 2; // Free default = 2 exports
 
         SubscriptionEntity sub = subOpt.get();
         Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(sub.getPlanId());
         if (planOpt.isEmpty()) return currentMonthExportCount < 2;
 
         SubscriptionPlanEntity plan = planOpt.get();
-        String code = plan.getCode().toLowerCase();
+        Map<String, Object> limits = parsePlanLimits(plan);
+        if (limits.containsKey("resumeExports") || limits.containsKey("exports")) {
+            Object val = limits.getOrDefault("resumeExports", limits.get("exports"));
+            if (val != null) {
+                if ("unlimited".equalsIgnoreCase(String.valueOf(val))) return true;
+                try {
+                    int max = Integer.parseInt(String.valueOf(val));
+                    return currentMonthExportCount < max;
+                } catch (NumberFormatException ignored) {}
+            }
+        }
 
-        if (code.contains("pro")) return true;
-        if (code.contains("plus")) return currentMonthExportCount < 15;
-
-        return currentMonthExportCount < 2;
+        return (plan.getPrice() != null && plan.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0) || currentMonthExportCount < 2;
     }
 
     /**
@@ -233,8 +242,8 @@ public class EntitlementService {
                 ? subscriptionRepository.findByCompanyIdAndStatus(accountId, SubscriptionStatus.ACTIVE)
                 : subscriptionRepository.findByUserIdAndStatus(accountId, SubscriptionStatus.ACTIVE);
 
-        String planName = "Free Plan";
-        String status = "ACTIVE";
+        String planName = "No Active Plan";
+        String status = "INACTIVE";
         List<String> features = List.of("Standard search", "Basic dashboard access");
 
         if (subOpt.isPresent()) {

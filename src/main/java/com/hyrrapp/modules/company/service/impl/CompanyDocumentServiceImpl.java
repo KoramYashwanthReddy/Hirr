@@ -6,10 +6,12 @@ import com.hyrrapp.modules.company.entity.CompanyDocument;
 import com.hyrrapp.modules.company.entity.CompanyVerification;
 import com.hyrrapp.modules.company.entity.VerificationEvent;
 import com.hyrrapp.modules.company.entity.VerificationStatus;
+import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.repository.CompanyDocumentRepository;
 import com.hyrrapp.modules.company.repository.CompanyVerificationRepository;
 import com.hyrrapp.modules.company.repository.VerificationEventRepository;
 import com.hyrrapp.modules.company.service.CompanyDocumentService;
+import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,10 +34,12 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
     private final CompanyVerificationRepository verificationRepository;
     private final CompanyRepository companyRepository;
     private final VerificationEventRepository eventRepository;
+    private final CompanyAccessPolicyService accessPolicyService;
 
     @Override
     @Transactional
     public CompanyVerificationFullResponse getFullVerificationData(Long companyId) {
+        accessPolicyService.enforceCompanyMembership(companyId, CompanyRole.COMPANY_OWNER, CompanyRole.COMPANY_ADMIN);
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found with id: " + companyId));
 
@@ -50,7 +54,6 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
                     return verificationRepository.save(cv);
                 });
 
-        ensureSeedDocuments(company);
         List<CompanyDocument> docs = documentRepository.findByCompanyIdOrderByUploadedAtDesc(companyId);
 
         String displayCompanyName = (company.getName() != null && !company.getName().equalsIgnoreCase("google")) 
@@ -203,10 +206,9 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
     @Override
     @Transactional(readOnly = true)
     public List<CompanyVerificationFullResponse.DocumentItemDto> getCompanyDocuments(Long companyId) {
+        accessPolicyService.enforceCompanyMembership(companyId, CompanyRole.COMPANY_OWNER, CompanyRole.COMPANY_ADMIN);
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
-        ensureSeedDocuments(company);
-
         DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("d MMM yyyy");
         return documentRepository.findByCompanyIdOrderByUploadedAtDesc(companyId).stream().map(d -> {
             String badgeClass = "pill-badge-green";
@@ -228,6 +230,7 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
     @Override
     @Transactional
     public CompanyDocument uploadDocument(Long companyId, String docType, MultipartFile file) throws IOException {
+        accessPolicyService.enforceCompanyMembership(companyId, CompanyRole.COMPANY_OWNER, CompanyRole.COMPANY_ADMIN);
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found with id: " + companyId));
 
@@ -241,7 +244,7 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
                 .docType(docType != null ? docType : "VERIFICATION_DOCUMENT")
                 .fileSize(fileSizeStr)
                 .fileData(file.getBytes())
-                .status("Verified")
+                .status("Under Review")
                 .uploadedAt(LocalDateTime.now())
                 .build();
 
@@ -250,54 +253,9 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
 
     @Override
     @Transactional(readOnly = true)
-    public CompanyDocument getDocumentById(Long documentId) {
-        return documentRepository.findById(documentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Document not found with id: " + documentId));
-    }
-
-    private void ensureSeedDocuments(Company company) {
-        List<CompanyDocument> existing = documentRepository.findByCompanyIdOrderByUploadedAtDesc(company.getId());
-        if (!existing.isEmpty()) {
-            for (CompanyDocument doc : existing) {
-                boolean modified = false;
-                if (doc.getFileName() != null && doc.getFileName().startsWith("google_")) {
-                    doc.setFileName(doc.getFileName().replace("google_", "hirrapp_"));
-                    modified = true;
-                }
-                if (doc.getUploadedAt() != null && doc.getUploadedAt().getYear() < 2026) {
-                    doc.setUploadedAt(LocalDateTime.now().minusDays(2));
-                    modified = true;
-                }
-                if (modified) {
-                    documentRepository.save(doc);
-                }
-            }
-            return;
-        }
-
-        String cName = (company.getName() != null && !company.getName().equalsIgnoreCase("google")) 
-                ? company.getName().replaceAll("[^a-zA-Z0-9]", "_") 
-                : "hirrapp";
-        LocalDateTime createdDate = LocalDateTime.now().minusDays(2);
-
-        createSeedDoc(company, cName + "_Certificate_of_Incorporation.pdf", "INCORPORATION_CERTIFICATE", "2.4 MB", "Verified", createdDate);
-        createSeedDoc(company, cName + "_PAN_Card.pdf", "PAN_CARD", "1.1 MB", "Verified", createdDate);
-        createSeedDoc(company, cName + "_GST_Certificate.pdf", "GST_CERTIFICATE", "1.8 MB", "Verified", createdDate);
-        createSeedDoc(company, cName + "_Authorized_Person_ID.pdf", "REPRESENTATIVE_ID", "3.2 MB", "Verified", createdDate);
-        createSeedDoc(company, cName + "_Articles_of_Association.pdf", "ARTICLES_OF_ASSOCIATION", "4.5 MB", "Under Review", createdDate);
-    }
-
-    private void createSeedDoc(Company company, String fileName, String docType, String size, String status, LocalDateTime uploadDate) {
-        byte[] dummyBytes = ("Official verified content for " + fileName + " (" + company.getName() + ")").getBytes();
-        CompanyDocument doc = CompanyDocument.builder()
-                .company(company)
-                .fileName(fileName)
-                .docType(docType)
-                .fileSize(size)
-                .fileData(dummyBytes)
-                .status(status)
-                .uploadedAt(uploadDate != null ? uploadDate : LocalDateTime.now())
-                .build();
-        documentRepository.save(doc);
+    public CompanyDocument getDocumentById(Long companyId, Long documentId) {
+        accessPolicyService.enforceCompanyMembership(companyId, CompanyRole.COMPANY_OWNER, CompanyRole.COMPANY_ADMIN);
+        return documentRepository.findByIdAndCompany_Id(documentId, companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found"));
     }
 }

@@ -173,7 +173,15 @@ public class User {
     }
 
     public boolean isEnabled() {
-        return active;
+        if (!active || deleted) {
+            return false;
+        }
+        if (accountExpiryDate != null && accountExpiryDate.isBefore(java.time.LocalDate.now())) {
+            return false;
+        }
+        return status == null || status.isBlank()
+                || "ACTIVE".equalsIgnoreCase(status)
+                || "APPROVED".equalsIgnoreCase(status);
     }
 
     public void setEnabled(boolean enabled) {

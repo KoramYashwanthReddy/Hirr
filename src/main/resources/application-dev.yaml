@@ -6,7 +6,7 @@ spring:
     type: none
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: false
 
 app:

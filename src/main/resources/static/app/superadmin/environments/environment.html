@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Environment Management — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="environment.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-env-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span>Features</span> &rsaquo; <span class="active">Environments</span>
+                            </div>
+                            <h1 class="sa-page-title">Environment Management</h1>
+                            <p class="sa-page-desc">Isolate feature flag configurations across Development, Staging, Production and custom environments.</p>
+                        </div>
+                        <div class="sa-header-actions">
+                            <button class="sa-btn sa-btn-secondary" id="btnRefreshEnvironments" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                Refresh
+                            </button>
+                            <button class="sa-btn sa-btn-primary" id="btnOpenCreateEnv" style="height:38px; background:#2563eb; border-color:#2563eb;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                Create Environment
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 TOP METRIC CARDS -->
+                    <div class="sa-metrics-grid">
+                        <div class="sa-metric-card">
+                            <div class="sa-metric-header">
+                                <span class="sa-metric-title">Total Environments</span>
+                                <div class="sa-metric-icon blue">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/></svg>
+                                </div>
+                            </div>
+                            <div class="sa-metric-value" id="env-stat-total">0</div>
+                            <div class="sa-metric-subtext">Configured platform environments</div>
+                        </div>
+
+                        <div class="sa-metric-card">
+                            <div class="sa-metric-header">
+                                <span class="sa-metric-title">Active</span>
+                                <div class="sa-metric-icon green">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                </div>
+                            </div>
+                            <div class="sa-metric-value" id="env-stat-active">0</div>
+                            <div class="sa-metric-subtext">Ready for evaluation</div>
+                        </div>
+
+                        <div class="sa-metric-card">
+                            <div class="sa-metric-header">
+                                <span class="sa-metric-title">Runtime Environment</span>
+                                <div class="sa-metric-icon amber">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                                </div>
+                            </div>
+                            <div class="sa-metric-value" id="env-stat-runtime" style="font-size:1.15rem; text-transform:uppercase;">PRODUCTION</div>
+                            <div class="sa-metric-subtext">Active server runtime environment</div>
+                        </div>
+
+                        <div class="sa-metric-card">
+                            <div class="sa-metric-header">
+                                <span class="sa-metric-title">Default Fallback</span>
+                                <div class="sa-metric-icon purple">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                </div>
+                            </div>
+                            <div class="sa-metric-value" id="env-stat-default" style="font-size:1.15rem; text-transform:uppercase;">PRODUCTION</div>
+                            <div class="sa-metric-subtext">Default fallback environment</div>
+                        </div>
+                    </div>
+
+                    <!-- FILTER BAR -->
+                    <div class="sa-filter-bar">
+                        <div class="sa-filter-left">
+                            <div class="sa-search-input-wrap">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <input type="text" id="envSearchInput" placeholder="Search by name, key, or description...">
+                            </div>
+                            <select class="sa-filter-select" id="envStatusFilter">
+                                <option value="ALL">All Statuses</option>
+                                <option value="ACTIVE">Active</option>
+                                <option value="INACTIVE">Inactive</option>
+                                <option value="ARCHIVED">Archived</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- ENVIRONMENTS TABLE -->
+                    <div class="sa-table-card">
+                        <table class="sa-table" id="environmentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Environment</th>
+                                    <th>Key</th>
+                                    <th>Status</th>
+                                    <th>Flags Configured</th>
+                                    <th>Default</th>
+                                    <th>Last Updated</th>
+                                    <th style="text-align:right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="environmentsTableBody">
+                                <tr>
+                                    <td colspan="7" style="text-align:center; padding:32px; color:#94a3b8;">
+                                        Loading environments...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- CREATE ENVIRONMENT MODAL -->
+    <div class="sa-modal-overlay" id="createEnvModal">
+        <div class="sa-modal-dialog">
+            <div class="sa-modal-header">
+                <h3 class="sa-modal-title">Create Environment</h3>
+                <button class="sa-modal-close" id="btnCloseCreateEnvModal">&times;</button>
+            </div>
+            <form id="createEnvForm">
+                <div class="sa-modal-body">
+                    <div class="sa-form-group">
+                        <label for="createEnvName">Environment Name *</label>
+                        <input type="text" id="createEnvName" required placeholder="e.g. User Acceptance Testing" maxlength="100">
+                    </div>
+                    <div class="sa-form-group">
+                        <label for="createEnvKey">Environment Key *</label>
+                        <input type="text" id="createEnvKey" required placeholder="e.g. uat" maxlength="100" pattern="^[a-z0-9_-]+$">
+                        <div class="sa-form-hint">Lowercase alphanumeric, underscores, or hyphens only. Must be unique.</div>
+                    </div>
+                    <div class="sa-form-group">
+                        <label for="createEnvDesc">Description</label>
+                        <textarea id="createEnvDesc" rows="3" placeholder="Brief description of the environment audience and purpose" maxlength="500"></textarea>
+                    </div>
+                    <div class="sa-form-group" style="display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" id="createEnvDefault" style="width:auto; margin:0;">
+                        <label for="createEnvDefault" style="margin:0; font-weight:normal; cursor:pointer;">Set as default fallback environment</label>
+                    </div>
+                </div>
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btnCancelCreateEnv">Cancel</button>
+                    <button type="submit" class="sa-btn sa-btn-primary" style="background:#2563eb; border-color:#2563eb;">Create Environment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MANAGE FEATURE MATRIX MODAL -->
+    <div class="sa-modal-overlay" id="featureMatrixModal">
+        <div class="sa-modal-dialog large">
+            <div class="sa-modal-header">
+                <div>
+                    <h3 class="sa-modal-title" id="matrixEnvTitle">Environment Feature Configurations</h3>
+                    <div style="font-size:0.75rem; color:#64748b; margin-top:2px;" id="matrixEnvSubtitle">Manage independent flags in this environment</div>
+                </div>
+                <button class="sa-modal-close" id="btnCloseMatrixModal">&times;</button>
+            </div>
+            <div class="sa-modal-body" style="padding-top:12px;">
+                <div style="margin-bottom:12px;">
+                    <input type="text" id="matrixSearchInput" placeholder="Filter features in this environment..." style="width:100%; padding:8px 12px; font-size:0.8125rem; border:1px solid #cbd5e1; border-radius:6px;">
+                </div>
+                <div class="sa-table-card" style="border-top:1px solid #e2e8f0; border-radius:8px;">
+                    <table class="sa-table" id="matrixTable">
+                        <thead>
+                            <tr>
+                                <th>Feature Name</th>
+                                <th>Key</th>
+                                <th>Category</th>
+                                <th>Enabled in Environment</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matrixTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align:center; padding:24px; color:#94a3b8;">
+                                    Loading feature configurations...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary" id="btnCloseMatrixFooter">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div class="sa-toast" id="saToast"></div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script src="environment.api.js"></script>
+    <script src="environment.js"></script>
+</body>
+</html>

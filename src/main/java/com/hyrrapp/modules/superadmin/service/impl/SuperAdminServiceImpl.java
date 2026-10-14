@@ -924,9 +924,10 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             }
         }
 
+        org.springframework.data.domain.PageRequest reportPage = org.springframework.data.domain.PageRequest.of(0, 5000);
         if ("COMPANY".equals(reportType)) {
             headers = new String[]{"ID", "Company Name", "Industry", "Status", "Active Jobs", "Total Apps", "Created At"};
-            List<com.hyrrapp.modules.superadmin.entity.Company> list = companyRepository.findAll();
+            List<com.hyrrapp.modules.superadmin.entity.Company> list = companyRepository.findAll(reportPage).getContent();
             for (com.hyrrapp.modules.superadmin.entity.Company c : list) {
                 dataRows.add(new String[]{
                         String.valueOf(c.getId()),
@@ -940,7 +941,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             }
         } else if ("JOB".equals(reportType)) {
             headers = new String[]{"ID", "Job Title", "Company", "Employment Type", "Location", "Status", "Posted At"};
-            List<com.hyrrapp.modules.superadmin.entity.JobPosting> list = jobPostingRepository.findAll();
+            List<com.hyrrapp.modules.superadmin.entity.JobPosting> list = jobPostingRepository.findAll(reportPage).getContent();
             for (com.hyrrapp.modules.superadmin.entity.JobPosting j : list) {
                 dataRows.add(new String[]{
                         String.valueOf(j.getId()),
@@ -954,7 +955,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             }
         } else if ("APPLICATION".equals(reportType) || "HIRING".equals(reportType)) {
             headers = new String[]{"ID", "Candidate Name", "Candidate Email", "Job Position", "Company", "Status", "Applied Date"};
-            List<com.hyrrapp.modules.application.entity.JobApplication> list = jobApplicationRepository.findAll();
+            List<com.hyrrapp.modules.application.entity.JobApplication> list = jobApplicationRepository.findAll(reportPage).getContent();
             for (com.hyrrapp.modules.application.entity.JobApplication a : list) {
                 dataRows.add(new String[]{
                         String.valueOf(a.getId()),
@@ -968,7 +969,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             }
         } else if ("AUDIT".equals(reportType)) {
             headers = new String[]{"ID", "Event Action", "Actor Email", "Target/Details", "IP Address", "Status", "Timestamp"};
-            List<SuperAdminAuditLog> list = auditLogRepository.findAll();
+            List<SuperAdminAuditLog> list = auditLogRepository.findAll(reportPage).getContent();
             for (SuperAdminAuditLog al : list) {
                 dataRows.add(new String[]{
                         String.valueOf(al.getId()),
@@ -982,7 +983,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             }
         } else if ("SUSPENDED".equals(reportType)) {
             headers = new String[]{"ID", "Full Name", "Email Address", "Role", "Status", "Suspended Date"};
-            List<User> list = userRepository.findAll().stream().filter(u -> !u.isActive()).toList();
+            List<User> list = userRepository.findAll(reportPage).getContent().stream().filter(u -> !u.isActive()).toList();
             for (User u : list) {
                 dataRows.add(new String[]{
                         String.valueOf(u.getId()),
@@ -1002,7 +1003,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         } else {
             // USER default report
             headers = new String[]{"ID", "Full Name", "Email Address", "Role", "Account Status", "Created At"};
-            List<User> list = userRepository.findAll();
+            List<User> list = userRepository.findAll(reportPage).getContent();
             for (User u : list) {
                 dataRows.add(new String[]{
                         String.valueOf(u.getId()),

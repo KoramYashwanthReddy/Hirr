@@ -120,4 +120,8 @@ public class UserProfile {
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
+
+    public Long getUserId() {
+        return user != null ? user.getId() : null;
+    }
 }

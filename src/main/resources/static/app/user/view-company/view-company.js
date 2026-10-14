@@ -4,6 +4,7 @@ import { viewCompanyApi } from './view-company.api.js';
 import { renderAboutTab } from './tabs/about/about.js';
 import { renderJobsTab } from './tabs/jobs/jobs.js';
 import { renderLifeTab } from './tabs/life/life.js';
+import { FollowButton, FollowCounts, openRelationshipModal, followApi } from '/js/components/follow/index.js';
 
 let currentCompany = null;
 let isFollowingCompany = false;
@@ -61,9 +62,13 @@ async function loadCompanyData(paramCompanyId, paramName) {
     currentCompany = companyData || buildFallbackCompany('Google');
     companyId = currentCompany.companyId || currentCompany.id || 101;
 
-    // Check follow status
-    const followStatus = await viewCompanyApi.getFollowStatus(companyId);
-    isFollowingCompany = Boolean(followStatus && (followStatus.isFollowing || followStatus.following));
+    // Check authoritative follow status
+    if (currentCompany && currentCompany.isFollowing !== undefined) {
+        isFollowingCompany = Boolean(currentCompany.isFollowing);
+    } else {
+        const followStatus = await viewCompanyApi.getFollowStatus(companyId);
+        isFollowingCompany = Boolean(followStatus && (followStatus.isFollowing || followStatus.following));
+    }
 
     // Render page data
     renderHero(currentCompany);
@@ -72,7 +77,6 @@ async function loadCompanyData(paramCompanyId, paramName) {
     renderJobsTab(currentCompany, currentCompany.jobs);
     renderLifeTab(currentCompany);
     renderSimilarCompanies();
-    updateFollowUI(isFollowingCompany);
 }
 
 function renderHero(co) {
@@ -130,6 +134,88 @@ function renderHero(co) {
     if (vanityUrl) {
         const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
         vanityUrl.textContent = `hirr.app/company/${slug}`;
+    }
+
+    // Mount authoritative FollowCounts in Hero subtitle
+    const countsMount = document.getElementById('co-follow-counts-mount');
+    if (countsMount && companyId) {
+        countsMount.innerHTML = '';
+        new FollowCounts(countsMount, {
+            targetType: 'COMPANY',
+            targetId: companyId,
+            mode: 'both',
+            showCompanyFollowing: true,
+            initialFollowerCount: co.followerCount,
+            initialFollowingCount: co.followingCount,
+            onFollowersClick: () => {
+                openRelationshipModal({
+                    targetType: 'COMPANY',
+                    targetId: companyId,
+                    targetName: name,
+                    initialTab: 'followers',
+                    triggerElement: countsMount
+                });
+            },
+            onFollowingClick: () => {
+                openRelationshipModal({
+                    targetType: 'COMPANY',
+                    targetId: companyId,
+                    targetName: name,
+                    initialTab: 'following',
+                    triggerElement: countsMount
+                });
+            }
+        });
+    }
+
+    // Mount FollowButton in Hero action buttons row
+    const followBtnMount = document.getElementById('co-follow-btn-mount');
+    if (followBtnMount && companyId) {
+        followBtnMount.innerHTML = '';
+        new FollowButton(followBtnMount, {
+            targetType: 'COMPANY',
+            targetId: companyId,
+            targetName: name,
+            initialIsFollowing: isFollowingCompany,
+            size: 'md',
+            variant: 'primary',
+            showSelfBadge: false
+        });
+    }
+
+    // Wire #co-followers-count-btn (View Network)
+    const followersBtn = document.getElementById('co-followers-count-btn');
+    const followersBtnNum = document.getElementById('co-followers-btn-num');
+    if (followersBtn && companyId) {
+        if (co.followerCount !== undefined && co.followerCount !== null) {
+            const num = Number(co.followerCount);
+            if (followersBtnNum) {
+                followersBtnNum.textContent = `${num.toLocaleString()} ${num === 1 ? 'follower' : 'followers'}`;
+            }
+        }
+        followersBtn.onclick = () => {
+            openRelationshipModal({
+                targetType: 'COMPANY',
+                targetId: companyId,
+                targetName: name,
+                initialTab: 'followers',
+                triggerElement: followersBtn
+            });
+        };
+    }
+
+    // Synchronize company relationship updates in real time
+    if (!window.__coFollowListenerBound) {
+        window.__coFollowListenerBound = true;
+        followApi.on('follow-changed', (event) => {
+            if (event.targetType === 'COMPANY' && Number(event.targetId) === Number(companyId)) {
+                isFollowingCompany = event.isFollowing;
+                if (event.followerCount !== undefined && followersBtnNum) {
+                    const num = Number(event.followerCount);
+                    followersBtnNum.textContent = `${num.toLocaleString()} ${num === 1 ? 'follower' : 'followers'}`;
+                }
+            }
+        });
     }
 }
 
@@ -190,7 +276,7 @@ async function renderSimilarCompanies() {
     }).join('');
 }
 
-function updateFollowUI(following) {
+function updateFollowUI(following, count = null) {
     const followBtn = document.getElementById('co-btn-follow');
     const followText = document.getElementById('co-follow-text');
     if (!followBtn) return;
@@ -204,32 +290,18 @@ function updateFollowUI(following) {
         followBtn.classList.add('co-btn-primary');
         if (followText) followText.textContent = '+ Follow';
     }
+
+    if (count !== null && count !== undefined) {
+        const metaFollowers = document.getElementById('co-meta-followers');
+        const btnFollowers = document.getElementById('co-followers-btn-num');
+        const countStr = `${count} ${count === 1 ? 'follower' : 'followers'}`;
+        if (metaFollowers) metaFollowers.textContent = countStr;
+        if (btnFollowers) btnFollowers.textContent = countStr;
+    }
 }
 
 function setupEventListeners() {
-    // 1. Follow Toggle
-    const followBtn = document.getElementById('co-btn-follow');
-    if (followBtn) {
-        followBtn.addEventListener('click', async () => {
-            followBtn.disabled = true;
-            try {
-                if (isFollowingCompany) {
-                    await viewCompanyApi.unfollowCompany(companyId);
-                    isFollowingCompany = false;
-                } else {
-                    await viewCompanyApi.followCompany(companyId);
-                    isFollowingCompany = true;
-                }
-                updateFollowUI(isFollowingCompany);
-            } catch (err) {
-                console.error('Follow error:', err);
-            } finally {
-                followBtn.disabled = false;
-            }
-        });
-    }
-
-    // 2. Share Link Button
+    // 1. Share Link Button
     const shareBtn = document.getElementById('co-btn-share');
     const copyLinkBtn = document.getElementById('co-btn-copy-link');
     const vanityUrlEl = document.getElementById('co-vanity-url');
@@ -251,7 +323,7 @@ function setupEventListeners() {
     if (shareBtn) shareBtn.addEventListener('click', copyLink);
     if (copyLinkBtn) copyLinkBtn.addEventListener('click', copyLink);
 
-    // 3. Tab Bar Switching Logic
+    // 2. Tab Bar Switching Logic
     const tabsBar = document.getElementById('co-tabs-bar');
     if (tabsBar) {
         tabsBar.addEventListener('click', (e) => {
@@ -265,7 +337,7 @@ function setupEventListeners() {
         });
     }
 
-    // 4. Wire Left Sidebar Quick Navigation Links
+    // 3. Wire Left Sidebar Quick Navigation Links
     const miniBrandCard = document.getElementById('co-mini-brand-card');
     if (miniBrandCard && tabsBar) {
         miniBrandCard.addEventListener('click', (e) => {
@@ -319,8 +391,19 @@ function switchTabSection(tab) {
         if (jobsTabView) jobsTabView.classList.remove('co-tab-hidden');
     } else if (tab === 'life') {
         if (lifeTabView) lifeTabView.classList.remove('co-tab-hidden');
+    } else if (tab === 'people') {
+        // People tab activates company network modal
+        const peopleBtn = document.querySelector('.co-tab-btn[data-tab="people"]');
+        openRelationshipModal({
+            targetType: 'COMPANY',
+            targetId: companyId,
+            targetName: currentCompany ? currentCompany.name : 'Company',
+            initialTab: 'followers',
+            triggerElement: peopleBtn
+        });
+        if (homeTabView) homeTabView.classList.remove('co-tab-hidden');
     } else {
-        // Default to Home view (Home & People)
+        // Default to Home view
         if (homeTabView) homeTabView.classList.remove('co-tab-hidden');
     }
 }

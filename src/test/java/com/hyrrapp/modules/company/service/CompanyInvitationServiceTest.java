@@ -8,6 +8,7 @@ import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.company.dto.InvitationResponse;
 import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
 import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.entity.CompanyInvitation;
 import com.hyrrapp.modules.company.entity.InvitationStatus;
@@ -92,10 +93,10 @@ class CompanyInvitationServiceTest {
 
     @BeforeEach
     void setUp() {
-        inviter = User.builder().id(10L).email("owner@acme.com").name("Owner").role(Role.COMPANY_OWNER).build();
+        inviter = User.builder().id(10L).email("owner@acme.com").name("Owner").role(Role.COMPANY_OWNER).active(true).build();
         company = Company.builder().id(100L).name("Acme Corp").build();
 
-        CompanyMember ownerMember = CompanyMember.builder().company(company).user(inviter).role(CompanyRole.COMPANY_OWNER).build();
+        CompanyMember ownerMember = CompanyMember.builder().company(company).user(inviter).role(CompanyRole.COMPANY_OWNER).status(CompanyMemberStatus.ACTIVE).build();
 
         lenient().when(memberRepository.findByCompanyIdAndUserId(100L, 10L)).thenReturn(Optional.of(ownerMember));
         lenient().when(companyRepository.findById(100L)).thenReturn(Optional.of(company));

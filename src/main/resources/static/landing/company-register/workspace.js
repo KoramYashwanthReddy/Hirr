@@ -73,7 +73,7 @@
                     <div class="doc-info">
                         <div class="doc-icon">PDF</div>
                         <div>
-                            <div class="doc-name">${escapeHtml(doc.originalFileName)} <span style="background:rgba(37,99,235,0.2); color:#60A5FA; font-size:0.75rem; padding:1px 6px; border-radius:4px; margin-left:6px;">v${doc.versionNumber || 1}</span></div>
+                            <div class="doc-name">${escapeHtml(doc.originalFileName)} <span class="version-badge">v${doc.versionNumber || 1}</span></div>
                             <div class="doc-meta">${doc.fileSizeFormatted || ''} • Uploaded ${new Date(doc.uploadedAt).toLocaleDateString()}</div>
                         </div>
                     </div>
@@ -83,7 +83,7 @@
                 </div>
             `).join('');
         } else {
-            docsEl.innerHTML = '<div style="color:#64748B; font-size:0.875rem; padding:1rem 0;">No verification documents uploaded yet.</div>';
+            docsEl.innerHTML = '<div style="color:var(--text-muted); font-size:0.875rem; padding:1.25rem 0; text-align:center;">No verification documents uploaded yet.</div>';
         }
 
         // Render Timeline
@@ -94,7 +94,7 @@
                     <div class="timeline-dot"></div>
                     <div class="timeline-time">${new Date(ev.createdAt).toLocaleString()}</div>
                     <div class="timeline-action">${escapeHtml(ev.action)} (${escapeHtml(ev.stage || 'GLOBAL')})</div>
-                    <div class="timeline-detail">${escapeHtml(ev.details || '')} — <span style="color:#64748B;">by ${escapeHtml(ev.actorEmail)}</span></div>
+                    <div class="timeline-detail">${escapeHtml(ev.details || '')} — <span style="color:var(--text-muted);">by ${escapeHtml(ev.actorEmail)}</span></div>
                 </li>
             `).join('');
         }

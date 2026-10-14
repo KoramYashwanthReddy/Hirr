@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Overrides — Hyrr Platform Control</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('hyrrapp_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="company-overrides.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="sa-overrides-container">
+                    
+                    <!-- PAGE HEADER -->
+                    <div class="sa-page-header">
+                        <div>
+                            <div class="sa-breadcrumb">
+                                <span>Dashboard</span> &rsaquo; <span>Features</span> &rsaquo; <span class="active">Company Overrides</span>
+                            </div>
+                            <h1 class="sa-page-title">Company Feature Overrides</h1>
+                            <p class="sa-page-desc">Grant targeted early access, enforce pilot rollouts, or apply emergency tenant disables with strict audit compliance.</p>
+                        </div>
+                        <div class="sa-header-actions" style="display:flex; gap:10px;">
+                            <button class="sa-btn sa-btn-secondary" id="btnOpenDiagnosticModal" style="height:38px;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                                Diagnostic Check
+                            </button>
+                            <button class="sa-btn sa-btn-primary" id="btnOpenCreateOverride" style="height:38px; background:#2563eb; border-color:#2563eb;">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                Create Override
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STATS CARDS -->
+                    <div class="sa-stats-grid" id="statsGrid">
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Total Overrides</div>
+                            <div class="sa-stat-val" id="statTotal">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Active</div>
+                            <div class="sa-stat-val" id="statActive" style="color:#16a34a;">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Scheduled</div>
+                            <div class="sa-stat-val" id="statScheduled" style="color:#d97706;">-</div>
+                        </div>
+                        <div class="sa-stat-card">
+                            <div class="sa-stat-label">Revoked / Expired</div>
+                            <div class="sa-stat-val" id="statRevoked" style="color:#64748b;">-</div>
+                        </div>
+                    </div>
+
+                    <!-- FILTERS -->
+                    <div class="sa-filter-bar">
+                        <input type="text" id="searchInput" class="sa-filter-input" placeholder="Search by reason or company..." style="min-width:240px;">
+                        
+                        <select id="companyFilter" class="sa-filter-select">
+                            <option value="">All Companies</option>
+                        </select>
+
+                        <select id="flagFilter" class="sa-filter-select">
+                            <option value="">All Features</option>
+                        </select>
+
+                        <select id="typeFilter" class="sa-filter-select">
+                            <option value="ALL">All Override Types</option>
+                            <option value="ENABLE">ENABLE</option>
+                            <option value="DISABLE">DISABLE</option>
+                            <option value="ROLLOUT_PERCENTAGE">ROLLOUT_PERCENTAGE</option>
+                        </select>
+
+                        <select id="statusFilter" class="sa-filter-select">
+                            <option value="ALL">All Statuses</option>
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="SCHEDULED">SCHEDULED</option>
+                            <option value="DRAFT">DRAFT</option>
+                            <option value="EXPIRED">EXPIRED</option>
+                            <option value="REVOKED">REVOKED</option>
+                        </select>
+
+                        <button class="sa-btn sa-btn-secondary" id="btnFilterReset" style="padding:7px 12px; font-size:13px;">Reset</button>
+                    </div>
+
+                    <!-- OVERRIDES TABLE -->
+                    <div class="sa-table-card">
+                        <div class="sa-table-header-wrap">
+                            <div class="sa-table-header-title">Configured Overrides</div>
+                            <span id="recordCount" style="font-size:12px; color:#64748b;">Loading...</span>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="sa-table">
+                                <thead>
+                                    <tr>
+                                        <th>Company</th>
+                                        <th>Feature Flag</th>
+                                        <th>Scope</th>
+                                        <th>Type</th>
+                                        <th>Status</th>
+                                        <th>Validity</th>
+                                        <th>Reason</th>
+                                        <th style="text-align:right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="overridesTableBody">
+                                    <tr>
+                                        <td colspan="8" style="text-align:center; padding:32px; color:#94a3b8;">
+                                            Loading company overrides...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="sa-pagination">
+                            <span id="pageInfo">Page 1 of 1</span>
+                            <div style="display:flex; gap:8px;">
+                                <button class="sa-btn sa-btn-secondary" id="btnPrevPage" style="padding:4px 10px; font-size:12px;" disabled>Previous</button>
+                                <button class="sa-btn sa-btn-secondary" id="btnNextPage" style="padding:4px 10px; font-size:12px;" disabled>Next</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- CREATE / EDIT MODAL -->
+    <div class="sa-modal-overlay" id="overrideModal">
+        <div class="sa-modal-card">
+            <div class="sa-modal-header">
+                <div class="sa-modal-title" id="overrideModalTitle">Create Company Override</div>
+                <button class="btn-icon" id="btnCloseModal">&times;</button>
+            </div>
+            <form id="overrideForm">
+                <input type="hidden" id="overrideId">
+                <div class="sa-modal-body">
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Target Company *</label>
+                        <select id="modalCompanyId" class="sa-form-select" required>
+                            <option value="">Select Company</option>
+                        </select>
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Feature Flag *</label>
+                        <select id="modalFeatureFlagId" class="sa-form-select" required>
+                            <option value="">Select Feature Flag</option>
+                        </select>
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Target Environment (Optional - Blank for Global)</label>
+                        <select id="modalEnvironmentId" class="sa-form-select">
+                            <option value="">All Environments (Global)</option>
+                        </select>
+                        <span class="sa-form-help">Environment-specific overrides take precedence over global company overrides.</span>
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Override Type *</label>
+                        <select id="modalOverrideType" class="sa-form-select" required>
+                            <option value="ENABLE">ENABLE (Forced On)</option>
+                            <option value="DISABLE">DISABLE (Forced Off)</option>
+                            <option value="ROLLOUT_PERCENTAGE">ROLLOUT_PERCENTAGE (Custom Tenant Bucket)</option>
+                        </select>
+                    </div>
+
+                    <div class="sa-form-group" id="rolloutPercentageGroup" style="display:none;">
+                        <label class="sa-form-label">Rollout Percentage (0-100) *</label>
+                        <input type="number" id="modalRolloutPercentage" class="sa-form-input" min="0" max="100" placeholder="e.g. 50">
+                        <span class="sa-form-help">Percentage of users within this company who will receive the feature.</span>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Starts At (Optional)</label>
+                            <input type="datetime-local" id="modalStartsAt" class="sa-form-input">
+                            <span class="sa-form-help">Leave empty to activate immediately.</span>
+                        </div>
+                        <div class="sa-form-group">
+                            <label class="sa-form-label">Expires At (Optional)</label>
+                            <input type="datetime-local" id="modalExpiresAt" class="sa-form-input">
+                            <span class="sa-form-help">Automatic expiration timestamp.</span>
+                        </div>
+                    </div>
+
+                    <div class="sa-form-group">
+                        <label class="sa-form-label">Business Justification / Reason *</label>
+                        <textarea id="modalReason" class="sa-form-textarea" rows="3" required placeholder="Provide clear rationale for this company-specific override..."></textarea>
+                    </div>
+                </div>
+                <div class="sa-modal-footer">
+                    <button type="button" class="sa-btn sa-btn-secondary" id="btnCancelModal">Cancel</button>
+                    <button type="submit" class="sa-btn sa-btn-primary" id="btnSaveOverride" style="background:#2563eb; border-color:#2563eb;">Save Override</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DIAGNOSTIC EVALUATION MODAL -->
+    <div class="sa-modal-overlay" id="diagModal">
+        <div class="sa-modal-card">
+            <div class="sa-modal-header">
+                <div class="sa-modal-title">Company Feature Diagnostic</div>
+                <button class="btn-icon" id="btnCloseDiagModal">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div class="sa-form-group">
+                    <label class="sa-form-label">Company</label>
+                    <select id="diagCompanyId" class="sa-form-select">
+                        <option value="">Select Company</option>
+                    </select>
+                </div>
+                <div class="sa-form-group">
+                    <label class="sa-form-label">Feature Flag Key</label>
+                    <select id="diagFeatureKey" class="sa-form-select">
+                        <option value="">Select Feature</option>
+                    </select>
+                </div>
+                <button type="button" class="sa-btn sa-btn-primary" id="btnRunDiag" style="width:100%; margin-top:8px;">Run Diagnostic Evaluation</button>
+
+                <div class="sa-diag-box" id="diagResultBox">
+                    <div style="font-weight:700; font-size:14px; margin-bottom:8px;" id="diagResultTitle">Evaluation Result</div>
+                    <div style="font-size:13px; line-height:1.6;" id="diagResultContent"></div>
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary" id="btnCloseDiag">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIT HISTORY MODAL -->
+    <div class="sa-modal-overlay" id="historyModal">
+        <div class="sa-modal-card" style="max-width:680px;">
+            <div class="sa-modal-header">
+                <div class="sa-modal-title">Override Audit Trail</div>
+                <button class="btn-icon" id="btnCloseHistoryModal">&times;</button>
+            </div>
+            <div class="sa-modal-body">
+                <div id="historyContent" style="display:flex; flex-direction:column; gap:12px; font-size:13px;">
+                    Loading audit trail...
+                </div>
+            </div>
+            <div class="sa-modal-footer">
+                <button type="button" class="sa-btn sa-btn-secondary" id="btnCloseHistory">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global App JS -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/script.js"></script>
+    <script src="company-overrides.api.js"></script>
+    <script src="company-overrides.js"></script>
+</body>
+</html>

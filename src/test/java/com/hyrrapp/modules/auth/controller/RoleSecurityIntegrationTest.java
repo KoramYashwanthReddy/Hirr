@@ -27,6 +27,7 @@ import org.springframework.web.context.WebApplicationContext;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -155,5 +156,24 @@ class RoleSecurityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data").value("User access granted"));
+    }
+
+    @Test
+    @DisplayName("Admin API routes require a platform administrator")
+    void adminApiRejectsRegularUser() throws Exception {
+        User user = userRepository.save(User.builder()
+                .firstName("Regular").lastName("User").email("admin-route-denied@example.com")
+                .password("password").role(Role.USER).active(true).build());
+        String token = jwtTokenProvider.generateTokenFromUserDetails(UserPrincipal.create(user));
+
+        mockMvc.perform(get("/api/admin/users").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Logout requires an authenticated bearer token")
+    void logoutRequiresAuthentication() throws Exception {
+        mockMvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isUnauthorized());
     }
 }

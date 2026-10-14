@@ -9,6 +9,7 @@ import java.util.Optional;
 
 public interface ExternalIdentityRepository extends JpaRepository<ExternalIdentity, Long> {
     Optional<ExternalIdentity> findByProviderAndProviderSubject(OAuthProvider provider, String providerSubject);
+    Optional<ExternalIdentity> findByProviderAndIssuerAndProviderSubject(OAuthProvider provider, String issuer, String providerSubject);
     List<ExternalIdentity> findByUserId(Long userId);
     boolean existsByProviderAndProviderSubject(OAuthProvider provider, String providerSubject);
 }

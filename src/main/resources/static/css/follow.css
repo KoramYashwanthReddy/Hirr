@@ -1,0 +1,911 @@
+/* ==========================================================================
+   HIRRAPP FOLLOWING SYSTEM — MODULE 7 COMPONENT STYLES
+   Shared Reusable Following Components
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Follow / Unfollow Button
+   -------------------------------------------------------------------------- */
+
+.hirr-follow-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: inherit;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    text-decoration: none;
+    border: 1.5px solid transparent;
+    transition: all 0.18s ease;
+    user-select: none;
+    white-space: nowrap;
+    position: relative;
+    box-sizing: border-box;
+}
+
+.hirr-follow-btn:focus-visible {
+    outline: 2px solid var(--color-primary, #2563EB);
+    outline-offset: 2px;
+}
+
+/* Size Variants */
+.hirr-follow-btn--sm {
+    padding: 6px 14px;
+    font-size: 12.5px;
+    border-radius: 16px;
+}
+
+.hirr-follow-btn--md {
+    padding: 8px 18px;
+    font-size: 13.5px;
+    border-radius: 20px;
+}
+
+.hirr-follow-btn--lg {
+    padding: 11px 24px;
+    font-size: 15px;
+    border-radius: 24px;
+}
+
+/* Pill vs Rectangular Variant */
+.hirr-follow-btn--pill {
+    border-radius: 9999px;
+}
+
+.hirr-follow-btn--primary {
+    border-radius: 8px;
+}
+
+/* Follow State (Not Following) */
+.hirr-follow-btn--follow {
+    background-color: var(--color-primary, #2563EB);
+    color: #FFFFFF;
+    border-color: var(--color-primary, #2563EB);
+}
+
+.hirr-follow-btn--follow:hover:not(:disabled) {
+    background-color: var(--color-primary-hover, #1D4ED8);
+    border-color: var(--color-primary-hover, #1D4ED8);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+}
+
+.hirr-follow-btn--follow:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+/* Following State */
+.hirr-follow-btn--following {
+    background-color: transparent;
+    color: var(--color-primary, #2563EB);
+    border-color: var(--color-primary, #2563EB);
+}
+
+.hirr-follow-btn--following .hirr-follow-label-hover {
+    display: none;
+}
+
+.hirr-follow-btn--following .hirr-follow-label-default {
+    display: inline;
+}
+
+/* Following Hover State -> Displays "Unfollow" in red danger tone */
+.hirr-follow-btn--following:hover:not(:disabled) {
+    background-color: #FEF2F2;
+    color: #DC2626;
+    border-color: #EF4444;
+}
+
+.hirr-follow-btn--following:hover:not(:disabled) .hirr-follow-icon-check {
+    display: none;
+}
+
+.hirr-follow-btn--following:hover:not(:disabled) .hirr-follow-label-default {
+    display: none;
+}
+
+.hirr-follow-btn--following:hover:not(:disabled) .hirr-follow-label-hover {
+    display: inline;
+}
+
+/* Loading State */
+.hirr-follow-btn--loading,
+.hirr-follow-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    pointer-events: none;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.hirr-follow-spinner {
+    animation: hirr-spin 0.75s linear infinite;
+}
+
+@keyframes hirr-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Self-badge (when actor is target) */
+.hirr-self-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted, #64748B);
+    background-color: var(--color-bg-alt, #F1F5F9);
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: 9999px;
+}
+
+/* --------------------------------------------------------------------------
+   2. Follow Counts Badge & Display
+   -------------------------------------------------------------------------- */
+
+.hirr-follow-counts {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--color-text-secondary, #475569);
+    line-height: 1.4;
+}
+
+.hirr-count-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.hirr-count-item--link:hover {
+    color: var(--color-primary, #2563EB);
+}
+
+.hirr-count-item--link:hover .hirr-count-num {
+    text-decoration: underline;
+}
+
+.hirr-count-num {
+    font-weight: 700;
+    color: var(--color-text-primary, #0F172A);
+}
+
+.hirr-count-label {
+    font-weight: 500;
+}
+
+.hirr-count-divider {
+    color: var(--color-text-muted, #94A3B8);
+    font-size: 11px;
+}
+
+.hirr-count-unavailable {
+    font-style: italic;
+    color: var(--color-text-muted, #94A3B8);
+    font-size: 12.5px;
+}
+
+/* Skeleton Loading for Counts */
+.hirr-count-skeleton {
+    display: inline-block;
+    height: 14px;
+    width: 60px;
+    background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+    background-size: 200% 100%;
+    animation: hirr-shimmer 1.5s infinite;
+    border-radius: 4px;
+}
+
+.hirr-count-skeleton--sm {
+    width: 40px;
+}
+
+@keyframes hirr-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* --------------------------------------------------------------------------
+   3. Profile Card Components (Card & Row Layouts)
+   -------------------------------------------------------------------------- */
+
+.hirr-profile-card {
+    background-color: var(--color-surface, #FFFFFF);
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: 10px;
+    box-sizing: border-box;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    overflow: hidden;
+}
+
+.hirr-profile-card:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transform: translateY(-2px);
+}
+
+/* Card (Grid) Layout */
+.hirr-profile-card--card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 20px 16px;
+    height: 100%;
+}
+
+.hirr-card-top {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.hirr-profile-card--card .hirr-profile-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background-color: var(--color-bg-alt, #F1F5F9);
+    color: var(--color-text-muted, #64748B);
+}
+
+.hirr-profile-card--company .hirr-profile-badge {
+    background-color: #EFF6FF;
+    color: #2563EB;
+}
+
+.hirr-avatar-link {
+    text-decoration: none;
+    color: inherit;
+    display: inline-block;
+}
+
+.hirr-avatar {
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-primary, #2563EB);
+    color: #FFFFFF;
+    font-size: 20px;
+    font-weight: 700;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.hirr-avatar--circle {
+    border-radius: 50%;
+}
+
+.hirr-avatar--square {
+    border-radius: 12px;
+}
+
+.hirr-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hirr-profile-card--card .hirr-card-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 14px;
+}
+
+.hirr-profile-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-text-primary, #0F172A);
+    text-decoration: none;
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    max-width: 100%;
+}
+
+.hirr-profile-name:hover {
+    color: var(--color-primary, #2563EB);
+    text-decoration: underline;
+}
+
+.hirr-profile-headline {
+    font-size: 12.5px;
+    color: var(--color-text-secondary, #475569);
+    margin: 0 0 8px 0;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 34px;
+}
+
+.hirr-profile-location {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--color-text-muted, #94A3B8);
+}
+
+.hirr-profile-card--card .hirr-card-actions {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.hirr-profile-card--card .hirr-follow-btn {
+    width: 100%;
+}
+
+/* Row (List) Layout */
+.hirr-profile-card--row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    gap: 16px;
+    margin-bottom: 10px;
+}
+
+.hirr-card-row-start {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 0;
+}
+
+.hirr-profile-card--row .hirr-avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 16px;
+}
+
+.hirr-card-header-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+}
+
+.hirr-profile-card--row .hirr-profile-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background-color: var(--color-bg-alt, #F1F5F9);
+    color: var(--color-text-muted, #64748B);
+}
+
+.hirr-profile-card--row .hirr-profile-headline {
+    min-height: 0;
+    -webkit-line-clamp: 1;
+    margin-bottom: 2px;
+}
+
+.hirr-profile-card--row .hirr-card-actions {
+    flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   4. Follow List & Layouts
+   -------------------------------------------------------------------------- */
+
+.hirr-follow-list-root {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.hirr-follow-list-search-wrap {
+    margin-bottom: 18px;
+}
+
+.hirr-follow-search-input-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background-color: var(--color-surface, #FFFFFF);
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: 8px;
+    padding: 2px 12px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hirr-follow-search-input-box:focus-within {
+    border-color: var(--color-primary, #2563EB);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.hirr-follow-search-icon {
+    color: var(--color-text-muted, #94A3B8);
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.hirr-follow-search-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    padding: 10px 0;
+    font-size: 13.5px;
+    font-family: inherit;
+    color: var(--color-text-primary, #0F172A);
+    background: transparent;
+}
+
+.hirr-follow-search-clear {
+    background: transparent;
+    border: none;
+    color: var(--color-text-muted, #94A3B8);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hirr-follow-search-clear:hover {
+    color: var(--color-text-primary, #0F172A);
+}
+
+.hirr-follow-list-meta {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-muted, #64748B);
+    margin-bottom: 14px;
+    text-transform: capitalize;
+}
+
+.hirr-follow-list-grid--card {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.hirr-follow-list-grid--row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.hirr-follow-list-footer {
+    display: flex;
+    justify-content: center;
+    padding: 24px 0 12px 0;
+}
+
+.hirr-follow-load-more-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 22px;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--color-primary, #2563EB);
+    background-color: var(--color-surface, #FFFFFF);
+    border: 1.5px solid var(--color-primary, #2563EB);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.hirr-follow-load-more-btn:hover:not(:disabled) {
+    background-color: var(--color-primary-light, #EFF6FF);
+}
+
+.hirr-follow-load-more-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.hirr-load-more-spinner {
+    animation: hirr-spin 0.75s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   5. Empty & Error States
+   -------------------------------------------------------------------------- */
+
+.hirr-empty-state,
+.hirr-error-state {
+    padding: 48px 24px;
+    text-align: center;
+    background-color: var(--color-surface, #FFFFFF);
+    border: 1px dashed var(--color-border, #E2E8F0);
+    border-radius: 10px;
+    margin: 12px 0;
+}
+
+.hirr-empty-icon,
+.hirr-error-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px auto;
+}
+
+.hirr-empty-icon {
+    background-color: var(--color-primary-light, #EFF6FF);
+    color: var(--color-primary, #2563EB);
+}
+
+.hirr-error-icon {
+    background-color: #FEF2F2;
+    color: #EF4444;
+}
+
+.hirr-error-state--private .hirr-error-icon {
+    background-color: #FEF3C7;
+    color: #D97706;
+}
+
+.hirr-empty-title,
+.hirr-error-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-text-primary, #0F172A);
+    margin: 0 0 6px 0;
+}
+
+.hirr-empty-desc,
+.hirr-error-desc {
+    font-size: 13.5px;
+    color: var(--color-text-secondary, #475569);
+    max-width: 440px;
+    margin: 0 auto 16px auto;
+    line-height: 1.5;
+}
+
+.hirr-retry-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 6px;
+    color: #FFFFFF;
+    background-color: var(--color-primary, #2563EB);
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.hirr-retry-btn:hover {
+    background-color: var(--color-primary-hover, #1D4ED8);
+}
+
+/* Skeleton Grid Cards */
+.hirr-profile-card-skeleton {
+    background-color: var(--color-surface, #FFFFFF);
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: 10px;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.hirr-skeleton-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+    background-size: 200% 100%;
+    animation: hirr-shimmer 1.5s infinite;
+}
+
+.hirr-skeleton-line {
+    background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+    background-size: 200% 100%;
+    animation: hirr-shimmer 1.5s infinite;
+    border-radius: 4px;
+    height: 12px;
+}
+
+.hirr-skeleton-line--title {
+    width: 70%;
+    height: 15px;
+}
+
+.hirr-skeleton-line--sub {
+    width: 85%;
+    height: 11px;
+}
+
+.hirr-skeleton-line--btn {
+    width: 100%;
+    height: 32px;
+    border-radius: 16px;
+    margin-top: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Accessible Feedback Toast
+   -------------------------------------------------------------------------- */
+
+.hirr-follow-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background-color: #1E293B;
+    color: #FFFFFF;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 9999;
+    max-width: 90vw;
+    text-align: center;
+}
+
+.hirr-follow-toast.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   7. Dark Theme Overrides
+   -------------------------------------------------------------------------- */
+
+[data-theme="dark"] .hirr-profile-card,
+html.dark-theme .hirr-profile-card,
+body.dark-theme .hirr-profile-card {
+    background-color: var(--color-surface, #1D2226);
+    border-color: var(--color-border, #38434D);
+}
+
+[data-theme="dark"] .hirr-follow-search-input-box,
+html.dark-theme .hirr-follow-search-input-box,
+body.dark-theme .hirr-follow-search-input-box {
+    background-color: var(--color-surface, #1D2226);
+    border-color: var(--color-border, #38434D);
+}
+
+[data-theme="dark"] .hirr-follow-search-input,
+html.dark-theme .hirr-follow-search-input,
+body.dark-theme .hirr-follow-search-input {
+    color: var(--color-text-primary, rgba(255, 255, 255, 0.9));
+}
+
+[data-theme="dark"] .hirr-follow-btn--following:hover:not(:disabled),
+html.dark-theme .hirr-follow-btn--following:hover:not(:disabled),
+body.dark-theme .hirr-follow-btn--following:hover:not(:disabled) {
+    background-color: rgba(239, 68, 68, 0.15);
+    color: #F87171;
+    border-color: #EF4444;
+}
+
+[data-theme="dark"] .hirr-empty-state,
+[data-theme="dark"] .hirr-error-state,
+html.dark-theme .hirr-empty-state,
+html.dark-theme .hirr-error-state,
+body.dark-theme .hirr-empty-state,
+body.dark-theme .hirr-error-state {
+    background-color: var(--color-surface, #1D2226);
+    border-color: var(--color-border, #38434D);
+}
+
+/* --------------------------------------------------------------------------
+   8. Reduced Motion
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .hirr-follow-btn,
+    .hirr-profile-card,
+    .hirr-count-skeleton,
+    .hirr-skeleton-avatar,
+    .hirr-skeleton-line {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   9. Personal Profile Integration & Relationship Modal
+   -------------------------------------------------------------------------- */
+
+.pf-follow-stats-row {
+    margin: 8px 0 14px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.pf-follow-stats-row .hirr-follow-counts {
+    font-size: 14px;
+}
+
+.pf-follow-stats-row .hirr-count-item--link,
+.hirr-count-item--btn {
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    font-size: inherit;
+    color: var(--color-primary, #2563EB);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    transition: color 0.15s ease;
+}
+
+.pf-follow-stats-row .hirr-count-item--link:hover,
+.hirr-count-item--btn:hover {
+    color: var(--color-primary-hover, #1D4ED8);
+    text-decoration: underline;
+}
+
+/* Relationship Modal Backdrop & Container */
+.hirr-relationship-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    box-sizing: border-box;
+}
+
+.hirr-relationship-modal-backdrop.visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.hirr-relationship-modal-container {
+    background: var(--color-surface, #FFFFFF);
+    width: 100%;
+    max-width: 620px;
+    max-height: 85vh;
+    border-radius: 14px;
+    border: 1px solid var(--color-border, #E2E8F0);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: scale(0.96) translateY(8px);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hirr-relationship-modal-backdrop.visible .hirr-relationship-modal-container {
+    transform: scale(1) translateY(0);
+}
+
+.hirr-relationship-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px 14px 22px;
+    border-bottom: 1px solid var(--color-border, #E2E8F0);
+}
+
+.hirr-relationship-modal-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--color-text-primary, #0F172A);
+    margin: 0;
+}
+
+.hirr-relationship-modal-close {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--color-text-muted, #64748B);
+    padding: 6px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.hirr-relationship-modal-close:hover {
+    background-color: var(--color-bg-alt, #F1F5F9);
+    color: var(--color-text-primary, #0F172A);
+}
+
+.hirr-relationship-modal-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--color-border, #E2E8F0);
+    background: var(--color-bg-alt, #F8FAFC);
+    padding: 0 20px;
+    gap: 8px;
+}
+
+.hirr-relationship-tab-btn {
+    padding: 13px 20px;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--color-text-secondary, #475569);
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    transition: all 0.15s ease;
+}
+
+.hirr-relationship-tab-btn:hover {
+    color: var(--color-primary, #2563EB);
+}
+
+.hirr-relationship-tab-btn.active {
+    color: var(--color-primary, #2563EB);
+    border-bottom-color: var(--color-primary, #2563EB);
+    background: var(--color-surface, #FFFFFF);
+}
+
+.hirr-relationship-modal-body {
+    padding: 16px 22px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 280px;
+    max-height: 60vh;
+}
+
+/* Dark Theme overrides for Relationship Modal */
+[data-theme="dark"] .hirr-relationship-modal-container,
+html.dark-theme .hirr-relationship-modal-container,
+body.dark-theme .hirr-relationship-modal-container {
+    background-color: var(--color-surface, #1D2226);
+    border-color: var(--color-border, #38434D);
+}
+
+[data-theme="dark"] .hirr-relationship-modal-header,
+[data-theme="dark"] .hirr-relationship-modal-tabs,
+html.dark-theme .hirr-relationship-modal-header,
+html.dark-theme .hirr-relationship-modal-tabs,
+body.dark-theme .hirr-relationship-modal-header,
+body.dark-theme .hirr-relationship-modal-tabs {
+    border-color: var(--color-border, #38434D);
+    background-color: var(--color-bg, #12171B);
+}
+
+[data-theme="dark"] .hirr-relationship-tab-btn.active,
+html.dark-theme .hirr-relationship-tab-btn.active,
+body.dark-theme .hirr-relationship-tab-btn.active {
+    background-color: var(--color-surface, #1D2226);
+}
+

@@ -30,19 +30,28 @@ window.SuperAdminSidebar = {
         const isDeleted = currentSearch.includes('status=DELETED') || currentPath.includes('/deleted') || currentHash.includes('deleted');
         const isUsers = (currentPath.includes('/users') || currentHash.includes('users-directory')) && !isSuspended && !isDeleted;
         const isCompanies = currentPath.includes('/companies') || currentHash.includes('companies');
-        const isVerification = currentPath.includes('/verification') || currentHash.includes('verification');
+        const isWorkflow = currentPath.includes('/verification-workflow');
+        const isVerification = (currentPath.includes('/verification') || currentHash.includes('verification')) && !isWorkflow;
         const isJobs = currentPath.includes('/jobs') || currentHash.includes('jobs');
         const isApps = currentPath.includes('/applications') || currentHash.includes('applications');
         const isInterviews = currentPath.includes('/interviews') || currentHash.includes('interviews');
         const isModeration = currentPath.includes('/moderation') || currentHash.includes('moderation');
         const isAutomation = currentPath.includes('/automation') || currentHash.includes('automation');
-        const isAnalytics = currentPath.includes('/analytics') || currentHash.includes('analytics');
+        const isAnalytics = (currentPath.includes('/analytics') || currentHash.includes('analytics')) && !currentPath.includes('feature-analytics') && !currentHash.includes('feature-analytics');
         const isReports = currentPath.includes('/reports') || currentHash.includes('reports');
         const isAudit = currentPath.includes('/audit-logs') || currentHash.includes('audit-logs');
         const isDiagnostics = currentPath.includes('/system-diagnostics') || currentHash.includes('diagnostics');
         const isBilling = currentPath.includes('/billing') || currentHash.includes('billing');
         const isComms = currentPath.includes('/communications') || currentHash.includes('communications');
         const isFeatures = currentPath.includes('/features') || currentHash.includes('features');
+        const isEnvironments = currentPath.includes('/environments') || currentHash.includes('environments');
+        const isTargeting = currentPath.includes('/targeting') || currentHash.includes('targeting');
+        const isRollouts = currentPath.includes('/rollouts') || currentHash.includes('rollouts');
+        const isSchedules = currentPath.includes('/schedules') || currentHash.includes('schedules');
+        const isOverrides = currentPath.includes('/company-overrides') || currentHash.includes('company-overrides');
+        const isDependencies = currentPath.includes('/dependencies') || currentHash.includes('dependencies');
+        const isFeatureAnalytics = currentPath.includes('/feature-analytics') || currentHash.includes('feature-analytics');
+        const isFeatureAudit = currentPath.includes('/feature-audit') || currentHash.includes('feature-audit');
         const isIntegrations = currentPath.includes('/integrations') || currentHash.includes('integrations');
         const isApiDocs = currentPath.includes('/api-docs') || currentHash.includes('api-docs');
         const isSettings = currentPath.includes('/settings') || currentHash.includes('settings');
@@ -107,6 +116,10 @@ window.SuperAdminSidebar = {
                     <a class="sa-nav-item ${isVerification ? 'active' : ''}" id="nav-company-verifications" data-view="company-verifications" href="/app/superadmin/verification/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                         Verification Center
+                    </a>
+                    <a class="sa-nav-item ${isWorkflow ? 'active' : ''}" id="nav-workflow-configuration" data-view="workflow-configuration" href="/app/superadmin/verification-workflow/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                        Workflow Engine
                     </a>
                 </div>
 
@@ -175,6 +188,38 @@ window.SuperAdminSidebar = {
                     <a class="sa-nav-item ${isFeatures ? 'active' : ''}" id="nav-features" data-view="features" href="/app/superadmin/features/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
                         Features
+                    </a>
+                    <a class="sa-nav-item ${isEnvironments ? 'active' : ''}" id="nav-environments" data-view="environments" href="/app/superadmin/environments/environment.html">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                        Environments
+                    </a>
+                    <a class="sa-nav-item ${isTargeting ? 'active' : ''}" id="nav-targeting" data-view="targeting" href="/app/superadmin/targeting/targeting.html">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                        Targeting &amp; Scope
+                    </a>
+                    <a class="sa-nav-item ${isRollouts ? 'active' : ''}" id="nav-rollouts" data-view="rollouts" href="/app/superadmin/rollouts/rollout.html">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+                        Rollouts
+                    </a>
+                    <a class="sa-nav-item ${isSchedules ? 'active' : ''}" id="nav-schedules" data-view="schedules" href="/app/superadmin/schedules/schedule.html">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        Feature Schedules
+                    </a>
+                    <a class="sa-nav-item ${isOverrides ? 'active' : ''}" id="nav-company-overrides" data-view="company-overrides" href="/app/superadmin/company-overrides/company-overrides.html">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        Company Overrides
+                    </a>
+                    <a class="sa-nav-item ${isDependencies ? 'active' : ''}" id="nav-feature-dependencies" data-view="feature-dependencies" href="/app/superadmin/dependencies/dependencies.html">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/><line x1="8.5" y1="6" x2="15.5" y2="6"/><line x1="18" y1="8.5" x2="18" y2="15.5"/></svg>
+                        Dependencies
+                    </a>
+                    <a class="sa-nav-item ${isFeatureAnalytics ? 'active' : ''}" id="nav-feature-analytics" data-view="feature-analytics" href="/app/superadmin/feature-analytics/analytics.html">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><path d="M2 20h20"/></svg>
+                        Feature Analytics
+                    </a>
+                    <a class="sa-nav-item ${isFeatureAudit ? 'active' : ''}" id="nav-feature-audit" data-view="feature-audit" href="/app/superadmin/feature-audit/audit.html">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        Feature Audit
                     </a>
                     <a class="sa-nav-item ${isIntegrations ? 'active' : ''}" id="nav-integrations" data-view="integrations" href="/app/superadmin/integrations/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/></svg>
