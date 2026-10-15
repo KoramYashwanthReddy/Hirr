@@ -42,6 +42,40 @@ public class StageExecutionDto {
     private Map<String, Object> stageDataMap;
     private boolean canStart;
     private boolean canSubmit;
+    private Boolean canSaveDraft;
+    private Boolean isBlocked;
+    private String blockedReason;
+    private Long version;
+    private LocalDateTime lastSavedAt;
+    private Boolean isDraftSaved;
+
+    public Boolean getIsDraftSaved() {
+        return isDraftSaved != null && isDraftSaved;
+    }
+
+    public Boolean isDraftSaved() {
+        return getIsDraftSaved();
+    }
+
+    public Boolean getCanSaveDraft() {
+        return canSaveDraft != null && canSaveDraft;
+    }
+
+    public Boolean isCanSaveDraft() {
+        return getCanSaveDraft();
+    }
+
+    public Boolean canSaveDraft() {
+        return getCanSaveDraft();
+    }
+
+    public Boolean getIsBlocked() {
+        return isBlocked != null && isBlocked;
+    }
+
+    public Boolean isBlocked() {
+        return getIsBlocked();
+    }
     @Builder.Default
     private List<Map<String, Object>> evidenceMetadata = new ArrayList<>();
     @Builder.Default

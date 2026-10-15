@@ -64,12 +64,31 @@
                         </aside>
                     </section>
 
+                    <section class="vp-correction-banner" id="vp-correction-banner" hidden role="alert" aria-live="assertive">
+                        <div class="vp-correction-banner-icon" aria-hidden="true">⚠️</div>
+                        <div class="vp-correction-banner-body">
+                            <h3 id="vp-correction-banner-title">Corrections Required</h3>
+                            <p id="vp-correction-banner-text">The compliance verification team has requested changes or additional evidence. Review the items below and resubmit the affected stage.</p>
+                            <div class="vp-correction-banner-actions" id="vp-correction-banner-actions"></div>
+                        </div>
+                    </section>
+
+                    <section class="vp-duplicate-banner" id="vp-duplicate-banner" hidden role="alert" aria-live="polite">
+                        <div class="vp-duplicate-banner-icon" aria-hidden="true" id="vp-duplicate-banner-icon">ℹ️</div>
+                        <div class="vp-duplicate-banner-body">
+                            <h3 id="vp-duplicate-banner-title">Duplicate Verification Notice</h3>
+                            <p id="vp-duplicate-banner-text"></p>
+                            <div class="vp-duplicate-banner-actions" id="vp-duplicate-banner-actions"></div>
+                        </div>
+                    </section>
+
                     <nav class="vp-nav" aria-label="Verification sections">
                         <a href="#overview">Overview</a>
                         <a href="#progress">Progress</a>
                         <a href="#company-information">Company information</a>
                         <a href="#documents">Documents</a>
                         <a href="#corrections">Corrections</a>
+                        <a href="#communication" id="vp-nav-comm-link">Communication <span class="vp-unread-badge" id="vp-nav-unread" hidden>0</span></a>
                         <a href="/app/company-owner/tickets/">Support</a>
                     </nav>
 
@@ -77,7 +96,7 @@
                         <div class="vp-section-heading"><div><p class="vp-eyebrow">YOUR NEXT STEPS</p><h2 id="vp-overview-title">Verification overview</h2></div><button class="vp-button vp-button-quiet" id="vp-refresh" type="button">Refresh status</button></div>
                         <div class="vp-overview-grid">
                             <article class="vp-card vp-next-card"><span class="vp-card-icon" aria-hidden="true">↗</span><div><h3>What happens next</h3><p id="vp-next-summary">Your verification details will appear here.</p><a href="#progress" class="vp-text-link">View verification progress <span aria-hidden="true">→</span></a></div></article>
-                            <article class="vp-card"><div class="vp-card-heading"><h3>Case details</h3><span class="vp-subtle" id="vp-workflow-name"></span></div><dl class="vp-details"><div><dt>Case number</dt><dd id="vp-case-detail">—</dd></div><div><dt>Current stage</dt><dd id="vp-current-stage">—</dd></div><div><dt>Application submitted</dt><dd id="vp-submitted-at">—</dd></div></dl></article>
+                            <article class="vp-card"><div class="vp-card-heading"><h3>Case details</h3><span class="vp-subtle" id="vp-workflow-name"></span></div><dl class="vp-details"><div><dt>Case number</dt><dd id="vp-case-detail">—</dd></div><div><dt>Current stage</dt><dd id="vp-current-stage">—</dd></div><div><dt>Last saved</dt><dd id="vp-last-saved-detail">—</dd></div><div><dt>Application submitted</dt><dd id="vp-submitted-at">—</dd></div></dl></article>
                         </div>
                     </section>
 
@@ -91,7 +110,10 @@
                                     <h3 id="vp-selected-stage-name"></h3>
                                     <p class="vp-stage-description" id="vp-selected-stage-description"></p>
                                 </div>
-                                <span class="vp-stage-status" id="vp-selected-stage-status"></span>
+                                <div class="vp-stage-header-badges">
+                                    <span class="vp-draft-indicator" id="vp-draft-indicator" role="status" aria-live="polite"></span>
+                                    <span class="vp-stage-status" id="vp-selected-stage-status"></span>
+                                </div>
                             </div>
                             <p class="vp-stage-guidance" id="vp-stage-guidance" role="status" aria-live="polite"></p>
                             <div class="vp-stage-correction" id="vp-stage-correction" hidden></div>
@@ -106,6 +128,7 @@
                                     <button class="vp-button vp-button-quiet" id="vp-start-stage" type="button" hidden>Start this stage</button>
                                     <button class="vp-button" id="vp-save-stage" type="button" hidden>Save draft</button>
                                     <button class="vp-button vp-button-primary" id="vp-submit-stage" type="submit" hidden>Submit for review</button>
+                                    <span class="vp-save-indicator" id="vp-save-indicator" role="status" aria-live="polite"></span>
                                 </div>
                                 <p class="vp-form-note" id="vp-stage-save-state" role="status" aria-live="polite"></p>
                             </form>
@@ -164,6 +187,123 @@
                         <div class="vp-request-list" id="vp-correction-list" aria-live="polite"></div>
                     </section>
 
+                    <section class="vp-section" id="communication" aria-labelledby="vp-communication-title">
+                        <div class="vp-section-heading">
+                            <div>
+                                <p class="vp-eyebrow">CASE COMMUNICATIONS</p>
+                                <h2 id="vp-communication-title">Communication center</h2>
+                                <p class="vp-section-copy">Direct, authorized messaging with Hirr compliance reviewers for your verification case.</p>
+                            </div>
+                            <button class="vp-button vp-button-primary" id="vp-new-thread-btn" type="button">
+                                <span aria-hidden="true">+</span> New conversation
+                            </button>
+                        </div>
+
+                        <!-- Communication Overview Cards -->
+                        <div class="vp-comm-overview-grid">
+                            <article class="vp-comm-stat-card">
+                                <span class="vp-comm-stat-label">Total conversations</span>
+                                <strong class="vp-comm-stat-value" id="vp-comm-stat-total">0</strong>
+                                <span class="vp-comm-stat-sub">Active threads</span>
+                            </article>
+                            <article class="vp-comm-stat-card vp-comm-stat-unread">
+                                <span class="vp-comm-stat-label">Unread messages</span>
+                                <strong class="vp-comm-stat-value" id="vp-comm-stat-unread">0</strong>
+                                <span class="vp-comm-stat-sub">Requires attention</span>
+                            </article>
+                            <article class="vp-comm-stat-card">
+                                <span class="vp-comm-stat-label">Awaiting response</span>
+                                <strong class="vp-comm-stat-value" id="vp-comm-stat-awaiting">0</strong>
+                                <span class="vp-comm-stat-sub">From company</span>
+                            </article>
+                            <article class="vp-comm-stat-card">
+                                <span class="vp-comm-stat-label">Open support tickets</span>
+                                <strong class="vp-comm-stat-value" id="vp-comm-stat-support">0</strong>
+                                <span class="vp-comm-stat-sub">Linked change requests</span>
+                            </article>
+                        </div>
+
+                        <!-- Communication Workspace: Inbox + Thread -->
+                        <div class="vp-comm-workspace">
+                            <!-- Left: Conversation Inbox -->
+                            <aside class="vp-comm-inbox" aria-label="Conversation list">
+                                <div class="vp-comm-inbox-header">
+                                    <div class="vp-comm-search-bar">
+                                        <input type="search" id="vp-comm-search-input" placeholder="Search conversations..." aria-label="Search conversations">
+                                    </div>
+                                    <div class="vp-comm-filter-row">
+                                        <select id="vp-comm-status-filter" aria-label="Filter by status">
+                                            <option value="">All statuses</option>
+                                            <option value="ACTIVE">Active</option>
+                                            <option value="RESOLVED">Resolved</option>
+                                        </select>
+                                        <select id="vp-comm-stage-filter" aria-label="Filter by stage">
+                                            <option value="">All stages</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="vp-comm-thread-list" id="vp-comm-thread-list" role="listbox" aria-label="Conversations">
+                                    <div class="vp-comm-empty-hint">Loading conversations...</div>
+                                </div>
+                            </aside>
+
+                            <!-- Right: Active Thread Workspace -->
+                            <div class="vp-comm-thread-view" id="vp-comm-thread-view">
+                                <div class="vp-comm-no-thread" id="vp-comm-no-thread">
+                                    <div class="vp-comm-no-thread-icon" aria-hidden="true">💬</div>
+                                    <h3>Select a conversation</h3>
+                                    <p>Choose a thread from the inbox or start a new conversation with the compliance team.</p>
+                                </div>
+
+                                <div class="vp-comm-active-thread" id="vp-comm-active-thread" hidden>
+                                    <header class="vp-comm-thread-header">
+                                        <div class="vp-comm-thread-info">
+                                            <div class="vp-comm-thread-badges">
+                                                <span class="vp-comm-badge vp-comm-badge-case" id="vp-active-thread-case"></span>
+                                                <span class="vp-comm-badge vp-comm-badge-stage" id="vp-active-thread-stage"></span>
+                                                <span class="vp-comm-badge vp-comm-badge-status" id="vp-active-thread-status"></span>
+                                            </div>
+                                            <h3 id="vp-active-thread-topic"></h3>
+                                            <p class="vp-comm-participants" id="vp-active-thread-participants"></p>
+                                            <div class="vp-comm-linked-context" id="vp-active-thread-linked-context" hidden></div>
+                                        </div>
+                                        <div class="vp-comm-thread-actions">
+                                            <button class="vp-button vp-button-quiet" id="vp-comm-mark-read-btn" type="button" title="Mark conversation as read">Mark as read</button>
+                                        </div>
+                                    </header>
+
+                                    <!-- Message Stream -->
+                                    <div class="vp-comm-messages" id="vp-comm-messages" role="log" aria-live="polite"></div>
+
+                                    <!-- Message Composer -->
+                                    <form class="vp-comm-composer" id="vp-comm-composer" novalidate>
+                                        <div class="vp-comm-composer-header">
+                                            <label for="vp-comm-msg-text" class="vp-comm-composer-label">Message Hirr Compliance Team</label>
+                                            <span class="vp-comm-char-counter" id="vp-comm-char-counter">0 / 4000</span>
+                                        </div>
+                                        <textarea id="vp-comm-msg-text" name="content" rows="3" maxlength="4000" placeholder="Type your message, response, or clarification request..." required></textarea>
+                                        <div class="vp-comm-composer-footer">
+                                            <div class="vp-comm-composer-controls">
+                                                <select id="vp-comm-msg-type" name="messageType" aria-label="Message type">
+                                                    <option value="MESSAGE">General Message</option>
+                                                    <option value="COMPANY_RESPONSE">Correction Response</option>
+                                                    <option value="CLARIFICATION_REQUEST">Question / Clarification</option>
+                                                </select>
+                                                <select id="vp-comm-msg-attachment" name="attachmentDocumentId" aria-label="Attach verification document">
+                                                    <option value="">Attach document (optional)</option>
+                                                </select>
+                                            </div>
+                                            <button class="vp-button vp-button-primary" id="vp-comm-send-btn" type="submit">
+                                                Send message
+                                            </button>
+                                        </div>
+                                        <p class="vp-form-note" id="vp-comm-send-status" role="status" aria-live="polite"></p>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
                     <section class="vp-section" id="activity" aria-labelledby="vp-activity-title">
                         <div class="vp-section-heading"><div><p class="vp-eyebrow">CASE ACTIVITY</p><h2 id="vp-activity-title">Recent verification activity</h2></div></div>
                         <div class="vp-activity-list" id="vp-activity-list" aria-live="polite"></div>
@@ -173,7 +313,76 @@
             </div>
         </main>
     </div>
-</div>
+<dialog id="vp-doc-dialog" class="vp-dialog" aria-labelledby="vp-dialog-title">
+    <div class="vp-dialog-box">
+        <div class="vp-dialog-header">
+            <h3 id="vp-dialog-title">Document Preview</h3>
+            <button type="button" class="vp-dialog-close" id="vp-dialog-close" aria-label="Close dialog">✕</button>
+        </div>
+        <div class="vp-dialog-body" id="vp-dialog-body"></div>
+    </div>
+</dialog>
+<dialog id="vp-resubmit-dialog" class="vp-dialog" aria-labelledby="vp-resubmit-title">
+    <div class="vp-dialog-box vp-resubmit-box">
+        <div class="vp-dialog-header">
+            <h3 id="vp-resubmit-title">Confirm Stage Resubmission</h3>
+            <button type="button" class="vp-dialog-close" id="vp-resubmit-close" aria-label="Close dialog">✕</button>
+        </div>
+        <div class="vp-dialog-body">
+            <p class="vp-resubmit-notice">Review your corrected details and evidence below before resubmitting. Once submitted, compliance reviewers will evaluate the updated stage.</p>
+            <div class="vp-resubmit-summary" id="vp-resubmit-summary"></div>
+            <div class="vp-resubmit-notes-field">
+                <label for="vp-resubmit-notes">Clarification notes for reviewer (optional)</label>
+                <textarea id="vp-resubmit-notes" rows="3" placeholder="Explain what changes were made, or provide clarifications for the compliance team..."></textarea>
+            </div>
+            <div class="vp-resubmit-actions">
+                <button type="button" class="vp-button vp-button-quiet" id="vp-resubmit-cancel">Cancel</button>
+                <button type="button" class="vp-button vp-button-primary" id="vp-resubmit-confirm">Confirm & Resubmit</button>
+            </div>
+            <p class="vp-form-note" id="vp-resubmit-status" role="status" aria-live="polite"></p>
+        </div>
+    </div>
+</dialog>
+<dialog id="vp-new-thread-dialog" class="vp-dialog" aria-labelledby="vp-new-thread-title">
+    <div class="vp-dialog-box vp-comm-dialog-box">
+        <div class="vp-dialog-header">
+            <h3 id="vp-new-thread-title">Start Verification Conversation</h3>
+            <button type="button" class="vp-dialog-close" id="vp-new-thread-close" aria-label="Close dialog">✕</button>
+        </div>
+        <div class="vp-dialog-body">
+            <form class="vp-new-thread-form" id="vp-new-thread-form" novalidate>
+                <label>Topic / Subject *
+                    <input type="text" name="topic" id="vp-thread-topic" placeholder="e.g. Clarification regarding business tax identification" required minlength="3" maxlength="255">
+                </label>
+                <div class="vp-new-thread-grid">
+                    <label>Related stage (optional)
+                        <select name="stageType" id="vp-thread-stage-select">
+                            <option value="">General case level</option>
+                        </select>
+                    </label>
+                    <label>Related correction (optional)
+                        <select name="correctionRequestId" id="vp-thread-correction-select">
+                            <option value="">None</option>
+                        </select>
+                    </label>
+                </div>
+                <label>Attach verification document (optional)
+                    <select name="attachmentDocumentId" id="vp-thread-doc-select">
+                        <option value="">None</option>
+                    </select>
+                </label>
+                <label>Initial message *
+                    <textarea name="initialMessage" id="vp-thread-initial-msg" rows="4" placeholder="Explain your inquiry, deficiency response, or provide notes for the compliance reviewer..." required minlength="1" maxlength="4000"></textarea>
+                </label>
+                <div class="vp-new-thread-actions">
+                    <button type="button" class="vp-button vp-button-quiet" id="vp-new-thread-cancel">Cancel</button>
+                    <button type="submit" class="vp-button vp-button-primary" id="vp-new-thread-submit">Create conversation</button>
+                </div>
+                <p class="vp-form-note" id="vp-new-thread-status" role="status" aria-live="polite"></p>
+            </form>
+        </div>
+    </div>
+</dialog>
 <div class="vp-toast" id="vp-toast" role="status" aria-live="polite"></div>
 <script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
 <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>

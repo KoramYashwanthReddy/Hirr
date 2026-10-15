@@ -35,4 +35,11 @@ public class CreateNotificationCommand {
     private RelatedResourceType relatedResourceType;
 
     private Long relatedResourceId;
+
+    /**
+     * Stable key supplied by the authoritative domain operation.  When set,
+     * repeated delivery of the same committed event is a no-op.
+     */
+    @Size(max = 255, message = "idempotencyKey must not exceed 255 characters")
+    private String idempotencyKey;
 }

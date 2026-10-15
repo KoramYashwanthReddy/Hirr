@@ -61,6 +61,8 @@ spring:
           writetimeout: ${SPRING_MAIL_TIMEOUT:15000}
   data:
     redis:
+      repositories:
+        enabled: false
       host: ${SPRING_DATA_REDIS_HOST:${REDIS_HOST:localhost}}
       port: ${SPRING_DATA_REDIS_PORT:${REDIS_PORT:6379}}
       username: ${SPRING_DATA_REDIS_USERNAME:${REDIS_USERNAME:}}
@@ -188,3 +190,7 @@ hyrrapp:
     max-text-message-size-bytes: ${WEBSOCKET_MAX_TEXT_MSG:65536}
     max-binary-message-size-bytes: ${WEBSOCKET_MAX_BIN_MSG:65536}
     max-sessions-per-user: ${WEBSOCKET_MAX_SESSIONS_PER_USER:5}
+
+logging:
+  level:
+    org.springframework.data.repository.config.RepositoryConfigurationExtensionSupport: WARN

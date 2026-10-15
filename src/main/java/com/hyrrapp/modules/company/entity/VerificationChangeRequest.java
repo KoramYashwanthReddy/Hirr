@@ -60,6 +60,12 @@ public class VerificationChangeRequest {
     @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
 
+    @Column(name = "company_response", columnDefinition = "TEXT")
+    private String companyResponse;
+
+    @Column(name = "company_response_at")
+    private LocalDateTime companyResponseAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

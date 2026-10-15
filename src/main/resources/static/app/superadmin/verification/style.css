@@ -805,11 +805,30 @@ body.selection-mode-active .sa-bulk-toolbar {
     gap: 0.5rem;
 }
 
+.sa-btn-bulk-action {
+    color: #FFFFFF;
+    border: none;
+    padding: 0.45rem 0.875rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.sa-btn-bulk-assign {
+    background: #3B82F6;
+}
+.sa-btn-bulk-assign:hover { background: #2563EB; }
+
 .sa-btn-bulk-approve {
     background: #059669;
     color: #FFFFFF;
     border: none;
-    padding: 0.4rem 0.875rem;
+    padding: 0.45rem 0.875rem;
     border-radius: 6px;
     font-size: 0.75rem;
     font-weight: 600;
@@ -821,7 +840,7 @@ body.selection-mode-active .sa-bulk-toolbar {
     background: #DC2626;
     color: #FFFFFF;
     border: none;
-    padding: 0.4rem 0.875rem;
+    padding: 0.45rem 0.875rem;
     border-radius: 6px;
     font-size: 0.75rem;
     font-weight: 600;
@@ -829,17 +848,45 @@ body.selection-mode-active .sa-bulk-toolbar {
 }
 .sa-btn-bulk-reject:hover { background: #B91C1C; }
 
+.sa-btn-bulk-changes {
+    background: #D97706;
+}
+.sa-btn-bulk-changes:hover { background: #B45309; }
+
+.sa-btn-bulk-escalate {
+    background: #7C3AED;
+}
+.sa-btn-bulk-escalate:hover { background: #6D28D9; }
+
+.sa-btn-bulk-export {
+    background: #0D9488;
+}
+.sa-btn-bulk-export:hover { background: #0F766E; }
+
+.sa-btn-bulk-clear {
+    background: rgba(255, 255, 255, 0.1);
+    color: #E2E8F0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 0.45rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+.sa-btn-bulk-clear:hover { background: rgba(255, 255, 255, 0.2); }
+
 .sa-btn-bulk-cancel {
     background: transparent;
     color: #94A3B8;
     border: 1px solid #334155;
-    padding: 0.4rem 0.75rem;
+    padding: 0.45rem 0.75rem;
     border-radius: 6px;
     font-size: 0.75rem;
     font-weight: 500;
     cursor: pointer;
 }
 .sa-btn-bulk-cancel:hover { background: #1E293B; color: #FFFFFF; }
+
 
 /* Verification Requests Data Table */
 .sa-verif-table {
@@ -2808,5 +2855,91 @@ body.selection-mode-active .sa-bulk-toolbar {
     color: #1D4ED8;
     box-shadow: 0 2px 6px rgba(37, 99, 235, 0.1);
 }
+
+/* Module 20: SLA & Escalation Styles */
+.sla-filter-pill {
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.sla-filter-pill:hover {
+    border-color: #94A3B8;
+    background: #F1F5F9;
+}
+.sla-filter-pill.active {
+    background: #0F172A;
+    border-color: #0F172A;
+    color: #FFFFFF;
+}
+.sla-filter-pill.ontrack.active {
+    background: #059669;
+    border-color: #059669;
+    color: #FFFFFF;
+}
+.sla-filter-pill.warning.active {
+    background: #D97706;
+    border-color: #D97706;
+    color: #FFFFFF;
+}
+.sla-filter-pill.overdue.active {
+    background: #DC2626;
+    border-color: #DC2626;
+    color: #FFFFFF;
+}
+.sla-filter-pill.escalated.active {
+    background: #9333EA;
+    border-color: #9333EA;
+    color: #FFFFFF;
+}
+
+/* SLA Status Badges in Queue & Cards */
+.badge-sla {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+.badge-sla-ontrack {
+    background: #ECFDF5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+.badge-sla-warning {
+    background: #FFFBEB;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+.badge-sla-overdue {
+    background: #FEF2F2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+    animation: pulse-overdue 2s infinite ease-in-out;
+}
+.badge-sla-escalated {
+    background: #FAF5FF;
+    color: #6B21A8;
+    border: 1px solid #E9D5FF;
+}
+.badge-sla-paused {
+    background: #F1F5F9;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+}
+
+@keyframes pulse-overdue {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.75; }
+}
+
 
 

@@ -130,17 +130,18 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        String identifier = request.getEmail().trim();
 
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
+                new UsernamePasswordAuthenticationToken(identifier, request.getPassword())
         );
 
-        User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+        User user = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", userPrincipal.getId()));
 
         if (user.isTwoFactorEnabled()) {
-            log.info("User {} has 2FA enabled. Requiring 2FA verification.", normalizedEmail);
+            log.info("User {} has 2FA enabled. Requiring 2FA verification.", user.getEmail());
             return AuthResponse.builder()
                     .requiresTwoFactor(true)
                     .twoFactorEmail(user.getEmail())
@@ -150,7 +151,6 @@ public class AuthServiceImpl implements AuthService {
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         String token = tokenProvider.generateToken(authentication);
-        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
 
         UserResponse userResponse = UserResponse.builder()
                 .id(userPrincipal.getId())
@@ -160,7 +160,7 @@ public class AuthServiceImpl implements AuthService {
                 .role(userPrincipal.getRole())
                 .build();
 
-        log.info("User logged in successfully: {}", normalizedEmail);
+        log.info("User logged in successfully: {}", user.getEmail());
 
         return AuthResponse.of(token, tokenProvider.getExpirationMs(), userResponse);
     }

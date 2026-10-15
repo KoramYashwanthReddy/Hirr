@@ -2,6 +2,7 @@ package com.hyrrapp.modules.notification.service.impl;
 
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.persistence.PostgresIdempotentInsert;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.notification.dto.CreateNotificationCommand;
@@ -37,51 +38,21 @@ public class NotificationServiceImpl implements NotificationService {
     private final NotificationPreferenceRepository notificationPreferenceRepository;
     private final UserRepository userRepository;
     private final com.hyrrapp.modules.email.service.EmailCommunicationService emailCommunicationService;
+    private final PostgresIdempotentInsert idempotentInsert;
 
     private User getUserByEmail(String identifier) {
         if (identifier == null || identifier.isBlank()) {
-            return userRepository.findAll().stream().findFirst()
-                    .orElseThrow(() -> new ResourceNotFoundException("No users found in database"));
+            throw new ResourceNotFoundException("Authenticated user is required");
         }
         String safeId = identifier.trim().toLowerCase();
         return userRepository.findByEmail(safeId)
-                .orElseGet(() -> userRepository.findAll().stream()
-                        .filter(u -> u.getEmail() != null && !u.getEmail().isBlank())
-                        .findFirst()
-                        .orElseThrow(() -> new ResourceNotFoundException("User not found with identifier: " + identifier)));
-    }
-
-    private void purgeDemoNotifications(Long userId) {
-        if (userId == null) return;
-        try {
-            java.util.List<Notification> userNotifs = notificationRepository.findByUserId(userId, org.springframework.data.domain.Pageable.unpaged()).getContent();
-            java.util.List<Notification> demoNotifs = userNotifs.stream()
-                    .filter(this::isDemoNotification)
-                    .collect(java.util.stream.Collectors.toList());
-            if (!demoNotifs.isEmpty()) {
-                notificationRepository.deleteAll(demoNotifs);
-                log.info("Purged {} legacy demo notifications for user ID {}", demoNotifs.size(), userId);
-            }
-        } catch (Exception ex) {
-            log.warn("Failed to purge demo notifications: {}", ex.getMessage());
-        }
-    }
-
-    private boolean isDemoNotification(Notification n) {
-        if (n == null) return false;
-        String text = ((n.getTitle() != null ? n.getTitle() : "") + " " + (n.getMessage() != null ? n.getMessage() : "")).toLowerCase();
-        return text.contains("priya sharma") ||
-                text.contains("uber infrastructure") ||
-                text.contains("stripe talent team") ||
-                text.contains("amazon web services") ||
-                text.contains("senior full stack engineer at google");
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with identifier: " + identifier));
     }
 
     @Override
     @Transactional
     public PageResponse<NotificationResponse> getNotifications(String userEmail, Pageable pageable) {
         User user = getUserByEmail(userEmail);
-        purgeDemoNotifications(user.getId());
         Page<Notification> page = notificationRepository.findByUserId(user.getId(), pageable);
         return NotificationMapper.toPageResponse(page);
     }
@@ -90,7 +61,6 @@ public class NotificationServiceImpl implements NotificationService {
     @Transactional
     public PageResponse<NotificationResponse> getUnreadNotifications(String userEmail, Pageable pageable) {
         User user = getUserByEmail(userEmail);
-        purgeDemoNotifications(user.getId());
         Page<Notification> page = notificationRepository.findByUserIdAndStatus(user.getId(), NotificationStatus.UNREAD, pageable);
         return NotificationMapper.toPageResponse(page);
     }
@@ -99,7 +69,6 @@ public class NotificationServiceImpl implements NotificationService {
     @Transactional
     public UnreadNotificationCountResponse getUnreadCount(String userEmail) {
         User user = getUserByEmail(userEmail);
-        purgeDemoNotifications(user.getId());
         long count = notificationRepository.countByUserIdAndStatus(user.getId(), NotificationStatus.UNREAD);
         return UnreadNotificationCountResponse.builder()
                 .count(count)
@@ -155,8 +124,18 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     @Transactional
     public NotificationResponse createNotification(CreateNotificationCommand command) {
+        if (command == null || command.getUserId() == null || command.getType() == null) {
+            throw new IllegalArgumentException("Notification command and recipient/type are required");
+        }
         User user = userRepository.findById(command.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", command.getUserId()));
+
+        if (command.getIdempotencyKey() != null && !command.getIdempotencyKey().isBlank()) {
+            Optional<Notification> existing = notificationRepository.findByIdempotencyKey(command.getIdempotencyKey());
+            if (existing.isPresent()) {
+                return NotificationMapper.toResponse(existing.get());
+            }
+        }
 
         Optional<NotificationPreference> prefOpt = notificationPreferenceRepository.findByUserId(user.getId());
         if (prefOpt.isPresent()) {
@@ -169,6 +148,23 @@ public class NotificationServiceImpl implements NotificationService {
                 log.debug("Notification type {} disabled in preferences for user ID: {}", command.getType(), user.getId());
                 return null;
             }
+            if (!pref.isInAppNotificationsEnabled()) {
+                log.debug("In-app notifications disabled for user ID: {}", user.getId());
+                if (pref.isEmailNotificationsEnabled()) {
+                    Notification synthetic = Notification.builder()
+                            .user(user)
+                            .type(command.getType())
+                            .title(command.getTitle())
+                            .message(command.getMessage())
+                            .status(NotificationStatus.UNREAD)
+                            .relatedResourceType(command.getRelatedResourceType())
+                            .relatedResourceId(command.getRelatedResourceId())
+                            .idempotencyKey(command.getIdempotencyKey())
+                            .build();
+                    dispatchEmailNotification(user, synthetic);
+                }
+                return null;
+            }
         }
 
         Notification notification = Notification.builder()
@@ -179,16 +175,24 @@ public class NotificationServiceImpl implements NotificationService {
                 .status(NotificationStatus.UNREAD)
                 .relatedResourceType(command.getRelatedResourceType())
                 .relatedResourceId(command.getRelatedResourceId())
+                .idempotencyKey(command.getIdempotencyKey())
                 .build();
 
-        Notification saved;
-        try {
-            saved = notificationRepository.save(notification);
-        } catch (Exception e) {
-            log.warn("Failed to save notification with type {}, retrying with GENERAL type: {}", command.getType(), e.getMessage());
-            notification.setType(NotificationType.GENERAL);
-            saved = notificationRepository.save(notification);
+        PostgresIdempotentInsert.InsertResult insertResult = idempotentInsert == null
+                ? null : idempotentInsert.notification(notification);
+        if (insertResult != null && insertResult.handled()) {
+            if (insertResult.insertedId().isEmpty()) {
+                Notification existing = notificationRepository.findByIdempotencyKey(command.getIdempotencyKey())
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Idempotency conflict occurred but the winning notification is not visible"));
+                return NotificationMapper.toResponse(existing);
+            }
+            notification = notificationRepository.findById(insertResult.insertedId().getAsLong())
+                    .orElseThrow(() -> new IllegalStateException("Inserted notification could not be reloaded"));
+        } else {
+            notification = notificationRepository.save(notification);
         }
+        Notification saved = notification;
         if (saved != null) {
             log.info("Notification ID {} created for user ID {}", saved.getId(), user.getId());
         }
@@ -201,46 +205,69 @@ public class NotificationServiceImpl implements NotificationService {
 
     private void dispatchEmailNotification(User user, Notification notification) {
         if (user == null || user.getEmail() == null || user.getEmail().isBlank()) return;
-        try {
-            com.hyrrapp.modules.email.entity.EmailType emailType = com.hyrrapp.modules.email.entity.EmailType.GENERAL;
-            if (notification.getType() == NotificationType.APPLICATION_CREATED) emailType = com.hyrrapp.modules.email.entity.EmailType.APPLICATION_CREATED;
-            else if (notification.getType() == NotificationType.APPLICATION_STATUS_CHANGED) emailType = com.hyrrapp.modules.email.entity.EmailType.APPLICATION_STATUS_CHANGED;
-            else if (notification.getType() == NotificationType.INTERVIEW_REMINDER) emailType = com.hyrrapp.modules.email.entity.EmailType.INTERVIEW_REMINDER;
-
-            String candidateName = user.getName() != null && !user.getName().isBlank() ? user.getName() : user.getEmail();
-            String titleStr = notification.getTitle() != null ? notification.getTitle() : "New Notification";
-            String msgStr = notification.getMessage() != null ? notification.getMessage() : "";
-
-            java.util.Map<String, Object> templateVars = new java.util.HashMap<>();
-            templateVars.put("userName", candidateName);
-            templateVars.put("name", candidateName);
-            templateVars.put("recipientName", candidateName);
-            templateVars.put("toEmail", user.getEmail());
-            templateVars.put("title", titleStr);
-            templateVars.put("noticeTitle", titleStr);
-            templateVars.put("noticeRef", "NTF-" + (notification.getId() != null ? notification.getId() : System.currentTimeMillis() % 10000));
-            templateVars.put("noticePriority", "Standard");
-            templateVars.put("message", msgStr);
-            templateVars.put("htmlMessage", "<p style=\"margin:0; font-size:14.5px; color:#475569; line-height:1.65;\">" + msgStr + "</p>");
-            templateVars.put("releaseNotesUrl", "/app/user/notifications/notifications.html");
-            templateVars.put("statusPageUrl", "/app/user/dashboard/dashboard.html");
-            templateVars.put("supportUrl", "/app/user/help/help.html");
-
-            com.hyrrapp.modules.email.dto.SendEmailRequest emailReq = com.hyrrapp.modules.email.dto.SendEmailRequest.builder()
-                    .userId(user.getId())
-                    .recipientEmail(user.getEmail())
-                    .recipientName(candidateName)
-                    .emailType(emailType)
-                    .subject("HirrApp Notification: " + titleStr)
-                    .templateVariables(templateVars)
-                    .relatedResourceType(notification.getRelatedResourceType() != null ? notification.getRelatedResourceType().name() : "GENERAL")
-                    .relatedResourceId(notification.getRelatedResourceId())
-                    .build();
-
-            emailCommunicationService.sendEmail(emailReq);
-        } catch (Exception ex) {
-            log.warn("Email dispatch failed for notification ID {}: {}", notification.getId(), ex.getMessage());
+        Optional<NotificationPreference> prefOpt = notificationPreferenceRepository.findByUserId(user.getId());
+        if (prefOpt.isPresent()) {
+            NotificationPreference pref = prefOpt.get();
+            if (!pref.isEnabled() || !pref.isEmailNotificationsEnabled() || !isCategoryEnabled(pref, notification.getType())) {
+                log.debug("Email delivery suppressed by preferences for user ID: {}, type: {}", user.getId(), notification.getType());
+                return;
+            }
         }
+        com.hyrrapp.modules.email.entity.EmailType emailType = com.hyrrapp.modules.email.entity.EmailType.GENERAL;
+        if (notification.getType() == NotificationType.APPLICATION_CREATED) emailType = com.hyrrapp.modules.email.entity.EmailType.APPLICATION_CREATED;
+        else if (notification.getType() == NotificationType.APPLICATION_STATUS_CHANGED) emailType = com.hyrrapp.modules.email.entity.EmailType.APPLICATION_STATUS_CHANGED;
+        else if (notification.getType() == NotificationType.INTERVIEW_REMINDER) emailType = com.hyrrapp.modules.email.entity.EmailType.INTERVIEW_REMINDER;
+        else if (notification.getType() == NotificationType.COMPANY_APPROVED) emailType = com.hyrrapp.modules.email.entity.EmailType.COMPANY_APPROVED;
+        else if (notification.getType() == NotificationType.COMPANY_VERIFICATION_REJECTED) emailType = com.hyrrapp.modules.email.entity.EmailType.COMPANY_REJECTED;
+        else if (notification.getType() == NotificationType.VERIFICATION_STAGE_SUBMITTED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_SUBMITTED;
+        else if (notification.getType() == NotificationType.VERIFICATION_RESUBMITTED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_RESUBMITTED;
+        else if (notification.getType() == NotificationType.VERIFICATION_ACTION_REQUIRED || notification.getType() == NotificationType.CORRECTION_REQUEST_CREATED)
+            emailType = com.hyrrapp.modules.email.entity.EmailType.COMPANY_VERIFICATION_ACTION_REQUIRED;
+        else if (notification.getType() == NotificationType.VERIFICATION_CASE_ASSIGNED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_ASSIGNED;
+        else if (notification.getType() == NotificationType.VERIFICATION_REVIEWER_REASSIGNED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_REASSIGNED;
+        else if (notification.getType() == NotificationType.VERIFICATION_SLA_WARNING) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_DEADLINE_APPROACHING;
+        else if (notification.getType() == NotificationType.VERIFICATION_SLA_BREACHED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_OVERDUE;
+        else if (notification.getType() == NotificationType.VERIFICATION_ESCALATED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_ESCALATED;
+        else if (notification.getType() == NotificationType.VERIFICATION_REVERIFICATION_REQUIRED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_REVERIFICATION_REQUIRED;
+
+        String candidateName = user.getName() != null && !user.getName().isBlank() ? user.getName() : user.getEmail();
+        String titleStr = notification.getTitle() != null ? notification.getTitle() : "New Notification";
+        String msgStr = notification.getMessage() != null ? notification.getMessage() : "";
+
+        java.util.Map<String, Object> templateVars = new java.util.HashMap<>();
+        templateVars.put("userName", candidateName);
+        templateVars.put("name", candidateName);
+        templateVars.put("recipientName", candidateName);
+        templateVars.put("toEmail", user.getEmail());
+        templateVars.put("title", titleStr);
+        templateVars.put("noticeTitle", titleStr);
+        templateVars.put("noticeRef", "NTF-" + (notification.getId() != null ? notification.getId() : System.currentTimeMillis() % 10000));
+        templateVars.put("noticePriority", "Standard");
+        templateVars.put("message", msgStr);
+        templateVars.put("htmlMessage", "<p style=\"margin:0; font-size:14.5px; color:#475569; line-height:1.65;\">" + escapeHtml(msgStr) + "</p>");
+        templateVars.put("releaseNotesUrl", "/app/user/notifications/notifications.html");
+        templateVars.put("statusPageUrl", "/app/user/dashboard/dashboard.html");
+        templateVars.put("supportUrl", "/app/user/help/help.html");
+
+        com.hyrrapp.modules.email.dto.SendEmailRequest emailReq = com.hyrrapp.modules.email.dto.SendEmailRequest.builder()
+                .userId(user.getId())
+                .recipientEmail(user.getEmail())
+                .recipientName(candidateName)
+                .emailType(emailType)
+                .subject("HirrApp Notification: " + titleStr)
+                .templateVariables(templateVars)
+                .relatedResourceType(notification.getRelatedResourceType() != null ? notification.getRelatedResourceType().name() : "GENERAL")
+                .relatedResourceId(notification.getRelatedResourceId())
+                .idempotencyKey(notification.getIdempotencyKey() == null ? null : notification.getIdempotencyKey() + ":email")
+                .build();
+
+        emailCommunicationService.sendEmail(emailReq);
+    }
+
+    private String escapeHtml(String value) {
+        return value == null ? "" : value.replace("&", "&amp;")
+                .replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&#39;");
     }
 
     private boolean isCategoryEnabled(NotificationPreference pref, NotificationType type) {
@@ -253,7 +280,21 @@ public class NotificationServiceImpl implements NotificationService {
             case INTERVIEW_CREATED, INTERVIEW_RESCHEDULED, INTERVIEW_CANCELLED, INTERVIEW_COMPLETED, INTERVIEW_NO_SHOW ->
                     pref.isInterviewNotificationsEnabled();
             case INTERVIEW_REMINDER -> pref.isInterviewReminderNotificationsEnabled();
-            case GENERAL, COMPANY_INVITATION, ROLE_ACTIVATED, INVITATION_ACCEPTED, INVITATION_REVOKED, INVITATION_EXPIRED ->
+            case VERIFICATION_CASE_CREATED, VERIFICATION_STARTED, VERIFICATION_STAGE_AVAILABLE,
+                    VERIFICATION_STAGE_SUBMITTED, VERIFICATION_STAGE_APPROVED, VERIFICATION_STAGE_REJECTED,
+                    VERIFICATION_ACTION_REQUIRED, VERIFICATION_STATUS_CHANGED, VERIFICATION_COMPLETED,
+                    VERIFICATION_EVIDENCE_UPLOADED, CORRECTION_REQUEST_CREATED, CORRECTION_REQUEST_UPDATED,
+                    CORRECTION_RESPONSE_SUBMITTED, VERIFICATION_RESUBMITTED, ADDITIONAL_CORRECTION_REQUIRED,
+                    VERIFICATION_CASE_ASSIGNED, VERIFICATION_REVIEWER_REASSIGNED,
+                    VERIFICATION_REVIEWER_ACTION_REQUIRED, VERIFICATION_MESSAGE_RECEIVED,
+                    CLARIFICATION_REQUESTED, COMPANY_APPROVED, COMPANY_VERIFICATION_REJECTED,
+                    COMPANY_SUSPENDED, COMPANY_STATUS_CHANGED, COMPANY_REGISTRATION_RECEIVED,
+                    VERIFICATION_REVERIFICATION_REQUIRED ->
+                    pref.isVerificationNotificationsEnabled();
+            case VERIFICATION_SLA_WARNING, VERIFICATION_SLA_BREACHED, VERIFICATION_ESCALATED ->
+                    pref.isDeadlineReminderNotificationsEnabled();
+            case GENERAL, COMPANY_INVITATION, ROLE_ACTIVATED, INVITATION_ACCEPTED, INVITATION_REVOKED, INVITATION_EXPIRED,
+                    EMAIL_VERIFICATION_COMPLETED, NETWORK_NEW_FOLLOWER, NETWORK_COMPANY_FOLLOWER ->
                     pref.isGeneralNotificationsEnabled();
             default -> true;
         };
@@ -281,6 +322,19 @@ public class NotificationServiceImpl implements NotificationService {
         preference.setInterviewNotificationsEnabled(Boolean.TRUE.equals(request.getInterviewNotificationsEnabled()));
         preference.setInterviewReminderNotificationsEnabled(Boolean.TRUE.equals(request.getInterviewReminderNotificationsEnabled()));
         preference.setGeneralNotificationsEnabled(Boolean.TRUE.equals(request.getGeneralNotificationsEnabled()));
+
+        if (request.getEmailNotificationsEnabled() != null) {
+            preference.setEmailNotificationsEnabled(request.getEmailNotificationsEnabled());
+        }
+        if (request.getInAppNotificationsEnabled() != null) {
+            preference.setInAppNotificationsEnabled(request.getInAppNotificationsEnabled());
+        }
+        if (request.getVerificationNotificationsEnabled() != null) {
+            preference.setVerificationNotificationsEnabled(request.getVerificationNotificationsEnabled());
+        }
+        if (request.getDeadlineReminderNotificationsEnabled() != null) {
+            preference.setDeadlineReminderNotificationsEnabled(request.getDeadlineReminderNotificationsEnabled());
+        }
 
         NotificationPreference saved = notificationPreferenceRepository.save(preference);
         log.info("Notification preferences updated for user {}", user.getEmail());

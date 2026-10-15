@@ -2,10 +2,12 @@ package com.hyrrapp.modules.email.service;
 
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.persistence.PostgresIdempotentInsert;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.email.dto.EmailProviderResult;
+import com.hyrrapp.modules.email.config.EmailProperties;
 import com.hyrrapp.modules.email.dto.EmailResponse;
 import com.hyrrapp.modules.email.dto.SendEmailRequest;
 import com.hyrrapp.modules.email.entity.EmailMessage;
@@ -27,6 +29,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -59,6 +63,18 @@ class EmailCommunicationServiceTest {
     @Mock
     private NotificationPreferenceRepository notificationPreferenceRepository;
 
+    @Mock
+    private EmailProperties emailProperties;
+
+    @Mock
+    private PlatformTransactionManager transactionManager;
+
+    @Mock
+    private TransactionStatus transactionStatus;
+
+    @Mock
+    private PostgresIdempotentInsert idempotentInsert;
+
     @InjectMocks
     private EmailCommunicationServiceImpl emailCommunicationService;
 
@@ -66,6 +82,7 @@ class EmailCommunicationServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(transactionManager.getTransaction(any())).thenReturn(transactionStatus);
         testUser = User.builder()
                 .id(1L)
                 .name("Alice Smith")
@@ -78,7 +95,7 @@ class EmailCommunicationServiceTest {
     }
 
     @Test
-    @DisplayName("sendEmail: should render template, persist QUEUED, deliver via provider, and update to SENT")
+    @DisplayName("sendEmail: persists a QUEUED email without calling the provider")
     void testSendEmailSuccess() {
         SendEmailRequest request = SendEmailRequest.builder()
                 .userId(1L)
@@ -95,7 +112,7 @@ class EmailCommunicationServiceTest {
         when(emailTemplateService.render(eq(EmailType.APPLICATION_CREATED), any()))
                 .thenReturn("<html>Rendered Google</html>");
 
-        when(emailMessageRepository.save(any(EmailMessage.class))).thenAnswer(inv -> {
+        when(emailMessageRepository.saveAndFlush(any(EmailMessage.class))).thenAnswer(inv -> {
             EmailMessage msg = inv.getArgument(0);
             if (msg.getId() == null) {
                 msg.setId(10L);
@@ -104,23 +121,20 @@ class EmailCommunicationServiceTest {
             return msg;
         });
 
-        when(emailProvider.send(any(EmailMessage.class)))
-                .thenReturn(EmailProviderResult.success("smtp-msg-123"));
-
         EmailResponse response = emailCommunicationService.sendEmail(request);
 
         assertThat(response).isNotNull();
         assertThat(response.getId()).isEqualTo(10L);
-        assertThat(response.getStatus()).isEqualTo(EmailStatus.SENT);
-        assertThat(response.getProviderMessageId()).isEqualTo("smtp-msg-123");
-        assertThat(response.getAttemptCount()).isEqualTo(1);
-        assertThat(response.getSentAt()).isNotNull();
+        assertThat(response.getStatus()).isEqualTo(EmailStatus.QUEUED);
+        assertThat(response.getAttemptCount()).isZero();
+        assertThat(response.getSentAt()).isNull();
         assertThat(response.getFailureReason()).isNull();
+        verify(emailProvider, never()).send(any());
     }
 
     @Test
-    @DisplayName("sendEmail: should record FAILED status when provider delivery fails")
-    void testSendEmailFailure() {
+    @DisplayName("queued email: retries a failed provider attempt with a future retry time")
+    void testQueuedEmailFailureSchedulesRetry() {
         SendEmailRequest request = SendEmailRequest.builder()
                 .userId(1L)
                 .recipientEmail("alice@example.com")
@@ -132,7 +146,7 @@ class EmailCommunicationServiceTest {
         when(emailTemplateService.getDefaultSubject(eq(EmailType.WELCOME), any())).thenReturn("Welcome");
         when(emailTemplateService.render(eq(EmailType.WELCOME), any())).thenReturn("<html>Welcome</html>");
 
-        when(emailMessageRepository.save(any(EmailMessage.class))).thenAnswer(inv -> {
+        when(emailMessageRepository.saveAndFlush(any(EmailMessage.class))).thenAnswer(inv -> {
             EmailMessage msg = inv.getArgument(0);
             if (msg.getId() == null) {
                 msg.setId(11L);
@@ -141,15 +155,67 @@ class EmailCommunicationServiceTest {
             return msg;
         });
 
-        when(emailProvider.send(any(EmailMessage.class)))
-                .thenReturn(EmailProviderResult.failure("SMTP timeout"));
+        EmailResponse queued = emailCommunicationService.sendEmail(request);
+        EmailMessage queuedEntity = EmailMessage.builder().id(11L).emailType(EmailType.WELCOME)
+                .recipientEmail("alice@example.com").subject("Welcome").renderedBody("<html>Welcome</html>")
+                .status(EmailStatus.QUEUED).attemptCount(0).createdAt(LocalDateTime.now()).build();
+        when(emailProperties.isEnabled()).thenReturn(true);
+        when(emailMessageRepository.findReadyForDelivery(eq(List.of(EmailStatus.QUEUED, EmailStatus.RETRY_SCHEDULED)), eq(5), any(), any(), any()))
+                .thenReturn(List.of(queuedEntity));
+        when(emailMessageRepository.saveAllAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(emailMessageRepository.findById(11L)).thenReturn(Optional.of(queuedEntity));
+        when(emailProvider.send(any(EmailMessage.class))).thenReturn(EmailProviderResult.failure("MailConnectException"));
+        when(emailMessageRepository.save(any(EmailMessage.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        EmailResponse response = emailCommunicationService.sendEmail(request);
+        int processed = emailCommunicationService.processQueuedEmails();
 
-        assertThat(response).isNotNull();
-        assertThat(response.getStatus()).isEqualTo(EmailStatus.FAILED);
-        assertThat(response.getFailureReason()).isEqualTo("SMTP timeout");
-        assertThat(response.getFailedAt()).isNotNull();
+        assertThat(queued.getStatus()).isEqualTo(EmailStatus.QUEUED);
+        assertThat(processed).isEqualTo(1);
+        assertThat(queuedEntity.getStatus()).isEqualTo(EmailStatus.RETRY_SCHEDULED);
+        assertThat(queuedEntity.getFailureReason()).isEqualTo("PROVIDER_DELIVERY_FAILURE");
+        assertThat(queuedEntity.getNextAttemptAt()).isAfter(LocalDateTime.now());
+    }
+
+    @Test
+    @DisplayName("delivery worker: records provider acceptance as SENT")
+    void testDeliveryWorkerRecordsProviderAcceptance() {
+        EmailMessage queued = EmailMessage.builder().id(33L).emailType(EmailType.COMPANY_APPROVED)
+                .recipientEmail("alice@example.com").subject("Approved").renderedBody("<p>Approved</p>")
+                .status(EmailStatus.QUEUED).attemptCount(0).createdAt(LocalDateTime.now()).build();
+        when(emailProperties.isEnabled()).thenReturn(true);
+        when(emailMessageRepository.findReadyForDelivery(eq(List.of(EmailStatus.QUEUED, EmailStatus.RETRY_SCHEDULED)), eq(5), any(), any(), any()))
+                .thenReturn(List.of(queued));
+        when(emailMessageRepository.saveAllAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(emailMessageRepository.findById(33L)).thenReturn(Optional.of(queued));
+        when(emailProvider.send(queued)).thenReturn(EmailProviderResult.success("smtp-accepted-33"));
+        when(emailMessageRepository.save(any(EmailMessage.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(emailCommunicationService.processQueuedEmails()).isEqualTo(1);
+        assertThat(queued.getStatus()).isEqualTo(EmailStatus.SENT);
+        assertThat(queued.getProviderMessageId()).isEqualTo("smtp-accepted-33");
+        assertThat(queued.getAttemptCount()).isEqualTo(1);
+        assertThat(queued.getSentAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("delivery worker: stops after five failed provider attempts")
+    void testDeliveryWorkerExhaustsRetries() {
+        EmailMessage queued = EmailMessage.builder().id(34L).emailType(EmailType.GENERAL)
+                .recipientEmail("alice@example.com").subject("Notice").renderedBody("<p>Notice</p>")
+                .status(EmailStatus.RETRY_SCHEDULED).attemptCount(4).createdAt(LocalDateTime.now()).build();
+        when(emailProperties.isEnabled()).thenReturn(true);
+        when(emailMessageRepository.findReadyForDelivery(eq(List.of(EmailStatus.QUEUED, EmailStatus.RETRY_SCHEDULED)), eq(5), any(), any(), any()))
+                .thenReturn(List.of(queued));
+        when(emailMessageRepository.saveAllAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(emailMessageRepository.findById(34L)).thenReturn(Optional.of(queued));
+        when(emailProvider.send(queued)).thenReturn(EmailProviderResult.failure("MailConnectException"));
+        when(emailMessageRepository.save(any(EmailMessage.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        emailCommunicationService.processQueuedEmails();
+
+        assertThat(queued.getStatus()).isEqualTo(EmailStatus.FAILED);
+        assertThat(queued.getAttemptCount()).isEqualTo(5);
+        assertThat(queued.getNextAttemptAt()).isNull();
     }
 
     @Test
@@ -177,6 +243,37 @@ class EmailCommunicationServiceTest {
         assertThat(response.getId()).isEqualTo(20L);
         assertThat(response.getStatus()).isEqualTo(EmailStatus.SENT);
         verify(emailProvider, never()).send(any());
+    }
+
+    @Test
+    @DisplayName("sendEmail: PostgreSQL conflict returns the winner and propagates unrelated persistence errors")
+    void testSendEmailConflictAndPersistenceFailure() {
+        SendEmailRequest request = SendEmailRequest.builder().userId(1L)
+                .recipientEmail("alice@example.com").emailType(EmailType.GENERAL)
+                .subject("Notice").templateVariables(Map.of())
+                .idempotencyKey("tenant:9:event:77:user:1:email").build();
+        EmailMessage existing = EmailMessage.builder().id(301L).user(testUser).emailType(EmailType.GENERAL)
+                .recipientEmail("alice@example.com").subject("Notice").renderedBody("body")
+                .status(EmailStatus.QUEUED).idempotencyKey(request.getIdempotencyKey())
+                .createdAt(LocalDateTime.now()).build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        when(notificationPreferenceRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(emailTemplateService.render(eq(EmailType.GENERAL), any())).thenReturn("body");
+        when(idempotentInsert.email(any())).thenReturn(
+                new PostgresIdempotentInsert.InsertResult(true, java.util.OptionalLong.empty()));
+        when(emailMessageRepository.findByIdempotencyKey(request.getIdempotencyKey())).thenReturn(Optional.of(existing));
+
+        EmailResponse response = emailCommunicationService.sendEmail(request);
+        assertThat(response.getId()).isEqualTo(301L);
+        verify(emailMessageRepository, never()).saveAndFlush(any());
+
+        when(idempotentInsert.email(any())).thenThrow(new IllegalStateException("database unavailable"));
+        assertThatThrownBy(() -> emailCommunicationService.sendEmail(
+                SendEmailRequest.builder().userId(1L).recipientEmail("alice@example.com")
+                        .emailType(EmailType.GENERAL).subject("Notice").templateVariables(Map.of())
+                        .idempotencyKey("tenant:9:event:78:user:1:email").build()))
+                .isInstanceOf(IllegalStateException.class).hasMessage("database unavailable");
     }
 
     @Test
@@ -284,7 +381,7 @@ class EmailCommunicationServiceTest {
     }
 
     @Test
-    @DisplayName("retryFailedEmail: should retry failed email and update to SENT when provider succeeds")
+    @DisplayName("retryFailedEmail: requeues only the owner's failed email")
     void testRetryFailedEmailSuccess() {
         EmailMessage message = EmailMessage.builder()
                 .id(7L)
@@ -299,15 +396,13 @@ class EmailCommunicationServiceTest {
 
         when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(testUser));
         when(emailMessageRepository.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(message));
-        when(emailProvider.send(any(EmailMessage.class)))
-                .thenReturn(EmailProviderResult.success("retry-msg-id-777"));
         when(emailMessageRepository.save(any(EmailMessage.class))).thenAnswer(inv -> inv.getArgument(0));
 
         EmailResponse response = emailCommunicationService.retryFailedEmail(7L, "alice@example.com");
 
-        assertThat(response.getStatus()).isEqualTo(EmailStatus.SENT);
-        assertThat(response.getAttemptCount()).isEqualTo(2);
-        assertThat(response.getProviderMessageId()).isEqualTo("retry-msg-id-777");
+        assertThat(response.getStatus()).isEqualTo(EmailStatus.QUEUED);
+        assertThat(response.getAttemptCount()).isEqualTo(1);
+        verify(emailProvider, never()).send(any());
         assertThat(response.getFailureReason()).isNull();
     }
 
@@ -328,6 +423,19 @@ class EmailCommunicationServiceTest {
         EmailResponse response = emailCommunicationService.retryFailedEmail(8L, "alice@example.com");
 
         assertThat(response.getStatus()).isEqualTo(EmailStatus.SENT);
+        verify(emailProvider, never()).send(any());
+    }
+
+    @Test
+    @DisplayName("retryFailedEmail: must not fall back to an unowned email record")
+    void testRetryFailedEmailRejectsNonOwner() {
+        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(testUser));
+        when(emailMessageRepository.findByIdAndUserId(99L, 1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> emailCommunicationService.retryFailedEmail(99L, "alice@example.com"))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(emailMessageRepository, never()).findById(99L);
         verify(emailProvider, never()).send(any());
     }
 }

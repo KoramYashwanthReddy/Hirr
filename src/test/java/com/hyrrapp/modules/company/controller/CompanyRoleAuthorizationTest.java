@@ -49,6 +49,9 @@ class CompanyRoleAuthorizationTest {
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
+    @Autowired(required = false)
+    private com.hyrrapp.modules.company.repository.CompanyDuplicateInvestigationRepository duplicateInvestigationRepository;
+
     private Company companyA;
     private Company companyB;
 
@@ -59,6 +62,9 @@ class CompanyRoleAuthorizationTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
 
+        if (duplicateInvestigationRepository != null) {
+            duplicateInvestigationRepository.deleteAll();
+        }
         companyMemberRepository.deleteAll();
         companyRepository.deleteAll();
         userRepository.deleteAll();

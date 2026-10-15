@@ -6,6 +6,10 @@ import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.company.entity.*;
 import com.hyrrapp.modules.company.repository.CompanyVerificationCaseRepository;
 import com.hyrrapp.modules.company.service.CompanyWorkflowEngineService;
+import com.hyrrapp.modules.notification.entity.NotificationType;
+import com.hyrrapp.modules.notification.entity.Notification;
+import com.hyrrapp.modules.notification.repository.NotificationRepository;
+import com.hyrrapp.modules.email.repository.EmailMessageRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.UUID;
 
@@ -36,6 +41,12 @@ public class CompanyWorkflowEngineTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
+    private EmailMessageRepository emailMessageRepository;
 
     private User admin;
     private User owner;
@@ -118,5 +129,65 @@ public class CompanyWorkflowEngineTest {
         Company updatedCompany = companyRepository.findById(company.getId()).orElse(null);
         assertNotNull(updatedCompany);
         assertEquals("CHANGES_REQUESTED", updatedCompany.getStatus());
+    }
+
+    @Test
+    @DisplayName("Repeated corrections on a case create distinct event-scoped notifications and emails")
+    public void testRepeatedRequestChangesUseDistinctEventKeys() {
+        workflowEngine.requestChanges(vCase.getId(), VerificationStageType.COMPANY_IDENTITY, admin,
+                "Legal name mismatch", "Please fix legal name");
+        workflowEngine.requestChanges(vCase.getId(), VerificationStageType.COMPANY_IDENTITY, admin,
+                "Registration number mismatch", "Please correct the registration number");
+
+        var notifications = notificationRepository.findByUserId(owner.getId(), PageRequest.of(0, 50)).getContent();
+        var changeNotifications = notifications.stream()
+                .filter(n -> n.getType() == NotificationType.VERIFICATION_ACTION_REQUIRED
+                        && vCase.getId().equals(n.getRelatedResourceId()))
+                .toList();
+        assertEquals(2, changeNotifications.size());
+        assertNotEquals(changeNotifications.get(0).getIdempotencyKey(), changeNotifications.get(1).getIdempotencyKey());
+        assertTrue(changeNotifications.stream().allMatch(n -> n.getIdempotencyKey().contains(
+                "tenant:" + company.getId() + ":verification:")));
+
+        var emails = emailMessageRepository.findByUserId(owner.getId(), PageRequest.of(0, 50)).getContent().stream()
+                .filter(email -> email.getIdempotencyKey() != null
+                        && email.getIdempotencyKey().contains(":verification-email:CHANGES_REQUESTED:"))
+                .toList();
+        assertEquals(2, emails.size());
+        assertNotEquals(emails.get(0).getIdempotencyKey(), emails.get(1).getIdempotencyKey());
+    }
+
+    @Test
+    @DisplayName("Reviewer assignment and escalation notify only the persisted assigned reviewer")
+    public void testReviewerAssignmentAndEscalationNotifications() {
+        User reviewer = User.builder()
+                .firstName("Review")
+                .lastName("User")
+                .name("Review User")
+                .email("reviewer-" + UUID.randomUUID() + "@hyrrapp.com")
+                .password("hash")
+                .role(Role.ADMIN)
+                .active(true)
+                .build();
+        reviewer = userRepository.save(reviewer);
+
+        workflowEngine.assignReviewer(vCase.getId(), admin, reviewer);
+        workflowEngine.assignReviewer(vCase.getId(), admin, reviewer);
+        workflowEngine.escalateCase(vCase.getId(), admin, "Priority review required");
+
+        var notifications = notificationRepository.findByUserId(reviewer.getId(), PageRequest.of(0, 20)).getContent();
+        assertTrue(notifications.stream().anyMatch(n -> n.getType() == NotificationType.VERIFICATION_CASE_ASSIGNED
+                && vCase.getId().equals(n.getRelatedResourceId()) && n.getIdempotencyKey() != null));
+        assertEquals(1, notifications.stream().filter(n -> n.getType() == NotificationType.VERIFICATION_CASE_ASSIGNED).count());
+        assertTrue(notifications.stream().anyMatch(n -> n.getType() == NotificationType.VERIFICATION_REVIEWER_ACTION_REQUIRED
+                && vCase.getId().equals(n.getRelatedResourceId())));
+        assertFalse(notificationRepository.findByUserId(owner.getId(), PageRequest.of(0, 20)).getContent().stream()
+                .anyMatch(n -> n.getType() == NotificationType.VERIFICATION_CASE_ASSIGNED
+                        || n.getType() == NotificationType.VERIFICATION_REVIEWER_ACTION_REQUIRED));
+
+        Notification assignment = notifications.stream()
+                .filter(n -> n.getType() == NotificationType.VERIFICATION_CASE_ASSIGNED)
+                .findFirst().orElseThrow();
+        assertTrue(emailMessageRepository.findByIdempotencyKey(assignment.getIdempotencyKey() + ":email").isPresent());
     }
 }

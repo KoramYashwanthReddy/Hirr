@@ -121,6 +121,7 @@ public class UserProfile {
         this.updatedAt = LocalDateTime.now();
     }
 
+    @Transient
     public Long getUserId() {
         return user != null ? user.getId() : null;
     }

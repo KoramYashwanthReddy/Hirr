@@ -28,4 +28,8 @@ public interface VerificationDocumentRepository extends JpaRepository<Verificati
     Optional<VerificationDocument> findTopByVerificationCaseIdAndDocumentTypeOrderByVersionNumberDesc(Long verificationCaseId, VerificationDocumentType documentType);
 
     List<VerificationDocument> findByVerificationCaseIdAndDocumentTypeOrderByVersionNumberDesc(Long verificationCaseId, VerificationDocumentType documentType);
+
+    Optional<VerificationDocument> findFirstByChecksumAndVerificationCaseCompanyIdNot(String checksum, Long companyId);
+
+    List<VerificationDocument> findByChecksumInAndVerificationCaseCompanyIdNot(List<String> checksums, Long companyId);
 }

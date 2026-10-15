@@ -31,4 +31,12 @@ public class UpdateNotificationPreferenceRequest {
 
     @NotNull(message = "generalNotificationsEnabled is required")
     private Boolean generalNotificationsEnabled;
+
+    private Boolean emailNotificationsEnabled;
+
+    private Boolean inAppNotificationsEnabled;
+
+    private Boolean verificationNotificationsEnabled;
+
+    private Boolean deadlineReminderNotificationsEnabled;
 }

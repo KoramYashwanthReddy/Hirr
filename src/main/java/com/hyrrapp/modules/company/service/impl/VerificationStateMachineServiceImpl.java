@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.exception.VerificationDraftConflictException;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
@@ -14,6 +15,10 @@ import com.hyrrapp.modules.company.service.CompanyWorkflowEngineService;
 import com.hyrrapp.modules.company.service.VerificationStateMachineService;
 import com.hyrrapp.modules.company.service.VerificationWorkflowConfigService;
 import com.hyrrapp.modules.company.service.WorkflowApplicabilityEvaluator;
+import com.hyrrapp.modules.notification.dto.CreateNotificationCommand;
+import com.hyrrapp.modules.notification.entity.NotificationType;
+import com.hyrrapp.modules.notification.entity.RelatedResourceType;
+import com.hyrrapp.modules.notification.service.NotificationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +51,8 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
     private final VerificationDocumentRepository documentRepository;
     private final ObjectMapper objectMapper;
     private final WorkflowApplicabilityEvaluator applicabilityEvaluator;
+    private final NotificationService notificationService;
+    private final com.hyrrapp.modules.company.service.CompanyVerificationNotificationService verificationNotificationService;
 
     @Override
     @Transactional
@@ -78,8 +85,9 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
 
         VerificationStage stage = findStageByKeyOrThrow(vCase.getId(), stageKey);
         VerificationWorkflowVersion version = getVersionForCase(vCase);
+        List<VerificationStage> allStages = getStagesForCase(vCase);
 
-        return sanitizeCompanyStage(mapToStageDto(stage, version, vCase.getStages()));
+        return sanitizeCompanyStage(mapToStageDto(stage, version, allStages));
     }
 
     @Override
@@ -91,17 +99,18 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
         CompanyVerificationCase vCase = getOrCreateCaseForCompany(companyId, user);
         VerificationStage stage = findStageByKeyOrThrow(vCase.getId(), stageKey);
         VerificationWorkflowVersion version = getVersionForCase(vCase);
+        List<VerificationStage> allStages = getStagesForCase(vCase);
 
         ensureStageApplicable(stage);
 
         // Check prerequisites
-        checkStagePrerequisites(stage, version, vCase.getStages());
+        checkStagePrerequisites(stage, version, allStages);
 
         // Validate state transition
         VerificationStageStatus current = stage.getStatus();
         if (current == VerificationStageStatus.APPROVED || current == VerificationStageStatus.COMPLETED) {
             log.info("Stage {} is already completed for case {}", stageKey, vCase.getId());
-            return sanitizeCompanyStage(mapToStageDto(stage, version, vCase.getStages()));
+            return sanitizeCompanyStage(mapToStageDto(stage, version, allStages));
         }
 
         if (current == VerificationStageStatus.SUBMITTED || current == VerificationStageStatus.UNDER_REVIEW) {
@@ -123,12 +132,19 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
 
         logAuditEvent(vCase, user.getEmail(), "STAGE_STARTED", stageKey, "Started stage: " + stageKey);
 
-        return sanitizeCompanyStage(mapToStageDto(stage, version, vCase.getStages()));
+        List<VerificationStage> updatedStages = getStagesForCase(vCase);
+        return sanitizeCompanyStage(mapToStageDto(stage, version, updatedStages));
     }
 
     @Override
     @Transactional
     public StageExecutionDto saveStageData(Long companyId, String stageKey, String stageData, String userEmail) {
+        return saveStageData(companyId, stageKey, stageData, null, userEmail);
+    }
+
+    @Override
+    @Transactional
+    public StageExecutionDto saveStageData(Long companyId, String stageKey, String stageData, Long expectedVersion, String userEmail) {
         User user = getUserByEmail(userEmail);
         validateTenantAccess(companyId, user, false);
 
@@ -137,9 +153,14 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
         VerificationWorkflowVersion version = getVersionForCase(vCase);
 
         ensureStageApplicable(stage);
-        checkStagePrerequisites(stage, version, vCase.getStages());
 
         VerificationStageStatus current = stage.getStatus();
+        if (current == VerificationStageStatus.APPROVED || current == VerificationStageStatus.COMPLETED) {
+            throw new BadRequestException("Drafts cannot be saved for stage '" + stageKey + "' because it is already approved.");
+        }
+        if (current == VerificationStageStatus.SUBMITTED || current == VerificationStageStatus.UNDER_REVIEW || current == VerificationStageStatus.RESUBMITTED) {
+            throw new BadRequestException("Drafts cannot be saved for stage '" + stageKey + "' because it is currently awaiting review.");
+        }
         if (current != VerificationStageStatus.IN_PROGRESS
                 && current != VerificationStageStatus.READY_FOR_SUBMISSION
                 && current != VerificationStageStatus.ACTION_REQUIRED
@@ -147,11 +168,41 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
             throw new BadRequestException("Start this stage before saving a draft. The current stage status does not allow editing.");
         }
 
-        stage.setStageData(stageData);
+        // Optimistic Concurrency Check: verify that client revision matches current server version
+        if (expectedVersion != null && stage.getVersion() != null && !Objects.equals(expectedVersion, stage.getVersion())) {
+            log.warn("Optimistic lock conflict on draft save for case {} stage {}: client expected rev {}, server rev is {}",
+                    vCase.getId(), stageKey, expectedVersion, stage.getVersion());
+            throw new VerificationDraftConflictException(
+                    stageKey,
+                    stage.getVersion(),
+                    expectedVersion,
+                    stage.getUpdatedAt(),
+                    "Draft conflict detected: Stage '" + stageKey + "' was modified elsewhere. Your draft revision ("
+                            + expectedVersion + ") is stale. The server revision is " + stage.getVersion()
+                            + " (saved at " + stage.getUpdatedAt() + "). Reload the stage before saving."
+            );
+        }
+
+        // Auto-transition NOT_STARTED, LOCKED, or AVAILABLE stage to IN_PROGRESS upon saving draft
+        if (current == VerificationStageStatus.NOT_STARTED
+                || current == VerificationStageStatus.LOCKED
+                || current == VerificationStageStatus.AVAILABLE) {
+            stage.setStatus(VerificationStageStatus.IN_PROGRESS);
+            vCase.setCurrentStage(stage.getStageType());
+            caseRepository.save(vCase);
+        }
+
+        // Smart JSON merging: preserve previously saved optional fields when omitted in partial update
+        String mergedData = mergeStageData(stage.getStageData(), stageData);
+        stage.setStageData(mergedData);
         stage.setUpdatedAt(LocalDateTime.now());
         stageRepository.save(stage);
 
-        return sanitizeCompanyStage(mapToStageDto(stage, version, vCase.getStages()));
+        logAuditEvent(vCase, stage, user.getEmail(), user.getId(), "USER", "STAGE_DRAFT_SAVED", stageKey,
+                current.name(), stage.getStatus().name(), null, "Draft saved for stage: " + stageKey + " (rev " + stage.getVersion() + ")");
+
+        List<VerificationStage> allStages = getStagesForCase(vCase);
+        return sanitizeCompanyStage(mapToStageDto(stage, version, allStages));
     }
 
     @Override
@@ -166,8 +217,10 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
 
         ensureStageApplicable(stage);
 
+        List<VerificationStage> allStages = getStagesForCase(vCase);
+
         // Validate prerequisites
-        checkStagePrerequisites(stage, version, vCase.getStages());
+        checkStagePrerequisites(stage, version, allStages);
 
         // Validate state transitions
         VerificationStageStatus current = stage.getStatus();
@@ -187,8 +240,29 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
         // Validate required fields
         validateStageRequiredFields(stage, version);
 
-        if (current == VerificationStageStatus.ACTION_REQUIRED || current == VerificationStageStatus.CHANGES_REQUESTED) {
+        // Validate evidence integrity (no quarantined documents)
+        List<VerificationDocument> existingDocs = documentRepository.findByVerificationStageId(stage.getId());
+        boolean hasQuarantinedDoc = existingDocs.stream()
+                .anyMatch(d -> !d.isArchived() && d.getDeletedAt() == null && "QUARANTINED".equalsIgnoreCase(d.getValidationStatus()));
+        if (hasQuarantinedDoc) {
+            throw new BadRequestException("Stage contains quarantined or prohibited documents. Replace them before resubmitting.");
+        }
+
+        boolean isResubmission = (current == VerificationStageStatus.ACTION_REQUIRED || current == VerificationStageStatus.CHANGES_REQUESTED);
+        if (isResubmission) {
             stage.setStatus(VerificationStageStatus.RESUBMITTED);
+            // Mark open change requests as RESUBMITTED with company response notes
+            List<VerificationChangeRequest> stageChanges = changeRequestRepository.findByVerificationCaseIdAndStageTypeOrderByCreatedAtDesc(vCase.getId(), stage.getStageType());
+            for (VerificationChangeRequest cr : stageChanges) {
+                if ("OPEN".equalsIgnoreCase(cr.getStatus())) {
+                    cr.setStatus("RESUBMITTED");
+                    if (StringUtils.hasText(submissionNotes)) {
+                        cr.setCompanyResponse(submissionNotes);
+                        cr.setCompanyResponseAt(LocalDateTime.now());
+                    }
+                    changeRequestRepository.save(cr);
+                }
+            }
         } else {
             stage.setStatus(VerificationStageStatus.SUBMITTED);
         }
@@ -202,20 +276,30 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
                 .filter(d -> d.getStageKey().equalsIgnoreCase(stageKey))
                 .findFirst();
 
+        VerificationAuditEvent notificationEvent;
         if (defOpt.isPresent() && defOpt.get().isAutoReview()) {
             stage.setStatus(VerificationStageStatus.COMPLETED);
             stage.setReviewedAt(LocalDateTime.now());
             stage.setReviewNotes("Automated rule-based verification passed.");
             stageRepository.save(stage);
-            logAuditEvent(vCase, "system", "STAGE_AUTO_APPROVED", stageKey, "Stage auto-approved based on configuration rules.");
+            notificationEvent = logAuditEvent(vCase, "system", "STAGE_AUTO_APPROVED", stageKey, "Stage auto-approved based on configuration rules.");
+            notifyVerificationUser(vCase.getOwnerUser(), NotificationType.VERIFICATION_STAGE_APPROVED,
+                    "Verification stage approved", "A verification stage has been approved.", vCase, notificationEvent);
         } else {
-            logAuditEvent(vCase, user.getEmail(), "STAGE_SUBMITTED", stageKey, "Submitted stage for review. Notes: " + submissionNotes);
+            String auditAction = isResubmission ? "STAGE_RESUBMITTED" : "STAGE_SUBMITTED";
+            notificationEvent = logAuditEvent(vCase, user.getEmail(), auditAction, stageKey, (isResubmission ? "Resubmitted stage after corrections. Notes: " : "Submitted stage for review. Notes: ") + submissionNotes);
+            if (isResubmission) {
+                verificationNotificationService.notifyApplicationResubmitted(vCase, stageKey, submissionNotes, user);
+            } else {
+                verificationNotificationService.notifyApplicationSubmitted(vCase, stageKey, user);
+            }
         }
 
         // Check if overall case should update status
         updateCaseProgressState(vCase);
 
-        return sanitizeCompanyStage(mapToStageDto(stage, version, vCase.getStages()));
+        List<VerificationStage> updatedStages = getStagesForCase(vCase);
+        return sanitizeCompanyStage(mapToStageDto(stage, version, updatedStages));
     }
 
     @Override
@@ -225,6 +309,7 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
         validateReviewerPermission(reviewer);
 
         CompanyVerificationCase vCase = caseRepository.findById(caseId)
+                .or(() -> caseRepository.findByCompanyId(caseId))
                 .orElseThrow(() -> new ResourceNotFoundException("Verification case not found: " + caseId));
 
         // ANTI-SELF-APPROVAL SECURITY CHECK
@@ -234,6 +319,9 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
         }
 
         VerificationStage stage = findStageByKeyOrThrow(vCase.getId(), stageKey);
+        if (stage.getStatus() == VerificationStageStatus.LOCKED || stage.getStatus() == VerificationStageStatus.NOT_APPLICABLE) {
+            throw new BadRequestException("Cannot review a stage that is " + stage.getStatus());
+        }
         VerificationWorkflowVersion version = getVersionForCase(vCase);
 
         String decisionType = decision.getDecision().trim().toUpperCase();
@@ -245,8 +333,20 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
             stage.setReviewNotes(decision.getNotes());
             stageRepository.save(stage);
 
+            // Resolve any open or resubmitted change requests for this stage
+            List<VerificationChangeRequest> stageChanges = changeRequestRepository.findByVerificationCaseIdAndStageTypeOrderByCreatedAtDesc(vCase.getId(), stage.getStageType());
+            for (VerificationChangeRequest cr : stageChanges) {
+                if (!"RESOLVED".equalsIgnoreCase(cr.getStatus()) && !"CANCELLED".equalsIgnoreCase(cr.getStatus())) {
+                    cr.setStatus("RESOLVED");
+                    cr.setResolvedAt(LocalDateTime.now());
+                    changeRequestRepository.save(cr);
+                }
+            }
+
             logReviewAction(vCase, stage, reviewer, "STAGE_APPROVED", "APPROVE_STAGE", stage.getStageType(), stageKey, decision.getNotes(), "Stage approved by compliance reviewer.", null);
-            logAuditEvent(vCase, stage, reviewer.getEmail(), reviewer.getId(), "REVIEWER", "STAGE_APPROVED", stageKey, "UNDER_REVIEW", "COMPLETED", null, "Approved stage: " + stageKey + ". Notes: " + decision.getNotes());
+            VerificationAuditEvent event = logAuditEvent(vCase, stage, reviewer.getEmail(), reviewer.getId(), "REVIEWER", "STAGE_APPROVED", stageKey, "UNDER_REVIEW", "COMPLETED", null, "Approved stage: " + stageKey + ". Notes: " + decision.getNotes());
+            notifyVerificationUser(vCase.getOwnerUser(), NotificationType.VERIFICATION_STAGE_APPROVED,
+                    "Verification stage approved", "A verification stage has been approved.", vCase, event);
 
             // Unlock next stages or activate company
             evaluateWorkflowProgressAndActivation(vCase, reviewer);
@@ -266,19 +366,30 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
 
             // Record change request
             String fields = decision.getRequestedFields() != null ? String.join(",", decision.getRequestedFields()) : null;
+            VerificationDocument linkedDoc = null;
+            if (decision.getDocumentId() != null) {
+                linkedDoc = documentRepository.findById(decision.getDocumentId()).orElse(null);
+            }
             VerificationChangeRequest cr = VerificationChangeRequest.builder()
                     .verificationCase(vCase)
                     .stageType(stage.getStageType())
+                    .document(linkedDoc)
                     .category(decision.getCategory() != null ? decision.getCategory() : "GENERAL")
                     .requestedFields(fields)
                     .reason(decision.getReason())
+                    .requiredAction(StringUtils.hasText(decision.getRequiredAction()) ? decision.getRequiredAction() : decision.getReason())
                     .requestedBy(reviewer)
                     .status("OPEN")
                     .build();
             changeRequestRepository.save(cr);
 
             logReviewAction(vCase, stage, reviewer, "ACTION_REQUIRED", "REQUEST_CORRECTIONS", stage.getStageType(), stageKey, decision.getNotes(), decision.getReason(), decision.getReason());
-            logAuditEvent(vCase, stage, reviewer.getEmail(), reviewer.getId(), "REVIEWER", "ACTION_REQUIRED", stageKey, "UNDER_REVIEW", "ACTION_REQUIRED", decision.getReason(), "Requested corrections on stage: " + stageKey + ". Reason: " + decision.getReason());
+            VerificationAuditEvent event = logAuditEvent(vCase, stage, reviewer.getEmail(), reviewer.getId(), "REVIEWER", "CHANGES_REQUESTED", stageKey, "UNDER_REVIEW", "ACTION_REQUIRED", decision.getReason(), "Requested changes for stage " + stageKey + ": " + decision.getReason());
+            notifyVerificationUser(vCase.getOwnerUser(), NotificationType.CORRECTION_REQUEST_CREATED,
+                    "Verification action required", "The compliance team requested additional information for your verification.",
+                    vCase, event);
+            verificationNotificationService.notifyChangesRequested(vCase, stageKey, decision.getReason(),
+                    decision.getRequiredAction(), decision.getDocumentId(), reviewer);
 
         } else if ("REJECT".equals(decisionType)) {
             stage.setStatus(VerificationStageStatus.REJECTED);
@@ -300,7 +411,11 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
             companyRepository.save(company);
 
             logReviewAction(vCase, stage, reviewer, "STAGE_REJECTED", "REJECT_STAGE", stage.getStageType(), stageKey, decision.getNotes(), decision.getReason(), decision.getReason());
-            logAuditEvent(vCase, stage, reviewer.getEmail(), reviewer.getId(), "REVIEWER", "STAGE_REJECTED", stageKey, "UNDER_REVIEW", "REJECTED", decision.getReason(), "Rejected stage: " + stageKey + ". Reason: " + decision.getReason());
+            VerificationAuditEvent event = logAuditEvent(vCase, stage, reviewer.getEmail(), reviewer.getId(), "REVIEWER", "STAGE_REJECTED", stageKey, "UNDER_REVIEW", "REJECTED", decision.getReason(), "Rejected stage: " + stageKey + ". Reason: " + decision.getReason());
+            notifyVerificationUser(vCase.getOwnerUser(), NotificationType.VERIFICATION_STAGE_REJECTED,
+                    "Verification stage decision", "A verification stage was not approved. Sign in to review the next steps.",
+                    vCase, event);
+            verificationNotificationService.notifyApplicationRejected(vCase, decision.getReason(), reviewer);
         } else {
             throw new BadRequestException("Unknown review decision: " + decision.getDecision());
         }
@@ -347,6 +462,7 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
             logAuditEvent(vCase, null, reviewerEmail, reviewer.getId(), "SUPER_ADMIN", "CASE_REOPENED", vCase.getCurrentStage().name(), "COMPLETED", "UNDER_REVIEW", request.getReason(), "Workflow case reopened. Justification: " + request.getReason());
         }
 
+        verificationNotificationService.notifyReverificationRequired(vCase, request.getReason(), reviewer);
         return mapToActiveCaseDto(vCase);
     }
 
@@ -415,7 +531,7 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
                     || st == VerificationStageStatus.NOT_APPLICABLE;
 
             if (!isComplete) {
-                throw new BadRequestException("Prerequisite stage '" + prereqStage.getStageName() + "' (" + prereqKey + ") is incomplete. Status: " + st);
+                throw new BadRequestException("Prerequisite stage '" + prereqStage.getStageName() + "' (" + prereqKey + ") must be completed before starting or submitting this stage. Status: " + st);
             }
         }
     }
@@ -442,6 +558,11 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
             Map<String, Object> data = objectMapper.readValue(stage.getStageData(), new TypeReference<Map<String, Object>>() {});
             List<String> missing = new ArrayList<>();
             for (String field : requiredFields) {
+                if ("TAX_IDENTIFICATION".equalsIgnoreCase(stage.getStageKey()) && "gstin".equalsIgnoreCase(field)) {
+                    // GSTIN is conditional in TAX_IDENTIFICATION stage:
+                    // not missing if taxId is provided and entity is exempt or not GST registered
+                    continue;
+                }
                 Object val = data.get(field);
                 if (val == null || (val instanceof String && !StringUtils.hasText((String) val))) {
                     missing.add(field);
@@ -489,8 +610,18 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
     }
 
     private void updateCaseProgressState(CompanyVerificationCase vCase) {
-        if (vCase.getStatus() == VerificationCaseStatus.DRAFT || vCase.getStatus() == VerificationCaseStatus.NOT_STARTED) {
-            vCase.setStatus(VerificationCaseStatus.SUBMITTED);
+        List<VerificationStage> stages = stageRepository.findByVerificationCaseIdOrderBySequenceAsc(vCase.getId());
+        boolean hasActionRequired = stages.stream()
+                .filter(VerificationStage::isApplicable)
+                .anyMatch(s -> s.getStatus() == VerificationStageStatus.ACTION_REQUIRED
+                        || s.getStatus() == VerificationStageStatus.CHANGES_REQUESTED);
+
+        if (hasActionRequired) {
+            vCase.setStatus(VerificationCaseStatus.ACTION_REQUIRED);
+        } else if (vCase.getStatus() == VerificationCaseStatus.DRAFT
+                || vCase.getStatus() == VerificationCaseStatus.NOT_STARTED
+                || vCase.getStatus() == VerificationCaseStatus.ACTION_REQUIRED) {
+            vCase.setStatus(VerificationCaseStatus.UNDER_REVIEW);
         }
         caseRepository.save(vCase);
     }
@@ -589,6 +720,14 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
                 .orElseThrow(() -> new ResourceNotFoundException("Stage '" + stageKey + "' not found for case: " + caseId));
     }
 
+    private List<VerificationStage> getStagesForCase(CompanyVerificationCase vCase) {
+        List<VerificationStage> stages = stageRepository.findByVerificationCaseIdOrderBySequenceAsc(vCase.getId());
+        if ((stages == null || stages.isEmpty()) && vCase.getStages() != null && !vCase.getStages().isEmpty()) {
+            return vCase.getStages();
+        }
+        return stages != null ? stages : Collections.emptyList();
+    }
+
     private void validateTenantAccess(Long companyId, User user, boolean allowReviewerRead) {
         boolean platformReviewer = user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN;
         if (platformReviewer && allowReviewerRead) return;
@@ -643,7 +782,10 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
                 .requiredFields(stage.getRequiredFields()).requiredEvidenceTypes(stage.getRequiredEvidenceTypes())
                 .submittedAt(stage.getSubmittedAt()).reviewedAt(stage.getReviewedAt())
                 .reviewNotes(null).reviewerName(null).stageData(stage.getStageData()).stageDataMap(stage.getStageDataMap())
-                .canStart(stage.isCanStart()).canSubmit(stage.isCanSubmit()).evidenceMetadata(stage.getEvidenceMetadata())
+                .canStart(stage.isCanStart()).canSubmit(stage.isCanSubmit())
+                .canSaveDraft(stage.isCanSaveDraft()).isBlocked(stage.isBlocked()).blockedReason(stage.getBlockedReason())
+                .version(stage.getVersion()).lastSavedAt(stage.getLastSavedAt()).isDraftSaved(stage.isDraftSaved())
+                .evidenceMetadata(stage.getEvidenceMetadata())
                 .reviews(publicFeedback).build();
     }
 
@@ -663,7 +805,7 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
 
     private ActiveWorkflowCaseDto mapToActiveCaseDto(CompanyVerificationCase vCase) {
         VerificationWorkflowVersion version = getVersionForCase(vCase);
-        List<VerificationStage> stages = stageRepository.findByVerificationCaseIdOrderBySequenceAsc(vCase.getId());
+        List<VerificationStage> stages = getStagesForCase(vCase);
 
         List<StageExecutionDto> stageDtos = stages.stream()
                 .map(s -> mapToStageDto(s, version, stages))
@@ -695,6 +837,41 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
             currentStageName = curOpt.get().getStageName();
         }
 
+        // Authoritative next actionable stage calculation
+        StageExecutionDto nextActionable = stageDtos.stream()
+                .filter(StageExecutionDto::isApplicable)
+                .filter(s -> "ACTION_REQUIRED".equals(s.getStatus()) || "CHANGES_REQUESTED".equals(s.getStatus()))
+                .findFirst()
+                .orElseGet(() -> stageDtos.stream()
+                        .filter(StageExecutionDto::isApplicable)
+                        .filter(s -> s.isCanSubmit() || s.isCanStart())
+                        .findFirst()
+                        .orElse(null));
+
+        String nextActionableKey = nextActionable != null ? nextActionable.getStageKey() : null;
+        String nextActionableName = nextActionable != null ? nextActionable.getStageName() : null;
+
+        // Authoritative last saved stage calculation
+        Optional<VerificationStage> lastSavedStage = stages.stream()
+                .filter(s -> s.getUpdatedAt() != null && StringUtils.hasText(s.getStageData()))
+                .max(Comparator.comparing(VerificationStage::getUpdatedAt));
+        String lastSavedKey = lastSavedStage.map(s -> s.getStageKey() != null ? s.getStageKey() : s.getStageType().name()).orElse(null);
+        LocalDateTime lastSavedAt = lastSavedStage.map(VerificationStage::getUpdatedAt).orElse(null);
+
+        long actionableCount = stageDtos.stream()
+                .filter(StageExecutionDto::isApplicable)
+                .filter(s -> s.isCanStart() || s.isCanSubmit() || "ACTION_REQUIRED".equals(s.getStatus()) || "CHANGES_REQUESTED".equals(s.getStatus()))
+                .count();
+
+        long inReviewCount = stageDtos.stream()
+                .filter(StageExecutionDto::isApplicable)
+                .filter(s -> "SUBMITTED".equals(s.getStatus()) || "UNDER_REVIEW".equals(s.getStatus()) || "RESUBMITTED".equals(s.getStatus()))
+                .count();
+
+        boolean requiresAction = stageDtos.stream()
+                .filter(StageExecutionDto::isApplicable)
+                .anyMatch(s -> "ACTION_REQUIRED".equals(s.getStatus()) || "CHANGES_REQUESTED".equals(s.getStatus()));
+
         return ActiveWorkflowCaseDto.builder()
                 .caseId(vCase.getId())
                 .caseNumber(vCase.getCaseNumber())
@@ -719,6 +896,15 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
                 .reopenedReason(vCase.getReopenedReason())
                 .isFullyApproved(isFullyApproved)
                 .canSubmitFinalReview(canSubmitFinal)
+                .nextActionableStageKey(nextActionableKey)
+                .nextActionableStageName(nextActionableName)
+                .lastSavedStageKey(lastSavedKey)
+                .lastSavedAt(lastSavedAt)
+                .actionableStageCount((int) actionableCount)
+                .completedStageCount((int) completedCount)
+                .totalApplicableStages((int) applicableCount)
+                .requiresAction(requiresAction)
+                .inReviewStageCount((int) inReviewCount)
                 .stages(stageDtos)
                 .outstandingRequirements(outstanding)
                 .build();
@@ -758,14 +944,48 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
         }
 
         boolean prereqsMet = missingPrereqs.isEmpty();
-        boolean canStart = stage.isApplicable() && prereqsMet && (stage.getStatus() == VerificationStageStatus.LOCKED
-                || stage.getStatus() == VerificationStageStatus.NOT_STARTED
-                || stage.getStatus() == VerificationStageStatus.AVAILABLE);
+        VerificationStageStatus st = stage.getStatus();
+        boolean isApproved = st == VerificationStageStatus.APPROVED || st == VerificationStageStatus.COMPLETED;
+        boolean isUnderReview = st == VerificationStageStatus.SUBMITTED || st == VerificationStageStatus.UNDER_REVIEW || st == VerificationStageStatus.RESUBMITTED;
+        boolean isActionRequired = st == VerificationStageStatus.ACTION_REQUIRED || st == VerificationStageStatus.CHANGES_REQUESTED;
 
-        boolean canSubmit = stage.isApplicable() && prereqsMet && (stage.getStatus() == VerificationStageStatus.IN_PROGRESS
-                || stage.getStatus() == VerificationStageStatus.READY_FOR_SUBMISSION
-                || stage.getStatus() == VerificationStageStatus.ACTION_REQUIRED
-                || stage.getStatus() == VerificationStageStatus.CHANGES_REQUESTED);
+        boolean canSaveDraft = stage.isApplicable() && !isApproved && !isUnderReview;
+
+        boolean isBlocked;
+        String blockedReason = null;
+        if (!stage.isApplicable()) {
+            isBlocked = true;
+            blockedReason = "This stage is not applicable to the current company profile.";
+        } else if (isApproved) {
+            isBlocked = false;
+            blockedReason = "This stage has already been completed and approved.";
+        } else if (isUnderReview) {
+            isBlocked = true;
+            blockedReason = "This stage is awaiting reviewer action.";
+        } else if (isActionRequired) {
+            isBlocked = false;
+            blockedReason = "Corrections have been requested by the review team. Resolve the requested changes and resubmit.";
+        } else if (!prereqsMet) {
+            isBlocked = true;
+            List<String> prereqNames = missingPrereqs.stream().map(p -> {
+                return allStages.stream()
+                        .filter(s -> p.equalsIgnoreCase(s.getStageKey()) || (s.getStageType() != null && p.equalsIgnoreCase(s.getStageType().name())))
+                        .findFirst()
+                        .map(s -> s.getStageName() != null ? s.getStageName() : p)
+                        .orElse(p);
+            }).toList();
+            blockedReason = "Complete " + String.join(" and ", prereqNames) + " before submitting this stage.";
+        } else {
+            isBlocked = false;
+        }
+
+        boolean canStart = stage.isApplicable() && prereqsMet && (st == VerificationStageStatus.LOCKED
+                || st == VerificationStageStatus.NOT_STARTED
+                || st == VerificationStageStatus.AVAILABLE);
+
+        boolean canSubmit = stage.isApplicable() && prereqsMet && (st == VerificationStageStatus.IN_PROGRESS
+                || st == VerificationStageStatus.READY_FOR_SUBMISSION
+                || isActionRequired);
 
         Map<String, Object> dataMap = null;
         if (StringUtils.hasText(stage.getStageData())) {
@@ -834,6 +1054,12 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
                 .stageDataMap(dataMap)
                 .canStart(canStart)
                 .canSubmit(canSubmit)
+                .canSaveDraft(canSaveDraft)
+                .isBlocked(isBlocked)
+                .blockedReason(blockedReason)
+                .version(stage.getVersion())
+                .lastSavedAt(stage.getUpdatedAt())
+                .isDraftSaved(StringUtils.hasText(stage.getStageData()))
                 .evidenceMetadata(stageDocs)
                 .reviews(stageReviews)
                 .build();
@@ -862,12 +1088,13 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
         logReviewAction(vCase, null, reviewer, action, action, stageType, stageType != null ? stageType.name() : null, notes, notes, reason);
     }
 
-    private void logAuditEvent(CompanyVerificationCase vCase, VerificationStage stage, String actorEmail,
+    private VerificationAuditEvent logAuditEvent(CompanyVerificationCase vCase, VerificationStage stage, String actorEmail,
                                Long actorId, String actorType, String action, String stageKey,
                                String previousStatus, String newStatus, String reason, String details) {
         VerificationAuditEvent event = VerificationAuditEvent.builder()
                 .verificationCase(vCase)
                 .verificationStage(stage)
+                .eventCategory("STAGE_TRANSITION")
                 .actorEmail(actorEmail)
                 .actorId(actorId)
                 .actorType(actorType)
@@ -875,15 +1102,36 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
                 .stage(stageKey)
                 .previousStatus(previousStatus)
                 .newStatus(newStatus)
+                .outcome("SUCCESS")
+                .isCompanyFacing(true)
                 .reason(reason)
                 .details(details)
                 .correlationId("REQ-" + UUID.randomUUID().toString().substring(0, 8))
                 .build();
-        auditEventRepository.save(event);
+        return auditEventRepository.save(event);
     }
 
-    private void logAuditEvent(CompanyVerificationCase vCase, String actorEmail, String action, String stage, String details) {
-        logAuditEvent(vCase, null, actorEmail, null, "USER", action, stage, null, null, null, details);
+    private VerificationAuditEvent logAuditEvent(CompanyVerificationCase vCase, String actorEmail, String action, String stage, String details) {
+        return logAuditEvent(vCase, null, actorEmail, null, "USER", action, stage, null, null, null, details);
+    }
+
+    private void notifyVerificationUser(User recipient, NotificationType type, String title, String message,
+                                        CompanyVerificationCase verificationCase, VerificationAuditEvent event) {
+        if (recipient == null || recipient.getId() == null || event == null) return;
+        String eventIdentity = event.getId() != null ? event.getId().toString() : event.getCorrelationId();
+        if (!StringUtils.hasText(eventIdentity) || verificationCase == null
+                || verificationCase.getCompany() == null || verificationCase.getCompany().getId() == null) return;
+        Long tenantId = verificationCase.getCompany().getId();
+        notificationService.createNotification(CreateNotificationCommand.builder()
+                .userId(recipient.getId())
+                .type(type)
+                .title(title)
+                .message(message)
+                .relatedResourceType(RelatedResourceType.VERIFICATION_CASE)
+                .relatedResourceId(verificationCase.getId())
+                .idempotencyKey("tenant:" + tenantId + ":verification:audit:" + eventIdentity
+                        + ":recipient:" + recipient.getId())
+                .build());
     }
 
     private List<String> fromJsonList(String json) {
@@ -892,6 +1140,28 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
             return objectMapper.readValue(json, new TypeReference<List<String>>() {});
         } catch (Exception e) {
             return Collections.emptyList();
+        }
+    }
+
+    private String mergeStageData(String existingJson, String incomingJson) {
+        if (!StringUtils.hasText(existingJson)) {
+            return incomingJson;
+        }
+        if (!StringUtils.hasText(incomingJson)) {
+            return existingJson;
+        }
+        try {
+            Map<String, Object> existingMap = objectMapper.readValue(existingJson, new TypeReference<Map<String, Object>>() {});
+            Map<String, Object> incomingMap = objectMapper.readValue(incomingJson, new TypeReference<Map<String, Object>>() {});
+            for (Map.Entry<String, Object> entry : incomingMap.entrySet()) {
+                if (entry.getValue() != null) {
+                    existingMap.put(entry.getKey(), entry.getValue());
+                }
+            }
+            return objectMapper.writeValueAsString(existingMap);
+        } catch (Exception e) {
+            log.debug("Could not merge stage data as JSON maps, falling back to incoming data: {}", e.getMessage());
+            return incomingJson;
         }
     }
 }

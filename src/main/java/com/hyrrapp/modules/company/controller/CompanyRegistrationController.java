@@ -26,6 +26,8 @@ public class CompanyRegistrationController {
     private final CompanyRegistrationService registrationService;
     private final DuplicateCompanyDetectorService duplicateDetectorService;
     private final com.hyrrapp.modules.company.service.CompanyRegistrationOtpService registrationOtpService;
+    private final com.hyrrapp.modules.company.service.IdempotencyService idempotencyService;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     @PostMapping({"/send-otp", "/email/send-otp"})
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyRegistrationEmailOtpSendResponse>> sendOtp(
@@ -50,21 +52,69 @@ public class CompanyRegistrationController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<CompanyRegistrationResponse>> registerCompany(
-            @Valid @RequestBody CompanyRegistrationRequest request) {
-        CompanyRegistrationResponse response = registrationService.registerCompany(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Company registration submitted successfully", response));
+            @Valid @RequestBody CompanyRegistrationRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+
+        String actorEmail = request.getWorkEmail();
+        String opType = "COMPANY_REGISTRATION";
+
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            java.util.Optional<com.hyrrapp.modules.company.service.IdempotencyService.IdempotencyExecutionResult> cached =
+                    idempotencyService.startOrCheckOperation(idempotencyKey, opType, actorEmail, request);
+            if (cached.isPresent()) {
+                try {
+                    CompanyRegistrationResponse cachedRes = objectMapper.readValue(
+                            cached.get().getResponsePayload(), CompanyRegistrationResponse.class);
+                    return ResponseEntity.status(HttpStatus.CREATED)
+                            .body(ApiResponse.success("Company registration retrieved (idempotent replay)", cachedRes));
+                } catch (Exception ignored) {}
+            }
+        }
+
+        try {
+            CompanyRegistrationResponse response = registrationService.registerCompany(request);
+
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.completeOperation(idempotencyKey, opType, actorEmail, response, 201,
+                        response.getCompanyId() != null ? String.valueOf(response.getCompanyId()) : null);
+            }
+
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(ApiResponse.success("Company registration submitted successfully", response));
+        } catch (Exception ex) {
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.failOperation(idempotencyKey, opType, actorEmail, ex.getMessage());
+            }
+            throw ex;
+        }
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<CompanyRegistrationResponse>> registerCompanyMultipart(
             @ModelAttribute CompanyRegistrationRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestParam(value = "files", required = false) MultipartFile[] files,
             @RequestParam(value = "docTypes", required = false) String[] docTypes,
             @RequestParam(value = "incorporationDoc", required = false) MultipartFile incorporationDoc,
             @RequestParam(value = "taxDoc", required = false) MultipartFile taxDoc,
             @RequestParam(value = "addressDoc", required = false) MultipartFile addressDoc,
             @RequestParam(value = "logoDoc", required = false) MultipartFile logoDoc) {
+
+        String actorEmail = request.getWorkEmail();
+        String opType = "COMPANY_REGISTRATION";
+
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            java.util.Optional<com.hyrrapp.modules.company.service.IdempotencyService.IdempotencyExecutionResult> cached =
+                    idempotencyService.startOrCheckOperation(idempotencyKey, opType, actorEmail, request);
+            if (cached.isPresent()) {
+                try {
+                    CompanyRegistrationResponse cachedRes = objectMapper.readValue(
+                            cached.get().getResponsePayload(), CompanyRegistrationResponse.class);
+                    return ResponseEntity.status(HttpStatus.CREATED)
+                            .body(ApiResponse.success("Company registration retrieved (idempotent replay)", cachedRes));
+                } catch (Exception ignored) {}
+            }
+        }
 
         List<MultipartFile> fileList = new ArrayList<>();
         List<String> docTypeList = new ArrayList<>();
@@ -96,13 +146,26 @@ public class CompanyRegistrationController {
             docTypeList.add("logoDoc");
         }
 
-        CompanyRegistrationResponse response = registrationService.registerCompany(
-                request,
-                fileList.toArray(new MultipartFile[0]),
-                docTypeList.toArray(new String[0])
-        );
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Company registration submitted successfully", response));
+        try {
+            CompanyRegistrationResponse response = registrationService.registerCompany(
+                    request,
+                    fileList.toArray(new MultipartFile[0]),
+                    docTypeList.toArray(new String[0])
+            );
+
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.completeOperation(idempotencyKey, opType, actorEmail, response, 201,
+                        response.getCompanyId() != null ? String.valueOf(response.getCompanyId()) : null);
+            }
+
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(ApiResponse.success("Company registration submitted successfully", response));
+        } catch (Exception ex) {
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.failOperation(idempotencyKey, opType, actorEmail, ex.getMessage());
+            }
+            throw ex;
+        }
     }
 
     @PostMapping("/verify-email")

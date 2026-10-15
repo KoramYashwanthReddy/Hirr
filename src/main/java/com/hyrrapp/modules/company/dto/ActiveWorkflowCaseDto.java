@@ -35,6 +35,19 @@ public class ActiveWorkflowCaseDto {
     private String reopenedReason;
     private boolean isFullyApproved;
     private boolean canSubmitFinalReview;
+    private String nextActionableStageKey;
+    private String nextActionableStageName;
+    private String lastSavedStageKey;
+    private LocalDateTime lastSavedAt;
+    private int actionableStageCount;
+    private int completedStageCount;
+    private int totalApplicableStages;
+    private boolean requiresAction;
+    private int inReviewStageCount;
+
+    public boolean getRequiresAction() {
+        return requiresAction;
+    }
     @Builder.Default
     private List<StageExecutionDto> stages = new ArrayList<>();
     @Builder.Default

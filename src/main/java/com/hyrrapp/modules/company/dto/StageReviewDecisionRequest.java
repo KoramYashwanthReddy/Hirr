@@ -21,4 +21,6 @@ public class StageReviewDecisionRequest {
     private String category;
 
     private List<String> requestedFields;
+    private Long documentId;
+    private String requiredAction;
 }

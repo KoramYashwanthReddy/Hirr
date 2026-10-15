@@ -28,6 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Language Dropdown
     const langToggleBtn = document.getElementById('btn-lang-toggle');
     const langMenu = document.getElementById('lang-dropdown-menu');
     const currentLangText = document.getElementById('current-lang-text');
@@ -56,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Password visibility toggle
     const togglePassBtn = document.getElementById('btn-toggle-pass');
     const eyeShow = document.getElementById('eye-icon-show');
     const eyeHide = document.getElementById('eye-icon-hide');
@@ -83,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
         switch (role) {
             case 'SUPER_ADMIN':   return '/app/superadmin/';
             case 'ADMIN':         return '/app/admin/';
-            case 'COMPANY_OWNER': return '/app/company-owner/dashboard/';
+            case 'COMPANY_OWNER': return '/app/company-owner/dashboard/dashboard.html';
             case 'COMPANY_ADMIN': return '/app/company-admin/';
             case 'RECRUITER':     return '/app/recruiter/';
             case 'HIRING_MANAGER':return '/app/hiring-manager/';
@@ -114,32 +116,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 existingUser = null;
             }
 
-        if (existingUser) {
-            if (inviteToken) {
-                try {
-                    const invRes = await fetch(`/api/invitations/${encodeURIComponent(inviteToken)}/validate`);
-                    const invResult = await invRes.json().catch(() => null);
-                    if (invRes.ok && invResult && invResult.success && invResult.data) {
-                        const targetEmail = invResult.data.invitedEmail;
-                        if (targetEmail && existingUser.email && existingUser.email.toLowerCase() !== targetEmail.toLowerCase()) {
-                            // EMAIL MISMATCH: Logged-in user does not match invitation recipient.
-                            // Clear conflicting auth so user can log into the correct target account.
-                            storage.clearAuth();
-                            if (emailInput) emailInput.value = targetEmail;
-                            if (errBanner) {
-                                errBanner.textContent = `This invitation is for ${targetEmail}. Please sign in to accept your invitation.`;
-                                errBanner.style.display = 'block';
+            if (existingUser) {
+                if (inviteToken) {
+                    try {
+                        const invRes = await fetch(`/api/invitations/${encodeURIComponent(inviteToken)}/validate`);
+                        const invResult = await invRes.json().catch(() => null);
+                        if (invRes.ok && invResult && invResult.success && invResult.data) {
+                            const targetEmail = invResult.data.invitedEmail;
+                            if (targetEmail && existingUser.email && existingUser.email.toLowerCase() !== targetEmail.toLowerCase()) {
+                                storage.clearAuth();
+                                if (emailInput) emailInput.value = targetEmail;
+                                if (errBanner) {
+                                    errBanner.textContent = `This invitation is for ${targetEmail}. Please sign in to accept your invitation.`;
+                                    errBanner.style.display = 'block';
+                                }
+                                return;
                             }
-                            return; // Stop auto-redirect loop!
                         }
+                    } catch (e) {
+                        console.warn('Could not validate invitation token during auto-login check:', e);
                     }
-                } catch (e) {
-                    console.warn('Could not validate invitation token during auto-login check:', e);
                 }
-            }
 
-            const url = await getRoleRedirectUrl(existingUser.role);
-            window.location.replace(url);
+                const url = await getRoleRedirectUrl(existingUser.role);
+                window.location.replace(url);
+            }
         } else {
             const savedEmail = localStorage.getItem('hyrr_remembered_email');
             if (savedEmail && emailInput && !emailInput.value) {
@@ -149,6 +150,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     checkAlreadyLoggedIn();
 
+    // Enter key submit handling for inputs
+    [emailInput, passInput].forEach(inp => {
+        if (!inp) return;
+        inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (form) {
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                    } else {
+                        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                    }
+                }
+            }
+        });
+    });
+
     if (form) {
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -156,12 +174,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (errBanner) errBanner.style.display = 'none';
 
-            const email = emailInput ? emailInput.value.trim() : '';
+            let email = emailInput ? emailInput.value.trim() : '';
             const password = passInput ? passInput.value : '';
 
             if (!email || !password) {
                 if (errBanner) {
-                    errBanner.textContent = 'Please provide both email and password.';
+                    errBanner.textContent = 'Please enter both your work email and password.';
                     errBanner.style.display = 'block';
                 }
                 return;
@@ -227,7 +245,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } catch (err) {
                 if (errBanner) {
-                    errBanner.textContent = err.message || 'Login failed. Please check your credentials.';
+                    let msg = err.message || 'Login failed. Please check your credentials.';
+                    if (msg.toLowerCase().includes('bad credentials')) {
+                        msg = 'Incorrect email or password. Please verify your registered email and try again.';
+                    }
+                    errBanner.textContent = msg;
                     errBanner.style.display = 'block';
                 }
                 isSubmitting = false;
@@ -241,101 +263,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function handleOAuthStart(provider) {
         if (isSubmitting) return;
-        isSubmitting = true;
 
+        if (errBanner) errBanner.style.display = 'none';
+
+        if (provider === 'apple') {
+            if (errBanner) {
+                errBanner.textContent = 'Apple Single Sign-On is not currently enabled for this workspace. Please sign in with Google or your email.';
+                errBanner.style.display = 'block';
+            }
+            return;
+        }
+
+        isSubmitting = true;
         setButtonsDisabled(true);
 
         try {
             const res = await authApi.startOAuth(provider);
-            if (res && res.data && res.data.authUrl) {
-                window.location.href = res.data.authUrl;
-            } else if (res && res.authUrl) {
-                window.location.href = res.authUrl;
-            } else {
-                window.location.href = `/api/auth/oauth/${provider}`;
+            const authUrl = res?.data?.authUrl || res?.authUrl;
+            if (authUrl) {
+                window.location.href = authUrl;
+                return;
             }
+            throw new Error(`Single Sign-On URL not received for ${provider}.`);
         } catch (err) {
-            alert(err.message || `Failed to initiate ${provider} single sign-on.`);
+            if (errBanner) {
+                errBanner.textContent = err.message || `Failed to initiate ${provider} single sign-on.`;
+                errBanner.style.display = 'block';
+            }
             isSubmitting = false;
             setButtonsDisabled(false);
         }
     }
 
     if (btnGoogle) btnGoogle.addEventListener('click', () => handleOAuthStart('google'));
-    if (btnApple) btnApple.addEventListener('click', () => handleOAuthStart('apple'));
-    if (btnMs) btnMs.addEventListener('click', () => handleOAuthStart('microsoft'));
-
-    const magicModal = document.getElementById('magic-link-modal');
-    const btnOpenMagic = document.getElementById('btn-open-magic-link');
-    const btnCloseMagic = document.getElementById('btn-close-magic-modal');
-    const magicEmailInput = document.getElementById('magic-email-input');
-    const magicOtpInput = document.getElementById('magic-otp-input');
-    const btnSendMagic = document.getElementById('btn-send-magic-code');
-    const btnVerifyMagic = document.getElementById('btn-verify-magic-otp');
-    const magicErrBanner = document.getElementById('magic-error-banner');
-    const stepEmail = document.getElementById('magic-step-email');
-    const stepOtp = document.getElementById('magic-step-otp');
-
-    if (btnOpenMagic && magicModal) {
-        btnOpenMagic.addEventListener('click', () => {
-            if (magicErrBanner) magicErrBanner.style.display = 'none';
-            if (stepEmail) stepEmail.style.display = 'block';
-            if (stepOtp) stepOtp.style.display = 'none';
-            if (magicEmailInput && emailInput) magicEmailInput.value = emailInput.value || '';
-            magicModal.classList.add('show');
-        });
-    }
-
-    if (btnCloseMagic && magicModal) {
-        btnCloseMagic.addEventListener('click', () => magicModal.classList.remove('show'));
-    }
-
-    if (btnSendMagic && magicEmailInput) {
-        btnSendMagic.addEventListener('click', async () => {
-            const email = magicEmailInput.value.trim();
-            if (!email) return;
-            try {
-                btnSendMagic.disabled = true;
-                btnSendMagic.style.pointerEvents = 'none';
-                btnSendMagic.textContent = 'Sending...';
-                await authApi.sendOtp(email);
-                if (stepEmail) stepEmail.style.display = 'none';
-                if (stepOtp) stepOtp.style.display = 'block';
-            } catch (err) {
-                if (magicErrBanner) {
-                    magicErrBanner.textContent = err.message || 'Failed to send OTP.';
-                    magicErrBanner.style.display = 'block';
-                }
-            } finally {
-                btnSendMagic.disabled = false;
-                btnSendMagic.style.pointerEvents = 'auto';
-                btnSendMagic.textContent = 'Send Verification Code';
-            }
-        });
-    }
-
-    if (btnVerifyMagic && magicOtpInput) {
-        btnVerifyMagic.addEventListener('click', async () => {
-            const email = magicEmailInput ? magicEmailInput.value.trim() : '';
-            const otp = magicOtpInput.value.trim();
-            if (!email || !otp) return;
-            try {
-                btnVerifyMagic.disabled = true;
-                btnVerifyMagic.style.pointerEvents = 'none';
-                btnVerifyMagic.textContent = 'Verifying...';
-                const res = await authApi.verifyOtp(email, otp);
-                const user = (res && res.data && res.data.user) || storage.getUser();
-                const targetUrl = await getRoleRedirectUrl(user ? user.role : 'USER');
-                window.location.replace(targetUrl);
-            } catch (err) {
-                if (magicErrBanner) {
-                    magicErrBanner.textContent = err.message || 'Invalid OTP verification code.';
-                    magicErrBanner.style.display = 'block';
-                }
-                btnVerifyMagic.disabled = false;
-                btnVerifyMagic.style.pointerEvents = 'auto';
-                btnVerifyMagic.textContent = 'Verify & Sign In';
-            }
-        });
-    }
+    if (btnApple)  btnApple.addEventListener('click', () => handleOAuthStart('apple'));
+    if (btnMs)     btnMs.addEventListener('click', () => handleOAuthStart('microsoft'));
 });

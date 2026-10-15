@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -169,7 +170,7 @@ public class CompanyAccessPolicyServiceImpl implements CompanyAccessPolicyServic
                 .orElseThrow(() -> new UnauthorizedException("Access denied: no active membership for this company"));
         if (allowedRoles != null && allowedRoles.length > 0
                 && Arrays.stream(allowedRoles).noneMatch(role -> role == member.getRole())) {
-            throw new UnauthorizedException("Access denied: your company role cannot perform this operation");
+            throw new AccessDeniedException("Access denied: your company role cannot perform this operation");
         }
     }
 
@@ -206,7 +207,7 @@ public class CompanyAccessPolicyServiceImpl implements CompanyAccessPolicyServic
                 .orElseThrow(() -> new UnauthorizedException("Access denied: no active membership for this company"));
 
         if (member.getRole() != CompanyRole.COMPANY_OWNER && member.getRole() != CompanyRole.COMPANY_ADMIN) {
-            throw new UnauthorizedException("Access denied: only Company Owners and Admins may access verification portal management");
+            throw new AccessDeniedException("Access denied: only Company Owners and Admins may access verification portal management");
         }
     }
 

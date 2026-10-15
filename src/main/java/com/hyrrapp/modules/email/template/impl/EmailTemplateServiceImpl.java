@@ -162,6 +162,15 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case REFUND_REQUESTED -> "Refund Request Received — HirrApp";
             case REFUND_PROCESSED -> "Refund Processed — HirrApp";
             case REFUND_FAILED -> "Refund Processing Failed — HirrApp";
+            case VERIFICATION_SUBMITTED -> "HirrApp — Company Verification Application Submitted";
+            case VERIFICATION_REVIEW_STARTED -> "HirrApp — Company Verification Review In Progress";
+            case VERIFICATION_RESUBMITTED -> "HirrApp — Company Verification Application Resubmitted";
+            case VERIFICATION_ASSIGNED -> "HirrApp — Company Verification Case Assigned";
+            case VERIFICATION_REASSIGNED -> "HirrApp — Company Verification Case Reassigned";
+            case VERIFICATION_DEADLINE_APPROACHING -> "HirrApp — Verification Review Deadline Approaching";
+            case VERIFICATION_OVERDUE -> "HirrApp — Urgent: Verification Review Overdue";
+            case VERIFICATION_ESCALATED -> "HirrApp — Urgent: Verification Case Escalated";
+            case VERIFICATION_REVERIFICATION_REQUIRED -> "HirrApp — Action Required: Company Reverification Required";
             case GENERAL -> variables != null && variables.get("subject") != null
                     ? String.valueOf(variables.get("subject")).trim()
                     : "Hyrr Notification";
@@ -187,6 +196,10 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case COMPANY_VERIFICATION_ACTION_REQUIRED, CHANGES_REQUESTED, DOCUMENTS_REQUIRED, DOCUMENT_REJECTED -> "templates/email/company-verification-action-required.html";
             case DOCUMENT_APPROVED -> "templates/email/company-verification-approved.html";
             case COMPANY_REJECTED -> "templates/email/company-verification-action-required.html";
+            case VERIFICATION_SUBMITTED, VERIFICATION_REVIEW_STARTED, VERIFICATION_RESUBMITTED,
+                    VERIFICATION_ASSIGNED, VERIFICATION_REASSIGNED, VERIFICATION_DEADLINE_APPROACHING,
+                    VERIFICATION_OVERDUE, VERIFICATION_ESCALATED, VERIFICATION_REVERIFICATION_REQUIRED ->
+                    "templates/email/company-verification-notice.html";
             case COMPANY_TEAM_INVITATION, COMPANY_INVITATION -> "templates/email/company-invitation.html";
             case INVITATION_REMINDER -> "templates/email/invitation-reminder.html";
             case INVITATION_EXPIRING_SOON -> "templates/email/invitation-expiring-soon.html";

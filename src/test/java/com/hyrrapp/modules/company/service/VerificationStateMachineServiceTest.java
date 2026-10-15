@@ -9,6 +9,9 @@ import com.hyrrapp.modules.company.dto.*;
 import com.hyrrapp.modules.company.entity.*;
 import com.hyrrapp.modules.company.repository.*;
 import com.hyrrapp.modules.company.service.impl.VerificationStateMachineServiceImpl;
+import com.hyrrapp.modules.notification.dto.CreateNotificationCommand;
+import com.hyrrapp.modules.notification.entity.NotificationType;
+import com.hyrrapp.modules.notification.service.NotificationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +70,9 @@ class VerificationStateMachineServiceTest {
 
     @Mock
     private VerificationDocumentRepository documentRepository;
+
+    @Mock
+    private NotificationService notificationService;
 
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
@@ -219,6 +225,8 @@ class VerificationStateMachineServiceTest {
 
         stage1.setStatus(VerificationStageStatus.IN_PROGRESS);
         stage1.setStageData("{\"legalName\":\"Acme Technologies Inc\", \"registrationNumber\":\"REG-9999\"}");
+        testCase.setAssignedReviewer(reviewerUser);
+        when(auditEventRepository.save(any(VerificationAuditEvent.class))).thenAnswer(inv -> inv.getArgument(0));
 
         StageExecutionDto result = stateMachineService.submitStage(100L, "COMPANY_IDENTITY", "Completed all fields", "owner@acme.com");
 
@@ -226,6 +234,11 @@ class VerificationStateMachineServiceTest {
         assertNotNull(result.getSubmittedAt());
         verify(stageRepository).save(stage1);
         verify(auditEventRepository).save(any(VerificationAuditEvent.class));
+        verify(notificationService).createNotification(argThat(command ->
+                command.getUserId().equals(reviewerUser.getId())
+                        && command.getType() == NotificationType.VERIFICATION_STAGE_SUBMITTED
+                        && command.getRelatedResourceId().equals(testCase.getId())
+                        && command.getIdempotencyKey().contains("recipient:" + reviewerUser.getId())));
     }
 
     @Test
@@ -241,6 +254,51 @@ class VerificationStateMachineServiceTest {
 
         assertTrue(error.getMessage().contains("Start this stage"));
         verify(stageRepository, never()).save(stage1);
+    }
+
+    @Test
+    @DisplayName("Saving a draft with stale version throws VerificationDraftConflictException")
+    void testSaveDraftWithStaleVersionThrowsConflict() {
+        when(userRepository.findByEmail("owner@acme.com")).thenReturn(Optional.of(ownerUser));
+        when(caseRepository.findByCompanyId(100L)).thenReturn(Optional.of(testCase));
+        when(stageRepository.findByVerificationCaseIdAndStageKey(50L, "COMPANY_IDENTITY")).thenReturn(Optional.of(stage1));
+        when(workflowConfigService.getActiveWorkflowVersionEntity()).thenReturn(workflowVersion);
+
+        stage1.setStatus(VerificationStageStatus.IN_PROGRESS);
+        stage1.setVersion(5L);
+
+        com.hyrrapp.common.exception.VerificationDraftConflictException ex = assertThrows(
+                com.hyrrapp.common.exception.VerificationDraftConflictException.class,
+                () -> stateMachineService.saveStageData(100L, "COMPANY_IDENTITY", "{\"legalName\":\"Stale Update\"}", 4L, "owner@acme.com")
+        );
+
+        assertEquals(5L, ex.getCurrentVersion());
+        assertEquals(4L, ex.getExpectedVersion());
+        assertEquals("COMPANY_IDENTITY", ex.getStageKey());
+        verify(stageRepository, never()).save(stage1);
+    }
+
+    @Test
+    @DisplayName("Saving a draft merges existing JSON fields preserving omitted optional fields")
+    void testSaveDraftMergesExistingJsonFields() {
+        when(userRepository.findByEmail("owner@acme.com")).thenReturn(Optional.of(ownerUser));
+        when(caseRepository.findByCompanyId(100L)).thenReturn(Optional.of(testCase));
+        when(stageRepository.findByVerificationCaseIdAndStageKey(50L, "COMPANY_IDENTITY")).thenReturn(Optional.of(stage1));
+        when(workflowConfigService.getActiveWorkflowVersionEntity()).thenReturn(workflowVersion);
+
+        stage1.setStatus(VerificationStageStatus.IN_PROGRESS);
+        stage1.setVersion(2L);
+        stage1.setStageData("{\"legalName\":\"Acme Original\",\"registrationNumber\":\"REG-12345\"}");
+
+        // Client saves partial draft only providing legalName
+        StageExecutionDto result = stateMachineService.saveStageData(100L, "COMPANY_IDENTITY", "{\"legalName\":\"Acme Updated\"}", 2L, "owner@acme.com");
+
+        assertNotNull(result);
+        assertTrue(result.getIsDraftSaved());
+        // Verify stage1 stageData now has both legalName updated and registrationNumber preserved
+        assertTrue(stage1.getStageData().contains("\"Acme Updated\""));
+        assertTrue(stage1.getStageData().contains("\"REG-12345\""));
+        verify(stageRepository).save(stage1);
     }
 
     @Test
@@ -282,6 +340,7 @@ class VerificationStateMachineServiceTest {
         when(stageRepository.findByVerificationCaseIdAndStageKey(50L, "COMPANY_IDENTITY")).thenReturn(Optional.of(stage1));
         when(workflowConfigService.getActiveWorkflowVersionEntity()).thenReturn(workflowVersion);
         when(stageRepository.findByVerificationCaseIdOrderBySequenceAsc(50L)).thenReturn(List.of(stage1, stage2));
+        when(auditEventRepository.save(any(VerificationAuditEvent.class))).thenAnswer(inv -> inv.getArgument(0));
 
         StageReviewDecisionRequest req = StageReviewDecisionRequest.builder()
                 .decision("APPROVE")
@@ -294,6 +353,10 @@ class VerificationStateMachineServiceTest {
         verify(stageRepository).save(stage1);
         verify(reviewRepository).save(any(VerificationReview.class));
         verify(auditEventRepository).save(any(VerificationAuditEvent.class));
+        verify(notificationService).createNotification(argThat(command ->
+                command.getUserId().equals(ownerUser.getId())
+                        && command.getType() == NotificationType.VERIFICATION_STAGE_APPROVED
+                        && !command.getMessage().contains(req.getNotes())));
     }
 
     @Test
@@ -304,6 +367,7 @@ class VerificationStateMachineServiceTest {
         when(companyMemberRepository.existsByCompanyIdAndUserId(100L, 2L)).thenReturn(false);
         when(stageRepository.findByVerificationCaseIdAndStageKey(50L, "COMPANY_IDENTITY")).thenReturn(Optional.of(stage1));
         when(workflowConfigService.getActiveWorkflowVersionEntity()).thenReturn(workflowVersion);
+        when(auditEventRepository.save(any(VerificationAuditEvent.class))).thenAnswer(inv -> inv.getArgument(0));
 
         StageReviewDecisionRequest req = StageReviewDecisionRequest.builder()
                 .decision("REQUEST_CHANGES")
@@ -316,6 +380,11 @@ class VerificationStateMachineServiceTest {
         assertEquals("ACTION_REQUIRED", result.getStatus());
         assertEquals(VerificationCaseStatus.ACTION_REQUIRED, testCase.getStatus());
         verify(changeRequestRepository).save(any(VerificationChangeRequest.class));
+        verify(notificationService).createNotification(argThat(command ->
+                command.getUserId().equals(ownerUser.getId())
+                        && command.getType() == NotificationType.CORRECTION_REQUEST_CREATED
+                        && !command.getMessage().contains(req.getReason())
+                        && !command.getMessage().contains(req.getNotes())));
     }
 
     @Test

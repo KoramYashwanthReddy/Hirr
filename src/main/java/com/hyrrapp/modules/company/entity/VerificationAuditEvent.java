@@ -11,7 +11,10 @@ import java.time.LocalDateTime;
         indexes = {
                 @Index(name = "idx_verif_audit_case_id", columnList = "verification_case_id"),
                 @Index(name = "idx_verif_audit_stage_id", columnList = "verification_stage_id"),
-                @Index(name = "idx_verif_audit_created", columnList = "created_at DESC")
+                @Index(name = "idx_verif_audit_created", columnList = "created_at DESC"),
+                @Index(name = "idx_verif_audit_category", columnList = "verification_case_id, event_category"),
+                @Index(name = "idx_verif_audit_facing", columnList = "verification_case_id, is_company_facing"),
+                @Index(name = "idx_verif_audit_doc_id", columnList = "document_id")
         }
 )
 @Getter
@@ -66,8 +69,55 @@ public class VerificationAuditEvent {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "event_category", length = 50)
+    @Builder.Default
+    private String eventCategory = "GENERAL";
+
+    @Column(name = "field_name", length = 500)
+    private String fieldName;
+
+    @Column(name = "previous_value", columnDefinition = "TEXT")
+    private String previousValue;
+
+    @Column(name = "new_value", columnDefinition = "TEXT")
+    private String newValue;
+
+    @Column(name = "outcome", length = 30)
+    @Builder.Default
+    private String outcome = "SUCCESS";
+
+    @Column(name = "document_id")
+    private Long documentId;
+
+    @Column(name = "document_version")
+    private Integer documentVersion;
+
+    @Column(name = "document_checksum", length = 64)
+    private String documentChecksum;
+
+    @Column(name = "evidence_snapshot", columnDefinition = "TEXT")
+    private String evidenceSnapshot;
+
+    @Column(name = "is_company_facing", nullable = false)
+    @Builder.Default
+    private boolean isCompanyFacing = true;
+
+    @Column(name = "ip_address", length = 45)
+    private String ipAddress;
+
+    @Column(name = "user_agent", length = 255)
+    private String userAgent;
+
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+        if (this.eventCategory == null || this.eventCategory.isBlank()) {
+            this.eventCategory = "GENERAL";
+        }
+        if (this.outcome == null || this.outcome.isBlank()) {
+            this.outcome = "SUCCESS";
+        }
     }
 }

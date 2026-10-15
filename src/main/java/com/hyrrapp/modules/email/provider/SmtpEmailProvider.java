@@ -34,7 +34,7 @@ public class SmtpEmailProvider implements EmailProvider {
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         if (mailSender == null) {
             String errorMsg = "JavaMailSender is not configured or available in application context";
-            log.error(errorMsg);
+            log.error("SMTP provider unavailable; email delivery cannot proceed");
             return EmailProviderResult.failure(errorMsg);
         }
 
@@ -68,16 +68,16 @@ public class SmtpEmailProvider implements EmailProvider {
 
             mailSender.send(mimeMessage);
             String messageId = mimeMessage.getMessageID() != null ? mimeMessage.getMessageID() : "smtp-" + UUID.randomUUID();
-            log.info("Successfully sent SMTP email ID {} (type: {}) to {} with provider message ID: {}",
-                    emailMessage.getId(), emailMessage.getEmailType(), emailMessage.getRecipientEmail(), messageId);
+            log.info("SMTP accepted email ID {} (type: {}) with provider message ID: {}",
+                    emailMessage.getId(), emailMessage.getEmailType(), messageId);
             return EmailProviderResult.success(messageId);
         } catch (org.springframework.mail.MailAuthenticationException authEx) {
             String errorReason = "SMTP Authentication Failed (535 Bad Credentials). Ensure SPRING_MAIL_USERNAME and a valid 16-character Google App Password (SPRING_MAIL_PASSWORD) are configured, or set MAIL_ENABLED=false in development.";
-            log.warn("SMTP delivery to {} skipped/failed due to authentication failure: {}", emailMessage.getRecipientEmail(), errorReason);
+            log.warn("SMTP authentication failed for email ID {}", emailMessage.getId());
             return EmailProviderResult.failure(errorReason);
         } catch (Exception ex) {
-            log.error("Failed to send SMTP email to {}: {}", emailMessage.getRecipientEmail(), ex.getMessage());
-            return EmailProviderResult.failure(ex.getMessage());
+            log.error("SMTP delivery failed for email ID {}; category={}", emailMessage.getId(), ex.getClass().getSimpleName());
+            return EmailProviderResult.failure(ex.getClass().getSimpleName());
         }
     }
 

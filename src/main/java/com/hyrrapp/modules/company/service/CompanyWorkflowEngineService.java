@@ -12,6 +12,8 @@ import com.hyrrapp.modules.email.entity.EmailType;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.notification.dto.CreateNotificationCommand;
 import com.hyrrapp.modules.notification.service.NotificationService;
+import com.hyrrapp.modules.notification.entity.NotificationType;
+import com.hyrrapp.modules.notification.entity.RelatedResourceType;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +42,7 @@ public class CompanyWorkflowEngineService {
     private final VerificationWorkflowConfigService workflowConfigService;
     private final WorkflowApplicabilityEvaluator applicabilityEvaluator;
     private final ObjectMapper objectMapper;
+    private final CompanyVerificationNotificationService verificationNotificationService;
 
     @Transactional
     public List<VerificationStage> initializeDefaultStages(CompanyVerificationCase verificationCase) {
@@ -155,18 +158,19 @@ public class CompanyWorkflowEngineService {
         companyRepository.save(company);
 
         logReviewAction(vCase, reviewer, "CHANGES_REQUESTED", targetStage, notes, reason);
-        logAuditEvent(vCase, reviewer.getEmail(), "CHANGES_REQUESTED", targetStage.name(), "Requested changes on stage " + targetStage + ". Reason: " + reason);
+        VerificationAuditEvent auditEvent = logAuditEvent(vCase, reviewer.getEmail(), "CHANGES_REQUESTED", targetStage.name(), "Requested changes on stage " + targetStage + ". Reason: " + reason);
 
         // Notify Company Owner
-        notifyOwner(vCase.getOwnerUser(), "Action Required: Company Verification Changes Requested",
+        notifyOwner(vCase.getOwnerUser(), NotificationType.VERIFICATION_ACTION_REQUIRED, "Action Required: Company Verification Changes Requested",
                 "Our compliance team requested changes for your registration on stage " + targetStage + ". Reason: " + reason,
-                "CHANGES_REQUESTED", vCase.getId());
+                vCase, auditEvent);
 
-        sendEmailNotification(vCase.getOwnerUser(), "Action Required: HirrApp Company Verification Changes Requested",
-                EmailType.CHANGES_REQUESTED, Map.of(
+        sendEmailNotification(vCase, vCase.getOwnerUser(), "Action Required: HirrApp Company Verification Changes Requested",
+                EmailType.CHANGES_REQUESTED, auditEvent, Map.of(
                         "name", vCase.getOwnerUser().getName(),
                         "companyName", company.getName(),
                         "caseNumber", vCase.getCaseNumber(),
+                        "caseId", vCase.getId(),
                         "stage", targetStage.name(),
                         "reason", reason
                 ));
@@ -204,17 +208,31 @@ public class CompanyWorkflowEngineService {
         vCase.setNotes((vCase.getNotes() != null ? vCase.getNotes() + "\n" : "") + "[ESCALATED by " + admin.getEmail() + "]: " + reason);
         vCase = caseRepository.save(vCase);
 
-        logAuditEvent(vCase, admin.getEmail(), "CASE_ESCALATED", vCase.getCurrentStage().name(), "Case escalated: " + reason);
+        VerificationAuditEvent event = logAuditEvent(vCase, admin.getEmail(), "CASE_ESCALATED", vCase.getCurrentStage().name(), "Case escalated: " + reason);
+        notifyReviewer(vCase.getAssignedReviewer(), NotificationType.VERIFICATION_REVIEWER_ACTION_REQUIRED,
+                "Escalated verification case requires review",
+                "An assigned verification case has been escalated and requires review.", vCase, event);
         return vCase;
     }
 
     @Transactional
     public CompanyVerificationCase assignReviewer(Long caseId, User admin, User reviewer) {
         CompanyVerificationCase vCase = getCaseOrThrow(caseId);
+        User currentReviewer = vCase.getAssignedReviewer();
+        if (currentReviewer != null && Objects.equals(currentReviewer.getId(), reviewer.getId())) {
+            return vCase;
+        }
         vCase.setAssignedReviewer(reviewer);
         vCase = caseRepository.save(vCase);
 
-        logAuditEvent(vCase, admin.getEmail(), "REVIEWER_ASSIGNED", vCase.getCurrentStage().name(), "Assigned reviewer: " + reviewer.getEmail());
+        VerificationAuditEvent event = logAuditEvent(vCase, admin.getEmail(), "REVIEWER_ASSIGNED", vCase.getCurrentStage().name(), "Assigned reviewer: " + reviewer.getEmail());
+        NotificationType type = currentReviewer == null
+                ? NotificationType.VERIFICATION_CASE_ASSIGNED
+                : NotificationType.VERIFICATION_REVIEWER_REASSIGNED;
+        notifyReviewer(reviewer, type,
+                currentReviewer == null ? "Verification case assigned" : "Verification case reassigned",
+                "A verification case has been assigned to you for review.", vCase, event);
+        verificationNotificationService.notifyReviewerAssigned(vCase, reviewer, currentReviewer, admin);
         return vCase;
     }
 
@@ -258,20 +276,22 @@ public class CompanyWorkflowEngineService {
         companyRepository.save(company);
 
         logReviewAction(vCase, reviewer, "CASE_REJECTED", null, null, reason);
-        logAuditEvent(vCase, reviewer.getEmail(), "CASE_REJECTED", vCase.getCurrentStage().name(), "Verification case rejected. Reason: " + reason);
+        VerificationAuditEvent auditEvent = logAuditEvent(vCase, reviewer.getEmail(), "CASE_REJECTED", vCase.getCurrentStage().name(), "Verification case rejected. Reason: " + reason);
 
-        notifyOwner(vCase.getOwnerUser(), "Company Verification Update",
+        notifyOwner(vCase.getOwnerUser(), NotificationType.COMPANY_VERIFICATION_REJECTED, "Company Verification Update",
                 "Your company verification request for " + company.getName() + " could not be approved. Reason: " + reason,
-                "CASE_REJECTED", vCase.getId());
+                vCase, auditEvent);
 
-        sendEmailNotification(vCase.getOwnerUser(), "HirrApp Company Registration Update",
-                EmailType.COMPANY_REJECTED, Map.of(
+        sendEmailNotification(vCase, vCase.getOwnerUser(), "HirrApp Company Registration Update",
+                EmailType.COMPANY_REJECTED, auditEvent, Map.of(
                         "name", vCase.getOwnerUser().getName(),
                         "companyName", company.getName(),
                         "caseNumber", vCase.getCaseNumber(),
+                        "caseId", vCase.getId(),
                         "reason", reason
                 ));
 
+        verificationNotificationService.notifyApplicationRejected(vCase, reason, reviewer);
         return vCase;
     }
 
@@ -358,22 +378,25 @@ public class CompanyWorkflowEngineService {
         });
 
         String actorEmail = actor != null ? actor.getEmail() : "system@hyrrapp.com";
-        logAuditEvent(vCase, actorEmail, "COMPANY_ACTIVATED", "FINAL_REVIEW", "Company verification approved and organization workspace activated.");
+        VerificationAuditEvent auditEvent = logAuditEvent(vCase, actorEmail, "COMPANY_ACTIVATED", "FINAL_REVIEW", "Company verification approved and organization workspace activated.");
 
-        notifyOwner(vCase.getOwnerUser(), "Congratulations! Company Workspace Activated",
+        notifyOwner(vCase.getOwnerUser(), NotificationType.COMPANY_APPROVED, "Congratulations! Company Workspace Activated",
                 "Your organization " + company.getName() + " has been verified. Your Company Owner workspace is now unlocked!",
-                "COMPANY_ACTIVATED", vCase.getId());
+                vCase, auditEvent);
 
-        sendEmailNotification(vCase.getOwnerUser(), "Congratulations — Your HirrApp Workspace is Now Active!",
-                EmailType.COMPANY_ACTIVATED, Map.of(
+        sendEmailNotification(vCase, vCase.getOwnerUser(), "Congratulations — Your HirrApp Workspace is Now Active!",
+                EmailType.COMPANY_ACTIVATED, auditEvent, Map.of(
                         "name", vCase.getOwnerUser().getName(),
                         "companyName", company.getName(),
-                        "caseNumber", vCase.getCaseNumber()
+                        "caseNumber", vCase.getCaseNumber(),
+                        "caseId", vCase.getId()
                 ));
+
+        verificationNotificationService.notifyApplicationApproved(vCase, actor);
     }
 
     @Transactional
-    public void logAuditEvent(CompanyVerificationCase vCase, String actorEmail, String action, String stage, String details) {
+    public VerificationAuditEvent logAuditEvent(CompanyVerificationCase vCase, String actorEmail, String action, String stage, String details) {
         VerificationAuditEvent event = VerificationAuditEvent.builder()
                 .verificationCase(vCase)
                 .actorEmail(actorEmail)
@@ -381,7 +404,7 @@ public class CompanyWorkflowEngineService {
                 .stage(stage)
                 .details(details)
                 .build();
-        auditEventRepository.save(event);
+        return auditEventRepository.save(event);
     }
 
     private void logReviewAction(CompanyVerificationCase vCase, User reviewer, String action, VerificationStageType stageType, String notes, String reason) {
@@ -396,30 +419,49 @@ public class CompanyWorkflowEngineService {
         reviewRepository.save(review);
     }
 
-    private void notifyOwner(User owner, String title, String message, String type, Long caseId) {
+    private void notifyOwner(User owner, NotificationType type, String title, String message,
+                             CompanyVerificationCase verificationCase, VerificationAuditEvent event) {
+        notifyReviewer(owner, type, title, message, verificationCase, event);
+    }
+
+    private void notifyReviewer(User recipient, NotificationType type, String title, String message,
+                                CompanyVerificationCase verificationCase, VerificationAuditEvent event) {
+        if (recipient == null || recipient.getId() == null || event == null) return;
+        String eventIdentity = event.getId() != null ? event.getId().toString() : event.getCorrelationId();
+        if (eventIdentity == null || eventIdentity.isBlank() || verificationCase == null
+                || verificationCase.getCompany() == null || verificationCase.getCompany().getId() == null) return;
         try {
             CreateNotificationCommand cmd = CreateNotificationCommand.builder()
-                    .userId(owner.getId())
-                    .type(com.hyrrapp.modules.notification.entity.NotificationType.GENERAL)
+                    .userId(recipient.getId())
+                    .type(type)
                     .title(title)
                     .message(message)
-                    .relatedResourceType(com.hyrrapp.modules.notification.entity.RelatedResourceType.GENERAL)
-                    .relatedResourceId(caseId)
+                    .relatedResourceType(RelatedResourceType.VERIFICATION_CASE)
+                    .relatedResourceId(verificationCase.getId())
+                    .idempotencyKey("tenant:" + verificationCase.getCompany().getId() + ":verification:"
+                            + type.name() + ":event:" + eventIdentity + ":recipient:" + recipient.getId())
                     .build();
             notificationService.createNotification(cmd);
         } catch (Exception e) {
-            log.warn("Failed to create notification for user {}: {}", owner.getEmail(), e.getMessage());
+            log.warn("Failed to create verification notification; recipientId={}, eventType={}, errorCategory={}",
+                    recipient.getId(), type, e.getClass().getSimpleName());
         }
     }
 
-    private void sendEmailNotification(User owner, String subject, EmailType emailType, Map<String, Object> vars) {
+    private void sendEmailNotification(CompanyVerificationCase verificationCase, User owner, String subject,
+                                       EmailType emailType, VerificationAuditEvent event, Map<String, Object> vars) {
         try {
             SendEmailRequest request = SendEmailRequest.builder()
+                    .userId(owner.getId())
                     .recipientEmail(owner.getEmail())
                     .recipientName(owner.getName())
                     .subject(subject)
                     .emailType(emailType)
                     .templateVariables(vars)
+                    .relatedResourceType("VERIFICATION_CASE")
+                    .relatedResourceId(vars.get("caseId") instanceof Number n ? n.longValue() : null)
+                    .idempotencyKey("tenant:" + verificationCase.getCompany().getId() + ":verification-email:"
+                            + emailType.name() + ":event:" + event.getId() + ":recipient:" + owner.getId())
                     .build();
             emailService.sendEmail(request);
         } catch (Exception e) {

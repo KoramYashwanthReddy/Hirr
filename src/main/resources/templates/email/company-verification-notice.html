@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{noticeTitle}} — HirrApp Trust &amp; Safety</title>
+</head>
+<body style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 680px; margin: 0 auto; padding: 24px 16px; background-color: #f1f5f9;">
+
+    <!-- Email Client Header Bar -->
+    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 16px;">
+        <tr>
+            <td align="left" style="font-size: 12px; color: #475569;">
+                <span style="display: inline-block; background: #eff6ff; border: 1px solid #dbeafe; color: #1d4ed8; font-weight: 700; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-right: 8px;">
+                    &bull; Verified Delivery
+                </span>
+                <span style="color: #64748b;">From: <strong>HirrApp Trust &amp; Safety</strong> &lt;compliance@hirrapp.com&gt;</span>
+            </td>
+            <td align="right" style="font-size: 12px; color: #64748b;">
+                To: <strong>{{toEmail}}</strong>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Top Accent Line -->
+    <div style="background-color: #2563eb; height: 4px; border-radius: 4px 4px 0 0; width: 100%;"></div>
+
+    <!-- Main Card Wrapper -->
+    <div style="background-color: #ffffff; border-radius: 0 0 16px 16px; border: 1px solid #e2e8f0; border-top: none; padding: 36px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);">
+
+        <!-- Header Row -->
+        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 28px;">
+            <tr>
+                <td align="left" valign="middle">
+                    <table border="0" cellspacing="0" cellpadding="0">
+                        <tr>
+                            <td valign="middle" style="padding-right: 12px;">
+                                <div style="width: 38px; height: 38px; background: #0f172a; border-radius: 10px; color: #ffffff; text-align: center; line-height: 38px; font-weight: 900; font-size: 20px;">H</div>
+                            </td>
+                            <td valign="middle">
+                                <div style="font-size: 22px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; margin-bottom: 2px;">HirrApp</div>
+                                <div style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase;">TRUST, SAFETY &amp; COMPLIANCE</div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+                <td align="right" valign="middle">
+                    <span style="border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; font-weight: 800; font-size: 11px; padding: 6px 12px; border-radius: 8px; letter-spacing: 0.04em;">&bull; {{noticePriority}}</span>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Notice Banner -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px;">
+            <h2 style="margin: 0 0 6px 0; font-size: 19px; font-weight: 800; color: #0f172a; letter-spacing: -0.01em;">{{noticeTitle}}</h2>
+            <p style="margin: 0; font-size: 13.5px; color: #64748b;">Notice Reference: <strong style="color: #334155;">{{noticeRef}}</strong></p>
+        </div>
+
+        <!-- Greeting -->
+        <p style="margin: 0 0 16px 0; font-size: 15px; color: #334155;">
+            Hello <strong>{{name}}</strong>,
+        </p>
+
+        <!-- Message Body -->
+        <div style="margin: 0 0 24px 0; font-size: 15px; color: #334155; line-height: 1.7;">
+            {{htmlMessage}}
+        </div>
+
+        <!-- Summary Table -->
+        <div style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; padding: 18px 20px; margin-bottom: 28px;">
+            <table width="100%" border="0" cellspacing="0" cellpadding="0" style="font-size: 13.5px; color: #334155;">
+                <tr>
+                    <td style="padding: 6px 0; color: #64748b; width: 38%; font-weight: 600;">Organization:</td>
+                    <td style="padding: 6px 0; font-weight: 700; color: #0f172a;">{{companyName}}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Case Reference:</td>
+                    <td style="padding: 6px 0; font-family: monospace; font-weight: 700; color: #0f172a;">{{caseNumber}}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Workflow Status:</td>
+                    <td style="padding: 6px 0; font-weight: 700; color: #2563eb;">{{status}}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Required Action:</td>
+                    <td style="padding: 6px 0; font-weight: 600; color: #475569;">{{actionRequired}}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Deadline / SLA:</td>
+                    <td style="padding: 6px 0; font-weight: 700; color: #dc2626;">{{deadline}}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Call to Action -->
+        <div style="text-align: center; margin: 32px 0;">
+            <a href="{{verificationLink}}" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 14.5px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);">
+                Open Verification Center &rarr;
+            </a>
+            <p style="margin: 10px 0 0 0; font-size: 12px; color: #94a3b8;">
+                Authentication required. Never share verification links or security codes.
+            </p>
+        </div>
+
+        <!-- Security & Privacy Disclaimer -->
+        <div style="border-top: 1px solid #f1f5f9; padding-top: 20px; margin-top: 24px; font-size: 12px; color: #94a3b8; line-height: 1.6;">
+            <p style="margin: 0 0 6px 0;">
+                🔒 <strong>Enterprise Security Notice:</strong> HirrApp never requests your password or credentials via email. Verification actions must be performed inside your authenticated organization workspace.
+            </p>
+            <p style="margin: 0;">
+                If you have questions regarding this notification, please contact your compliance representative or reach us at <a href="{{supportUrl}}" style="color: #2563eb; text-decoration: underline;">HirrApp Support</a>.
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Email Footer -->
+    <div style="text-align: center; margin-top: 24px; font-size: 12px; color: #94a3b8; line-height: 1.6;">
+        <p style="margin: 0 0 4px 0;">&copy; 2026 HirrApp Technologies Inc. All rights reserved.</p>
+        <p style="margin: 0;">Security, Trust &amp; Compliance Center &bull; Enterprise Verification Platform</p>
+    </div>
+
+</body>
+</html>

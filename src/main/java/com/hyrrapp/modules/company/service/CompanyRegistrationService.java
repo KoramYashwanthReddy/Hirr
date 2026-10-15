@@ -43,6 +43,8 @@ public class CompanyRegistrationService {
     private final CompanyOnboardingRepository onboardingRepository;
     private final CompanyDocumentRepository companyDocumentRepository;
     private final DuplicateCompanyDetectorService duplicateDetectorService;
+    private final CompanyDuplicateDetectionEngine duplicateDetectionEngine;
+    private final DuplicateInvestigationService duplicateInvestigationService;
     private final RiskEvaluationService riskEvaluationService;
     private final CompanyVerificationEngine verificationEngine;
     private final CompanyVerificationCaseRepository caseRepository;
@@ -105,6 +107,18 @@ public class CompanyRegistrationService {
         }
 
         // 2. Duplicate Detection
+        CompanyDuplicateDetectionEngine.DetectionResult engineResult = duplicateDetectionEngine.evaluateCandidate(
+                companyName,
+                extractedDomain,
+                website,
+                request.getRegistrationNumber(),
+                request.getTaxId(),
+                request.getCountry(),
+                request.getCity(),
+                null,
+                null
+        );
+
         DuplicateCompanyDetectorService.DuplicateCheckResult duplicateResult = duplicateDetectorService.evaluateDuplicate(
                 companyName,
                 extractedDomain,
@@ -112,7 +126,8 @@ public class CompanyRegistrationService {
                 request.getRegistrationNumber(),
                 request.getTaxId()
         );
-        if (duplicateResult.getStatus() == DuplicateCheckStatus.CONFIRMED_MATCH) {
+
+        if (!engineResult.isCanProceed() || duplicateResult.getStatus() == DuplicateCheckStatus.CONFIRMED_MATCH) {
             throw new DuplicateResourceException("A company with the submitted business identifier or domain already exists");
         }
 
@@ -214,6 +229,10 @@ public class CompanyRegistrationService {
                 .details("Verification case created from company registration")
                 .correlationId("REG-" + UUID.randomUUID().toString().substring(0, 8))
                 .build());
+
+        if (engineResult.getConfidence() != com.hyrrapp.modules.company.entity.DuplicateMatchConfidence.NO_MATCH) {
+            duplicateInvestigationService.recordInvestigationIfApplicable(vCase, savedCompany, engineResult);
+        }
 
         // Record EMAIL_OWNERSHIP_VERIFIED signal for compliance case
         VerificationSignal emailSignal = VerificationSignal.builder()

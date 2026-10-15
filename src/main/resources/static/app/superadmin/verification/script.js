@@ -7,10 +7,16 @@ let activeVerifTab = 'ALL';
 let activeSearchQuery = '';
 let statusDonutChartInstance = null;
 let isSelectionModeActive = false;
+let activeSlaFilter = 'ALL';
+let activeEscalateCaseId = null;
+let adminPermissions = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     initLiveClock();
     initDonutChart();
+    if (window.VerificationAPI && window.VerificationAPI.fetchEffectivePermissions) {
+        adminPermissions = await window.VerificationAPI.fetchEffectivePermissions().catch(() => null);
+    }
     await loadQueue();
 
     // Close any open popover menu when clicking outside
@@ -98,6 +104,8 @@ async function loadQueue() {
         verifRawList = getSampleVerifQueue();
     }
 
+    await loadSlaSummary();
+    await loadDuplicateSummary();
     updateVerifMetricsAndCharts();
     renderVerifTable();
 }
@@ -331,6 +339,7 @@ function renderVerifGrid(list) {
                         <span class="sa-vc-pill status-${stClass}">● ${stLabel}</span>
                         <span class="sa-vc-pill industry">${escapeHtml(item.industry || 'Technology')}</span>
                         <span class="sa-vc-pill priority-${isHigh ? 'high' : 'normal'}">Priority: ${isHigh ? 'High' : 'Normal'}</span>
+                        ${renderSlaBadgeHtml(item)}
                     </div>
 
                     <div class="sa-vc-meta-box">
@@ -420,7 +429,11 @@ function switchVerifTab(tabKey) {
         }
     });
 
-    renderVerifTable();
+    if (tabKey === 'DUPLICATES') {
+        renderDuplicateInvestigationsTable();
+    } else {
+        renderVerifTable();
+    }
 }
 
 function handleVerifSearch(val) {
@@ -487,6 +500,11 @@ function renderVerifTable() {
         if (indFilter !== 'ALL' && item.industry !== indFilter) return false;
         if (prioFilter !== 'ALL' && (item.priority || 'NORMAL').toUpperCase() !== prioFilter) return false;
         if (statFilter !== 'ALL' && !item.status.includes(statFilter)) return false;
+
+        if (activeSlaFilter !== 'ALL') {
+            const slaSt = (item.slaStatus || 'ON_TRACK').toUpperCase();
+            if (slaSt !== activeSlaFilter) return false;
+        }
 
         if (activeSearchQuery) {
             const matchName = (item.companyName || '').toLowerCase().includes(activeSearchQuery);
@@ -592,6 +610,15 @@ function renderVerifTable() {
                         Toggle Priority Flag
                     </button>
                     <div class="sa-popover-divider"></div>
+                    <button class="sa-popover-item" style="color:#9333EA;" onclick="openManualEscalateModal('${item.id}')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        ⚡ Escalate Case (SLA)
+                    </button>
+                    <button class="sa-popover-item" onclick="openSlaHistoryModal('${item.id}')">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        SLA & Escalation History
+                    </button>
+                    <div class="sa-popover-divider"></div>
                     <button class="sa-popover-item danger" onclick="deleteVerifCase('${item.id}')">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         Delete Request Case
@@ -615,7 +642,12 @@ function renderVerifTable() {
                     </div>
                 </td>
                 <td style="color:#475569;">${escapeHtml(item.industry || 'Technology')}</td>
-                <td>${statusHtml}</td>
+                <td>
+                    <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+                        ${statusHtml}
+                        ${renderSlaBadgeHtml(item)}
+                    </div>
+                </td>
                 <td>${priorityHtml}</td>
                 <td style="color:#64748B; font-size:0.75rem;">${escapeHtml(item.submittedOn || '22/09/2026 10:24 AM')}</td>
                 <td style="text-align: right;">
@@ -656,6 +688,10 @@ function closeAllPopoverMenus() {
 
 async function approveVerification(id) {
     closeAllPopoverMenus();
+    if (adminPermissions && adminPermissions.canApprove === false) {
+        alert('Permission Denied: Your assigned role lacks final approval authority (verification.decision.approve). Internal reviewers may record findings, recommend decisions, or request changes.');
+        return;
+    }
     if (!confirm(`Approve enterprise verification request for ${id}?`)) return;
     if (window.VerificationAPI) {
         await window.VerificationAPI.postReviewAction(id, { action: 'APPROVE', notes: 'Verified by Super Admin' });
@@ -1182,40 +1218,431 @@ function openNewVerificationModal() {
     alert('Opening New Company Verification Request dialog...');
 }
 
-function bulkApproveSelected() {
-    const selected = Array.from(document.querySelectorAll('.verif-case-checkbox:checked')).map(cb => cb.value);
-    if (selected.length === 0) {
-        alert('Please select at least one verification request from the table.');
-        return;
-    }
-    if (!confirm(`Bulk approve ${selected.length} selected verification applications?`)) return;
-    selected.forEach(id => {
-        const item = verifRawList.find(x => x.id === id);
-        if (item) item.status = 'APPROVED';
-    });
-    toggleSelectionMode(false);
-    updateVerifMetricsAndCharts();
-    renderVerifTable();
-    alert(`Successfully bulk approved ${selected.length} verification cases.`);
+/* ============================================================
+   MODULE 19: VERIFICATION BULK ACTIONS, MULTI-SELECT & BATCH PROCESSING
+   ============================================================ */
+
+let activeBulkAction = null;
+let lastBulkOperation = null;
+let isSelectAllFilteredActive = false;
+let bulkResultsFilter = 'ALL';
+
+function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
-function bulkRejectSelected() {
-    const selected = Array.from(document.querySelectorAll('.verif-case-checkbox:checked')).map(cb => cb.value);
-    if (selected.length === 0) {
-        alert('Please select at least one verification request from the table.');
+function updateSelectedCount() {
+    const selected = document.querySelectorAll('.verif-case-checkbox:checked');
+    const countEl = document.getElementById('bulk-selected-count');
+    const scopeEl = document.getElementById('bulk-selection-scope');
+    const scopeBtn = document.getElementById('btn-select-all-filtered');
+
+    if (countEl) {
+        if (isSelectAllFilteredActive) {
+            const filteredTotal = getFilteredCasesList().length;
+            countEl.textContent = `${filteredTotal} items selected`;
+            if (scopeEl) scopeEl.textContent = 'All matching';
+            if (scopeBtn) scopeBtn.textContent = 'Limit to page';
+        } else {
+            countEl.textContent = `${selected.length} item${selected.length === 1 ? '' : 's'} selected`;
+            if (scopeEl) scopeEl.textContent = 'Page selection';
+            if (scopeBtn) scopeBtn.textContent = 'Select all matching';
+        }
+    }
+
+    const master = document.getElementById('select-all-cases');
+    const allRowCbs = document.querySelectorAll('.verif-case-checkbox');
+    if (master && allRowCbs.length > 0) {
+        master.checked = !isSelectAllFilteredActive && selected.length === allRowCbs.length;
+        master.indeterminate = !isSelectAllFilteredActive && selected.length > 0 && selected.length < allRowCbs.length;
+    }
+}
+
+function toggleSelectAllVerifCases(masterCheckbox) {
+    isSelectAllFilteredActive = false;
+    document.querySelectorAll('.verif-case-checkbox').forEach(cb => {
+        cb.checked = masterCheckbox.checked;
+    });
+    updateSelectedCount();
+}
+
+function selectAllFilteredCases() {
+    const filtered = getFilteredCasesList();
+    if (isSelectAllFilteredActive) {
+        isSelectAllFilteredActive = false;
+        document.querySelectorAll('.verif-case-checkbox').forEach(cb => cb.checked = false);
+    } else {
+        isSelectAllFilteredActive = true;
+        document.querySelectorAll('.verif-case-checkbox').forEach(cb => cb.checked = true);
+    }
+    updateSelectedCount();
+}
+
+function clearBulkSelection() {
+    isSelectAllFilteredActive = false;
+    const master = document.getElementById('select-all-cases');
+    if (master) {
+        master.checked = false;
+        master.indeterminate = false;
+    }
+    document.querySelectorAll('.verif-case-checkbox').forEach(cb => cb.checked = false);
+    updateSelectedCount();
+}
+
+function getSelectedCaseIds() {
+    if (isSelectAllFilteredActive) {
+        return getFilteredCasesList().map(item => item.id).filter(Boolean);
+    }
+    return Array.from(document.querySelectorAll('.verif-case-checkbox:checked'))
+        .map(cb => {
+            const val = cb.value;
+            return typeof val === 'string' && /^\d+$/.test(val) ? parseInt(val, 10) : val;
+        })
+        .filter(Boolean);
+}
+
+function getFilteredCasesList() {
+    const indFilter = document.getElementById('drawer-filter-industry')?.value || document.getElementById('filter-industry')?.value || 'ALL';
+    const prioFilter = document.getElementById('drawer-filter-priority')?.value || document.getElementById('filter-priority')?.value || 'ALL';
+    const statFilter = document.getElementById('drawer-filter-status')?.value || document.getElementById('filter-status')?.value || 'ALL';
+
+    return verifRawList.filter(item => {
+        if (activeVerifTab === 'PENDING' && item.status !== 'PENDING' && item.status !== 'PENDING_REVIEW') return false;
+        if (activeVerifTab === 'UNDER_REVIEW' && item.status !== 'UNDER_REVIEW') return false;
+        if (activeVerifTab === 'CHANGES_REQUESTED' && item.status !== 'CHANGES_REQUESTED') return false;
+        if (activeVerifTab === 'APPROVED' && item.status !== 'APPROVED' && item.status !== 'VERIFIED') return false;
+        if (activeVerifTab === 'REJECTED' && item.status !== 'REJECTED') return false;
+
+        if (indFilter !== 'ALL' && item.industry !== indFilter) return false;
+        if (prioFilter !== 'ALL' && (item.priority || 'NORMAL').toUpperCase() !== prioFilter) return false;
+        if (statFilter !== 'ALL' && !item.status.includes(statFilter)) return false;
+
+        if (activeSearchQuery) {
+            const matchName = (item.companyName || '').toLowerCase().includes(activeSearchQuery);
+            const matchId = (String(item.id) || '').toLowerCase().includes(activeSearchQuery);
+            const matchDomain = (item.domain || '').toLowerCase().includes(activeSearchQuery);
+            if (!matchName && !matchId && !matchDomain) return false;
+        }
+        return true;
+    });
+}
+
+async function openBulkConfirmModal(action) {
+    const selectedIds = getSelectedCaseIds();
+    if (selectedIds.length === 0) {
+        alert('Please select at least one verification application.');
         return;
     }
-    const reason = prompt(`Reason for bulk rejecting ${selected.length} selected cases:`, 'Batch compliance review failed.');
-    if (!reason) return;
-    selected.forEach(id => {
-        const item = verifRawList.find(x => x.id === id);
-        if (item) item.status = 'REJECTED';
-    });
-    toggleSelectionMode(false);
-    updateVerifMetricsAndCharts();
-    renderVerifTable();
-    alert(`Bulk rejected ${selected.length} verification cases.`);
+    if (selectedIds.length > 100) {
+        alert('Maximum 100 verification applications permitted per bulk operation. Please narrow your selection.');
+        return;
+    }
+
+    activeBulkAction = action;
+
+    // Reset error & ack
+    const errorEl = document.getElementById('bulk-confirm-error');
+    if (errorEl) {
+        errorEl.style.display = 'none';
+        errorEl.textContent = '';
+    }
+    const ackCb = document.getElementById('bulk-policy-ack');
+    if (ackCb) ackCb.checked = false;
+
+    // Update count
+    const countEl = document.getElementById('bulk-confirm-count');
+    if (countEl) countEl.textContent = selectedIds.length;
+
+    // Hide all dynamic groups
+    document.getElementById('bulk-confirm-reviewer-group').style.display = 'none';
+    document.getElementById('bulk-confirm-reject-group').style.display = 'none';
+    document.getElementById('bulk-confirm-changes-group').style.display = 'none';
+    document.getElementById('bulk-confirm-escalate-group').style.display = 'none';
+
+    const titleEl = document.getElementById('bulk-confirm-title');
+    const alertEl = document.getElementById('bulk-confirm-alert');
+
+    if (action === 'ASSIGN_REVIEWER') {
+        titleEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Assign Reviewer to Selected Cases`;
+        alertEl.innerHTML = `You are about to assign <strong>${selectedIds.length}</strong> verification applications to a compliance reviewer. Previous reviewer assignments will be updated in audit history.`;
+        document.getElementById('bulk-confirm-reviewer-group').style.display = 'block';
+        await populateReviewerSelect();
+    } else if (action === 'APPROVE') {
+        titleEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Approve Selected Verification Cases`;
+        alertEl.innerHTML = `You are approving <strong>${selectedIds.length}</strong> selected applications. Applications with unapproved prerequisite stages will be safely skipped to prevent bypassing approval compliance rules.`;
+    } else if (action === 'REJECT') {
+        titleEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Reject Selected Verification Cases`;
+        alertEl.innerHTML = `You are rejecting <strong>${selectedIds.length}</strong> selected applications. Company owners will receive formal rejection notifications and emails with the provided justification.`;
+        document.getElementById('bulk-confirm-reject-group').style.display = 'block';
+    } else if (action === 'REQUEST_CORRECTIONS') {
+        titleEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Request Changes on Selected Cases`;
+        alertEl.innerHTML = `You are requesting corrections on <strong>${selectedIds.length}</strong> selected applications. Status will transition to CHANGES_REQUESTED and notify owners to supply additional evidence.`;
+        document.getElementById('bulk-confirm-changes-group').style.display = 'block';
+    } else if (action === 'ESCALATE') {
+        titleEl.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Escalate Selected Cases`;
+        alertEl.innerHTML = `You are escalating <strong>${selectedIds.length}</strong> verification applications for priority senior compliance oversight.`;
+        document.getElementById('bulk-confirm-escalate-group').style.display = 'block';
+    }
+
+    document.getElementById('modal-bulk-confirm-backdrop').classList.add('active');
+    document.getElementById('modal-bulk-confirm').classList.add('active');
 }
+
+function closeBulkConfirmModal() {
+    document.getElementById('modal-bulk-confirm-backdrop')?.classList.remove('active');
+    document.getElementById('modal-bulk-confirm')?.classList.remove('active');
+}
+
+function setRejectReasonPreset(text) {
+    const el = document.getElementById('bulk-reject-reason');
+    if (el) el.value = text;
+}
+
+async function populateReviewerSelect() {
+    const select = document.getElementById('bulk-reviewer-select');
+    if (!select) return;
+    select.innerHTML = '<option value="" disabled selected>Loading authorized reviewers...</option>';
+    try {
+        const reviewers = await VerificationAPI.fetchEligibleReviewers();
+        if (!reviewers || reviewers.length === 0) {
+            select.innerHTML = '<option value="" disabled>No reviewers available</option>';
+            return;
+        }
+        select.innerHTML = '<option value="" disabled selected>Select an authorized compliance reviewer...</option>' +
+            reviewers.map(r => `<option value="${r.id}">${escapeHtml(r.name || r.email)} (${escapeHtml(r.role)}) - ${r.activeCasesCount} active cases</option>`).join('');
+    } catch (e) {
+        select.innerHTML = '<option value="" disabled>Failed to load reviewers</option>';
+    }
+}
+
+async function submitBulkAction() {
+    const ackCb = document.getElementById('bulk-policy-ack');
+    const errEl = document.getElementById('bulk-confirm-error');
+    if (errEl) errEl.style.display = 'none';
+
+    if (!ackCb || !ackCb.checked) {
+        if (errEl) {
+            errEl.textContent = 'Please confirm policy acknowledgment before executing this bulk operation.';
+            errEl.style.display = 'block';
+        }
+        return;
+    }
+
+    const selectedIds = getSelectedCaseIds();
+    const payload = {
+        action: activeBulkAction,
+        caseIds: selectedIds,
+        notes: document.getElementById('bulk-action-notes')?.value || null,
+        idempotencyKey: 'IDEMP-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9)
+    };
+
+    if (activeBulkAction === 'ASSIGN_REVIEWER') {
+        const reviewerId = document.getElementById('bulk-reviewer-select')?.value;
+        if (!reviewerId) {
+            if (errEl) {
+                errEl.textContent = 'Please select a target reviewer from the list.';
+                errEl.style.display = 'block';
+            }
+            return;
+        }
+        payload.targetReviewerUserId = parseInt(reviewerId, 10);
+    } else if (activeBulkAction === 'REJECT') {
+        const reason = document.getElementById('bulk-reject-reason')?.value?.trim();
+        if (!reason) {
+            if (errEl) {
+                errEl.textContent = 'A rejection reason is required for compliance audit logging.';
+                errEl.style.display = 'block';
+            }
+            return;
+        }
+        payload.reason = reason;
+    } else if (activeBulkAction === 'REQUEST_CORRECTIONS') {
+        const reason = document.getElementById('bulk-changes-reason')?.value?.trim();
+        if (!reason) {
+            if (errEl) {
+                errEl.textContent = 'Correction details are mandatory.';
+                errEl.style.display = 'block';
+            }
+            return;
+        }
+        payload.reason = reason;
+        payload.category = document.getElementById('bulk-changes-category')?.value || 'GENERAL';
+    } else if (activeBulkAction === 'ESCALATE') {
+        payload.reason = document.getElementById('bulk-escalate-reason')?.value?.trim() || 'Bulk escalation by compliance admin';
+    }
+
+    const confirmBtn = document.getElementById('btn-bulk-execute-confirm');
+    const originalText = confirmBtn.textContent;
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Processing...';
+
+    try {
+        const response = await VerificationAPI.executeBulkAction(payload);
+        closeBulkConfirmModal();
+        clearBulkSelection();
+        openBulkResultsModal(response);
+    } catch (err) {
+        if (errEl) {
+            errEl.textContent = 'Execution failed: ' + err.message;
+            errEl.style.display = 'block';
+        }
+    } finally {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = originalText;
+    }
+}
+
+function openBulkResultsModal(operation) {
+    lastBulkOperation = operation;
+    bulkResultsFilter = 'ALL';
+
+    const opIdEl = document.getElementById('bulk-results-op-id');
+    if (opIdEl) opIdEl.textContent = operation.operationId || 'BATCH';
+
+    document.getElementById('bulk-res-stat-total').textContent = operation.totalItems || 0;
+    document.getElementById('bulk-res-stat-success').textContent = operation.successfulItems || 0;
+    document.getElementById('bulk-res-stat-failed').textContent = operation.failedItems || 0;
+    document.getElementById('bulk-res-stat-skipped').textContent = operation.skippedItems || 0;
+
+    const banner = document.getElementById('bulk-res-status-banner');
+    if (operation.status === 'COMPLETED') {
+        banner.style.background = '#ECFDF5';
+        banner.style.color = '#065F46';
+        banner.style.border = '1px solid #A7F3D0';
+        banner.textContent = `✓ All ${operation.totalItems} operations completed successfully.`;
+    } else if (operation.status === 'PARTIALLY_COMPLETED') {
+        banner.style.background = '#FFFBEB';
+        banner.style.color = '#92400E';
+        banner.style.border = '1px solid #FDE68A';
+        banner.textContent = `⚠ Partial success: ${operation.successfulItems} succeeded, ${operation.failedItems} failed, ${operation.skippedItems} skipped. Review individual outcomes below.`;
+    } else {
+        banner.style.background = '#FEF2F2';
+        banner.style.color = '#991B1B';
+        banner.style.border = '1px solid #FECACA';
+        banner.textContent = `✕ Bulk operation failed for all selected items.`;
+    }
+
+    // Tab counts
+    const results = operation.results || [];
+    document.getElementById('count-tab-all').textContent = results.length;
+    document.getElementById('count-tab-failed').textContent = results.filter(r => r.status === 'FAILED').length;
+    document.getElementById('count-tab-success').textContent = results.filter(r => r.status === 'SUCCESS').length;
+    document.getElementById('count-tab-skipped').textContent = results.filter(r => r.status === 'SKIPPED').length;
+
+    // Retry button
+    const retryBtn = document.getElementById('btn-bulk-retry-failed');
+    const eligibleRetryCount = results.filter(r => r.status === 'FAILED' && r.retryEligible).length;
+    if (eligibleRetryCount > 0) {
+        retryBtn.style.display = 'inline-block';
+        document.getElementById('retry-eligible-count').textContent = eligibleRetryCount;
+    } else {
+        retryBtn.style.display = 'none';
+    }
+
+    renderBulkResultsTable(results);
+
+    document.getElementById('modal-bulk-results-backdrop').classList.add('active');
+    document.getElementById('modal-bulk-results').classList.add('active');
+}
+
+function filterBulkResultsTable(filterStatus) {
+    bulkResultsFilter = filterStatus;
+    ['all', 'failed', 'success', 'skipped'].forEach(key => {
+        const btn = document.getElementById('btn-tab-res-' + key);
+        if (btn) {
+            if (key.toUpperCase() === filterStatus) btn.classList.add('active');
+            else btn.classList.remove('active');
+        }
+    });
+
+    if (!lastBulkOperation || !lastBulkOperation.results) return;
+    let list = lastBulkOperation.results;
+    if (filterStatus !== 'ALL') {
+        list = list.filter(r => r.status === filterStatus);
+    }
+    renderBulkResultsTable(list);
+}
+
+function renderBulkResultsTable(results) {
+    const tbody = document.getElementById('bulk-results-tbody');
+    if (!tbody) return;
+
+    if (!results || results.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 1.5rem; color: #64748B;">No matching results in this category.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = results.map(item => {
+        let badgeColor = '#64748B';
+        let badgeBg = '#F1F5F9';
+        if (item.status === 'SUCCESS') {
+            badgeColor = '#065F46';
+            badgeBg = '#ECFDF5';
+        } else if (item.status === 'FAILED') {
+            badgeColor = '#991B1B';
+            badgeBg = '#FEF2F2';
+        } else if (item.status === 'SKIPPED') {
+            badgeColor = '#92400E';
+            badgeBg = '#FFFBEB';
+        }
+
+        return `<tr style="border-bottom: 1px solid #E2E8F0;">
+            <td style="padding: 10px 12px; font-weight: 600; color: #1E293B;">${escapeHtml(item.caseNumber || 'CASE-' + item.caseId)}</td>
+            <td style="padding: 10px 12px; color: #334155;">${escapeHtml(item.companyName || '—')}</td>
+            <td style="padding: 10px 12px;">
+                <span style="display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; background: ${badgeBg}; color: ${badgeColor};">
+                    ${escapeHtml(item.status)}
+                </span>
+            </td>
+            <td style="padding: 10px 12px; color: #475569; font-size: 0.82rem;">${escapeHtml(item.message || 'Completed')}</td>
+        </tr>`;
+    }).join('');
+}
+
+async function retryBulkFailedItems() {
+    if (!lastBulkOperation || !lastBulkOperation.operationId) return;
+    const retryBtn = document.getElementById('btn-bulk-retry-failed');
+    retryBtn.disabled = true;
+    retryBtn.textContent = 'Retrying eligible items...';
+
+    try {
+        const updatedOp = await VerificationAPI.retryBulkOperation(lastBulkOperation.operationId);
+        openBulkResultsModal(updatedOp);
+    } catch (e) {
+        alert('Retry failed: ' + e.message);
+    } finally {
+        retryBtn.disabled = false;
+    }
+}
+
+function closeBulkResultsModal() {
+    document.getElementById('modal-bulk-results-backdrop')?.classList.remove('active');
+    document.getElementById('modal-bulk-results')?.classList.remove('active');
+    toggleSelectionMode(false);
+    // Refresh table and metrics
+    if (typeof loadVerificationsFromApi === 'function') {
+        loadVerificationsFromApi();
+    } else {
+        renderVerifTable();
+        updateVerifMetricsAndCharts();
+    }
+}
+
+async function exportSelectedBulkCases() {
+    const selectedIds = getSelectedCaseIds();
+    try {
+        await VerificationAPI.exportBulkCases({ caseIds: selectedIds.length > 0 ? selectedIds : null });
+    } catch (e) {
+        alert('Export failed: ' + e.message);
+    }
+}
+
 
 window.goToVerifPage = function(page) {
     const indFilter = document.getElementById('drawer-filter-industry')?.value || document.getElementById('filter-industry')?.value || 'ALL';
@@ -1329,3 +1756,484 @@ function escapeHtml(str) {
     if (!str) return '';
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+
+/* ==========================================================================
+   MODULE 20: SLA & ESCALATION MANAGEMENT HANDLERS
+   ========================================================================== */
+
+function renderSlaBadgeHtml(item) {
+    const slaStatus = (item.slaStatus || 'ON_TRACK').toUpperCase();
+    const escalationLevel = item.escalationLevel && item.escalationLevel !== 'NONE' ? item.escalationLevel : null;
+    let badgeClass = 'badge-sla-ontrack';
+    let label = 'On Track';
+    let icon = '⏱';
+
+    if (slaStatus === 'APPROACHING_DEADLINE') {
+        badgeClass = 'badge-sla-warning';
+        label = item.slaRemainingFormatted ? `Due in ${item.slaRemainingFormatted}` : 'Due Soon';
+        icon = '⚠️';
+    } else if (slaStatus === 'OVERDUE') {
+        badgeClass = 'badge-sla-overdue';
+        label = item.slaOverdueFormatted ? `${item.slaOverdueFormatted} Overdue` : 'Overdue';
+        icon = '🔥';
+    } else if (slaStatus === 'ESCALATED' || escalationLevel) {
+        badgeClass = 'badge-sla-escalated';
+        label = escalationLevel ? `Escalated (${escalationLevel})` : 'Escalated';
+        icon = '⚡';
+    } else if (slaStatus === 'PAUSED') {
+        badgeClass = 'badge-sla-paused';
+        label = 'SLA Paused';
+        icon = '⏸';
+    } else if (slaStatus === 'COMPLETED') {
+        return `<span class="badge-sla badge-sla-ontrack" title="Completed within SLA">✓ SLA Met</span>`;
+    }
+
+    const titleText = item.slaDeadline ? `Deadline: ${new Date(item.slaDeadline).toLocaleString()}` : 'SLA Managed';
+    return `<span class="badge-sla ${badgeClass}" title="${titleText}">${icon} ${label}</span>`;
+}
+
+window.filterBySla = function(slaStatus) {
+    activeSlaFilter = slaStatus;
+    document.querySelectorAll('.sla-filter-pill').forEach(btn => btn.classList.remove('active'));
+    const targetMap = {
+        'ALL': 'sla-pill-all',
+        'ON_TRACK': 'sla-pill-ontrack',
+        'APPROACHING_DEADLINE': 'sla-pill-approaching',
+        'OVERDUE': 'sla-pill-overdue',
+        'ESCALATED': 'sla-pill-escalated'
+    };
+    const pillId = targetMap[slaStatus];
+    if (pillId) {
+        const el = document.getElementById(pillId);
+        if (el) el.classList.add('active');
+    }
+    applyVerifFilters();
+};
+
+async function loadSlaSummary() {
+    try {
+        if (!window.VerificationAPI || typeof window.VerificationAPI.fetchSlaDashboard !== 'function') return;
+        const summary = await window.VerificationAPI.fetchSlaDashboard();
+        if (!summary) return;
+
+        const elOnTrack = document.getElementById('sla-badge-ontrack');
+        const elApproaching = document.getElementById('sla-badge-approaching');
+        const elOverdue = document.getElementById('sla-badge-overdue');
+        const elEscalated = document.getElementById('sla-badge-escalated');
+
+        if (elOnTrack) elOnTrack.textContent = summary.onTrackCount || 0;
+        if (elApproaching) elApproaching.textContent = summary.approachingDeadlineCount || 0;
+        if (elOverdue) elOverdue.textContent = summary.overdueCount || 0;
+        if (elEscalated) elEscalated.textContent = summary.escalatedCount || 0;
+
+        if (Array.isArray(summary.activeTrackers)) {
+            summary.activeTrackers.forEach(tracker => {
+                const item = verifRawList.find(x => x.id === tracker.caseNumber || String(x.companyId) === String(tracker.companyId) || String(x.rawId) === String(tracker.companyId));
+                if (item) {
+                    item.slaStatus = tracker.slaStatus;
+                    item.escalationLevel = tracker.escalationLevel;
+                    item.slaDeadline = tracker.deadline;
+                    item.slaRemainingFormatted = tracker.remainingTimeFormatted;
+                    item.slaOverdueFormatted = tracker.overdueTimeFormatted;
+                    item.slaPolicyName = tracker.policyName;
+                }
+            });
+        }
+    } catch (e) {
+        console.warn('Failed to load SLA dashboard summary:', e);
+    }
+}
+
+window.openManualEscalateModal = async function(caseId) {
+    closeAllPopoverMenus();
+    activeEscalateCaseId = caseId;
+
+    const modal = document.getElementById('modal-manual-escalate');
+    const summaryBox = document.getElementById('escalate-modal-case-summary');
+    const reasonInput = document.getElementById('escalate-reason-input');
+    const reviewerSelect = document.getElementById('escalate-reviewer-select');
+
+    if (reasonInput) reasonInput.value = '';
+
+    const item = verifRawList.find(x => x.id === caseId);
+    if (summaryBox) {
+        summaryBox.innerHTML = `
+            <strong>Target Case:</strong> ${escapeHtml(caseId)} (${escapeHtml(item?.companyName || 'Enterprise')})<br>
+            <strong>Current Status:</strong> ${escapeHtml(item?.status || 'UNDER_REVIEW')} | 
+            <strong>SLA State:</strong> ${escapeHtml(item?.slaStatus || 'ON_TRACK')}
+        `;
+    }
+
+    if (reviewerSelect && window.VerificationAPI && typeof window.VerificationAPI.fetchReviewers === 'function') {
+        try {
+            const reviewers = await window.VerificationAPI.fetchReviewers();
+            reviewerSelect.innerHTML = `<option value="">Keep current reviewer (${escapeHtml(item?.reviewer || 'Unassigned')})</option>`;
+            if (Array.isArray(reviewers)) {
+                reviewers.forEach(r => {
+                    reviewerSelect.innerHTML += `<option value="${r.id}">${escapeHtml(r.name || r.fullName || r.username)} (${escapeHtml(r.role || 'Reviewer')})</option>`;
+                });
+            }
+        } catch (e) {
+            console.warn('Could not load reviewer list for escalation:', e);
+        }
+    }
+
+    if (modal) modal.style.display = 'flex';
+};
+
+window.closeManualEscalateModal = function() {
+    const modal = document.getElementById('modal-manual-escalate');
+    if (modal) modal.style.display = 'none';
+    activeEscalateCaseId = null;
+};
+
+window.submitManualEscalation = async function() {
+    if (!activeEscalateCaseId) return;
+    const reasonInput = document.getElementById('escalate-reason-input');
+    const reviewerSelect = document.getElementById('escalate-reviewer-select');
+    const btn = document.getElementById('btn-submit-manual-escalate');
+
+    const reason = (reasonInput?.value || '').trim();
+    if (!reason) {
+        alert('Please provide a valid operational reason for manual escalation.');
+        reasonInput?.focus();
+        return;
+    }
+
+    const payload = {
+        reason: reason,
+        newReviewerId: reviewerSelect?.value ? parseInt(reviewerSelect.value, 10) : null
+    };
+
+    try {
+        if (btn) { btn.disabled = true; btn.textContent = 'Escalating...'; }
+        if (window.VerificationAPI && typeof window.VerificationAPI.manualEscalateCase === 'function') {
+            await window.VerificationAPI.manualEscalateCase(activeEscalateCaseId, payload);
+        }
+        alert(`Verification case ${activeEscalateCaseId} escalated successfully.`);
+        closeManualEscalateModal();
+        const item = verifRawList.find(x => x.id === activeEscalateCaseId);
+        if (item) {
+            item.slaStatus = 'ESCALATED';
+            item.escalationLevel = 'LEVEL_1';
+            if (reviewerSelect?.value) {
+                const opt = reviewerSelect.options[reviewerSelect.selectedIndex];
+                item.reviewer = opt ? opt.text : item.reviewer;
+            }
+        }
+        await loadSlaSummary();
+        renderVerifTable();
+    } catch (err) {
+        alert('Failed to escalate case: ' + (err.message || err));
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirm Escalation'; }
+    }
+};
+
+window.openSlaHistoryModal = async function(caseId) {
+    closeAllPopoverMenus();
+    const modal = document.getElementById('modal-sla-history');
+    const title = document.getElementById('sla-history-title');
+    const content = document.getElementById('sla-history-content');
+
+    if (title) title.textContent = `SLA Timeline & Escalation History — ${caseId}`;
+    if (content) content.innerHTML = '<div style="text-align:center; padding: 2rem; color:#64748B;">Loading SLA history...</div>';
+    if (modal) modal.style.display = 'flex';
+
+    try {
+        let history = [];
+        let slaDetail = null;
+        if (window.VerificationAPI) {
+            if (typeof window.VerificationAPI.fetchEscalationHistory === 'function') {
+                history = await window.VerificationAPI.fetchEscalationHistory(caseId);
+            }
+            if (typeof window.VerificationAPI.fetchCaseSla === 'function') {
+                slaDetail = await window.VerificationAPI.fetchCaseSla(caseId).catch(() => null);
+            }
+        }
+
+        let html = '';
+        if (slaDetail) {
+            html += `
+                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 16px; margin-bottom: 1.25rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span style="font-weight: 700; color: #0F172A; font-size: 0.92rem;">Active SLA Policy: ${escapeHtml(slaDetail.policyName || 'Standard')}</span>
+                        <span class="badge-sla ${slaDetail.slaStatus === 'OVERDUE' ? 'badge-sla-overdue' : slaDetail.slaStatus === 'ESCALATED' ? 'badge-sla-escalated' : 'badge-sla-ontrack'}">${escapeHtml(slaDetail.slaStatus)}</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.8rem; color: #475569;">
+                        <div><strong>Deadline:</strong> ${slaDetail.deadline ? new Date(slaDetail.deadline).toLocaleString() : 'N/A'}</div>
+                        <div><strong>Escalation Level:</strong> ${escapeHtml(slaDetail.escalationLevel || 'NONE')}</div>
+                        <div><strong>Remaining:</strong> ${escapeHtml(slaDetail.remainingTimeFormatted || 'N/A')}</div>
+                        <div><strong>Overdue:</strong> ${escapeHtml(slaDetail.overdueTimeFormatted || '0m')}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        if (Array.isArray(history) && history.length > 0) {
+            html += '<div style="position: relative; padding-left: 20px; border-left: 2px solid #E2E8F0;">';
+            history.forEach(h => {
+                const dateStr = h.createdAt ? new Date(h.createdAt).toLocaleString() : 'Timestamp unavailable';
+                const isManual = h.triggerType === 'MANUAL';
+                html += `
+                    <div style="margin-bottom: 1.25rem; position: relative;">
+                        <div style="position: absolute; left: -27px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: ${isManual ? '#9333EA' : '#DC2626'}; border: 2px solid #FFF;"></div>
+                        <div style="font-size: 0.78rem; color: #64748B;">${dateStr} • <span style="font-weight:600; color:${isManual ? '#9333EA' : '#DC2626'}">${h.triggerType} ${h.escalationLevel}</span></div>
+                        <div style="font-size: 0.88rem; font-weight: 600; color: #0F172A; margin: 2px 0;">Reason: ${escapeHtml(h.reason || 'SLA breached')}</div>
+                        <div style="font-size: 0.8rem; color: #475569;">
+                            Action: <strong>${escapeHtml(h.actionTaken || 'NOTIFIED')}</strong> | Actor: <strong>${escapeHtml(h.actorUsername || 'SYSTEM')}</strong>
+                            ${h.previousReviewerName ? ` | Reassigned from: <em>${escapeHtml(h.previousReviewerName)}</em> to: <em>${escapeHtml(h.newReviewerName || 'Unassigned')}</em>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+        } else {
+            html += '<div style="text-align: center; padding: 1.5rem; color: #64748B;">No escalations recorded for this verification case. Case is progressing normally.</div>';
+        }
+
+        if (content) content.innerHTML = html;
+    } catch (err) {
+        if (content) content.innerHTML = `<div style="text-align:center; padding: 2rem; color:#DC2626;">Failed to load SLA history: ${escapeHtml(err.message || String(err))}</div>`;
+    }
+};
+
+window.closeSlaHistoryModal = function() {
+    const modal = document.getElementById('modal-sla-history');
+    if (modal) modal.style.display = 'none';
+};
+
+window.runSlaEvaluationNow = async function() {
+    try {
+        if (window.VerificationAPI && typeof window.VerificationAPI.triggerEvaluateSlaNow === 'function') {
+            const res = await window.VerificationAPI.triggerEvaluateSlaNow();
+            alert(`SLA evaluation complete.\nEvaluated: ${res.scannedCount || 0} active trackers.\nReminders Sent: ${res.remindersSent || 0}\nEscalations: ${res.escalationsTriggered || 0}`);
+            await loadSlaSummary();
+            renderVerifTable();
+        }
+    } catch (err) {
+        alert('Failed to evaluate SLA: ' + (err.message || err));
+    }
+};
+
+// ============================================================
+// MODULE 21: DUPLICATE INVESTIGATION & CONFLICT RESOLUTION
+// ============================================================
+let duplicateInvestigationsList = [];
+let activeDuplicateInvestigationId = null;
+
+async function loadDuplicateSummary() {
+    try {
+        if (window.VerificationAPI && typeof window.VerificationAPI.fetchDuplicateInvestigations === 'function') {
+            const data = await window.VerificationAPI.fetchDuplicateInvestigations({ size: 100 });
+            duplicateInvestigationsList = data.content || (Array.isArray(data) ? data : []);
+            const badge = document.getElementById('dup-count-badge');
+            if (badge) badge.textContent = data.totalElements != null ? data.totalElements : duplicateInvestigationsList.length;
+        }
+    } catch (e) {
+        console.warn('Could not load duplicate investigations summary:', e);
+    }
+}
+
+async function renderDuplicateInvestigationsTable() {
+    const tbody = document.getElementById('verif-table-body');
+    const infoEl = document.getElementById('verif-pagination-info');
+    if (!tbody) return;
+
+    await loadDuplicateSummary();
+
+    if (duplicateInvestigationsList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 2.5rem; color:#64748B;">No potential duplicate company applications detected.</td></tr>`;
+        if (infoEl) infoEl.textContent = `Showing 0 duplicate investigations`;
+        return;
+    }
+
+    if (infoEl) infoEl.textContent = `Showing ${duplicateInvestigationsList.length} duplicate investigations`;
+
+    tbody.innerHTML = duplicateInvestigationsList.map(inv => {
+        let confBg = '#EFF6FF';
+        let confColor = '#1D4ED8';
+        if (inv.confidence === 'EXACT_IDENTIFIER_MATCH' || inv.confidence === 'EXACT_ACTIVE_CASE_MATCH') {
+            confBg = '#FEF2F2'; confColor = '#DC2626';
+        } else if (inv.confidence === 'STRONG_MATCH') {
+            confBg = '#FFFBEB'; confColor = '#D97706';
+        }
+
+        let stBg = '#F1F5F9';
+        let stColor = '#475569';
+        if (inv.status === 'DETECTED') {
+            stBg = '#FEF3C7'; stColor = '#B45309';
+        } else if (inv.status === 'CONFIRMED_DUPLICATE') {
+            stBg = '#FEE2E2'; stColor = '#991B1B';
+        } else if (inv.status === 'NOT_A_DUPLICATE' || inv.status === 'RESOLVED') {
+            stBg = '#DCFCE7'; stColor = '#15803D';
+        }
+
+        return `
+            <tr>
+                <td style="padding: 12px 16px; font-weight: 600; color: #0F172A;">
+                    ${escapeHtml(inv.investigationNumber)}
+                </td>
+                <td style="padding: 12px 16px;">
+                    <div style="font-weight: 600; color: #0284C7;">${escapeHtml(inv.candidateCompanyName)}</div>
+                    <div style="font-size: 0.75rem; color: #64748B;">Case: ${escapeHtml(inv.caseNumber || 'N/A')}</div>
+                </td>
+                <td style="padding: 12px 16px;">
+                    <div style="font-weight: 600; color: #334155;">${escapeHtml(inv.matchedCompanyName)}</div>
+                    <div style="font-size: 0.75rem; color: #64748B;">ID: #${inv.matchedCompanyId}</div>
+                </td>
+                <td style="padding: 12px 16px;">
+                    <span style="background:${confBg}; color:${confColor}; padding:3px 8px; border-radius:4px; font-size:0.75rem; font-weight:600;">
+                        ${escapeHtml((inv.confidence || '').replace(/_/g, ' '))}
+                    </span>
+                </td>
+                <td style="padding: 12px 16px;">
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <span style="font-weight: 700; color: #2563EB;">${Math.round(inv.matchScore || 0)}%</span>
+                        <span style="font-size: 0.75rem; color: #64748B;">(${escapeHtml(inv.matchedIdentifiers || 'Signals')})</span>
+                    </div>
+                </td>
+                <td style="padding: 12px 16px;">
+                    <span style="background:${stBg}; color:${stColor}; padding:3px 8px; border-radius:4px; font-size:0.75rem; font-weight:600;">
+                        ${escapeHtml((inv.status || '').replace(/_/g, ' '))}
+                    </span>
+                </td>
+                <td style="padding: 12px 16px; font-size: 0.8rem; color: #64748B;">
+                    ${inv.assignedReviewerEmail ? escapeHtml(inv.assignedReviewerEmail) : '<span style="font-style:italic;">Unassigned</span>'}
+                </td>
+                <td style="padding: 12px 16px; text-align: right;">
+                    <button class="sa-vc-btn primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="openDuplicateModal(${inv.id})">
+                        Investigate & Resolve
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+window.openDuplicateModal = async function(id) {
+    activeDuplicateInvestigationId = id;
+    const modal = document.getElementById('modal-duplicate-investigation');
+    if (!modal) return;
+    modal.style.display = 'flex';
+
+    try {
+        const detail = await window.VerificationAPI.fetchDuplicateInvestigationDetails(id);
+        document.getElementById('dup-modal-title').textContent = `Investigation ${detail.investigationNumber}`;
+        document.getElementById('dup-modal-subtitle').textContent = `Opened on ${new Date(detail.createdAt).toLocaleDateString()}`;
+
+        const confBadge = document.getElementById('dup-modal-confidence-badge');
+        if (confBadge) {
+            confBadge.textContent = (detail.confidence || '').replace(/_/g, ' ');
+            confBadge.style.background = (detail.confidence || '').includes('EXACT') ? '#FEE2E2' : '#FEF3C7';
+            confBadge.style.color = (detail.confidence || '').includes('EXACT') ? '#991B1B' : '#92400E';
+        }
+
+        const stBadge = document.getElementById('dup-modal-status-badge');
+        if (stBadge) {
+            stBadge.textContent = (detail.status || '').replace(/_/g, ' ');
+            stBadge.style.background = '#EFF6FF';
+            stBadge.style.color = '#1D4ED8';
+        }
+
+        document.getElementById('dup-modal-score').textContent = `${Math.round(detail.matchScore || 0)}%`;
+        document.getElementById('dup-modal-score-bar').style.width = `${Math.min(100, Math.round(detail.matchScore || 0))}%`;
+
+        const reasonsList = document.getElementById('dup-modal-reasons-list');
+        if (reasonsList) {
+            reasonsList.innerHTML = (detail.matchReasons && detail.matchReasons.length > 0)
+                ? detail.matchReasons.map(r => `<div>• ${escapeHtml(r)}</div>`).join('')
+                : `<div>• Match signals detected across business identifiers and names</div>`;
+        }
+
+        // Candidate details
+        document.getElementById('dup-cand-name').textContent = detail.candidateCompanyName || '—';
+        document.getElementById('dup-cand-legal').textContent = detail.candidateLegalName || '—';
+        document.getElementById('dup-cand-domain').textContent = detail.candidateDomain || '—';
+        document.getElementById('dup-cand-regno').textContent = detail.candidateRegistrationNo || '—';
+        document.getElementById('dup-cand-taxid').textContent = detail.candidateTaxId || '—';
+        document.getElementById('dup-cand-location').textContent = [detail.candidateCity, detail.candidateCountry].filter(Boolean).join(', ') || '—';
+        document.getElementById('dup-cand-email').textContent = detail.candidateOwnerEmail || '—';
+        document.getElementById('dup-cand-case-tag').textContent = detail.candidateCaseNumber ? `(${detail.candidateCaseNumber})` : '';
+
+        // Matched details
+        document.getElementById('dup-match-name').textContent = detail.matchedCompanyName || '—';
+        document.getElementById('dup-match-legal').textContent = detail.matchedLegalName || '—';
+        document.getElementById('dup-match-domain').textContent = detail.matchedDomain || '—';
+        document.getElementById('dup-match-regno').textContent = detail.matchedRegistrationNo || '—';
+        document.getElementById('dup-match-taxid').textContent = detail.matchedTaxId || '—';
+        document.getElementById('dup-match-location').textContent = [detail.matchedCity, detail.matchedCountry].filter(Boolean).join(', ') || '—';
+        document.getElementById('dup-match-status').textContent = detail.matchedVerificationStatus || detail.matchedCompanyStatus || '—';
+        document.getElementById('dup-match-case-tag').textContent = detail.matchedCaseNumber ? `(${detail.matchedCaseNumber})` : '';
+
+        // Action options
+        const actionSelect = document.getElementById('dup-resolution-action');
+        if (actionSelect && detail.permittedActions && detail.permittedActions.length > 0) {
+            actionSelect.innerHTML = detail.permittedActions.map(a => {
+                const label = a.replace(/_/g, ' ');
+                return `<option value="${a}">${label}</option>`;
+            }).join('');
+        }
+
+        document.getElementById('dup-resolution-notes').value = '';
+    } catch (err) {
+        alert('Failed to load investigation details: ' + (err.message || err));
+        closeDuplicateModal();
+    }
+};
+
+window.closeDuplicateModal = function() {
+    const modal = document.getElementById('modal-duplicate-investigation');
+    if (modal) modal.style.display = 'none';
+    activeDuplicateInvestigationId = null;
+};
+
+window.submitDuplicateResolution = async function() {
+    if (!activeDuplicateInvestigationId) return;
+    const action = document.getElementById('dup-resolution-action')?.value;
+    const notes = document.getElementById('dup-resolution-notes')?.value?.trim();
+    const targetCaseIdVal = document.getElementById('dup-target-case-id')?.value?.trim();
+
+    if (!notes || notes.length < 5) {
+        alert('Please provide detailed justification notes (minimum 5 characters) for compliance audit history.');
+        return;
+    }
+
+    const payload = {
+        action: action,
+        notes: notes,
+        targetCaseId: targetCaseIdVal ? parseInt(targetCaseIdVal, 10) : null
+    };
+
+    const idempotencyKey = `dup-resolve-${activeDuplicateInvestigationId}-${Date.now()}`;
+    const btn = document.getElementById('btn-submit-dup-resolve');
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Recording Resolution...';
+    }
+
+    try {
+        const res = await window.VerificationAPI.resolveDuplicateInvestigation(activeDuplicateInvestigationId, payload, idempotencyKey);
+        alert(`Resolution recorded successfully: ${res.message || 'Status updated to ' + res.newStatus}`);
+        closeDuplicateModal();
+        if (activeVerifTab === 'DUPLICATES') {
+            await renderDuplicateInvestigationsTable();
+        } else {
+            await loadQueue();
+        }
+    } catch (err) {
+        alert('Failed to record resolution: ' + (err.message || err));
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Confirm Resolution';
+        }
+    }
+};
+
+document.getElementById('dup-resolution-action')?.addEventListener('change', (e) => {
+    const linkGroup = document.getElementById('dup-link-case-group');
+    if (linkGroup) {
+        linkGroup.style.display = e.target.value === 'LINK_TO_EXISTING_CASE' ? 'block' : 'none';
+    }
+});

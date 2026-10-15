@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_email_messages_user_status_created", columnList = "user_id, status, created_at"),
                 @Index(name = "idx_email_messages_user_type_created", columnList = "user_id, email_type, created_at"),
                 @Index(name = "idx_email_messages_status_created", columnList = "status, created_at"),
-                @Index(name = "idx_email_messages_idempotency", columnList = "idempotency_key")
+                @Index(name = "uk_email_messages_idempotency", columnList = "idempotency_key", unique = true)
         }
 )
 @Getter
@@ -71,6 +71,9 @@ public class EmailMessage {
 
     @Column(name = "last_attempt_at")
     private LocalDateTime lastAttemptAt;
+
+    @Column(name = "next_attempt_at")
+    private LocalDateTime nextAttemptAt;
 
     @Column(name = "sent_at")
     private LocalDateTime sentAt;

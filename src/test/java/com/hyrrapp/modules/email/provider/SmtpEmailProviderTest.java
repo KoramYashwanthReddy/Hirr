@@ -110,7 +110,7 @@ class SmtpEmailProviderTest {
         EmailProviderResult result = smtpEmailProvider.send(message);
 
         assertThat(result.isSuccess()).isFalse();
-        assertThat(result.getErrorMessage()).contains("SMTP server connection timeout");
+        assertThat(result.getErrorMessage()).doesNotContain("SMTP server connection timeout");
     }
 
     @Test

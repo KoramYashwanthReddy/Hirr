@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_notifications_user_id", columnList = "user_id"),
                 @Index(name = "idx_notifications_user_created", columnList = "user_id, created_at"),
                 @Index(name = "idx_notifications_user_status_created", columnList = "user_id, status, created_at")
+                ,@Index(name = "uk_notifications_idempotency", columnList = "idempotency_key", unique = true)
         }
 )
 @Getter
@@ -57,6 +58,9 @@ public class Notification {
 
     @Column(name = "related_resource_id")
     private Long relatedResourceId;
+
+    @Column(name = "idempotency_key", length = 255, unique = true)
+    private String idempotencyKey;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

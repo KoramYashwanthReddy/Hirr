@@ -97,6 +97,7 @@ public class SecurityConfig {
                                 "/api/auth/2fa/verify",
                                 "/api/auth/2fa/resend",
                                 "/api/company/register/**",
+                                "/api/v1/company-verification/check-duplicates",
                                 "/api/company/invitations/accept",
                                 "/api/company/invitations/verify",
                                 "/api/invitations/**",
@@ -125,6 +126,7 @@ public class SecurityConfig {
                                 "/api/v1/network/recommendations/**",
                                 "/api/follows/counts/**"
                         ).permitAll()
+                        .requestMatchers("/api/admin/verifications/**", "/api/super-admin/verifications/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "MODERATOR")
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/super-admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")

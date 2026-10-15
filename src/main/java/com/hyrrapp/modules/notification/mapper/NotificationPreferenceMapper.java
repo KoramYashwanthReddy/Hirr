@@ -17,6 +17,10 @@ public final class NotificationPreferenceMapper {
                     .interviewNotificationsEnabled(true)
                     .interviewReminderNotificationsEnabled(true)
                     .generalNotificationsEnabled(true)
+                    .emailNotificationsEnabled(true)
+                    .inAppNotificationsEnabled(true)
+                    .verificationNotificationsEnabled(true)
+                    .deadlineReminderNotificationsEnabled(true)
                     .build();
         }
 
@@ -27,6 +31,10 @@ public final class NotificationPreferenceMapper {
                 .interviewNotificationsEnabled(preference.isInterviewNotificationsEnabled())
                 .interviewReminderNotificationsEnabled(preference.isInterviewReminderNotificationsEnabled())
                 .generalNotificationsEnabled(preference.isGeneralNotificationsEnabled())
+                .emailNotificationsEnabled(preference.isEmailNotificationsEnabled())
+                .inAppNotificationsEnabled(preference.isInAppNotificationsEnabled())
+                .verificationNotificationsEnabled(preference.isVerificationNotificationsEnabled())
+                .deadlineReminderNotificationsEnabled(preference.isDeadlineReminderNotificationsEnabled())
                 .createdAt(preference.getCreatedAt())
                 .updatedAt(preference.getUpdatedAt())
                 .build();

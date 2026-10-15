@@ -18,13 +18,14 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping({"/api/admin/verifications", "/api/app/admin/verifications"})
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
 @RequiredArgsConstructor
 public class AdminVerificationCenterController {
 
     private final AdminVerificationService adminVerificationService;
 
     @GetMapping
+    @PreAuthorize("@verificationSecurity.hasPermission('verification.queue.read')")
     public ResponseEntity<ApiResponse<PageResponse<VerificationCaseResponse>>> getVerificationCases(
             @RequestParam(required = false) VerificationCaseStatus status,
             @RequestParam(required = false) VerificationStageType stage,
@@ -42,12 +43,14 @@ public class AdminVerificationCenterController {
     }
 
     @GetMapping("/{caseId}")
+    @PreAuthorize("@verificationSecurity.canAccessCase(#caseId, 'verification.application.read')")
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> getCaseDetails(@PathVariable Long caseId) {
         VerificationCaseResponse response = adminVerificationService.getVerificationCaseDetails(caseId);
         return ResponseEntity.ok(ApiResponse.success("Verification case details retrieved", response));
     }
 
     @PostMapping("/{caseId}/stages/{stageType}/approve")
+    @PreAuthorize("@verificationSecurity.canApproveCase(#caseId)")
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> approveStage(
             @PathVariable Long caseId,
             @PathVariable VerificationStageType stageType,
@@ -58,6 +61,7 @@ public class AdminVerificationCenterController {
     }
 
     @PostMapping("/{caseId}/request-changes")
+    @PreAuthorize("@verificationSecurity.canMakeDecision(#caseId, 'REQUEST_CHANGES')")
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> requestChanges(
             @PathVariable Long caseId,
             @Valid @RequestBody RequestChangesRequest request,
@@ -67,6 +71,7 @@ public class AdminVerificationCenterController {
     }
 
     @PostMapping("/{caseId}/reject")
+    @PreAuthorize("@verificationSecurity.canMakeDecision(#caseId, 'REJECT')")
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> rejectCase(
             @PathVariable Long caseId,
             @Valid @RequestBody RejectCaseRequest request,
@@ -76,6 +81,7 @@ public class AdminVerificationCenterController {
     }
 
     @PostMapping("/{caseId}/notes")
+    @PreAuthorize("@verificationSecurity.canReviewCase(#caseId)")
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> addInternalNote(
             @PathVariable Long caseId,
             @Valid @RequestBody AddNoteRequest request,
@@ -85,6 +91,7 @@ public class AdminVerificationCenterController {
     }
 
     @PostMapping("/{caseId}/assign")
+    @PreAuthorize("@verificationSecurity.hasPermission('verification.assignment.manage')")
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> assignReviewer(
             @PathVariable Long caseId,
             @Valid @RequestBody AssignReviewerRequest request,
@@ -94,6 +101,7 @@ public class AdminVerificationCenterController {
     }
 
     @PostMapping("/{caseId}/escalate")
+    @PreAuthorize("@verificationSecurity.hasPermission('verification.escalation.manage')")
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> escalateCase(
             @PathVariable Long caseId,
             @RequestBody(required = false) EscalateCaseRequest request,
@@ -103,6 +111,7 @@ public class AdminVerificationCenterController {
     }
 
     @GetMapping("/{caseId}/documents/{docType}/versions")
+    @PreAuthorize("@verificationSecurity.canAccessCase(#caseId, 'verification.document.read_authorized')")
     public ResponseEntity<ApiResponse<java.util.List<VerificationDocumentResponse>>> getDocumentVersions(
             @PathVariable Long caseId,
             @PathVariable com.hyrrapp.modules.company.entity.VerificationDocumentType docType) {

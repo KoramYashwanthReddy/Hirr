@@ -247,11 +247,12 @@ public class CompanyRegistrationWorkflowService {
         try {
             CreateNotificationCommand cmd = CreateNotificationCommand.builder()
                     .userId(ownerUser.getId())
-                    .type(com.hyrrapp.modules.notification.entity.NotificationType.GENERAL)
+                    .type(com.hyrrapp.modules.notification.entity.NotificationType.COMPANY_REGISTRATION_RECEIVED)
                     .title("Company Registration Submitted")
                     .message("Your company registration for " + savedCompany.getName() + " (Case: " + caseNumber + ") has been submitted for HirrApp verification.")
-                    .relatedResourceType(com.hyrrapp.modules.notification.entity.RelatedResourceType.GENERAL)
+                    .relatedResourceType(com.hyrrapp.modules.notification.entity.RelatedResourceType.VERIFICATION_CASE)
                     .relatedResourceId(vCase.getId())
+                    .idempotencyKey("tenant:" + savedCompany.getId() + ":verification:registration-received:case:" + vCase.getId())
                     .build();
             notificationService.createNotification(cmd);
         } catch (Exception e) {
@@ -263,16 +264,21 @@ public class CompanyRegistrationWorkflowService {
                     "name", ownerUser.getName(),
                     "companyName", savedCompany.getName(),
                     "caseNumber", caseNumber,
+                    "caseId", vCase.getId(),
                     "submittedDate", LocalDate.now().toString(),
-                    "portalUrl", "http://localhost:8080/app/onboarding/verification.html"
+                    "portalUrl", "/app/company-owner/verification/verification.html"
             );
 
             SendEmailRequest emailReq = SendEmailRequest.builder()
+                    .userId(ownerUser.getId())
                     .recipientEmail(ownerUser.getEmail())
                     .recipientName(ownerUser.getName())
                     .subject("HirrApp Registration Submitted — Case " + caseNumber)
                     .emailType(EmailType.COMPANY_REGISTRATION_RECEIVED)
                     .templateVariables(vars)
+                    .relatedResourceType("VERIFICATION_CASE")
+                    .relatedResourceId(vCase.getId())
+                    .idempotencyKey("tenant:" + savedCompany.getId() + ":verification-email:registration-received:case:" + vCase.getId())
                     .build();
             emailService.sendEmail(emailReq);
         } catch (Exception e) {

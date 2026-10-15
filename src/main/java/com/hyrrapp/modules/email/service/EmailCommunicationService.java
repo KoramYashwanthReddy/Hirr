@@ -17,4 +17,6 @@ public interface EmailCommunicationService {
     EmailResponse getEmailById(Long id, String userEmail);
 
     EmailResponse retryFailedEmail(Long id, String userEmail);
+
+    int processQueuedEmails();
 }

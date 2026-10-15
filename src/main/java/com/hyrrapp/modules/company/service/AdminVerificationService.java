@@ -31,6 +31,7 @@ public class AdminVerificationService {
     private final UserRepository userRepository;
     private final CompanyWorkflowEngineService workflowEngine;
     private final VerificationDocumentService documentService;
+    private final VerificationAuditService auditService;
 
     @Transactional(readOnly = true)
     public PageResponse<VerificationCaseResponse> searchVerificationCases(
@@ -57,6 +58,15 @@ public class AdminVerificationService {
     public VerificationCaseResponse approveStage(Long caseId, VerificationStageType stageType, String adminEmail, StageReviewRequest request) {
         User admin = getAdminOrThrow(adminEmail);
         CompanyVerificationCase vCase = workflowEngine.approveStage(caseId, stageType, admin, request != null ? request.getNotes() : null);
+        auditService.recordDecisionWithSnapshot(
+                vCase,
+                "STAGE_APPROVED",
+                stageType.name(),
+                request != null && request.getNotes() != null ? request.getNotes() : "Stage approved by compliance review",
+                admin,
+                "SUCCESS",
+                request != null ? request.getNotes() : null
+        );
         return mapToFullResponse(vCase);
     }
 
@@ -77,6 +87,15 @@ public class AdminVerificationService {
         } else {
             vCase = workflowEngine.requestChanges(caseId, request.getStageType(), admin, request.getReason(), request.getNotes());
         }
+        auditService.recordDecisionWithSnapshot(
+                vCase,
+                "CHANGES_REQUESTED",
+                request.getStageType() != null ? request.getStageType().name() : "GENERAL",
+                request.getReason(),
+                admin,
+                "PENDING_CORRECTIONS",
+                request.getNotes()
+        );
         return mapToFullResponse(vCase);
     }
 
@@ -84,6 +103,16 @@ public class AdminVerificationService {
     public VerificationCaseResponse escalateCase(Long caseId, EscalateCaseRequest request, String adminEmail) {
         User admin = getAdminOrThrow(adminEmail);
         CompanyVerificationCase vCase = workflowEngine.escalateCase(caseId, admin, request != null ? request.getReason() : "Escalated by admin");
+        auditService.recordLifecycleEvent(
+                vCase,
+                "CASE_ESCALATED",
+                vCase.getCurrentStage() != null ? vCase.getCurrentStage().name() : "GENERAL",
+                null,
+                null,
+                request != null ? request.getReason() : "Case escalated by administrator",
+                "Administrative escalation",
+                admin
+        );
         return mapToFullResponse(vCase);
     }
 
@@ -94,6 +123,16 @@ public class AdminVerificationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Reviewer user not found: " + request.getReviewerUserId()));
 
         CompanyVerificationCase vCase = workflowEngine.assignReviewer(caseId, admin, reviewer);
+        auditService.recordLifecycleEvent(
+                vCase,
+                "REVIEWER_ASSIGNED",
+                vCase.getCurrentStage() != null ? vCase.getCurrentStage().name() : "GENERAL",
+                null,
+                null,
+                "Case assigned to reviewer " + reviewer.getEmail(),
+                "Workload assignment",
+                admin
+        );
         return mapToFullResponse(vCase);
     }
 
@@ -109,6 +148,15 @@ public class AdminVerificationService {
     public VerificationCaseResponse rejectCase(Long caseId, RejectCaseRequest request, String adminEmail) {
         User admin = getAdminOrThrow(adminEmail);
         CompanyVerificationCase vCase = workflowEngine.rejectCase(caseId, admin, request.getReason());
+        auditService.recordDecisionWithSnapshot(
+                vCase,
+                "CASE_REJECTED",
+                vCase.getCurrentStage() != null ? vCase.getCurrentStage().name() : "FINAL_DECISION",
+                request.getReason(),
+                admin,
+                "REJECTED",
+                request.getReason()
+        );
         return mapToFullResponse(vCase);
     }
 

@@ -48,27 +48,30 @@ public class CompanyVerificationController {
     private final CompanyAccessPolicyService companyAccessPolicyService;
     private final com.hyrrapp.modules.company.service.VerificationStateMachineService stateMachineService;
     private final CompanyVerificationContractService contractService;
+    private final com.hyrrapp.modules.company.service.VerificationCommunicationService communicationService;
+    private final com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository;
+    private final com.hyrrapp.modules.company.service.IdempotencyService idempotencyService;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    private final com.hyrrapp.modules.company.security.VerificationSecurityService verificationSecurity;
 
     @GetMapping("/workflow")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.ActiveWorkflowCaseDto>> getActiveWorkflow(
             @RequestParam(required = false) Long companyId,
             Authentication authentication) {
         String userEmail = authentication.getName();
-        com.hyrrapp.modules.company.dto.ActiveWorkflowCaseDto workflow;
-        if (companyId != null) {
-            workflow = stateMachineService.getActiveWorkflowForCompany(companyId, userEmail);
-        } else {
-            workflow = stateMachineService.getActiveWorkflowForUser(userEmail);
-        }
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, userEmail);
+        com.hyrrapp.modules.company.dto.ActiveWorkflowCaseDto workflow =
+                stateMachineService.getActiveWorkflowForCompany(effectiveCompanyId, userEmail);
         return ResponseEntity.ok(ApiResponse.success("Verification workflow retrieved", workflow));
     }
 
-    @GetMapping("/workflow/stages/{stageKey}")
+    @GetMapping({"/workflow/stages/{stageKey}", "/stages/{stageKey}", "/stages/{stageKey}/draft"})
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.StageExecutionDto>> getStageDetails(
             @PathVariable String stageKey,
             @RequestParam Long companyId,
             Authentication authentication) {
-        com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.getStageDetails(companyId, stageKey, authentication.getName());
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.getStageDetails(effectiveCompanyId, stageKey, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Stage details retrieved", stage));
     }
 
@@ -77,23 +80,26 @@ public class CompanyVerificationController {
             @PathVariable String stageKey,
             @RequestParam Long companyId,
             Authentication authentication) {
-        com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.startStage(companyId, stageKey, authentication.getName());
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.startStage(effectiveCompanyId, stageKey, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Verification stage started", stage));
     }
 
-    @PutMapping("/workflow/stages/{stageKey}/save")
+    @PutMapping({"/workflow/stages/{stageKey}/save", "/stages/{stageKey}/save", "/stages/{stageKey}/draft"})
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.StageExecutionDto>> saveStageData(
             @PathVariable String stageKey,
             @RequestParam Long companyId,
             @RequestBody com.hyrrapp.modules.company.dto.SaveStageDataRequest request,
             Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
         String data = request.getStageData();
         if (data == null && request.getDataMap() != null) {
             try {
                 data = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(request.getDataMap());
             } catch (Exception ignored) {}
         }
-        com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.saveStageData(companyId, stageKey, data, authentication.getName());
+        com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.saveStageData(
+                effectiveCompanyId, stageKey, data, request.getVersion(), authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Stage progress saved", stage));
     }
 
@@ -102,35 +108,94 @@ public class CompanyVerificationController {
             @PathVariable String stageKey,
             @RequestParam Long companyId,
             @RequestBody(required = false) com.hyrrapp.modules.company.dto.SubmitStageRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             Authentication authentication) {
         if (request == null || !request.isDeclarationAccepted()) {
             throw new com.hyrrapp.common.exception.BadRequestException("Accept the declaration before submitting this stage.");
         }
-        com.hyrrapp.modules.company.dto.StageExecutionDto current = stateMachineService.getStageDetails(companyId, stageKey, authentication.getName());
-        com.hyrrapp.modules.company.dto.StageSubmissionRequest contractRequest = com.hyrrapp.modules.company.dto.StageSubmissionRequest.builder()
-                .stageKey(stageKey)
-                .declarationAccepted(true)
-                .submissionNotes(request.getSubmissionNotes())
-                .stageData(current.getStageDataMap() != null ? current.getStageDataMap() : Map.of())
-                .build();
-        contractService.submitVerificationStage(companyId, stageKey, contractRequest, authentication.getName());
-        com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.getStageDetails(companyId, stageKey, authentication.getName());
-        return ResponseEntity.ok(ApiResponse.success("Stage submitted for verification review", stage));
+
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        String actorEmail = authentication.getName();
+        String opType = "STAGE_SUBMIT_" + stageKey.toUpperCase();
+
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            java.util.Optional<com.hyrrapp.modules.company.service.IdempotencyService.IdempotencyExecutionResult> cached =
+                    idempotencyService.startOrCheckOperation(idempotencyKey, opType, actorEmail, request);
+            if (cached.isPresent()) {
+                try {
+                    com.hyrrapp.modules.company.dto.StageExecutionDto cachedDto = objectMapper.readValue(
+                            cached.get().getResponsePayload(), com.hyrrapp.modules.company.dto.StageExecutionDto.class);
+                    return ResponseEntity.ok(ApiResponse.success("Stage submitted for verification review (idempotent replay)", cachedDto));
+                } catch (Exception ignored) {}
+            }
+        }
+
+        try {
+            com.hyrrapp.modules.company.dto.StageExecutionDto current = stateMachineService.getStageDetails(effectiveCompanyId, stageKey, authentication.getName());
+            com.hyrrapp.modules.company.dto.StageSubmissionRequest contractRequest = com.hyrrapp.modules.company.dto.StageSubmissionRequest.builder()
+                    .stageKey(stageKey)
+                    .declarationAccepted(true)
+                    .submissionNotes(request.getSubmissionNotes())
+                    .stageData(current.getStageDataMap() != null ? current.getStageDataMap() : Map.of())
+                    .build();
+            contractService.submitVerificationStage(effectiveCompanyId, stageKey, contractRequest, authentication.getName());
+            com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.getStageDetails(effectiveCompanyId, stageKey, authentication.getName());
+
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.completeOperation(idempotencyKey, opType, actorEmail, stage, 200, String.valueOf(effectiveCompanyId));
+            }
+
+            return ResponseEntity.ok(ApiResponse.success("Stage submitted for verification review", stage));
+        } catch (Exception ex) {
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.failOperation(idempotencyKey, opType, actorEmail, ex.getMessage());
+            }
+            throw ex;
+        }
     }
 
     @PostMapping("/workflow/stages/{stageKey}/review")
-    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canReviewCase(#caseId)")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.StageExecutionDto>> reviewStage(
             @PathVariable String stageKey,
             @RequestParam Long caseId,
             @jakarta.validation.Valid @RequestBody com.hyrrapp.modules.company.dto.StageReviewDecisionRequest decision,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             Authentication authentication) {
-        com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.reviewStage(caseId, stageKey, decision, authentication.getName());
-        return ResponseEntity.ok(ApiResponse.success("Stage review recorded successfully", stage));
+
+        String actorEmail = authentication.getName();
+        String opType = "STAGE_REVIEW_" + stageKey.toUpperCase();
+
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            java.util.Optional<com.hyrrapp.modules.company.service.IdempotencyService.IdempotencyExecutionResult> cached =
+                    idempotencyService.startOrCheckOperation(idempotencyKey, opType, actorEmail, decision);
+            if (cached.isPresent()) {
+                try {
+                    com.hyrrapp.modules.company.dto.StageExecutionDto cachedDto = objectMapper.readValue(
+                            cached.get().getResponsePayload(), com.hyrrapp.modules.company.dto.StageExecutionDto.class);
+                    return ResponseEntity.ok(ApiResponse.success("Stage review recorded successfully (idempotent replay)", cachedDto));
+                } catch (Exception ignored) {}
+            }
+        }
+
+        try {
+            com.hyrrapp.modules.company.dto.StageExecutionDto stage = stateMachineService.reviewStage(caseId, stageKey, decision, authentication.getName());
+
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.completeOperation(idempotencyKey, opType, actorEmail, stage, 200, String.valueOf(caseId));
+            }
+
+            return ResponseEntity.ok(ApiResponse.success("Stage review recorded successfully", stage));
+        } catch (Exception ex) {
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.failOperation(idempotencyKey, opType, actorEmail, ex.getMessage());
+            }
+            throw ex;
+        }
     }
 
     @PostMapping("/workflow/reopen")
-    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.hasPermission('verification.decision.override') or @verificationSecurity.hasPermission('verification.decision.approve')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.ActiveWorkflowCaseDto>> reopenWorkflow(
             @RequestParam Long caseId,
             @jakarta.validation.Valid @RequestBody com.hyrrapp.modules.company.dto.ReopenWorkflowRequest request,
@@ -143,7 +208,8 @@ public class CompanyVerificationController {
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getWorkflowHistory(
             @RequestParam Long companyId,
             Authentication authentication) {
-        List<Map<String, Object>> history = stateMachineService.getWorkflowHistory(companyId, authentication.getName());
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        List<Map<String, Object>> history = stateMachineService.getWorkflowHistory(effectiveCompanyId, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Workflow history retrieved", history));
     }
 
@@ -191,10 +257,39 @@ public class CompanyVerificationController {
     @PostMapping("/resubmit")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.VerificationCaseWorkspaceResponse>> resubmitCase(
             @RequestBody(required = false) java.util.Map<String, String> request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             Authentication authentication) {
-        String notes = request != null ? request.get("notes") : null;
-        com.hyrrapp.modules.company.dto.VerificationCaseWorkspaceResponse workspace = companyRegistrationService.resubmitCase(authentication.getName(), notes);
-        return ResponseEntity.ok(ApiResponse.success("Verification case resubmitted successfully", workspace));
+
+        String actorEmail = authentication.getName();
+        String opType = "VERIFICATION_RESUBMIT";
+
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            java.util.Optional<com.hyrrapp.modules.company.service.IdempotencyService.IdempotencyExecutionResult> cached =
+                    idempotencyService.startOrCheckOperation(idempotencyKey, opType, actorEmail, request);
+            if (cached.isPresent()) {
+                try {
+                    com.hyrrapp.modules.company.dto.VerificationCaseWorkspaceResponse cachedDto = objectMapper.readValue(
+                            cached.get().getResponsePayload(), com.hyrrapp.modules.company.dto.VerificationCaseWorkspaceResponse.class);
+                    return ResponseEntity.ok(ApiResponse.success("Verification case resubmitted successfully (idempotent replay)", cachedDto));
+                } catch (Exception ignored) {}
+            }
+        }
+
+        try {
+            String notes = request != null ? request.get("notes") : null;
+            com.hyrrapp.modules.company.dto.VerificationCaseWorkspaceResponse workspace = companyRegistrationService.resubmitCase(authentication.getName(), notes);
+
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.completeOperation(idempotencyKey, opType, actorEmail, workspace, 200, null);
+            }
+
+            return ResponseEntity.ok(ApiResponse.success("Verification case resubmitted successfully", workspace));
+        } catch (Exception ex) {
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.failOperation(idempotencyKey, opType, actorEmail, ex.getMessage());
+            }
+            throw ex;
+        }
     }
 
     @GetMapping("/status")
@@ -211,6 +306,7 @@ public class CompanyVerificationController {
     }
 
     @GetMapping("/cases/{caseId}")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessCase(#caseId, 'verification.application.read')")
     public ResponseEntity<ApiResponse<VerificationCaseResponse>> getCaseDetails(
             @PathVariable Long caseId,
             Authentication authentication) {
@@ -228,6 +324,7 @@ public class CompanyVerificationController {
     }
 
     @GetMapping("/documents")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessCase(#caseId, 'verification.document.read_authorized')")
     public ResponseEntity<ApiResponse<List<VerificationDocumentResponse>>> getDocuments(
             @RequestParam Long caseId,
             Authentication authentication) {
@@ -236,6 +333,7 @@ public class CompanyVerificationController {
     }
 
     @PostMapping("/documents")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessCase(#caseId, 'verification.document.upload_own_company')")
     public ResponseEntity<ApiResponse<VerificationDocumentResponse>> uploadDocument(
             @RequestParam Long caseId,
             @RequestParam VerificationDocumentType documentType,
@@ -247,18 +345,62 @@ public class CompanyVerificationController {
     }
 
     @GetMapping("/documents/{id}/download")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessDocument(#id, 'verification.document.download_authorized')")
     public ResponseEntity<Resource> downloadDocument(@PathVariable Long id, Authentication authentication) {
         VerificationDocument doc = documentService.getDocumentForDownload(id, authentication.getName());
-
         ByteArrayResource resource = new ByteArrayResource(doc.getFileData());
+        String safeFilename = VerificationDocumentService.sanitizeFilenameForHeader(doc.getOriginalFileName());
 
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(doc.getMimeType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + doc.getOriginalFileName() + "\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + safeFilename + "\"")
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, max-age=0, must-revalidate")
+                .header(HttpHeaders.PRAGMA, "no-cache")
+                .header(HttpHeaders.EXPIRES, "0")
                 .body(resource);
     }
 
+    @GetMapping("/documents/{id}/preview")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessDocument(#id, 'verification.document.read_authorized')")
+    public ResponseEntity<Resource> previewDocument(@PathVariable Long id, Authentication authentication) {
+        VerificationDocument doc = documentService.getDocumentForPreview(id, authentication.getName());
+        ByteArrayResource resource = new ByteArrayResource(doc.getFileData());
+        String safeFilename = VerificationDocumentService.sanitizeFilenameForHeader(doc.getOriginalFileName());
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(doc.getMimeType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + safeFilename + "\"")
+                .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox; base-uri 'none'; frame-ancestors 'self'")
+                .header("X-Content-Type-Options", "nosniff")
+                .header("X-Frame-Options", "SAMEORIGIN")
+                .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, max-age=0, must-revalidate")
+                .header(HttpHeaders.PRAGMA, "no-cache")
+                .header(HttpHeaders.EXPIRES, "0")
+                .body(resource);
+    }
+
+    @PostMapping("/documents/{id}/replace")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessDocument(#id, 'verification.document.upload_own_company')")
+    public ResponseEntity<ApiResponse<VerificationDocumentResponse>> replaceDocument(
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) {
+        VerificationDocumentResponse doc = documentService.replaceDocument(id, file, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Verification document replaced successfully", doc));
+    }
+
+    @PostMapping("/documents/{id}/restore")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessDocument(#id, 'verification.document.upload_own_company')")
+    public ResponseEntity<ApiResponse<VerificationDocumentResponse>> restoreDocument(
+            @PathVariable Long id,
+            Authentication authentication) {
+        VerificationDocumentResponse doc = documentService.restoreDocument(id, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Verification document restored successfully", doc));
+    }
+
     @GetMapping("/documents/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessDocument(#id, 'verification.document.read_authorized')")
     public ResponseEntity<ApiResponse<VerificationDocumentResponse>> getDocumentMetadata(
             @PathVariable Long id,
             Authentication authentication) {
@@ -267,6 +409,7 @@ public class CompanyVerificationController {
     }
 
     @GetMapping("/cases/{caseId}/documents/{docType}/versions")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessCase(#caseId, 'verification.document.read_authorized')")
     public ResponseEntity<ApiResponse<List<VerificationDocumentResponse>>> getDocumentVersions(
             @PathVariable Long caseId,
             @PathVariable VerificationDocumentType docType,
@@ -276,6 +419,7 @@ public class CompanyVerificationController {
     }
 
     @DeleteMapping("/documents/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canAccessDocument(#id, 'verification.document.delete_authorized')")
     public ResponseEntity<ApiResponse<Void>> deleteDocument(@PathVariable Long id, Authentication authentication) {
         documentService.deleteDocument(id, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Document archived successfully", null));
@@ -345,6 +489,16 @@ public class CompanyVerificationController {
         return ResponseEntity.ok(ApiResponse.success("Correction requirements retrieved successfully", corrections));
     }
 
+    @PostMapping("/corrections/{correctionId}/respond")
+    public ResponseEntity<ApiResponse<CorrectionRequirementsResponse>> respondToCorrection(
+            @PathVariable Long correctionId,
+            @RequestParam(required = false) Long companyId,
+            @Valid @RequestBody CorrectionResponseRequest request,
+            Authentication authentication) {
+        CorrectionRequirementsResponse response = contractService.respondToCorrection(companyId, correctionId, request, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Correction response recorded successfully", response));
+    }
+
     @GetMapping("/evidence")
     public ResponseEntity<ApiResponse<List<EvidenceMetadataResponse>>> getEvidenceMetadata(
             @RequestParam(required = false) Long companyId,
@@ -363,7 +517,7 @@ public class CompanyVerificationController {
     }
 
     @GetMapping("/review/cases")
-    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.hasPermission('verification.queue.read')")
     public ResponseEntity<ApiResponse<PageResponse<VerificationCaseResponse>>> getReviewerCases(
             @RequestParam(required = false) VerificationCaseStatus status,
             @RequestParam(required = false) com.hyrrapp.modules.company.entity.VerificationStageType stage,
@@ -380,7 +534,7 @@ public class CompanyVerificationController {
     }
 
     @PostMapping("/review/cases/{caseId}/stages/{stageKey}/decision")
-    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canReviewCase(#caseId)")
     public ResponseEntity<ApiResponse<StageExecutionDto>> recordReviewerDecision(
             @PathVariable Long caseId,
             @PathVariable String stageKey,
@@ -391,12 +545,144 @@ public class CompanyVerificationController {
     }
 
     @PostMapping("/review/cases/{caseId}/clarification")
-    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @org.springframework.security.access.prepost.PreAuthorize("@verificationSecurity.canReviewCase(#caseId)")
     public ResponseEntity<ApiResponse<Void>> requestReviewerClarification(
             @PathVariable Long caseId,
             @Valid @RequestBody ClarificationRequest request,
             Authentication authentication) {
         contractService.requestReviewerClarification(caseId, request, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Clarification request sent to company successfully", null));
+    }
+
+    // =========================================================================
+    // MODULE 19 — COMPANY VERIFICATION COMMUNICATION CENTER
+    // =========================================================================
+
+    @GetMapping("/communications/overview")
+    public ResponseEntity<ApiResponse<CommunicationOverviewResponse>> getCommunicationOverview(
+            @RequestParam(required = false) Long companyId,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        CommunicationOverviewResponse overview = communicationService.getCommunicationOverview(effectiveCompanyId, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Communication overview retrieved successfully", overview));
+    }
+
+    @GetMapping("/communications/conversations")
+    public ResponseEntity<ApiResponse<PageResponse<VerificationConversationResponse>>> getConversations(
+            @RequestParam(required = false) Long companyId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) com.hyrrapp.modules.company.entity.VerificationStageType stage,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                Math.max(0, page), Math.min(Math.max(1, size), 50));
+        PageResponse<VerificationConversationResponse> response = communicationService.getConversations(
+                effectiveCompanyId, status, stage, search, authentication.getName(), pageable
+        );
+        return ResponseEntity.ok(ApiResponse.success("Verification conversations retrieved successfully", response));
+    }
+
+    @PostMapping("/communications/conversations")
+    public ResponseEntity<ApiResponse<VerificationConversationResponse>> createConversation(
+            @RequestParam(required = false) Long companyId,
+            @Valid @RequestBody CreateConversationRequest request,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        VerificationConversationResponse response = communicationService.createConversation(
+                effectiveCompanyId, request, authentication.getName()
+        );
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(ApiResponse.success("Verification conversation created successfully", response));
+    }
+
+    @GetMapping("/communications/conversations/{conversationId}")
+    public ResponseEntity<ApiResponse<VerificationConversationResponse>> getConversation(
+            @PathVariable Long conversationId,
+            @RequestParam(required = false) Long companyId,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        VerificationConversationResponse response = communicationService.getConversation(
+                effectiveCompanyId, conversationId, authentication.getName()
+        );
+        return ResponseEntity.ok(ApiResponse.success("Conversation retrieved successfully", response));
+    }
+
+    @GetMapping("/communications/conversations/{conversationId}/messages")
+    public ResponseEntity<ApiResponse<PageResponse<VerificationMessageResponse>>> getConversationMessages(
+            @PathVariable Long conversationId,
+            @RequestParam(required = false) Long companyId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                Math.max(0, page), Math.min(Math.max(1, size), 100));
+        PageResponse<VerificationMessageResponse> messages = communicationService.getConversationMessages(
+                effectiveCompanyId, conversationId, authentication.getName(), pageable
+        );
+        return ResponseEntity.ok(ApiResponse.success("Conversation messages retrieved successfully", messages));
+    }
+
+    @PostMapping("/communications/conversations/{conversationId}/messages")
+    public ResponseEntity<ApiResponse<VerificationMessageResponse>> sendMessage(
+            @PathVariable Long conversationId,
+            @RequestParam(required = false) Long companyId,
+            @Valid @RequestBody SendVerificationMessageRequest request,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        VerificationMessageResponse response = communicationService.sendMessage(
+                effectiveCompanyId, conversationId, request, authentication.getName()
+        );
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(ApiResponse.success("Message sent successfully", response));
+    }
+
+    @PostMapping("/communications/conversations/{conversationId}/read")
+    public ResponseEntity<ApiResponse<Void>> markConversationAsRead(
+            @PathVariable Long conversationId,
+            @RequestParam(required = false) Long companyId,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        communicationService.markConversationAsRead(effectiveCompanyId, conversationId, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Conversation marked as read", null));
+    }
+
+    @GetMapping("/communications/unread-count")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getUnreadCount(
+            @RequestParam(required = false) Long companyId,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        long unreadCount = communicationService.getUnreadMessageCount(effectiveCompanyId, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Unread count retrieved", Map.of("unreadCount", unreadCount)));
+    }
+
+    @GetMapping("/communications/conversations/{conversationId}/participants")
+    public ResponseEntity<ApiResponse<List<ConversationParticipantResponse>>> getConversationParticipants(
+            @PathVariable Long conversationId,
+            @RequestParam(required = false) Long companyId,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        List<ConversationParticipantResponse> participants = communicationService.getConversationParticipants(
+                effectiveCompanyId, conversationId, authentication.getName()
+        );
+        return ResponseEntity.ok(ApiResponse.success("Conversation participants retrieved successfully", participants));
+    }
+
+    @DeleteMapping("/communications/conversations/{conversationId}/messages/{messageId}")
+    public ResponseEntity<ApiResponse<Void>> deleteMessage(
+            @PathVariable Long conversationId,
+            @PathVariable Long messageId,
+            @RequestParam(required = false) Long companyId,
+            Authentication authentication) {
+        Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+        communicationService.deleteMessage(effectiveCompanyId, conversationId, messageId, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Message deleted successfully", null));
+    }
+
+    private Long resolveEffectiveCompanyId(Long requestedCompanyId, String userEmail) {
+        return verificationSecurity.resolveAuthorizedCompanyId(requestedCompanyId);
     }
 }

@@ -260,6 +260,14 @@ public class CompanyVerificationContractServiceImpl implements CompanyVerificati
             throw new AccessDeniedException("Only a company owner may change legal identity and registration information.");
         }
 
+        if (StringUtils.hasText(request.getTaxId())) {
+            String cleanTaxId = request.getTaxId().trim().toUpperCase(Locale.ROOT);
+            List<Company> conflicts = companyRepository.findConflictingTaxId(effectiveCompanyId, cleanTaxId);
+            if (!conflicts.isEmpty()) {
+                throw new BadRequestException("The provided tax identifier is already associated with an existing active company verification. If you believe this is an error, please contact support.");
+            }
+        }
+
         // Explicit DTO mapping prevents clients from binding server-controlled Company fields.
         company.setName(request.getDisplayName() != null ? request.getDisplayName() : request.getLegalName());
         company.setLegalRegisteredName(request.getLegalName());
@@ -282,13 +290,20 @@ public class CompanyVerificationContractServiceImpl implements CompanyVerificati
 
         caseRepository.findByCompanyId(effectiveCompanyId).ifPresent(vCase -> {
             if (!changedFields.isEmpty()) {
+                String joinedFields = String.join(", ", changedFields);
+                String safeFieldName = joinedFields.length() > 500 ? joinedFields.substring(0, 497) + "..." : joinedFields;
                 auditEventRepository.save(VerificationAuditEvent.builder()
                         .verificationCase(vCase)
+                        .eventCategory("FIELD_CHANGE")
+                        .fieldName(safeFieldName)
                         .actorEmail(user.getEmail())
                         .actorId(user.getId())
                         .actorType(user.getRole() != null ? user.getRole().name() : "USER")
                         .action("COMPANY_INFORMATION_UPDATED")
-                        .details("Changed fields: " + String.join(", ", changedFields)
+                        .stage("COMPANY_INFORMATION")
+                        .outcome("SUCCESS")
+                        .isCompanyFacing(true)
+                        .details("Changed fields: " + joinedFields
                                 + "; workflowVersionId=" + boundWorkflowVersionId(vCase))
                         .build());
             }
@@ -347,6 +362,38 @@ public class CompanyVerificationContractServiceImpl implements CompanyVerificati
         // Validate submission payload
         validator.validateStageSubmission(stageKey, request, requiredFields, requiredEvidence, existingDocCount);
 
+        // Check for conflicting tax identifiers across active companies
+        if ("TAX_IDENTIFICATION".equalsIgnoreCase(stageKey) && request.getStageData() != null) {
+            Object idObj = request.getStageData().get("taxId");
+            if (idObj == null || !StringUtils.hasText(String.valueOf(idObj))) {
+                idObj = request.getStageData().get("gstin");
+            }
+            if (idObj != null && StringUtils.hasText(String.valueOf(idObj))) {
+                String cleanTaxId = String.valueOf(idObj).trim().toUpperCase(Locale.ROOT);
+                List<Company> conflicts = companyRepository.findConflictingTaxId(effectiveCompanyId, cleanTaxId);
+                if (!conflicts.isEmpty()) {
+                    throw new BadRequestException("The provided tax identifier is already associated with an existing active company verification. If you believe this is an error, please contact support.");
+                }
+            }
+        }
+
+        // Validate evidence document IDs if specified
+        if (request.getEvidenceDocumentIds() != null && !request.getEvidenceDocumentIds().isEmpty()) {
+            for (Long docId : request.getEvidenceDocumentIds()) {
+                VerificationDocument doc = documentRepository.findById(docId)
+                        .orElseThrow(() -> new BadRequestException("Referenced evidence document not found: " + docId));
+                if (!doc.getVerificationCase().getId().equals(vCase.getId())) {
+                    throw new BadRequestException("Document " + docId + " does not belong to this verification case.");
+                }
+                if ("QUARANTINED".equalsIgnoreCase(doc.getValidationStatus())) {
+                    throw new BadRequestException("Document " + doc.getOriginalFileName() + " is quarantined and cannot be submitted as evidence.");
+                }
+                if (doc.getStatus() == VerificationDocumentStatus.REJECTED) {
+                    throw new BadRequestException("Document " + doc.getOriginalFileName() + " has been rejected and must be replaced.");
+                }
+            }
+        }
+
         // The contract endpoint may be called directly without a preceding UI start action.
         // Enter the normal state-machine transition before persisting data or submitting.
         if (stage.getStatus() == VerificationStageStatus.LOCKED
@@ -373,6 +420,52 @@ public class CompanyVerificationContractServiceImpl implements CompanyVerificati
                 request.getSubmissionNotes(),
                 userEmail
         );
+
+        // If AUTHORIZED_REPRESENTATIVE stage is submitted, sync primary contact details on Company
+        if ("AUTHORIZED_REPRESENTATIVE".equalsIgnoreCase(stageKey) && request.getStageData() != null) {
+            Company company = companyRepository.findById(effectiveCompanyId).orElse(null);
+            if (company != null) {
+                Map<String, Object> data = request.getStageData();
+                if (data.get("representativeName") != null && StringUtils.hasText(String.valueOf(data.get("representativeName")))) {
+                    company.setContactPersonName(String.valueOf(data.get("representativeName")).trim());
+                }
+                if (data.get("designation") != null && StringUtils.hasText(String.valueOf(data.get("designation")))) {
+                    company.setContactJobTitle(String.valueOf(data.get("designation")).trim());
+                }
+                if (data.get("officialEmail") != null && StringUtils.hasText(String.valueOf(data.get("officialEmail")))) {
+                    company.setContactEmail(String.valueOf(data.get("officialEmail")).trim());
+                }
+                Object phone = data.get("contactNumber") != null ? data.get("contactNumber") : data.get("contactPhone");
+                if (phone != null && StringUtils.hasText(String.valueOf(phone))) {
+                    company.setContactPhone(String.valueOf(phone).trim());
+                }
+                companyRepository.save(company);
+            }
+        }
+
+        // If BUSINESS_ADDRESS stage is submitted, sync address details on Company
+        if ("BUSINESS_ADDRESS".equalsIgnoreCase(stageKey) && request.getStageData() != null) {
+            Company company = companyRepository.findById(effectiveCompanyId).orElse(null);
+            if (company != null) {
+                Map<String, Object> data = request.getStageData();
+                String line1 = data.get("addressLine1") != null ? String.valueOf(data.get("addressLine1")).trim() : "";
+                String line2 = data.get("addressLine2") != null ? String.valueOf(data.get("addressLine2")).trim() : "";
+                String fullAddress = StringUtils.hasText(line2) ? line1 + ", " + line2 : line1;
+                if (StringUtils.hasText(fullAddress)) {
+                    company.setAddress(fullAddress);
+                }
+                if (data.get("city") != null && StringUtils.hasText(String.valueOf(data.get("city")))) {
+                    company.setCity(String.valueOf(data.get("city")).trim());
+                }
+                if (data.get("state") != null && StringUtils.hasText(String.valueOf(data.get("state")))) {
+                    company.setState(String.valueOf(data.get("state")).trim());
+                }
+                if (data.get("country") != null && StringUtils.hasText(String.valueOf(data.get("country")))) {
+                    company.setCountry(String.valueOf(data.get("country")).trim());
+                }
+                companyRepository.save(company);
+            }
+        }
 
         return StageSubmissionResponse.builder()
                 .stageKey(submittedStage.getStageKey())
@@ -401,12 +494,22 @@ public class CompanyVerificationContractServiceImpl implements CompanyVerificati
         for (VerificationChangeRequest c : changes) {
             List<String> fields = new ArrayList<>();
             if (StringUtils.hasText(c.getRequestedFields())) {
-                try {
-                    fields = objectMapper.readValue(c.getRequestedFields(), new TypeReference<List<String>>() {});
-                } catch (Exception ignored) {}
+                String raw = c.getRequestedFields().trim();
+                if (raw.startsWith("[") && raw.endsWith("]")) {
+                    try {
+                        fields = objectMapper.readValue(raw, new TypeReference<List<String>>() {});
+                    } catch (Exception ignored) {}
+                } else {
+                    for (String part : raw.split(",")) {
+                        if (StringUtils.hasText(part)) {
+                            fields.add(part.trim());
+                        }
+                    }
+                }
             }
             String reviewerDisplay = isReviewerOrAdmin && c.getRequestedBy() != null ? c.getRequestedBy().getEmail() : "Hirr Compliance Team";
             result.add(CorrectionRequirementsResponse.builder()
+                    .id(c.getId())
                     .caseId(vCase.getId())
                     .stageKey(c.getStageType() != null ? c.getStageType().name() : "GENERAL")
                     .stageName(c.getStageType() != null ? formatEnumName(c.getStageType().name()) : "General Clarification")
@@ -415,11 +518,96 @@ public class CompanyVerificationContractServiceImpl implements CompanyVerificati
                     .reason(c.getReason())
                     .requestedFields(fields)
                     .directives(c.getRequiredAction())
+                    .documentId(c.getDocument() != null ? c.getDocument().getId() : null)
+                    .documentName(c.getDocument() != null ? c.getDocument().getOriginalFileName() : null)
+                    .companyResponse(c.getCompanyResponse())
+                    .responseAt(c.getCompanyResponseAt())
+                    .resolvedAt(c.getResolvedAt())
                     .requestedAt(c.getCreatedAt())
                     .requestedBy(reviewerDisplay)
                     .build());
         }
         return result;
+    }
+
+    @Override
+    @Transactional
+    public CorrectionRequirementsResponse respondToCorrection(Long companyId, Long changeRequestId, CorrectionResponseRequest request, String userEmail) {
+        User user = getUserByEmail(userEmail);
+        Long effectiveCompanyId = resolveAndValidateCompanyId(companyId, user);
+
+        CompanyVerificationCase vCase = caseRepository.findByCompanyId(effectiveCompanyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Verification case not found for company: " + effectiveCompanyId));
+
+        VerificationChangeRequest changeRequest = changeRequestRepository.findById(changeRequestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Correction request not found: " + changeRequestId));
+
+        if (!changeRequest.getVerificationCase().getId().equals(vCase.getId())) {
+            throw new AccessDeniedException("The specified correction request does not belong to your company's verification case.");
+        }
+
+        if ("RESOLVED".equalsIgnoreCase(changeRequest.getStatus()) || "CANCELLED".equalsIgnoreCase(changeRequest.getStatus())) {
+            throw new BadRequestException("This correction request has already been " + changeRequest.getStatus().toLowerCase() + " and cannot be modified.");
+        }
+
+        changeRequest.setCompanyResponse(request.getResponse().trim());
+        changeRequest.setCompanyResponseAt(LocalDateTime.now());
+        if ("OPEN".equalsIgnoreCase(changeRequest.getStatus())) {
+            changeRequest.setStatus("RESUBMITTED");
+        }
+        changeRequestRepository.save(changeRequest);
+
+        String stageName = changeRequest.getStageType() != null ? changeRequest.getStageType().name() : "GENERAL";
+        auditEventRepository.save(VerificationAuditEvent.builder()
+                .verificationCase(vCase)
+                .action("CORRECTION_RESPONSE_SAVED")
+                .actorEmail(user.getEmail())
+                .actorId(user.getId())
+                .actorType(user.getRole() != null ? user.getRole().name() : "USER")
+                .stage(stageName)
+                .details("Company response provided for correction request #" + changeRequestId + ": " + request.getResponse().trim())
+                .correlationId(UUID.randomUUID().toString())
+                .build());
+
+        List<String> fields = new ArrayList<>();
+        if (StringUtils.hasText(changeRequest.getRequestedFields())) {
+            String raw = changeRequest.getRequestedFields().trim();
+            if (raw.startsWith("[") && raw.endsWith("]")) {
+                try {
+                    fields = objectMapper.readValue(raw, new TypeReference<List<String>>() {});
+                } catch (Exception ignored) {}
+            } else {
+                for (String part : raw.split(",")) {
+                    if (StringUtils.hasText(part)) {
+                        fields.add(part.trim());
+                    }
+                }
+            }
+        }
+
+        boolean isReviewerOrAdmin = isPlatformAdmin(user);
+        String reviewerDisplay = isReviewerOrAdmin && changeRequest.getRequestedBy() != null
+                ? changeRequest.getRequestedBy().getEmail()
+                : "Hirr Compliance Team";
+
+        return CorrectionRequirementsResponse.builder()
+                .id(changeRequest.getId())
+                .caseId(vCase.getId())
+                .stageKey(stageName)
+                .stageName(formatEnumName(stageName))
+                .status(changeRequest.getStatus())
+                .category(changeRequest.getCategory())
+                .reason(changeRequest.getReason())
+                .directives(changeRequest.getRequiredAction())
+                .requestedFields(fields)
+                .documentId(changeRequest.getDocument() != null ? changeRequest.getDocument().getId() : null)
+                .documentName(changeRequest.getDocument() != null ? changeRequest.getDocument().getOriginalFileName() : null)
+                .companyResponse(changeRequest.getCompanyResponse())
+                .responseAt(changeRequest.getCompanyResponseAt())
+                .resolvedAt(changeRequest.getResolvedAt())
+                .requestedAt(changeRequest.getCreatedAt())
+                .requestedBy(reviewerDisplay)
+                .build();
     }
 
     @Override
@@ -463,6 +651,7 @@ public class CompanyVerificationContractServiceImpl implements CompanyVerificati
                             .reviewedAt(d.getReviewedAt())
                             .reviewNotes(isAdmin ? d.getReviewNotes() : (d.getStatus() == VerificationDocumentStatus.CHANGES_REQUESTED ? d.getReviewNotes() : null))
                             .downloadUrl("/api/company-verification/documents/" + d.getId() + "/download")
+                            .previewUrl("/api/company-verification/documents/" + d.getId() + "/preview")
                             .build();
                 })
                 .collect(Collectors.toList());
@@ -520,12 +709,22 @@ public class CompanyVerificationContractServiceImpl implements CompanyVerificati
             mappedAction = "REQUEST_CHANGES";
         }
 
+        String reason = StringUtils.hasText(request.getReviewerReason())
+                ? request.getReviewerReason()
+                : (StringUtils.hasText(request.getCorrectionExplanation()) ? request.getCorrectionExplanation() : "Correction requested by compliance reviewer.");
+
+        String reqAction = StringUtils.hasText(request.getRequiredAction())
+                ? request.getRequiredAction()
+                : (StringUtils.hasText(request.getCorrectionExplanation()) ? request.getCorrectionExplanation() : reason);
+
         StageReviewDecisionRequest decisionDto = StageReviewDecisionRequest.builder()
                 .decision(mappedAction)
                 .notes(request.getInternalNotes())
-                .reason(request.getReviewerReason())
+                .reason(reason)
+                .requiredAction(reqAction)
                 .category(request.getCategory())
                 .requestedFields(request.getRequestedFields())
+                .documentId(request.getDocumentId())
                 .build();
 
         return stateMachineService.reviewStage(caseId, stageKey, decisionDto, reviewerEmail);

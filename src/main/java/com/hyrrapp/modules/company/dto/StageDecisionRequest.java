@@ -38,4 +38,8 @@ public class StageDecisionRequest {
 
     @Builder.Default
     private List<Long> verifiedDocumentIds = new ArrayList<>();
+
+    private Long documentId;
+
+    private String requiredAction;
 }

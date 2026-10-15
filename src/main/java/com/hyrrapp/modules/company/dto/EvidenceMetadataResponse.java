@@ -32,4 +32,5 @@ public class EvidenceMetadataResponse {
     private LocalDateTime reviewedAt;
     private String reviewNotes;
     private String downloadUrl;
+    private String previewUrl;
 }

@@ -17,6 +17,8 @@ public interface VerificationStateMachineService {
 
     StageExecutionDto saveStageData(Long companyId, String stageKey, String stageData, String userEmail);
 
+    StageExecutionDto saveStageData(Long companyId, String stageKey, String stageData, Long expectedVersion, String userEmail);
+
     StageExecutionDto submitStage(Long companyId, String stageKey, String submissionNotes, String userEmail);
 
     StageExecutionDto reviewStage(Long caseId, String stageKey, StageReviewDecisionRequest decision, String reviewerEmail);

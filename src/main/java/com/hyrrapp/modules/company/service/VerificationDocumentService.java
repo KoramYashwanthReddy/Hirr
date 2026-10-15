@@ -15,6 +15,10 @@ import com.hyrrapp.modules.company.repository.VerificationDocumentRepository;
 import com.hyrrapp.modules.company.repository.VerificationStageRepository;
 import com.hyrrapp.modules.company.repository.VerificationWorkflowStageDefinitionRepository;
 import com.hyrrapp.modules.company.validation.CompanyVerificationValidator;
+import com.hyrrapp.modules.notification.dto.CreateNotificationCommand;
+import com.hyrrapp.modules.notification.entity.NotificationType;
+import com.hyrrapp.modules.notification.entity.RelatedResourceType;
+import com.hyrrapp.modules.notification.service.NotificationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +47,8 @@ public class VerificationDocumentService {
     private final CompanyVerificationValidator validator;
     private final ObjectMapper objectMapper;
     private final com.hyrrapp.modules.company.repository.VerificationAuditEventRepository auditEventRepository;
+    private final com.hyrrapp.modules.company.scanner.DocumentMalwareScanner malwareScanner;
+    private final NotificationService notificationService;
 
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -104,6 +110,92 @@ public class VerificationDocumentService {
                     .orElse(null);
         }
 
+        String eventStage = docStage != null ? docStage.getStageKey() : "DOCUMENT_VERIFICATION";
+        String correlationId = UUID.randomUUID().toString();
+
+        auditEventRepository.save(VerificationAuditEvent.builder()
+                .verificationCase(vCase)
+                .verificationStage(docStage)
+                .actorEmail(uploader.getEmail())
+                .actorId(uploader.getId())
+                .actorType(uploader.getRole() != null ? uploader.getRole().name() : "USER")
+                .action("DOCUMENT_SCAN_INITIATED")
+                .stage(eventStage)
+                .details("Malware scan initiated for uploaded document: " + sanitizeFileName(file.getOriginalFilename()))
+                .correlationId(correlationId)
+                .build());
+
+        com.hyrrapp.modules.company.scanner.ScanResult scanResult = malwareScanner.scan(bytes, file.getOriginalFilename(), file.getContentType());
+        String validationStatus;
+        if (scanResult.status() == com.hyrrapp.modules.company.scanner.ScanResult.ScanStatus.INFECTED) {
+            auditEventRepository.save(VerificationAuditEvent.builder()
+                    .verificationCase(vCase)
+                    .verificationStage(docStage)
+                    .actorEmail(uploader.getEmail())
+                    .actorId(uploader.getId())
+                    .actorType(uploader.getRole() != null ? uploader.getRole().name() : "USER")
+                    .action("MALICIOUS_CONTENT_DETECTED")
+                    .stage(eventStage)
+                    .details("Malicious content detected: " + scanResult.threatName() + " in file: " + sanitizeFileName(file.getOriginalFilename()))
+                    .correlationId(correlationId)
+                    .build());
+            throw new BadRequestException("Malicious content detected: " + scanResult.threatName() + ". Upload rejected by security policy.");
+        } else if (scanResult.status() == com.hyrrapp.modules.company.scanner.ScanResult.ScanStatus.TIMEOUT) {
+            auditEventRepository.save(VerificationAuditEvent.builder()
+                    .verificationCase(vCase)
+                    .verificationStage(docStage)
+                    .actorEmail(uploader.getEmail())
+                    .actorId(uploader.getId())
+                    .actorType(uploader.getRole() != null ? uploader.getRole().name() : "USER")
+                    .action("DOCUMENT_SCAN_FAILED")
+                    .stage(eventStage)
+                    .details("Malware scanner timeout: " + scanResult.details())
+                    .correlationId(correlationId)
+                    .build());
+            throw new BadRequestException("Malware scanning timed out. Upload rejected to preserve platform integrity.");
+        } else if (scanResult.status() == com.hyrrapp.modules.company.scanner.ScanResult.ScanStatus.ERROR) {
+            auditEventRepository.save(VerificationAuditEvent.builder()
+                    .verificationCase(vCase)
+                    .verificationStage(docStage)
+                    .actorEmail(uploader.getEmail())
+                    .actorId(uploader.getId())
+                    .actorType(uploader.getRole() != null ? uploader.getRole().name() : "USER")
+                    .action("DOCUMENT_SCAN_FAILED")
+                    .stage(eventStage)
+                    .details("Malware scanner error: " + scanResult.details())
+                    .correlationId(correlationId)
+                    .build());
+            throw new BadRequestException("Malware scanner error encountered during verification. Upload rejected.");
+        } else if (scanResult.status() == com.hyrrapp.modules.company.scanner.ScanResult.ScanStatus.UNAVAILABLE) {
+            auditEventRepository.save(VerificationAuditEvent.builder()
+                    .verificationCase(vCase)
+                    .verificationStage(docStage)
+                    .actorEmail(uploader.getEmail())
+                    .actorId(uploader.getId())
+                    .actorType(uploader.getRole() != null ? uploader.getRole().name() : "USER")
+                    .action("DOCUMENT_SCAN_FAILED")
+                    .stage(eventStage)
+                    .details("Malware scanner unavailable: " + scanResult.details())
+                    .correlationId(correlationId)
+                    .build());
+            throw new BadRequestException("Anti-malware scanner is unavailable. Upload rejected under fail-closed security policy.");
+        } else if (scanResult.status() == com.hyrrapp.modules.company.scanner.ScanResult.ScanStatus.PENDING) {
+            validationStatus = "SCAN_PENDING";
+        } else {
+            auditEventRepository.save(VerificationAuditEvent.builder()
+                    .verificationCase(vCase)
+                    .verificationStage(docStage)
+                    .actorEmail(uploader.getEmail())
+                    .actorId(uploader.getId())
+                    .actorType(uploader.getRole() != null ? uploader.getRole().name() : "USER")
+                    .action("DOCUMENT_SCAN_COMPLETED")
+                    .stage(eventStage)
+                    .details("Document scan passed cleanly: " + sanitizeFileName(file.getOriginalFilename()))
+                    .correlationId(correlationId)
+                    .build());
+            validationStatus = "VALID";
+        }
+
         // Check if existing document of this type exists and update version history
         Optional<VerificationDocument> existingDocOpt = documentRepository.findTopByVerificationCaseIdAndDocumentTypeOrderByVersionNumberDesc(caseId, docType);
         int nextVersion = 1;
@@ -135,7 +227,7 @@ public class VerificationDocumentService {
                 .fileSize(file.getSize())
                 .checksum(checksum)
                 .status(VerificationDocumentStatus.SUBMITTED)
-                .validationStatus("VALID")
+                .validationStatus(validationStatus)
                 .fileData(bytes)
                 .uploadedBy(uploader)
                 .uploadedAt(LocalDateTime.now())
@@ -145,12 +237,16 @@ public class VerificationDocumentService {
 
         doc = documentRepository.save(doc);
 
-        String eventStage = docStage != null ? docStage.getStageKey() : "DOCUMENT_VERIFICATION";
         String action = nextVersion > 1 ? "DOCUMENT_REPLACED" : "DOCUMENT_UPLOADED";
-        String correlationId = UUID.randomUUID().toString();
         auditEventRepository.save(VerificationAuditEvent.builder()
                 .verificationCase(vCase)
                 .verificationStage(docStage)
+                .eventCategory("EVIDENCE")
+                .documentId(doc.getId())
+                .documentVersion(nextVersion)
+                .documentChecksum(checksum)
+                .outcome("SUCCESS")
+                .isCompanyFacing(true)
                 .actorEmail(uploader.getEmail())
                 .actorId(uploader.getId())
                 .actorType(uploader.getRole() != null ? uploader.getRole().name() : "USER")
@@ -160,6 +256,20 @@ public class VerificationDocumentService {
                         + ", version=" + nextVersion + ", stageKey=" + eventStage + ", storageRef=" + safeKey)
                 .correlationId(correlationId)
                 .build());
+
+        User assignedReviewer = vCase.getAssignedReviewer();
+        if (assignedReviewer != null && assignedReviewer.getId() != null) {
+            notificationService.createNotification(CreateNotificationCommand.builder()
+                    .userId(assignedReviewer.getId())
+                    .type(NotificationType.VERIFICATION_EVIDENCE_UPLOADED)
+                    .title("Verification evidence uploaded")
+                    .message("New evidence is available for review in an assigned verification case.")
+                    .relatedResourceType(RelatedResourceType.VERIFICATION_CASE)
+                    .relatedResourceId(vCase.getId())
+                    .idempotencyKey("tenant:" + vCase.getCompany().getId() + ":verification:document:"
+                            + doc.getId() + ":uploaded:reviewer:" + assignedReviewer.getId())
+                    .build());
+        }
 
         return mapToDocumentResponse(doc);
     }
@@ -180,7 +290,7 @@ public class VerificationDocumentService {
                 .collect(Collectors.toList());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public VerificationDocument getDocumentForDownload(Long docId, String currentUserEmail) {
         User user = userRepository.findByEmail(currentUserEmail.trim().toLowerCase())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + currentUserEmail));
@@ -190,7 +300,161 @@ public class VerificationDocumentService {
 
         validateCompanyDocumentAccess(doc.getVerificationCase(), user, true);
 
+        boolean isReviewer = user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.MODERATOR;
+
+        if (doc.isArchived() && !isReviewer) {
+            throw new UnauthorizedException("Access denied: Archived documents cannot be accessed by applicants. Only authorized compliance reviewers may inspect historical archived documents.");
+        }
+
+        if (doc.getValidationStatus() != null && ("SCAN_PENDING".equalsIgnoreCase(doc.getValidationStatus())
+                || doc.getValidationStatus().contains("INFECTED")
+                || doc.getValidationStatus().contains("QUARANTINED"))) {
+            throw new BadRequestException("This document cannot be downloaded because security scanning is pending or has failed.");
+        }
+
+        String stageKey = doc.getVerificationStage() != null ? doc.getVerificationStage().getStageKey() : "DOCUMENT_VERIFICATION";
+        auditEventRepository.save(VerificationAuditEvent.builder()
+                .verificationCase(doc.getVerificationCase())
+                .verificationStage(doc.getVerificationStage())
+                .actorEmail(user.getEmail())
+                .actorId(user.getId())
+                .actorType(user.getRole() != null ? user.getRole().name() : "USER")
+                .action("DOCUMENT_DOWNLOADED")
+                .stage(stageKey)
+                .details("Evidence downloaded: documentId=" + doc.getId() + ", category=" + doc.getDocumentType()
+                        + ", version=" + doc.getVersionNumber())
+                .correlationId(UUID.randomUUID().toString())
+                .build());
+
         return doc;
+    }
+
+    @Transactional
+    public VerificationDocument getDocumentForPreview(Long docId, String currentUserEmail) {
+        User user = userRepository.findByEmail(currentUserEmail.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + currentUserEmail));
+
+        VerificationDocument doc = documentRepository.findById(docId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + docId));
+
+        validateCompanyDocumentAccess(doc.getVerificationCase(), user, true);
+
+        boolean isReviewer = user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.MODERATOR;
+
+        if (doc.isArchived() && !isReviewer) {
+            throw new UnauthorizedException("Access denied: Archived documents cannot be accessed by applicants. Only authorized compliance reviewers may inspect historical archived documents.");
+        }
+
+        if (doc.getValidationStatus() != null && ("SCAN_PENDING".equalsIgnoreCase(doc.getValidationStatus())
+                || doc.getValidationStatus().contains("INFECTED")
+                || doc.getValidationStatus().contains("QUARANTINED"))) {
+            throw new BadRequestException("This document cannot be previewed because security scanning is pending or has failed.");
+        }
+
+        String mime = normalizeMimeType(doc.getMimeType());
+        if (!"application/pdf".equals(mime) && !"image/jpeg".equals(mime) && !"image/png".equals(mime)) {
+            throw new BadRequestException("Preview is only supported for PDF, PNG, and JPEG documents. Please use secure download.");
+        }
+
+        String stageKey = doc.getVerificationStage() != null ? doc.getVerificationStage().getStageKey() : "DOCUMENT_VERIFICATION";
+        auditEventRepository.save(VerificationAuditEvent.builder()
+                .verificationCase(doc.getVerificationCase())
+                .verificationStage(doc.getVerificationStage())
+                .actorEmail(user.getEmail())
+                .actorId(user.getId())
+                .actorType(user.getRole() != null ? user.getRole().name() : "USER")
+                .action("DOCUMENT_PREVIEWED")
+                .stage(stageKey)
+                .details("Evidence previewed: documentId=" + doc.getId() + ", category=" + doc.getDocumentType()
+                        + ", version=" + doc.getVersionNumber())
+                .correlationId(UUID.randomUUID().toString())
+                .build());
+
+        return doc;
+    }
+
+    @Transactional
+    public VerificationDocumentResponse replaceDocument(Long existingDocId, MultipartFile file, String currentUserEmail) {
+        User uploader = userRepository.findByEmail(currentUserEmail.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + currentUserEmail));
+
+        VerificationDocument existingDoc = documentRepository.findById(existingDocId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document to replace not found: " + existingDocId));
+
+        CompanyVerificationCase vCase = caseRepository.findByIdForUpdate(existingDoc.getVerificationCase().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Verification case not found"));
+
+        validateCompanyDocumentAccess(vCase, uploader, false);
+
+        String stageKey = existingDoc.getVerificationStage() != null ? existingDoc.getVerificationStage().getStageKey() : null;
+        VerificationDocumentResponse newDoc = uploadDocument(vCase.getId(), existingDoc.getDocumentType(), file, stageKey, currentUserEmail);
+
+        if (!existingDoc.isArchived()) {
+            existingDoc.setArchived(true);
+            existingDoc.setDeletedAt(LocalDateTime.now());
+            documentRepository.save(existingDoc);
+        }
+
+        auditEventRepository.save(VerificationAuditEvent.builder()
+                .verificationCase(vCase)
+                .verificationStage(existingDoc.getVerificationStage())
+                .eventCategory("EVIDENCE")
+                .documentId(newDoc.getId())
+                .documentVersion(newDoc.getVersionNumber())
+                .documentChecksum(newDoc.getChecksum())
+                .outcome("SUCCESS")
+                .isCompanyFacing(true)
+                .actorEmail(uploader.getEmail())
+                .actorId(uploader.getId())
+                .actorType(uploader.getRole() != null ? uploader.getRole().name() : "USER")
+                .action("DOCUMENT_REPLACED")
+                .stage(stageKey != null ? stageKey : "DOCUMENT_VERIFICATION")
+                .details("Evidence replaced: previousDocumentId=" + existingDoc.getId() + ", replacementDocumentId=" + newDoc.getId()
+                        + ", documentType=" + existingDoc.getDocumentType() + ", version=" + newDoc.getVersionNumber())
+                .correlationId(UUID.randomUUID().toString())
+                .build());
+
+        return newDoc;
+    }
+
+    @Transactional
+    public VerificationDocumentResponse restoreDocument(Long docId, String currentUserEmail) {
+        User user = userRepository.findByEmail(currentUserEmail.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + currentUserEmail));
+
+        VerificationDocument doc = documentRepository.findById(docId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + docId));
+
+        validateCompanyDocumentAccess(doc.getVerificationCase(), user, false);
+
+        if (doc.isArchived()) {
+            doc.setArchived(false);
+            doc.setDeletedAt(null);
+            documentRepository.save(doc);
+
+            String stageKey = doc.getVerificationStage() != null ? doc.getVerificationStage().getStageKey() : "DOCUMENT_VERIFICATION";
+            auditEventRepository.save(VerificationAuditEvent.builder()
+                    .verificationCase(doc.getVerificationCase())
+                    .verificationStage(doc.getVerificationStage())
+                    .eventCategory("EVIDENCE")
+                    .documentId(doc.getId())
+                    .documentVersion(doc.getVersionNumber())
+                    .documentChecksum(doc.getChecksum())
+                    .outcome("SUCCESS")
+                    .isCompanyFacing(true)
+                    .actorEmail(user.getEmail())
+                    .actorId(user.getId())
+                    .actorType(user.getRole() != null ? user.getRole().name() : "USER")
+                    .action("DOCUMENT_RESTORED")
+                    .stage(stageKey)
+                    .details("Evidence restored from archive: documentId=" + doc.getId() + ", category=" + doc.getDocumentType()
+                            + ", version=" + doc.getVersionNumber())
+                    .correlationId(UUID.randomUUID().toString())
+                    .build());
+        }
+
+        boolean isReviewer = user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.MODERATOR;
+        return mapToDocumentResponse(doc, isReviewer);
     }
 
     @Transactional
@@ -212,6 +476,12 @@ public class VerificationDocumentService {
         auditEventRepository.save(VerificationAuditEvent.builder()
                 .verificationCase(doc.getVerificationCase())
                 .verificationStage(doc.getVerificationStage())
+                .eventCategory("EVIDENCE")
+                .documentId(doc.getId())
+                .documentVersion(doc.getVersionNumber())
+                .documentChecksum(doc.getChecksum())
+                .outcome("SUCCESS")
+                .isCompanyFacing(true)
                 .actorEmail(user.getEmail())
                 .actorId(user.getId())
                 .actorType(user.getRole() != null ? user.getRole().name() : "USER")
@@ -352,10 +622,19 @@ public class VerificationDocumentService {
         }
         boolean isRegStage = "BUSINESS_REGISTRATION".equalsIgnoreCase(stage.getStageKey())
                 || stage.getStageType() == VerificationStageType.BUSINESS_REGISTRATION;
+        boolean isTaxStage = "TAX_IDENTIFICATION".equalsIgnoreCase(stage.getStageKey())
+                || stage.getStageType() == VerificationStageType.TAX_IDENTIFICATION;
+        boolean isRepStage = "AUTHORIZED_REPRESENTATIVE".equalsIgnoreCase(stage.getStageKey())
+                || stage.getStageType() == VerificationStageType.AUTHORIZED_REPRESENTATIVE;
+        boolean isAddressStage = "BUSINESS_ADDRESS".equalsIgnoreCase(stage.getStageKey())
+                || stage.getStageType() == VerificationStageType.BUSINESS_ADDRESS;
         boolean matchesConfigured = configuredTypes != null && configuredTypes.stream().anyMatch(type -> docType.name().equalsIgnoreCase(type));
         boolean matchesRegAlternatives = isRegStage && isSupportedBusinessRegistrationType(docType);
+        boolean matchesTaxAlternatives = isTaxStage && isSupportedTaxIdentificationType(docType);
+        boolean matchesRepAlternatives = isRepStage && isSupportedAuthorizedRepresentativeType(docType);
+        boolean matchesAddressAlternatives = isAddressStage && isSupportedBusinessAddressType(docType);
 
-        if (!matchesConfigured && !matchesRegAlternatives) {
+        if (!matchesConfigured && !matchesRegAlternatives && !matchesTaxAlternatives && !matchesRepAlternatives && !matchesAddressAlternatives) {
             throw new BadRequestException("This evidence category is not configured for the selected stage.");
         }
     }
@@ -364,6 +643,31 @@ public class VerificationDocumentService {
         return docType == VerificationDocumentType.CERTIFICATE_OF_INCORPORATION
                 || docType == VerificationDocumentType.BUSINESS_LICENSE
                 || docType == VerificationDocumentType.PARTNERSHIP_DEED
+                || docType == VerificationDocumentType.OTHER;
+    }
+
+    public boolean isSupportedTaxIdentificationType(VerificationDocumentType docType) {
+        return docType == VerificationDocumentType.TAX_REGISTRATION
+                || docType == VerificationDocumentType.GST_DOCUMENT
+                || docType == VerificationDocumentType.EIN_DOCUMENT
+                || docType == VerificationDocumentType.PAN_CARD
+                || docType == VerificationDocumentType.OTHER;
+    }
+
+    public boolean isSupportedAuthorizedRepresentativeType(VerificationDocumentType docType) {
+        return docType == VerificationDocumentType.AUTHORIZATION_LETTER
+                || docType == VerificationDocumentType.BOARD_RESOLUTION
+                || docType == VerificationDocumentType.POWER_OF_ATTORNEY
+                || docType == VerificationDocumentType.PARTNERSHIP_DEED
+                || docType == VerificationDocumentType.OTHER;
+    }
+
+    public boolean isSupportedBusinessAddressType(VerificationDocumentType docType) {
+        return docType == VerificationDocumentType.PROOF_OF_BUSINESS_ADDRESS
+                || docType == VerificationDocumentType.UTILITY_BILL
+                || docType == VerificationDocumentType.COMMERCIAL_LEASE_AGREEMENT
+                || docType == VerificationDocumentType.PROPERTY_TAX_RECEIPT
+                || docType == VerificationDocumentType.REGISTERED_OFFICE_CERTIFICATE
                 || docType == VerificationDocumentType.OTHER;
     }
 
@@ -425,7 +729,17 @@ public class VerificationDocumentService {
                 .parentDocumentId(doc.getParentDocumentId())
                 .archived(doc.isArchived())
                 .downloadUrl("/api/company-verification/documents/" + doc.getId() + "/download")
+                .previewUrl("/api/company-verification/documents/" + doc.getId() + "/preview")
                 .build();
+    }
+
+    public static String sanitizeFilenameForHeader(String filename) {
+        if (filename == null || filename.isBlank()) {
+            return "evidence_document.pdf";
+        }
+        String cleaned = filename.replaceAll("[\\r\\n\"\\\\;]", "_");
+        cleaned = cleaned.replaceAll("[^a-zA-Z0-9._-]", "_");
+        return cleaned.isBlank() ? "evidence_document.pdf" : cleaned;
     }
 
     private String getFileExtension(String filename) {
@@ -444,8 +758,17 @@ public class VerificationDocumentService {
             case TAX_REGISTRATION -> "Tax Registration Document";
             case GST_DOCUMENT -> "GST Identification Document";
             case EIN_DOCUMENT -> "Federal Employer Identification Document";
+            case PAN_CARD -> "Permanent Account Number (PAN) Card / Certificate";
+            case AUTHORIZATION_LETTER -> "Letter of Authorization";
+            case BOARD_RESOLUTION -> "Board Resolution";
+            case POWER_OF_ATTORNEY -> "Power of Attorney";
             case PROOF_OF_BUSINESS_ADDRESS -> "Proof of Registered Business Address";
+            case UTILITY_BILL -> "Utility Bill (Electricity, Water, Telephone, Gas)";
+            case COMMERCIAL_LEASE_AGREEMENT -> "Commercial Lease Agreement / Tenancy Deed";
+            case PROPERTY_TAX_RECEIPT -> "Property Tax Receipt / Assessment";
+            case REGISTERED_OFFICE_CERTIFICATE -> "Registered Office Certificate / Title Deed";
             case OTHER -> "Other Configured Legal Registration Evidence";
+            default -> "Supporting Evidence";
         };
     }
 }

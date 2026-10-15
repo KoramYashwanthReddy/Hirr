@@ -58,6 +58,22 @@ public class NotificationPreference {
     @Builder.Default
     private boolean generalNotificationsEnabled = true;
 
+    @Column(name = "email_notifications_enabled", nullable = false)
+    @Builder.Default
+    private boolean emailNotificationsEnabled = true;
+
+    @Column(name = "in_app_notifications_enabled", nullable = false)
+    @Builder.Default
+    private boolean inAppNotificationsEnabled = true;
+
+    @Column(name = "verification_notifications_enabled", nullable = false)
+    @Builder.Default
+    private boolean verificationNotificationsEnabled = true;
+
+    @Column(name = "deadline_reminder_notifications_enabled", nullable = false)
+    @Builder.Default
+    private boolean deadlineReminderNotificationsEnabled = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

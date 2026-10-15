@@ -173,11 +173,11 @@ class EmailControllerIntegrationTest {
                         .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.status").value("SENT"));
+                .andExpect(jsonPath("$.data.status").value("QUEUED"));
 
         EmailMessage updated = emailMessageRepository.findById(failedEmail.getId()).orElseThrow();
-        assertThat(updated.getStatus()).isEqualTo(EmailStatus.SENT);
-        assertThat(updated.getAttemptCount()).isEqualTo(2);
+        assertThat(updated.getStatus()).isEqualTo(EmailStatus.QUEUED);
+        assertThat(updated.getAttemptCount()).isEqualTo(1);
     }
 
     @Test

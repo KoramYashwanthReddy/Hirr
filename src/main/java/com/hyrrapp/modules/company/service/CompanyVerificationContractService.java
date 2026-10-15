@@ -25,6 +25,8 @@ public interface CompanyVerificationContractService {
 
     List<CorrectionRequirementsResponse> getCorrectionRequirements(Long companyId, String userEmail);
 
+    CorrectionRequirementsResponse respondToCorrection(Long companyId, Long changeRequestId, CorrectionResponseRequest request, String userEmail);
+
     List<EvidenceMetadataResponse> getPermittedEvidenceMetadata(Long companyId, String stageKey, String userEmail);
 
     List<VerificationHistoryResponse> getVerificationHistory(Long companyId, String userEmail);

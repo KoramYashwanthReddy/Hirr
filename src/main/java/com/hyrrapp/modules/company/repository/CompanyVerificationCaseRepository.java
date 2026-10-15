@@ -55,4 +55,8 @@ public interface CompanyVerificationCaseRepository extends JpaRepository<Company
             @Param("search") String search,
             Pageable pageable
     );
+
+    Optional<CompanyVerificationCase> findFirstByCompanyIdAndStatusIn(Long companyId, java.util.Collection<VerificationCaseStatus> statuses);
+
+    Optional<CompanyVerificationCase> findFirstByOwnerUserIdAndStatusIn(Long ownerUserId, java.util.Collection<VerificationCaseStatus> statuses);
 }

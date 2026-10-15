@@ -114,15 +114,19 @@ CREATE TABLE IF NOT EXISTS notifications (
     status VARCHAR(20) NOT NULL DEFAULT 'UNREAD',
     related_resource_type VARCHAR(50),
     related_resource_id BIGINT,
+    idempotency_key VARCHAR(255),
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     read_at TIMESTAMP WITHOUT TIME ZONE,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 )^^^
 
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(255)^^^
+
 CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications (user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications (user_id, created_at DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_notifications_user_status_created ON notifications (user_id, status, created_at DESC)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_notifications_idempotency ON notifications (idempotency_key) WHERE idempotency_key IS NOT NULL^^^
 
 -- 7. NOTIFICATION PREFERENCES TABLE
 CREATE TABLE IF NOT EXISTS notification_preferences (
@@ -134,11 +138,20 @@ CREATE TABLE IF NOT EXISTS notification_preferences (
     interview_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     interview_reminder_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     general_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    email_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    in_app_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    verification_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    deadline_reminder_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_notification_pref_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT uk_notification_pref_user UNIQUE (user_id)
 )^^^
+
+ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS email_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE^^^
+ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS in_app_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE^^^
+ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS verification_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE^^^
+ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS deadline_reminder_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE^^^
 
 CREATE INDEX IF NOT EXISTS idx_notification_pref_user_id ON notification_preferences (user_id)^^^
 
@@ -156,6 +169,7 @@ CREATE TABLE IF NOT EXISTS email_messages (
     provider_message_id VARCHAR(255),
     attempt_count INTEGER NOT NULL DEFAULT 0,
     last_attempt_at TIMESTAMP WITHOUT TIME ZONE,
+    next_attempt_at TIMESTAMP WITHOUT TIME ZONE,
     sent_at TIMESTAMP WITHOUT TIME ZONE,
     failed_at TIMESTAMP WITHOUT TIME ZONE,
     failure_reason VARCHAR(1000),
@@ -168,12 +182,13 @@ CREATE TABLE IF NOT EXISTS email_messages (
 )^^^
 
 ALTER TABLE email_messages DROP CONSTRAINT IF EXISTS email_messages_email_type_check^^^
+ALTER TABLE email_messages ADD COLUMN IF NOT EXISTS next_attempt_at TIMESTAMP WITHOUT TIME ZONE^^^
 
 CREATE INDEX IF NOT EXISTS idx_email_messages_user_created ON email_messages (user_id, created_at DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_email_messages_user_status_created ON email_messages (user_id, status, created_at DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_email_messages_user_type_created ON email_messages (user_id, email_type, created_at DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_email_messages_status_created ON email_messages (status, created_at ASC)^^^
-CREATE INDEX IF NOT EXISTS idx_email_messages_idempotency ON email_messages (idempotency_key)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_email_messages_idempotency ON email_messages (idempotency_key) WHERE idempotency_key IS NOT NULL^^^
 
 -- 9. CALENDAR CONNECTIONS TABLE
 CREATE TABLE IF NOT EXISTS calendar_connections (
@@ -2812,3 +2827,317 @@ ALTER TABLE IF EXISTS verification_documents DROP CONSTRAINT IF EXISTS verificat
 ALTER TABLE IF EXISTS verification_documents DROP CONSTRAINT IF EXISTS verification_documents_status_check^^^
 ALTER TABLE IF EXISTS verification_reviews DROP CONSTRAINT IF EXISTS verification_reviews_decision_check^^^
 
+-- ============================================================
+-- MODULE 18: CORRECTIONS, MISSING INFORMATION & RESUBMISSION WORKFLOW
+-- ============================================================
+ALTER TABLE IF EXISTS verification_change_requests
+    ADD COLUMN IF NOT EXISTS stage_type VARCHAR(50)^^^
+
+ALTER TABLE IF EXISTS verification_change_requests
+    ADD COLUMN IF NOT EXISTS document_id BIGINT^^^
+
+ALTER TABLE IF EXISTS verification_change_requests
+    ADD COLUMN IF NOT EXISTS required_action TEXT^^^
+
+ALTER TABLE IF EXISTS verification_change_requests
+    ADD COLUMN IF NOT EXISTS company_response TEXT^^^
+
+ALTER TABLE IF EXISTS verification_change_requests
+    ADD COLUMN IF NOT EXISTS company_response_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+ALTER TABLE IF EXISTS verification_change_requests
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP^^^
+
+CREATE INDEX IF NOT EXISTS idx_verif_change_req_stage ON verification_change_requests (verification_case_id, stage_type)^^^
+
+-- ============================================================
+-- MODULE 19: COMPANY VERIFICATION COMMUNICATION CENTER
+-- ============================================================
+CREATE TABLE IF NOT EXISTS verification_conversations (
+    id BIGSERIAL PRIMARY KEY,
+    verification_case_id BIGINT NOT NULL,
+    company_id BIGINT NOT NULL,
+    stage_type VARCHAR(50),
+    correction_request_id BIGINT,
+    support_ticket_id BIGINT,
+    support_ticket_number VARCHAR(100),
+    topic VARCHAR(255) NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'ACTIVE',
+    created_by_user_id BIGINT NOT NULL,
+    assigned_reviewer_user_id BIGINT,
+    last_message_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_verif_conv_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_conv_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_conv_creator FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_verif_conv_reviewer FOREIGN KEY (assigned_reviewer_user_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_verif_conv_correction FOREIGN KEY (correction_request_id) REFERENCES verification_change_requests(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_verif_conv_case_id ON verification_conversations (verification_case_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_conv_company_id ON verification_conversations (company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_conv_status ON verification_conversations (status)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_conv_last_msg ON verification_conversations (last_message_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_conv_comp_status ON verification_conversations (company_id, status)^^^
+
+CREATE TABLE IF NOT EXISTS verification_messages (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL,
+    sender_user_id BIGINT NOT NULL,
+    sender_role VARCHAR(50) NOT NULL,
+    sender_display_name VARCHAR(150) NOT NULL,
+    message_type VARCHAR(50) NOT NULL DEFAULT 'MESSAGE',
+    content TEXT NOT NULL,
+    is_internal_only BOOLEAN NOT NULL DEFAULT FALSE,
+    attachment_document_id BIGINT,
+    status VARCHAR(30) NOT NULL DEFAULT 'SENT',
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    deleted_at TIMESTAMP WITHOUT TIME ZONE,
+    deleted_by_email VARCHAR(100),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_verif_msg_conv FOREIGN KEY (conversation_id) REFERENCES verification_conversations(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_msg_sender FOREIGN KEY (sender_user_id) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_verif_msg_attachment FOREIGN KEY (attachment_document_id) REFERENCES verification_documents(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_verif_msg_conv_id ON verification_messages (conversation_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_msg_sender ON verification_messages (sender_user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_msg_created ON verification_messages (created_at ASC)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_msg_conv_internal ON verification_messages (conversation_id, is_internal_only)^^^
+
+ALTER TABLE verification_messages ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE^^^
+ALTER TABLE verification_messages ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE verification_messages ADD COLUMN IF NOT EXISTS deleted_by_email VARCHAR(100)^^^
+
+CREATE TABLE IF NOT EXISTS verification_message_read_states (
+    id BIGSERIAL PRIMARY KEY,
+    conversation_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    last_read_message_id BIGINT,
+    last_read_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_verif_read_conv FOREIGN KEY (conversation_id) REFERENCES verification_conversations(id) ON DELETE CASCADE,
+    CONSTRAINT fk_verif_read_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_verif_read_conv_user UNIQUE (conversation_id, user_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_verif_read_user ON verification_message_read_states (user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_read_conv ON verification_message_read_states (conversation_id)^^^
+
+-- ============================================================
+-- MODULE 19: VERIFICATION BULK ACTIONS & BATCH PROCESSING
+-- ============================================================
+CREATE TABLE IF NOT EXISTS verification_bulk_operations (
+    id BIGSERIAL PRIMARY KEY,
+    operation_id VARCHAR(64) NOT NULL UNIQUE,
+    action VARCHAR(50) NOT NULL,
+    initiated_by_user_id BIGINT NOT NULL,
+    initiated_by_email VARCHAR(150) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PROCESSING',
+    total_items INT NOT NULL DEFAULT 0,
+    processed_items INT NOT NULL DEFAULT 0,
+    successful_items INT NOT NULL DEFAULT 0,
+    failed_items INT NOT NULL DEFAULT 0,
+    skipped_items INT NOT NULL DEFAULT 0,
+    action_params_json TEXT,
+    idempotency_key VARCHAR(255),
+    error_message TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    CONSTRAINT fk_verif_bulk_op_user FOREIGN KEY (initiated_by_user_id) REFERENCES users(id) ON DELETE RESTRICT
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_verif_bulk_op_id ON verification_bulk_operations (operation_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_bulk_op_status ON verification_bulk_operations (status)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_bulk_op_user ON verification_bulk_operations (initiated_by_user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_bulk_op_idemp ON verification_bulk_operations (idempotency_key)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS idx_verif_bulk_op_user_idemp_unique ON verification_bulk_operations (initiated_by_user_id, idempotency_key) WHERE idempotency_key IS NOT NULL^^^
+
+CREATE TABLE IF NOT EXISTS verification_bulk_item_results (
+    id BIGSERIAL PRIMARY KEY,
+    bulk_operation_id BIGINT NOT NULL,
+    case_id BIGINT NOT NULL,
+    case_number VARCHAR(50),
+    company_name VARCHAR(255),
+    status VARCHAR(30) NOT NULL,
+    message TEXT,
+    retry_eligible BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_verif_bulk_item_op FOREIGN KEY (bulk_operation_id) REFERENCES verification_bulk_operations(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_verif_bulk_item_op ON verification_bulk_item_results (bulk_operation_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_bulk_item_case ON verification_bulk_item_results (case_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_bulk_item_status ON verification_bulk_item_results (status)^^^
+
+-- ============================================================
+-- Module 20: Verification Escalation, SLA & Deadline Management
+-- ============================================================
+CREATE TABLE IF NOT EXISTS verification_sla_policies (
+    id BIGSERIAL PRIMARY KEY,
+    policy_key VARCHAR(64) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    target_priority VARCHAR(30) NOT NULL DEFAULT 'DEFAULT',
+    target_duration_hours INT NOT NULL DEFAULT 48,
+    duration_type VARCHAR(30) NOT NULL DEFAULT 'CALENDAR_HOURS',
+    reminder_threshold_hours INT NOT NULL DEFAULT 12,
+    escalation_threshold_hours INT NOT NULL DEFAULT 0,
+    escalation_action VARCHAR(100) DEFAULT 'NOTIFY_REVIEWER_AND_LEAD',
+    business_hours_start INT NOT NULL DEFAULT 9,
+    business_hours_end INT NOT NULL DEFAULT 18,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_sla_policy_key ON verification_sla_policies (policy_key)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_policy_priority ON verification_sla_policies (target_priority)^^^
+CREATE INDEX IF NOT EXISTS idx_sla_policy_active ON verification_sla_policies (is_active)^^^
+
+CREATE TABLE IF NOT EXISTS verification_case_sla_trackers (
+    id BIGSERIAL PRIMARY KEY,
+    verification_case_id BIGINT NOT NULL UNIQUE,
+    policy_id BIGINT,
+    sla_start_time TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    sla_deadline TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'ON_TRACK',
+    escalation_level VARCHAR(30) NOT NULL DEFAULT 'NONE',
+    reminder_sent BOOLEAN NOT NULL DEFAULT FALSE,
+    reminder_sent_at TIMESTAMP WITHOUT TIME ZONE,
+    is_escalated BOOLEAN NOT NULL DEFAULT FALSE,
+    escalated_at TIMESTAMP WITHOUT TIME ZONE,
+    is_paused BOOLEAN NOT NULL DEFAULT FALSE,
+    paused_at TIMESTAMP WITHOUT TIME ZONE,
+    total_paused_duration_minutes BIGINT NOT NULL DEFAULT 0,
+    actual_completed_at TIMESTAMP WITHOUT TIME ZONE,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_case_sla_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE CASCADE,
+    CONSTRAINT fk_case_sla_policy FOREIGN KEY (policy_id) REFERENCES verification_sla_policies(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_case_sla_case_id ON verification_case_sla_trackers (verification_case_id)^^^
+CREATE INDEX IF NOT EXISTS idx_case_sla_status ON verification_case_sla_trackers (status)^^^
+CREATE INDEX IF NOT EXISTS idx_case_sla_deadline ON verification_case_sla_trackers (sla_deadline)^^^
+CREATE INDEX IF NOT EXISTS idx_case_sla_escalation ON verification_case_sla_trackers (escalation_level)^^^
+CREATE INDEX IF NOT EXISTS idx_case_sla_reminder ON verification_case_sla_trackers (reminder_sent)^^^
+
+CREATE TABLE IF NOT EXISTS verification_escalation_history (
+    id BIGSERIAL PRIMARY KEY,
+    verification_case_id BIGINT NOT NULL,
+    escalation_level VARCHAR(30) NOT NULL,
+    trigger_type VARCHAR(30) NOT NULL,
+    actor_email VARCHAR(120) NOT NULL,
+    actor_user_id BIGINT,
+    reason TEXT,
+    previous_reviewer_email VARCHAR(120),
+    new_reviewer_email VARCHAR(120),
+    action_taken VARCHAR(150),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_esc_hist_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_verif_esc_case_id ON verification_escalation_history (verification_case_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_esc_level ON verification_escalation_history (escalation_level)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_esc_created ON verification_escalation_history (created_at DESC)^^^
+
+-- ============================================================
+-- Module 21: Duplicate Detection, Conflict Resolution & Idempotency
+-- ============================================================
+CREATE TABLE IF NOT EXISTS api_idempotency_records (
+    id BIGSERIAL PRIMARY KEY,
+    idempotency_key VARCHAR(255) NOT NULL,
+    actor_email VARCHAR(120) NOT NULL,
+    tenant_id VARCHAR(100),
+    operation_type VARCHAR(64) NOT NULL,
+    request_hash VARCHAR(64) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    response_status_code INT,
+    response_payload TEXT,
+    resource_id VARCHAR(100),
+    error_message TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    CONSTRAINT uk_idemp_key_op_actor UNIQUE (idempotency_key, operation_type, actor_email)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_idemp_status ON api_idempotency_records (status)^^^
+CREATE INDEX IF NOT EXISTS idx_idemp_expires_at ON api_idempotency_records (expires_at)^^^
+
+CREATE TABLE IF NOT EXISTS company_duplicate_investigations (
+    id BIGSERIAL PRIMARY KEY,
+    investigation_number VARCHAR(64) NOT NULL UNIQUE,
+    verification_case_id BIGINT,
+    candidate_company_id BIGINT NOT NULL,
+    matched_company_id BIGINT NOT NULL,
+    matched_case_id BIGINT,
+    confidence VARCHAR(40) NOT NULL,
+    status VARCHAR(40) NOT NULL DEFAULT 'DETECTED',
+    match_score NUMERIC(5, 2) NOT NULL DEFAULT 0.0,
+    matched_identifiers VARCHAR(500),
+    match_reasons TEXT,
+    assigned_reviewer_id BIGINT,
+    resolution_action VARCHAR(40),
+    resolution_notes TEXT,
+    resolved_by_id BIGINT,
+    resolved_at TIMESTAMP WITHOUT TIME ZONE,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_dup_inv_case FOREIGN KEY (verification_case_id) REFERENCES company_verification_cases(id) ON DELETE SET NULL,
+    CONSTRAINT fk_dup_inv_cand FOREIGN KEY (candidate_company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_dup_inv_match FOREIGN KEY (matched_company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_dup_inv_match_case FOREIGN KEY (matched_case_id) REFERENCES company_verification_cases(id) ON DELETE SET NULL,
+    CONSTRAINT fk_dup_inv_reviewer FOREIGN KEY (assigned_reviewer_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_dup_inv_resolver FOREIGN KEY (resolved_by_id) REFERENCES users(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_dup_inv_case_id ON company_duplicate_investigations (verification_case_id)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_inv_candidate_comp ON company_duplicate_investigations (candidate_company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_inv_matched_comp ON company_duplicate_investigations (matched_company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_inv_status ON company_duplicate_investigations (status)^^^
+CREATE INDEX IF NOT EXISTS idx_dup_inv_confidence ON company_duplicate_investigations (confidence)^^^
+
+-- Module 23: Verification Audit Trail & Evidence History Extension
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS event_category VARCHAR(50) DEFAULT 'GENERAL'^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS field_name VARCHAR(500)^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS previous_value TEXT^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS new_value TEXT^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS outcome VARCHAR(30) DEFAULT 'SUCCESS'^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS document_id BIGINT^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS document_version INT^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS document_checksum VARCHAR(64)^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS evidence_snapshot TEXT^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS is_company_facing BOOLEAN DEFAULT TRUE^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS ip_address VARCHAR(45)^^^
+
+ALTER TABLE IF EXISTS verification_audit_events
+    ADD COLUMN IF NOT EXISTS user_agent VARCHAR(255)^^^
+
+CREATE INDEX IF NOT EXISTS idx_verif_audit_category ON verification_audit_events (verification_case_id, event_category)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_audit_facing ON verification_audit_events (verification_case_id, is_company_facing)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_audit_doc_id ON verification_audit_events (document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_verif_audit_outcome ON verification_audit_events (outcome)^^^

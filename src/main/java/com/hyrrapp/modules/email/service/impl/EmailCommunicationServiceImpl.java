@@ -2,11 +2,13 @@ package com.hyrrapp.modules.email.service.impl;
 
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.persistence.PostgresIdempotentInsert;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.email.dto.EmailProviderResult;
 import com.hyrrapp.modules.email.dto.EmailResponse;
 import com.hyrrapp.modules.email.dto.SendEmailRequest;
+import com.hyrrapp.modules.email.config.EmailProperties;
 import com.hyrrapp.modules.email.entity.EmailMessage;
 import com.hyrrapp.modules.email.entity.EmailStatus;
 import com.hyrrapp.modules.email.entity.EmailType;
@@ -22,10 +24,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -38,6 +42,9 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
     private final EmailTemplateService emailTemplateService;
     private final UserRepository userRepository;
     private final NotificationPreferenceRepository notificationPreferenceRepository;
+    private final EmailProperties emailProperties;
+    private final PlatformTransactionManager transactionManager;
+    private final PostgresIdempotentInsert idempotentInsert;
 
     private User getUserByEmail(String email) {
         return userRepository.findByEmail(email)
@@ -45,99 +52,161 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
     }
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = Exception.class)
+    @Transactional
     public EmailResponse sendEmail(SendEmailRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("SendEmailRequest must not be null");
         }
 
-        try {
-            // Idempotency check
-            if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
-                Optional<EmailMessage> existing = emailMessageRepository.findByIdempotencyKey(request.getIdempotencyKey());
-                if (existing.isPresent()) {
-                    log.info("Duplicate email request detected with idempotency key: {}. Returning existing record ID: {}",
-                            request.getIdempotencyKey(), existing.get().getId());
-                    return EmailMapper.toResponse(existing.get());
-                }
+        // Idempotency check
+        if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
+            Optional<EmailMessage> existing = emailMessageRepository.findByIdempotencyKey(request.getIdempotencyKey());
+            if (existing.isPresent()) {
+                log.info("Duplicate email request detected; emailId={}", existing.get().getId());
+                return EmailMapper.toResponse(existing.get());
             }
+        }
 
-            User user = null;
-            if (request.getUserId() != null) {
-                user = userRepository.findById(request.getUserId()).orElse(null);
-                if (user != null) {
-                    // Check preferences
-                    Optional<NotificationPreference> prefOpt = notificationPreferenceRepository.findByUserId(user.getId());
-                    if (prefOpt.isPresent()) {
-                        NotificationPreference pref = prefOpt.get();
-                        if (!pref.isEnabled() || !isCategoryEnabled(pref, request.getEmailType())) {
-                            log.debug("Email communication suppressed by preferences for user ID: {}, type: {}",
-                                    user.getId(), request.getEmailType());
-                            return null;
-                        }
+        User user = null;
+        if (request.getUserId() != null) {
+            user = userRepository.findById(request.getUserId()).orElse(null);
+            if (user != null) {
+                Optional<NotificationPreference> prefOpt = notificationPreferenceRepository.findByUserId(user.getId());
+                if (prefOpt.isPresent()) {
+                    NotificationPreference pref = prefOpt.get();
+                    if (!pref.isEnabled() || !pref.isEmailNotificationsEnabled() || !isCategoryEnabled(pref, request.getEmailType())) {
+                        log.debug("Email communication suppressed by preferences for user ID: {}, type: {}",
+                                user.getId(), request.getEmailType());
+                        return null;
                     }
                 }
             }
-
-            String subject = request.getSubject();
-            if (subject == null || subject.isBlank()) {
-                subject = emailTemplateService.getDefaultSubject(request.getEmailType(), request.getTemplateVariables());
-            }
-
-            String renderedBody = emailTemplateService.render(request.getEmailType(), request.getTemplateVariables());
-
-            EmailMessage emailMessage = EmailMessage.builder()
-                    .user(user)
-                    .emailType(request.getEmailType())
-                    .recipientEmail(request.getRecipientEmail())
-                    .recipientName(request.getRecipientName())
-                    .subject(subject)
-                    .templateCode(request.getEmailType().name().toLowerCase())
-                    .renderedBody(renderedBody)
-                    .status(EmailStatus.QUEUED)
-                    .relatedResourceType(request.getRelatedResourceType())
-                    .relatedResourceId(request.getRelatedResourceId())
-                    .idempotencyKey(request.getIdempotencyKey())
-                    .attemptCount(0)
-                    .build();
-
-            try {
-                emailMessage = emailMessageRepository.save(emailMessage);
-            } catch (Exception ex) {
-                log.warn("Failed to persist email message record to DB: {}", ex.getMessage());
-            }
-
-            // Execute provider delivery
-            emailMessage.setLastAttemptAt(LocalDateTime.now());
-            emailMessage.setAttemptCount(emailMessage.getAttemptCount() + 1);
-
-            EmailProviderResult result = emailProvider.send(emailMessage);
-            if (result.isSuccess()) {
-                emailMessage.setStatus(EmailStatus.SENT);
-                emailMessage.setSentAt(LocalDateTime.now());
-                emailMessage.setProviderMessageId(result.getProviderMessageId());
-                emailMessage.setFailureReason(null);
-            } else {
-                emailMessage.setStatus(EmailStatus.FAILED);
-                emailMessage.setFailedAt(LocalDateTime.now());
-                emailMessage.setFailureReason(result.getErrorMessage());
-            }
-
-            try {
-                EmailMessage saved = emailMessageRepository.save(emailMessage);
-                return EmailMapper.toResponse(saved);
-            } catch (Exception ex) {
-                log.warn("Failed to update email message record status in DB: {}", ex.getMessage());
-                return EmailMapper.toResponse(emailMessage);
-            }
-        } catch (Exception e) {
-            log.error("Unhandled error sending email (recipient: {}): {}", request.getRecipientEmail(), e.getMessage());
-            return null;
         }
+
+        String subject = request.getSubject();
+        if (subject == null || subject.isBlank()) {
+            subject = emailTemplateService.getDefaultSubject(request.getEmailType(), request.getTemplateVariables());
+        }
+
+        String renderedBody = emailTemplateService.render(request.getEmailType(), request.getTemplateVariables());
+
+        EmailMessage emailMessage = EmailMessage.builder()
+                .user(user)
+                .emailType(request.getEmailType())
+                .recipientEmail(request.getRecipientEmail())
+                .recipientName(request.getRecipientName())
+                .subject(subject)
+                .templateCode(request.getEmailType().name().toLowerCase())
+                .renderedBody(renderedBody)
+                .status(EmailStatus.QUEUED)
+                .relatedResourceType(request.getRelatedResourceType())
+                .relatedResourceId(request.getRelatedResourceId())
+                .idempotencyKey(request.getIdempotencyKey())
+                .attemptCount(0)
+                .build();
+
+        PostgresIdempotentInsert.InsertResult insertResult = idempotentInsert == null
+                ? null : idempotentInsert.email(emailMessage);
+        if (insertResult != null && insertResult.handled()) {
+            if (insertResult.insertedId().isEmpty()) {
+                EmailMessage existing = emailMessageRepository.findByIdempotencyKey(request.getIdempotencyKey())
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Idempotency conflict occurred but the winning email is not visible"));
+                return EmailMapper.toResponse(existing);
+            }
+            emailMessage = emailMessageRepository.findById(insertResult.insertedId().getAsLong())
+                    .orElseThrow(() -> new IllegalStateException("Inserted email could not be reloaded"));
+        } else {
+            emailMessage = emailMessageRepository.saveAndFlush(emailMessage);
+        }
+        EmailMessage queued = emailMessage;
+        return EmailMapper.toResponse(queued);
+    }
+
+    @Override
+    public int processQueuedEmails() {
+        if (!emailProperties.isEnabled()) {
+            return 0;
+        }
+        final int maxAttempts = 5;
+        final int batchSize = 25;
+        TransactionTemplate transactions = new TransactionTemplate(transactionManager);
+        LocalDateTime claimedAt = LocalDateTime.now();
+        List<EmailMessage> claimed = transactions.execute(status -> {
+            emailMessageRepository.failAbandonedMessagesAtAttemptLimit(
+                    claimedAt, claimedAt.minusMinutes(10), maxAttempts);
+            List<EmailMessage> ready = emailMessageRepository.findReadyForDelivery(
+                    List.of(EmailStatus.QUEUED, EmailStatus.RETRY_SCHEDULED), maxAttempts,
+                    claimedAt, claimedAt.minusMinutes(10), Pageable.ofSize(batchSize));
+            for (EmailMessage message : ready) {
+                message.setStatus(EmailStatus.SENDING);
+                message.setAttemptCount(message.getAttemptCount() + 1);
+                message.setLastAttemptAt(claimedAt);
+                message.setNextAttemptAt(null);
+            }
+            return emailMessageRepository.saveAllAndFlush(ready);
+        });
+        if (claimed == null || claimed.isEmpty()) {
+            return 0;
+        }
+
+        // The claim transaction commits before any provider call. A worker crash leaves SENDING
+        // records reclaimable after ten minutes instead of holding database locks over SMTP.
+        for (EmailMessage message : claimed) {
+            deliverClaimed(message, maxAttempts, claimedAt, transactions);
+        }
+        return claimed.size();
+    }
+
+    private void deliverClaimed(EmailMessage message, int maxAttempts, LocalDateTime attemptedAt,
+                                TransactionTemplate transactions) {
+        try {
+            EmailProviderResult result = emailProvider.send(message);
+            if (result != null && result.isSuccess()) {
+                transactions.executeWithoutResult(status -> emailMessageRepository.findById(message.getId())
+                        .filter(current -> current.getStatus() == EmailStatus.SENDING)
+                        .ifPresent(current -> {
+                            current.setStatus(EmailStatus.SENT);
+                            current.setSentAt(LocalDateTime.now());
+                            current.setProviderMessageId(result.getProviderMessageId());
+                            current.setFailureReason(null);
+                            emailMessageRepository.save(current);
+                        }));
+                return;
+            }
+            transactions.executeWithoutResult(status -> emailMessageRepository.findById(message.getId())
+                    .filter(current -> current.getStatus() == EmailStatus.SENDING)
+                    .ifPresent(current -> scheduleFailure(current, maxAttempts, attemptedAt)));
+        } catch (Exception ex) {
+            // Provider exception details may contain message content or credentials.
+            log.warn("Email delivery attempt failed; emailId={}, category={}",
+                    message.getId(), ex.getClass().getSimpleName());
+            transactions.executeWithoutResult(status -> emailMessageRepository.findById(message.getId())
+                    .filter(current -> current.getStatus() == EmailStatus.SENDING)
+                    .ifPresent(current -> scheduleFailure(current, maxAttempts, attemptedAt)));
+        }
+    }
+
+    private void scheduleFailure(EmailMessage message, int maxAttempts, LocalDateTime attemptedAt) {
+        message.setFailureReason("PROVIDER_DELIVERY_FAILURE");
+        if (message.getAttemptCount() >= maxAttempts) {
+            message.setStatus(EmailStatus.FAILED);
+            message.setFailedAt(LocalDateTime.now());
+            message.setNextAttemptAt(null);
+        } else {
+            message.setStatus(EmailStatus.RETRY_SCHEDULED);
+            long baseSeconds = Math.min(30L * (1L << Math.min(message.getAttemptCount() - 1, 10)), 18_000L);
+            long jitterSeconds = java.util.concurrent.ThreadLocalRandom.current().nextLong(Math.max(1L, baseSeconds / 6L));
+            message.setNextAttemptAt(attemptedAt.plusSeconds(baseSeconds + jitterSeconds));
+        }
+        emailMessageRepository.save(message);
     }
 
     private boolean isCategoryEnabled(NotificationPreference pref, EmailType type) {
         if (type == null) {
+            return true;
+        }
+        if (type == EmailType.PASSWORD_RESET || type == EmailType.OTP) {
             return true;
         }
         return switch (type) {
@@ -146,7 +215,15 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
             case INTERVIEW_CREATED, INTERVIEW_RESCHEDULED, INTERVIEW_CANCELLED, INTERVIEW_COMPLETED, INTERVIEW_NO_SHOW ->
                     pref.isInterviewNotificationsEnabled();
             case INTERVIEW_REMINDER -> pref.isInterviewReminderNotificationsEnabled();
-            case WELCOME, PASSWORD_RESET, GENERAL -> pref.isGeneralNotificationsEnabled();
+            case COMPANY_REGISTRATION_RECEIVED, COMPANY_VERIFICATION_APPROVED, COMPANY_VERIFICATION_ACTION_REQUIRED,
+                    CHANGES_REQUESTED, DOCUMENTS_REQUIRED, DOCUMENT_APPROVED, DOCUMENT_REJECTED,
+                    COMPANY_APPROVED, COMPANY_REJECTED, COMPANY_ACTIVATED, VERIFICATION_SUBMITTED,
+                    VERIFICATION_REVIEW_STARTED, VERIFICATION_RESUBMITTED, VERIFICATION_ASSIGNED,
+                    VERIFICATION_REASSIGNED, VERIFICATION_REVERIFICATION_REQUIRED ->
+                    pref.isVerificationNotificationsEnabled();
+            case VERIFICATION_DEADLINE_APPROACHING, VERIFICATION_OVERDUE, VERIFICATION_ESCALATED ->
+                    pref.isDeadlineReminderNotificationsEnabled();
+            case WELCOME, GENERAL -> pref.isGeneralNotificationsEnabled();
             default -> true;
         };
     }
@@ -179,42 +256,28 @@ public class EmailCommunicationServiceImpl implements EmailCommunicationService 
     @Override
     @Transactional
     public EmailResponse retryFailedEmail(Long id, String userEmail) {
-        EmailMessage emailMessage = null;
-
-        if (userEmail != null && !userEmail.isBlank()) {
-            Optional<User> userOpt = userRepository.findByEmail(userEmail);
-            if (userOpt.isPresent()) {
-                emailMessage = emailMessageRepository.findByIdAndUserId(id, userOpt.get().getId()).orElse(null);
-            }
+        if (userEmail == null || userEmail.isBlank()) {
+            throw new ResourceNotFoundException("EmailMessage", "id", id);
         }
-
-        if (emailMessage == null) {
-            emailMessage = emailMessageRepository.findById(id)
-                    .orElseThrow(() -> new ResourceNotFoundException("EmailMessage", "id", id));
-        }
+        User user = userRepository.findByEmail(userEmail.trim().toLowerCase())
+                .filter(User::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("EmailMessage", "id", id));
+        EmailMessage emailMessage = emailMessageRepository.findByIdAndUserId(id, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("EmailMessage", "id", id));
 
         if (emailMessage.getStatus() == EmailStatus.SENT) {
             log.info("Email ID {} is already in SENT status. Skipping retry.", id);
             return EmailMapper.toResponse(emailMessage);
         }
-
-        emailMessage.setStatus(EmailStatus.SENDING);
-        emailMessage.setLastAttemptAt(LocalDateTime.now());
-        emailMessage.setAttemptCount(emailMessage.getAttemptCount() + 1);
-
-        EmailProviderResult result = emailProvider.send(emailMessage);
-        if (result.isSuccess()) {
-            emailMessage.setStatus(EmailStatus.SENT);
-            emailMessage.setSentAt(LocalDateTime.now());
-            emailMessage.setProviderMessageId(result.getProviderMessageId());
-            emailMessage.setFailureReason(null);
-            log.info("Email ID {} retry succeeded with provider message ID: {}", id, result.getProviderMessageId());
-        } else {
-            emailMessage.setStatus(EmailStatus.FAILED);
-            emailMessage.setFailedAt(LocalDateTime.now());
-            emailMessage.setFailureReason(result.getErrorMessage());
-            log.warn("Email ID {} retry failed: {}", id, result.getErrorMessage());
+        if (emailMessage.getStatus() != EmailStatus.FAILED) {
+            throw new ResourceNotFoundException("Failed email", "id", id);
         }
+        if (emailMessage.getAttemptCount() >= 5) {
+            throw new IllegalStateException("Email delivery retry limit has been reached");
+        }
+        emailMessage.setStatus(EmailStatus.QUEUED);
+        emailMessage.setNextAttemptAt(null);
+        emailMessage.setFailureReason(null);
 
         EmailMessage saved = emailMessageRepository.save(emailMessage);
         return EmailMapper.toResponse(saved);

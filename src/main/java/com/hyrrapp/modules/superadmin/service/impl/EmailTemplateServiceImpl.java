@@ -296,6 +296,46 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
                         "  <p>Your refund of <strong>{{currency}} {{refund_amount}}</strong> for refund reference <strong>{{refund_number}}</strong> has been processed successfully.</p>\n" +
                         "</div>",
                 "{{customer_name}}, {{refund_number}}, {{refund_amount}}, {{currency}}, {{support_email}}");
+
+        createIfNotExists("COMPANY_VERIFICATION_SUBMITTED", "Verification Submitted Notice", "Sent when a company verification application is submitted", "Company Verification",
+                "Company Verification Submitted: {{company_name}} — HirrApp",
+                "<div style=\"font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px;\">\n" +
+                        "  <h2 style=\"color: #2563eb;\">Verification Application Submitted</h2>\n" +
+                        "  <p>Hello {{user_name}},</p>\n" +
+                        "  <p>Your company verification application for <strong>{{company_name}}</strong> (Case {{case_number}}) has been submitted and entered the compliance queue.</p>\n" +
+                        "  <p>Our verification team reviews applications within standard SLA guidelines.</p>\n" +
+                        "</div>",
+                "{{user_name}}, {{company_name}}, {{case_number}}, {{verification_url}}");
+
+        createIfNotExists("COMPANY_VERIFICATION_ACTION_REQUIRED", "Verification Action Required", "Sent when compliance reviewer requests corrections or documents", "Company Verification",
+                "Action Required: Information Needed for {{company_name}} — HirrApp",
+                "<div style=\"font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #fef08a; background-color: #fffbe6; border-radius: 8px;\">\n" +
+                        "  <h2 style=\"color: #b45309;\">Action Required: Updates Needed</h2>\n" +
+                        "  <p>Hello {{user_name}},</p>\n" +
+                        "  <p>The compliance team has requested additional information for <strong>{{company_name}}</strong> (Case {{case_number}}):</p>\n" +
+                        "  <p><strong>Required Action:</strong> {{action_required}}</p>\n" +
+                        "  <p>Please log in to your workspace to update the affected verification stage.</p>\n" +
+                        "</div>",
+                "{{user_name}}, {{company_name}}, {{case_number}}, {{action_required}}, {{verification_url}}");
+
+        createIfNotExists("COMPANY_VERIFICATION_APPROVED", "Company Verification Approved", "Sent when company verification is successfully approved", "Company Verification",
+                "Congratulations! Company Verification Approved for {{company_name}} — HirrApp",
+                "<div style=\"font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #bbf7d0; background-color: #f0fdf4; border-radius: 8px;\">\n" +
+                        "  <h2 style=\"color: #15803d;\">Workspace Verification Approved!</h2>\n" +
+                        "  <p>Hello {{user_name}},</p>\n" +
+                        "  <p>We are delighted to confirm that <strong>{{company_name}}</strong> has been verified. All recruitment and hiring features are now fully unlocked.</p>\n" +
+                        "</div>",
+                "{{user_name}}, {{company_name}}, {{case_number}}, {{dashboard_url}}");
+
+        createIfNotExists("COMPANY_VERIFICATION_REJECTED", "Company Verification Update", "Sent when company verification cannot be approved", "Company Verification",
+                "Company Verification Decision for {{company_name}} — HirrApp",
+                "<div style=\"font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; border: 1px solid #fecaca; background-color: #fef2f2; border-radius: 8px;\">\n" +
+                        "  <h2 style=\"color: #b91c1c;\">Verification Application Status Update</h2>\n" +
+                        "  <p>Hello {{user_name}},</p>\n" +
+                        "  <p>Your verification application for <strong>{{company_name}}</strong> could not be approved at this time.</p>\n" +
+                        "  <p><strong>Reason:</strong> {{rejection_reason}}</p>\n" +
+                        "</div>",
+                "{{user_name}}, {{company_name}}, {{case_number}}, {{rejection_reason}}, {{support_email}}");
     }
 
     private void createIfNotExists(String key, String name, String description, String category, String subject, String html, String variables) {

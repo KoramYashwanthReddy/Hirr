@@ -2,9 +2,11 @@ package com.hyrrapp.modules.notification.service;
 
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.persistence.PostgresIdempotentInsert;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.notification.dto.CreateNotificationCommand;
 import com.hyrrapp.modules.notification.dto.NotificationPreferenceResponse;
 import com.hyrrapp.modules.notification.dto.NotificationResponse;
@@ -38,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,6 +55,12 @@ class NotificationServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private EmailCommunicationService emailCommunicationService;
+
+    @Mock
+    private PostgresIdempotentInsert idempotentInsert;
 
     @InjectMocks
     private NotificationServiceImpl notificationService;
@@ -163,6 +172,14 @@ class NotificationServiceTest {
     }
 
     @Test
+    @DisplayName("notification reads: reject a missing authenticated identity without selecting another user")
+    void testMissingIdentityFailsClosed() {
+        assertThatThrownBy(() -> notificationService.getNotifications(" ", PageRequest.of(0, 10)))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
     @DisplayName("markAsRead: should mark unread notification as READ and set readAt")
     void testMarkAsRead() {
         Notification notification = Notification.builder()
@@ -264,6 +281,69 @@ class NotificationServiceTest {
         assertThat(response.getId()).isEqualTo(100L);
         assertThat(response.getTitle()).isEqualTo("Status Changed");
         assertThat(response.getStatus()).isEqualTo(NotificationStatus.UNREAD);
+    }
+
+    @Test
+    @DisplayName("createNotification: returns the original record for a repeated logical event")
+    void testCreateNotificationIdempotency() {
+        CreateNotificationCommand command = CreateNotificationCommand.builder()
+                .userId(1L)
+                .type(NotificationType.COMPANY_APPROVED)
+                .title("Company approved")
+                .message("The verification case is complete.")
+                .idempotencyKey("verification:approved:case:77")
+                .build();
+        Notification existing = Notification.builder()
+                .id(101L).user(testUser).type(NotificationType.COMPANY_APPROVED)
+                .title("Company approved").message("The verification case is complete.")
+                .status(NotificationStatus.UNREAD).idempotencyKey(command.getIdempotencyKey())
+                .createdAt(LocalDateTime.now()).build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        when(notificationRepository.findByIdempotencyKey(command.getIdempotencyKey())).thenReturn(Optional.of(existing));
+
+        NotificationResponse response = notificationService.createNotification(command);
+
+        assertThat(response.getId()).isEqualTo(101L);
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("createNotification: PostgreSQL conflict returns the committed winner without retrying the insert")
+    void testCreateNotificationConcurrentConflictReturnsWinner() {
+        CreateNotificationCommand command = CreateNotificationCommand.builder()
+                .userId(1L).type(NotificationType.COMPANY_APPROVED).title("Approved")
+                .message("The case is complete.").idempotencyKey("tenant:9:event:77:user:1").build();
+        Notification winner = Notification.builder().id(201L).user(testUser)
+                .type(NotificationType.COMPANY_APPROVED).title("Approved").message("The case is complete.")
+                .status(NotificationStatus.UNREAD).idempotencyKey(command.getIdempotencyKey())
+                .createdAt(LocalDateTime.now()).build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        when(notificationRepository.findByIdempotencyKey(command.getIdempotencyKey()))
+                .thenReturn(Optional.empty(), Optional.of(winner));
+        when(idempotentInsert.notification(any())).thenReturn(
+                new PostgresIdempotentInsert.InsertResult(true, java.util.OptionalLong.empty()));
+
+        NotificationResponse result = notificationService.createNotification(command);
+
+        assertThat(result.getId()).isEqualTo(201L);
+        verify(notificationRepository, never()).save(any());
+        verifyNoInteractions(emailCommunicationService);
+    }
+
+    @Test
+    @DisplayName("createNotification: unrelated PostgreSQL persistence failures are propagated")
+    void testCreateNotificationDoesNotSwallowPersistenceFailure() {
+        CreateNotificationCommand command = CreateNotificationCommand.builder()
+                .userId(1L).type(NotificationType.GENERAL).title("Title").message("Message")
+                .idempotencyKey("tenant:9:event:77:user:1").build();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        when(notificationPreferenceRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        when(idempotentInsert.notification(any())).thenThrow(new IllegalStateException("database unavailable"));
+
+        assertThatThrownBy(() -> notificationService.createNotification(command))
+                .isInstanceOf(IllegalStateException.class).hasMessage("database unavailable");
     }
 
     @Test

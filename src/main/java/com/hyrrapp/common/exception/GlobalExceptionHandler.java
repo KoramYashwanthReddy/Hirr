@@ -232,6 +232,62 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
+    @ExceptionHandler(VerificationDraftConflictException.class)
+    public ResponseEntity<ErrorResponse> handleVerificationDraftConflictException(
+            VerificationDraftConflictException ex, HttpServletRequest request) {
+        log.warn("Draft concurrency conflict on stage {}: {}", ex.getStageKey(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ResponseEntity<ErrorResponse> handleIdempotencyConflictException(
+            IdempotencyConflictException ex, HttpServletRequest request) {
+        log.warn("Idempotency conflict on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(IdempotencyInProgressException.class)
+    public ResponseEntity<ErrorResponse> handleIdempotencyInProgressException(
+            IdempotencyInProgressException ex, HttpServletRequest request) {
+        log.warn("Idempotent operation in progress on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(DuplicateInvestigationTransitionException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateInvestigationTransitionException(
+            DuplicateInvestigationTransitionException ex, HttpServletRequest request) {
+        log.warn("Invalid duplicate investigation transition on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.BUSINESS_RULE_VIOLATION,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
     @ExceptionHandler(InterviewScheduleConflictException.class)
     public ResponseEntity<ErrorResponse> handleInterviewScheduleConflictException(
             InterviewScheduleConflictException ex, HttpServletRequest request) {
@@ -517,9 +573,47 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
+    @ExceptionHandler(org.apache.catalina.connector.ClientAbortException.class)
+    public void handleClientAbortException(org.apache.catalina.connector.ClientAbortException ex, HttpServletRequest request) {
+        log.debug("Client aborted connection on path {}: {}", request.getRequestURI(), ex.getMessage());
+    }
+
+    @ExceptionHandler(java.io.IOException.class)
+    public ResponseEntity<Void> handleIOException(java.io.IOException ex, HttpServletRequest request) {
+        String msg = ex.getMessage() != null ? ex.getMessage().toLowerCase() : "";
+        if (msg.contains("broken pipe") || msg.contains("connection was aborted") || msg.contains("connection reset") || msg.contains("connection reset by peer")) {
+            log.debug("Client connection terminated abruptly on path {}: {}", request.getRequestURI(), ex.getMessage());
+            return null;
+        }
+        log.error("I/O error occurred on path {}: ", request.getRequestURI(), ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+    }
+
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotWritableException.class)
+    public ResponseEntity<String> handleHttpMessageNotWritableException(
+            org.springframework.http.converter.HttpMessageNotWritableException ex, HttpServletRequest request) {
+        log.warn("Could not write HTTP response on path {}: {}", request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .contentType(org.springframework.http.MediaType.TEXT_PLAIN)
+                .body("Internal Server Error");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneralException(
             Exception ex, HttpServletRequest request) {
+        Throwable cause = ex;
+        while (cause != null) {
+            String msg = cause.getMessage() != null ? cause.getMessage().toLowerCase() : "";
+            if (cause instanceof org.apache.catalina.connector.ClientAbortException
+                    || msg.contains("connection was aborted")
+                    || msg.contains("broken pipe")
+                    || msg.contains("connection reset")) {
+                log.debug("Client closed connection during processing on path {}: {}", request.getRequestURI(), cause.getMessage());
+                return null;
+            }
+            cause = cause.getCause();
+        }
+
         log.error("Unhandled exception occurred on path {}: ", request.getRequestURI(), ex);
         ErrorResponse response = ErrorResponse.of(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),

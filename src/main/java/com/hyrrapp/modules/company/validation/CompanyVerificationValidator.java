@@ -20,6 +20,49 @@ public class CompanyVerificationValidator {
     private static final Pattern INDIA_LLPIN_PATTERN = Pattern.compile("^[A-Z]{3}-\\d{4}$");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
 
+    private final TaxIdentificationValidator taxIdentificationValidator;
+    private final AuthorizedRepresentativeValidator authorizedRepresentativeValidator;
+    private final BusinessAddressValidator businessAddressValidator;
+
+    public CompanyVerificationValidator() {
+        this.taxIdentificationValidator = new TaxIdentificationValidator();
+        this.authorizedRepresentativeValidator = new AuthorizedRepresentativeValidator();
+        this.businessAddressValidator = new BusinessAddressValidator();
+    }
+
+    public CompanyVerificationValidator(TaxIdentificationValidator taxIdentificationValidator) {
+        this.taxIdentificationValidator = taxIdentificationValidator != null
+                ? taxIdentificationValidator
+                : new TaxIdentificationValidator();
+        this.authorizedRepresentativeValidator = new AuthorizedRepresentativeValidator();
+        this.businessAddressValidator = new BusinessAddressValidator();
+    }
+
+    public CompanyVerificationValidator(TaxIdentificationValidator taxIdentificationValidator,
+                                        AuthorizedRepresentativeValidator authorizedRepresentativeValidator) {
+        this.taxIdentificationValidator = taxIdentificationValidator != null
+                ? taxIdentificationValidator
+                : new TaxIdentificationValidator();
+        this.authorizedRepresentativeValidator = authorizedRepresentativeValidator != null
+                ? authorizedRepresentativeValidator
+                : new AuthorizedRepresentativeValidator();
+        this.businessAddressValidator = new BusinessAddressValidator();
+    }
+
+    public CompanyVerificationValidator(TaxIdentificationValidator taxIdentificationValidator,
+                                        AuthorizedRepresentativeValidator authorizedRepresentativeValidator,
+                                        BusinessAddressValidator businessAddressValidator) {
+        this.taxIdentificationValidator = taxIdentificationValidator != null
+                ? taxIdentificationValidator
+                : new TaxIdentificationValidator();
+        this.authorizedRepresentativeValidator = authorizedRepresentativeValidator != null
+                ? authorizedRepresentativeValidator
+                : new AuthorizedRepresentativeValidator();
+        this.businessAddressValidator = businessAddressValidator != null
+                ? businessAddressValidator
+                : new BusinessAddressValidator();
+    }
+
     // Permitted file types
     private static final Set<String> ALLOWED_MIME_TYPES = Set.of(
             "application/pdf",
@@ -138,18 +181,29 @@ public class CompanyVerificationValidator {
     }
 
     /**
-     * Validates Tax ID (e.g. GSTIN for India, EIN for US)
+     * Validates Tax ID (e.g. GSTIN/PAN for India, EIN for US, or general international tax ID)
      */
     public void validateTaxId(String country, String taxId) {
+        if (!StringUtils.hasText(taxId)) {
+            return;
+        }
         String cleaned = taxId.trim().toUpperCase();
         if ("INDIA".equalsIgnoreCase(country) || "IN".equalsIgnoreCase(country)) {
-            if (!GSTIN_PATTERN.matcher(cleaned).matches()) {
-                throw new BadRequestException("Invalid GSTIN format for India. Expected format: 22AAAAA0000A1Z5");
+            if (cleaned.length() == 10) {
+                taxIdentificationValidator.validatePan(cleaned);
+            } else if (cleaned.length() == 15) {
+                if (!GSTIN_PATTERN.matcher(cleaned).matches()) {
+                    throw new BadRequestException("Invalid GSTIN format for India. Expected format: 22AAAAA0000A1Z5");
+                }
+            } else {
+                throw new BadRequestException("Invalid Indian tax identifier. Expected 10-character PAN or 15-character GSTIN.");
             }
         } else if ("USA".equalsIgnoreCase(country) || "UNITED STATES".equalsIgnoreCase(country) || "US".equalsIgnoreCase(country)) {
             if (!US_EIN_PATTERN.matcher(cleaned).matches()) {
                 throw new BadRequestException("Invalid US Federal EIN format. Expected format: XX-XXXXXXX");
             }
+        } else {
+            taxIdentificationValidator.validateTaxIdByJurisdiction(country, cleaned);
         }
     }
 
@@ -203,6 +257,11 @@ public class CompanyVerificationValidator {
 
             List<String> missingFields = new ArrayList<>();
             for (String field : requiredFields) {
+                if ("TAX_IDENTIFICATION".equalsIgnoreCase(stageKey) && "gstin".equalsIgnoreCase(field)) {
+                    // GSTIN is conditional in TAX_IDENTIFICATION stage:
+                    // not missing if taxId is provided and entity is exempt or not GST registered
+                    continue;
+                }
                 Object val = data.get(field);
                 if (val == null || (val instanceof String s && s.trim().isEmpty())) {
                     missingFields.add(field);
@@ -216,10 +275,28 @@ public class CompanyVerificationValidator {
             }
         }
 
+        // Semantic validation for TAX_IDENTIFICATION stage
+        if ("TAX_IDENTIFICATION".equalsIgnoreCase(stageKey)) {
+            validateTaxIdentificationStageData(request.getStageData());
+        }
+
+        // Semantic validation for AUTHORIZED_REPRESENTATIVE stage
+        if ("AUTHORIZED_REPRESENTATIVE".equalsIgnoreCase(stageKey)) {
+            validateAuthorizedRepresentativeStageData(request.getStageData());
+        }
+
+        // Semantic validation for BUSINESS_ADDRESS stage
+        if ("BUSINESS_ADDRESS".equalsIgnoreCase(stageKey)) {
+            validateBusinessAddressStageData(request.getStageData());
+        }
+
         // Validate evidence requirements
         if (requiredEvidenceTypes != null && !requiredEvidenceTypes.isEmpty()) {
             int providedEvidence = (request.getEvidenceDocumentIds() != null ? request.getEvidenceDocumentIds().size() : 0) + uploadedEvidenceCount;
-            boolean isAlternativeEvidenceStage = "BUSINESS_REGISTRATION".equalsIgnoreCase(stageKey);
+            boolean isAlternativeEvidenceStage = "BUSINESS_REGISTRATION".equalsIgnoreCase(stageKey)
+                    || "TAX_IDENTIFICATION".equalsIgnoreCase(stageKey)
+                    || "AUTHORIZED_REPRESENTATIVE".equalsIgnoreCase(stageKey)
+                    || "BUSINESS_ADDRESS".equalsIgnoreCase(stageKey);
             int minRequired = isAlternativeEvidenceStage ? 1 : requiredEvidenceTypes.size();
             if (providedEvidence < minRequired) {
                 throw new BadRequestException(
@@ -228,6 +305,61 @@ public class CompanyVerificationValidator {
                 );
             }
         }
+    }
+
+    /**
+     * Validates data submitted for TAX_IDENTIFICATION stage
+     */
+    public void validateTaxIdentificationStageData(Map<String, Object> data) {
+        if (data == null || data.isEmpty()) {
+            throw new BadRequestException("Tax identification details are required before submitting stage: TAX_IDENTIFICATION");
+        }
+
+        String taxId = data.get("taxId") != null ? String.valueOf(data.get("taxId")).trim() : null;
+        String gstin = data.get("gstin") != null ? String.valueOf(data.get("gstin")).trim() : null;
+        String country = data.get("country") != null ? String.valueOf(data.get("country")).trim() : "India";
+
+        if (!StringUtils.hasText(taxId) && !StringUtils.hasText(gstin)) {
+            throw new BadRequestException("Cannot submit stage 'TAX_IDENTIFICATION'. At least one valid tax identifier (Tax ID/PAN or GSTIN) must be provided.");
+        }
+
+        if (StringUtils.hasText(taxId)) {
+            taxIdentificationValidator.validateTaxIdByJurisdiction(country, taxId);
+        }
+
+        if (StringUtils.hasText(gstin)) {
+            boolean validChecksum = taxIdentificationValidator.isValidGstinChecksum(gstin);
+            taxIdentificationValidator.validateGstin(gstin, validChecksum);
+            if (StringUtils.hasText(taxId) && taxId.length() == 10) {
+                taxIdentificationValidator.validatePanAndGstinMatch(taxId, gstin);
+            }
+        }
+    }
+
+    public TaxIdentificationValidator getTaxIdentificationValidator() {
+        return taxIdentificationValidator;
+    }
+
+    /**
+     * Validates data submitted for AUTHORIZED_REPRESENTATIVE stage
+     */
+    public void validateAuthorizedRepresentativeStageData(Map<String, Object> data) {
+        authorizedRepresentativeValidator.validateRepresentative(data);
+    }
+
+    public AuthorizedRepresentativeValidator getAuthorizedRepresentativeValidator() {
+        return authorizedRepresentativeValidator;
+    }
+
+    /**
+     * Validates data submitted for BUSINESS_ADDRESS stage
+     */
+    public void validateBusinessAddressStageData(Map<String, Object> data) {
+        businessAddressValidator.validateBusinessAddress(data);
+    }
+
+    public BusinessAddressValidator getBusinessAddressValidator() {
+        return businessAddressValidator;
     }
 
     /**

@@ -29,6 +29,10 @@ public class NotificationPreferenceResponse {
     private boolean interviewReminderNotificationsEnabled;
 
     private boolean generalNotificationsEnabled;
+    private boolean emailNotificationsEnabled;
+    private boolean inAppNotificationsEnabled;
+    private boolean verificationNotificationsEnabled;
+    private boolean deadlineReminderNotificationsEnabled;
 
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;

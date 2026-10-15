@@ -60,4 +60,16 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     @Query("SELECT COUNT(c) FROM Company c WHERE (c.deleted IS NULL OR c.deleted = false) AND c.status != 'SUSPENDED' AND c.verification != 'VERIFIED'")
     long countPendingVerification();
+
+    @Query("SELECT c FROM Company c WHERE c.id != :companyId AND (c.deleted IS NULL OR c.deleted = false) AND UPPER(TRIM(c.taxIdEin)) = UPPER(TRIM(:taxId))")
+    List<Company> findConflictingTaxId(@Param("companyId") Long companyId, @Param("taxId") String taxId);
+
+    @Query("SELECT c FROM Company c WHERE c.id != :companyId AND (c.deleted IS NULL OR c.deleted = false) AND UPPER(TRIM(c.businessRegistrationNo)) = UPPER(TRIM(:regNo))")
+    List<Company> findConflictingRegistrationNo(@Param("companyId") Long companyId, @Param("regNo") String regNo);
+
+    Optional<Company> findFirstByBusinessRegistrationNoIgnoreCaseAndDeletedFalse(String businessRegistrationNo);
+
+    Optional<Company> findFirstByTaxIdEinIgnoreCaseAndDeletedFalse(String taxIdEin);
+
+    Optional<Company> findFirstByDomainIgnoreCaseAndDeletedFalse(String domain);
 }

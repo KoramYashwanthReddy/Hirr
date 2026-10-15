@@ -13,6 +13,7 @@ import java.util.List;
 @Builder
 public class CorrectionRequirementsResponse {
 
+    private Long id;
     private Long caseId;
     private String stageKey;
     private String stageName;
@@ -22,6 +23,11 @@ public class CorrectionRequirementsResponse {
     @Builder.Default
     private List<String> requestedFields = new ArrayList<>();
     private String directives;
+    private Long documentId;
+    private String documentName;
+    private String companyResponse;
+    private LocalDateTime responseAt;
+    private LocalDateTime resolvedAt;
     private LocalDateTime requestedAt;
     private String requestedBy;
 }

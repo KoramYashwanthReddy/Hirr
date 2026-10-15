@@ -38,4 +38,5 @@ public class VerificationDocumentResponse {
     private Long parentDocumentId;
     private boolean archived;
     private String downloadUrl;
+    private String previewUrl;
 }
