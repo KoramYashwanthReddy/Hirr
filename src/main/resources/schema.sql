@@ -394,7 +394,31 @@ CREATE TABLE IF NOT EXISTS company_members (
     role VARCHAR(30) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     invited_by_user_id BIGINT,
+    department VARCHAR(100),
+    department_id BIGINT,
+    title VARCHAR(100),
+    work_email VARCHAR(150),
+    employment_type VARCHAR(50),
+    reports_to_member_id BIGINT,
+    phone VARCHAR(30),
+    location VARCHAR(100),
+    time_zone VARCHAR(50),
+    about TEXT,
+    access_type VARCHAR(30) DEFAULT 'FULL',
+    permissions TEXT,
+    linkedin_url VARCHAR(255),
+    twitter_url VARCHAR(255),
+    github_url VARCHAR(255),
+    website_url VARCHAR(255),
+    experience VARCHAR(255),
+    skills TEXT,
+    emergency_contact_name VARCHAR(255),
+    emergency_contact_phone VARCHAR(255),
+    emergency_contact_relation VARCHAR(255),
+    last_active TIMESTAMP WITHOUT TIME ZONE,
     joined_at TIMESTAMP WITHOUT TIME ZONE,
+    removed_at TIMESTAMP WITHOUT TIME ZONE,
+    removed_by_user_id BIGINT,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_company_members_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -406,6 +430,135 @@ CREATE TABLE IF NOT EXISTS company_members (
 CREATE INDEX IF NOT EXISTS idx_company_members_company_id ON company_members (company_id)^^^
 CREATE INDEX IF NOT EXISTS idx_company_members_user_id ON company_members (user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_company_members_role ON company_members (role)^^^
+
+-- Ensure existing company_members tables receive all required columns
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS department VARCHAR(100)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS department_id BIGINT^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS title VARCHAR(100)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS work_email VARCHAR(150)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS employment_type VARCHAR(50)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS reports_to_member_id BIGINT^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS phone VARCHAR(30)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS location VARCHAR(100)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS time_zone VARCHAR(50)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS about TEXT^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS access_type VARCHAR(30) DEFAULT 'FULL'^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS permissions TEXT^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS linkedin_url VARCHAR(255)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS twitter_url VARCHAR(255)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS github_url VARCHAR(255)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS website_url VARCHAR(255)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS experience VARCHAR(255)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS skills TEXT^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS emergency_contact_name VARCHAR(255)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS emergency_contact_phone VARCHAR(255)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS emergency_contact_relation VARCHAR(255)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS last_active TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS removed_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS removed_by_user_id BIGINT^^^
+CREATE INDEX IF NOT EXISTS idx_company_members_dept_id ON company_members (department_id)^^^
+CREATE INDEX IF NOT EXISTS idx_company_members_reports_to ON company_members (reports_to_member_id)^^^
+
+-- 16B. DEPARTMENTS TABLE
+CREATE TABLE IF NOT EXISTS departments (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    code VARCHAR(10) NOT NULL,
+    description TEXT,
+    division VARCHAR(100),
+    cost_center VARCHAR(50),
+    department_head_id BIGINT,
+    secondary_head_id BIGINT,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    hiring_quota INTEGER NOT NULL DEFAULT 0,
+    budget_code VARCHAR(50),
+    location VARCHAR(100),
+    work_mode VARCHAR(20) DEFAULT 'HYBRID',
+    visible_to_team_members BOOLEAN NOT NULL DEFAULT TRUE,
+    restrict_job_creation BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_departments_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_departments_head FOREIGN KEY (department_head_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_departments_secondary_head FOREIGN KEY (secondary_head_id) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT uk_company_department_code UNIQUE (company_id, code)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_departments_company_id ON departments (company_id)^^^
+
+-- 16C. USER PREFERENCES TABLE
+CREATE TABLE IF NOT EXISTS user_preferences (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    timezone VARCHAR(64) NOT NULL DEFAULT 'UTC',
+    locale VARCHAR(16) NOT NULL DEFAULT 'en-US',
+    date_format VARCHAR(20) NOT NULL DEFAULT 'YYYY_MM_DD',
+    time_format VARCHAR(20) NOT NULL DEFAULT 'TWENTY_FOUR_HOUR',
+    week_start_day VARCHAR(20) NOT NULL DEFAULT 'MONDAY',
+    notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    application_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    application_status_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    interview_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    interview_reminder_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    general_notifications_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    application_email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    application_status_email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    interview_email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    interview_reminder_email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    general_email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    realtime_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    calendar_sync_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    interview_calendar_sync_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    quiet_hours_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    quiet_hours_start TIME WITHOUT TIME ZONE,
+    quiet_hours_end TIME WITHOUT TIME ZONE,
+    interview_reminders_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    reminder_lead_minutes INT NOT NULL DEFAULT 1440,
+    digest_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    digest_frequency VARCHAR(20) NOT NULL DEFAULT 'NONE',
+    demo_gender VARCHAR(30),
+    demo_disability VARCHAR(30),
+    identity_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    work_email_verified BOOLEAN NOT NULL DEFAULT TRUE,
+    theme_mode VARCHAR(20) DEFAULT 'off',
+    sound_effects_enabled BOOLEAN DEFAULT TRUE,
+    profile_photo_visibility VARCHAR(30) DEFAULT 'all',
+    preferred_feed_view VARCHAR(30) DEFAULT 'relevant',
+    unfollowed_people VARCHAR(2000),
+    contacts_sync_enabled BOOLEAN DEFAULT FALSE,
+    subscription_type VARCHAR(30) DEFAULT 'FREE',
+    microsoft_connected BOOLEAN DEFAULT FALSE,
+    hibernated BOOLEAN DEFAULT FALSE,
+    hibernate_reason VARCHAR(255),
+    hibernate_feedback VARCHAR(1000),
+    active_company_id BIGINT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_pref_user_id ON user_preferences (user_id)^^^
+
+-- Ensure existing user_preferences tables receive all required columns
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS demo_gender VARCHAR(30)^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS demo_disability VARCHAR(30)^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS identity_verified BOOLEAN DEFAULT FALSE^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS work_email_verified BOOLEAN DEFAULT TRUE^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS theme_mode VARCHAR(20) DEFAULT 'off'^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS sound_effects_enabled BOOLEAN DEFAULT TRUE^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS profile_photo_visibility VARCHAR(30) DEFAULT 'all'^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS preferred_feed_view VARCHAR(30) DEFAULT 'relevant'^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS unfollowed_people VARCHAR(2000)^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS contacts_sync_enabled BOOLEAN DEFAULT FALSE^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS subscription_type VARCHAR(30) DEFAULT 'FREE'^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS microsoft_connected BOOLEAN DEFAULT FALSE^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS hibernated BOOLEAN DEFAULT FALSE^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS hibernate_reason VARCHAR(255)^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS hibernate_feedback VARCHAR(1000)^^^
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS active_company_id BIGINT^^^
+CREATE INDEX IF NOT EXISTS idx_user_pref_active_company_id ON user_preferences (active_company_id)^^^
 
 -- 3A. MODULE 14 - OIDC identity configuration and one-time login transactions.
 -- Client secrets are encrypted before persistence using the existing vault crypto service.
@@ -7109,7 +7262,11 @@ ALTER TABLE companies ADD COLUMN IF NOT EXISTS social_youtube VARCHAR(255)^^^
 
 -- 87.2 Scoped Company Member Work Profile Fields
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS department VARCHAR(100)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS department_id BIGINT^^^
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS title VARCHAR(100)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS work_email VARCHAR(150)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS employment_type VARCHAR(50)^^^
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS reports_to_member_id BIGINT^^^
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS phone VARCHAR(30)^^^
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS location VARCHAR(100)^^^
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS time_zone VARCHAR(50)^^^
@@ -7151,7 +7308,13 @@ ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS cover_photo_url TEXT^^^
 CREATE UNIQUE INDEX IF NOT EXISTS idx_company_members_user_company ON company_members (user_id, company_id)^^^
 CREATE INDEX IF NOT EXISTS idx_company_members_user_status ON company_members (user_id, status)^^^
 CREATE INDEX IF NOT EXISTS idx_company_members_dept ON company_members (company_id, department)^^^
+CREATE INDEX IF NOT EXISTS idx_company_members_dept_id ON company_members (department_id)^^^
+CREATE INDEX IF NOT EXISTS idx_company_members_reports_to ON company_members (reports_to_member_id)^^^
 CREATE INDEX IF NOT EXISTS idx_user_profiles_custom_url ON user_profiles (custom_url)^^^
+
+-- 87.5 User Preferences Active Company Context (Module 14)
+ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS active_company_id BIGINT^^^
+CREATE INDEX IF NOT EXISTS idx_user_pref_active_company_id ON user_preferences (active_company_id)^^^
 
 -- =========================================================================
 -- SECTION 88: PROFILES PLATFORM MODULE 04 - CANDIDATE SECTIONS, PREFERENCES AND DATA INTEGRITY SCHEMA

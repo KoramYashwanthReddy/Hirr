@@ -14,7 +14,11 @@ ALTER TABLE companies ADD COLUMN IF NOT EXISTS social_youtube VARCHAR(255);
 -- 2. Scoped Company Member Work Profile Fields
 -- Ensures company_members possesses all work profile, department, location, contact, and lifecycle attributes
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS department VARCHAR(100);
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS department_id BIGINT;
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS title VARCHAR(100);
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS work_email VARCHAR(150);
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS employment_type VARCHAR(50);
+ALTER TABLE company_members ADD COLUMN IF NOT EXISTS reports_to_member_id BIGINT;
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS phone VARCHAR(30);
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS location VARCHAR(100);
 ALTER TABLE company_members ADD COLUMN IF NOT EXISTS time_zone VARCHAR(50);
