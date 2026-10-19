@@ -50,6 +50,7 @@ public class CompanyManagementController {
     private final JobApplicationRepository jobApplicationRepository;
     private final InterviewRepository interviewRepository;
     private final CompanyProfileService companyProfileService;
+    private final CompanyContextService companyContextService;
 
     @GetMapping("/owner-profile")
     @PreAuthorize("isAuthenticated()")
@@ -73,30 +74,44 @@ public class CompanyManagementController {
 
     @GetMapping("/my-memberships")
     @PreAuthorize("isAuthenticated()")
-    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<ApiResponse<List<TeamMemberResponse>>> getMyMemberships(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        List<CompanyMember> memberships = companyMemberRepository.findByUserId(currentUser.getId()).stream()
-                .filter(member -> member.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
-                .toList();
-
-        List<TeamMemberResponse> responses = memberships.stream()
-                .map(m -> TeamMemberResponse.builder()
-                        .id(m.getId())
-                        .userId(m.getUser().getId())
-                        .name(m.getUser().getName())
-                        .email(m.getUser().getEmail())
-                        .companyId(m.getCompany().getId())
-                        .companyName(m.getCompany().getName())
-                        .role(m.getRole())
-                        .status(m.getStatus())
-                        .joinedAt(m.getJoinedAt())
-                        .createdAt(m.getCreatedAt())
-                        .build())
-                .collect(Collectors.toList());
+        List<TeamMemberResponse> responses = companyContextService.getMyMemberships(currentUser);
         return ResponseEntity.ok(ApiResponse.success("Company memberships retrieved successfully", responses));
+    }
+
+    @GetMapping("/active-context")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyActiveContextResponse>> getActiveContext(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        CompanyActiveContextResponse context = companyContextService.getActiveCompanyContext(currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Active company context retrieved successfully", context));
+    }
+
+    @PutMapping("/active-context")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyActiveContextResponse>> switchActiveContext(
+            @AuthenticationPrincipal UserPrincipal userPrincipal,
+            @Valid @RequestBody SwitchCompanyContextRequest request) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        CompanyActiveContextResponse context = companyContextService.switchActiveCompanyContext(currentUser, request.getCompanyId());
+        return ResponseEntity.ok(ApiResponse.success("Company context switched successfully", context));
+    }
+
+    @DeleteMapping("/active-context")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<Void>> clearActiveContext(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        companyContextService.clearActiveCompanyContext(currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Active company context cleared successfully", null));
     }
 
     @GetMapping("/{companyId}/dashboard")

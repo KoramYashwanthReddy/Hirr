@@ -68,12 +68,46 @@ export const storage = {
         if (user !== undefined) this.setUser(user);
     },
 
+    getActiveCompanyId() {
+        try {
+            const raw = localStorage.getItem('current_company_id') ||
+                        localStorage.getItem('active_company_id') ||
+                        localStorage.getItem('company_id');
+            return raw ? parseInt(raw, 10) : null;
+        } catch {
+            return null;
+        }
+    },
+
+    setActiveCompanyId(companyId) {
+        try {
+            if (companyId) {
+                localStorage.setItem('current_company_id', String(companyId));
+                localStorage.setItem('active_company_id', String(companyId));
+                localStorage.setItem('company_id', String(companyId));
+            } else {
+                this.clearActiveCompany();
+            }
+        } catch {}
+    },
+
+    clearActiveCompany() {
+        try {
+            localStorage.removeItem('current_company_id');
+            localStorage.removeItem('active_company_id');
+            localStorage.removeItem('company_id');
+            localStorage.removeItem('current_company_name');
+            localStorage.removeItem('company_name');
+            localStorage.removeItem('current_company_role');
+        } catch {}
+    },
+
     clearAuth() {
         try {
             this.setToken(null);
             this.setUser(null);
+            this.clearActiveCompany();
             localStorage.removeItem('user_email');
-            localStorage.removeItem('company_id');
             localStorage.removeItem('user_role');
             sessionStorage.clear();
         } catch {}

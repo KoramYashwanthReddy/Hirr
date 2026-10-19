@@ -4,6 +4,7 @@
 // ==================================================
 
 import { topbarApi } from './topbar.api.js';
+import { initCompanySwitcher } from '/js/components/company-switcher/company-switcher.js';
 
 // ==================================================
 // INITIALIZATION
@@ -12,6 +13,7 @@ export function initTopbar() {
     renderTopbar();
     populateUserInfo();
     setupEventListeners();
+    initCompanySwitcher('#co-company-switcher-container');
 }
 
 // Auto-initialize when DOM is ready
@@ -54,6 +56,7 @@ function renderTopbar() {
         </div>
 
         <div class="co-topbar-right">
+            <div id="co-company-switcher-container" style="display:inline-flex; align-items:center; margin-right: 8px;"></div>
             <button class="co-topbar-icon-btn" id="co-topbar-notif-btn" type="button" aria-label="Notifications" title="Notifications">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>

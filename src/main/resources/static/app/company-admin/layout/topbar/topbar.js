@@ -1,9 +1,11 @@
 import { topbarApi } from './topbar.api.js';
+import { initCompanySwitcher } from '/js/components/company-switcher/company-switcher.js';
 
 export function initTopbar() {
     renderTopbar();
     populateUserInfo();
     setupEventListeners();
+    initCompanySwitcher('#ca-company-switcher-container');
 }
 
 function renderTopbar() {
@@ -29,6 +31,7 @@ function renderTopbar() {
             </div>
 
             <div class="ca-topbar-right">
+                <div id="ca-company-switcher-container" style="display:inline-flex; align-items:center; margin-right: 8px;"></div>
                 <button type="button" class="ca-icon-btn ca-notification-btn" id="ca-notification-trigger" title="Notifications">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>

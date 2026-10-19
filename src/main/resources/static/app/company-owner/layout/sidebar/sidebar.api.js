@@ -45,6 +45,10 @@ export const sidebarApi = {
      */
     async getCompanyContext() {
         try {
+            const activeRes = await apiClient.request('/api/company/active-context', { method: 'GET' });
+            if (activeRes && activeRes.data && activeRes.data.hasEligibleMemberships) {
+                return activeRes;
+            }
             return await apiClient.request('/api/company/my-memberships', { method: 'GET' });
         } catch (err) {
             return null;

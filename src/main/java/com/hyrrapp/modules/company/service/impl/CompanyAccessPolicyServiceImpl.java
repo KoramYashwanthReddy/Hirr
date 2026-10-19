@@ -37,6 +37,7 @@ public class CompanyAccessPolicyServiceImpl implements CompanyAccessPolicyServic
     private final VerificationDocumentRepository documentRepository;
     private final VerificationAuditEventRepository auditEventRepository;
     private final UserRepository userRepository;
+    private final com.hyrrapp.modules.preference.repository.UserPreferenceRepository userPreferenceRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -91,7 +92,20 @@ public class CompanyAccessPolicyServiceImpl implements CompanyAccessPolicyServic
                 .filter(member -> member.getStatus() == CompanyMemberStatus.ACTIVE)
                 .toList();
         if (!memberships.isEmpty()) {
-            CompanyMember member = memberships.get(0);
+            Long activeCompanyId = userPreferenceRepository.findByUserId(user.getId())
+                    .map(com.hyrrapp.modules.preference.entity.UserPreference::getActiveCompanyId)
+                    .orElse(null);
+
+            CompanyMember member = null;
+            if (activeCompanyId != null) {
+                member = memberships.stream()
+                        .filter(m -> m.getCompany().getId().equals(activeCompanyId))
+                        .findFirst()
+                        .orElse(null);
+            }
+            if (member == null) {
+                member = memberships.get(0);
+            }
             return evaluateCompanyAccess(member.getCompany().getId(), userEmail);
         }
 

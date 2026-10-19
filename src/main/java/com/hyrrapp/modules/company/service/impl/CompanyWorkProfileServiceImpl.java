@@ -40,6 +40,9 @@ public class CompanyWorkProfileServiceImpl implements CompanyWorkProfileService 
     private final UserProfileRepository userProfileRepository;
     private final CompanyActivityLogService activityLogService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.preference.repository.UserPreferenceRepository userPreferenceRepository;
+
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MMM dd, yyyy");
 
     @Override
@@ -380,11 +383,26 @@ public class CompanyWorkProfileServiceImpl implements CompanyWorkProfileService 
             throw new ResourceNotFoundException("No active company memberships found for current user");
         }
 
-        // Prefer RECRUITER membership if user has one
-        CompanyMember recruiterMember = memberships.stream()
-                .filter(m -> m.getRole() == CompanyRole.RECRUITER)
-                .findFirst()
-                .orElse(memberships.get(0));
+        // Prefer membership in active company context if set, else prefer RECRUITER role
+        CompanyMember recruiterMember = null;
+        if (userPreferenceRepository != null) {
+            Long activeCompanyId = userPreferenceRepository.findByUserId(currentUser.getId())
+                    .map(com.hyrrapp.modules.preference.entity.UserPreference::getActiveCompanyId)
+                    .orElse(null);
+            if (activeCompanyId != null) {
+                recruiterMember = memberships.stream()
+                        .filter(m -> m.getCompany().getId().equals(activeCompanyId))
+                        .findFirst()
+                        .orElse(null);
+            }
+        }
+
+        if (recruiterMember == null) {
+            recruiterMember = memberships.stream()
+                    .filter(m -> m.getRole() == CompanyRole.RECRUITER)
+                    .findFirst()
+                    .orElse(memberships.get(0));
+        }
 
         return mapToWorkProfileResponse(recruiterMember, true);
     }

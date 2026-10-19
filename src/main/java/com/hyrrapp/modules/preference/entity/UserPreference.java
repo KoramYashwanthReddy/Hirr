@@ -197,6 +197,9 @@ public class UserPreference {
     @Column(name = "hibernate_feedback", length = 1000)
     private String hibernateFeedback;
 
+    @Column(name = "active_company_id")
+    private Long activeCompanyId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

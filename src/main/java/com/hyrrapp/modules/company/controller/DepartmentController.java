@@ -36,6 +36,9 @@ public class DepartmentController {
     private final CompanyRepository companyRepository;
     private final CompanyMemberRepository companyMemberRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.preference.repository.UserPreferenceRepository userPreferenceRepository;
+
     @PostMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<DepartmentResponse>> createDepartment(
@@ -134,6 +137,18 @@ public class DepartmentController {
 
         List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
         if (!memberships.isEmpty()) {
+            if (userPreferenceRepository != null) {
+                Long activeCompanyId = userPreferenceRepository.findByUserId(user.getId())
+                        .map(com.hyrrapp.modules.preference.entity.UserPreference::getActiveCompanyId)
+                        .orElse(null);
+                if (activeCompanyId != null) {
+                    boolean belongs = memberships.stream()
+                            .anyMatch(m -> m.getCompany() != null && m.getCompany().getId().equals(activeCompanyId));
+                    if (belongs) {
+                        return activeCompanyId;
+                    }
+                }
+            }
             return memberships.get(0).getCompany().getId();
         }
 

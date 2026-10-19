@@ -1,10 +1,12 @@
 import { topbarApi } from './topbar.api.js';
 import { storage } from '/js/core/storage.js';
+import { initCompanySwitcher } from '/js/components/company-switcher/company-switcher.js';
 
 export function initTopbar() {
     renderTopbar();
     populateUserInfo();
     setupEventListeners();
+    initCompanySwitcher('#iv-company-switcher-container');
 }
 
 function renderTopbar() {
@@ -33,6 +35,7 @@ function renderTopbar() {
             </div>
 
             <div class="iv-topbar-right">
+                <div id="iv-company-switcher-container" style="display:inline-flex; align-items:center; margin-right: 8px;"></div>
                 <div class="iv-nav-quick-btn" title="Quick Evaluation">
                     <a href="/app/interviewer/evaluations/evaluations.html" class="iv-quick-link">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>

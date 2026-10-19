@@ -338,23 +338,25 @@ async function populateUserInfo() {
         }
 
         const context = await sidebarApi.getCompanyContext();
-        if (context && context.data && context.data.length > 0) {
-            const member = context.data[0];
-            if (member.companyName && companyEl) {
-                companyEl.textContent = member.companyName;
+        if (context && context.data) {
+            const resolvedName = context.data.companyName || (Array.isArray(context.data) && context.data.length > 0 ? (context.data.find(m => m.isCurrentContext) || context.data[0]).companyName : null);
+            if (resolvedName && companyEl) {
+                companyEl.textContent = resolvedName;
             }
         }
     } catch (e) {}
 
     // 2. Fetch real active jobs count from backend and sync badge across all pages
     try {
-        let companyId = localStorage.getItem('current_company_id') || 1;
-        const statsRes = await sidebarApi.getJobStats(companyId);
-        if (statsRes && statsRes.data) {
-            const activeCount = statsRes.data.activeJobs !== undefined ? statsRes.data.activeJobs : (statsRes.data.totalJobs !== undefined ? statsRes.data.totalJobs : 1);
-            if (jobsBadge) jobsBadge.textContent = activeCount;
-            localStorage.setItem('co_active_jobs_count', activeCount);
-            sessionStorage.setItem('co_active_jobs_count', activeCount);
+        let companyId = (window.storage ? window.storage.getActiveCompanyId() : null) || localStorage.getItem('current_company_id');
+        if (companyId) {
+            const statsRes = await sidebarApi.getJobStats(companyId);
+            if (statsRes && statsRes.data) {
+                const activeCount = statsRes.data.activeJobs !== undefined ? statsRes.data.activeJobs : (statsRes.data.totalJobs !== undefined ? statsRes.data.totalJobs : 0);
+                if (jobsBadge) jobsBadge.textContent = activeCount;
+                localStorage.setItem('co_active_jobs_count', activeCount);
+                sessionStorage.setItem('co_active_jobs_count', activeCount);
+            }
         }
     } catch (e) {}
 }

@@ -41,7 +41,7 @@ export const profileMenuApi = {
                     const userData = {
                         name: u.fullName || u.name || u.email || 'Koram Yashwanth',
                         email: u.email || 'koram.yashwanth@company.com',
-                        companyId: u.companyId || 1,
+                        companyId: u.companyId || null,
                         role: 'Company Admin'
                     };
                     localStorage.setItem('hyrr_user', JSON.stringify(userData));

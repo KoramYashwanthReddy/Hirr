@@ -5,36 +5,38 @@
 // ============================================================
 
 export const teamApi = {
-    // 1. DYNAMICALLY RESOLVE COMPANY ID
+    // 1. DYNAMICALLY RESOLVE ACTIVE COMPANY ID
     async getCompanyId() {
-        const userStr = localStorage.getItem('hyrr_user') || localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const u = JSON.parse(userStr);
-                if (u.companyId || u.company_id) return u.companyId || u.company_id;
-            } catch (e) {
-                console.warn('Failed to parse user from localStorage:', e);
-            }
-        }
-
         try {
             const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
             if (token) {
+                const contextRes = await fetch('/api/company/active-context', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (contextRes.ok) {
+                    const ctx = await contextRes.json();
+                    if (ctx && ctx.data && ctx.data.hasEligibleMemberships && ctx.data.companyId) {
+                        return ctx.data.companyId;
+                    }
+                }
+
                 const res = await fetch('/api/company/my-memberships', {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if (res.ok) {
                     const json = await res.json();
                     if (json && json.data && Array.isArray(json.data) && json.data.length > 0) {
-                        return json.data[0].companyId || 1;
+                        const current = json.data.find(m => m.isCurrentContext) || json.data.find(m => m.isEligibleForWorkspace) || json.data[0];
+                        if (current && current.companyId) return current.companyId;
                     }
                 }
             }
         } catch (e) {
-            console.warn('Failed to fetch memberships:', e);
+            console.warn('Failed to resolve active company:', e);
         }
 
-        return 1; // Default company ID
+        const stored = localStorage.getItem('current_company_id') || localStorage.getItem('active_company_id') || localStorage.getItem('company_id');
+        return stored ? parseInt(stored, 10) : null;
     },
 
     // 2. FETCH REAL TEAM MEMBERS LIST FROM BACKEND API

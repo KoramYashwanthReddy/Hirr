@@ -23,6 +23,10 @@ public class TeamMemberResponse {
     private String avatarUrl;
     private Long companyId;
     private String companyName;
+    private String companyLogoUrl;
+    private String companyStatus;
+    private Boolean isCurrentContext;
+    private Boolean isEligibleForWorkspace;
     private CompanyRole role;
     private CompanyMemberStatus status;
     private String department;

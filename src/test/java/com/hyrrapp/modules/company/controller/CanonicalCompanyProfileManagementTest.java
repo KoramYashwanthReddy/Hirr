@@ -126,7 +126,8 @@ class CanonicalCompanyProfileManagementTest {
                 jobPostingRepository,
                 jobApplicationRepository,
                 interviewRepository,
-                companyProfileService
+                companyProfileService,
+                null
         );
 
         companyViewController = new CompanyViewController(

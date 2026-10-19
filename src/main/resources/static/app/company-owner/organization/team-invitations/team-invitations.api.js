@@ -7,25 +7,29 @@ import { apiClient } from '/js/core/api-client.js';
 
 export const teamInvitationsApi = {
     /**
-     * Resolve current company ID from my-memberships or localStorage
+     * Resolve validated active company ID from backend active-context
      */
     async getMyCompanyId() {
         try {
-            const res = await apiClient.request('/api/company/my-memberships', { method: 'GET' });
-            if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-                return res.data[0].companyId;
+            const contextRes = await apiClient.request('/api/company/active-context', { method: 'GET' });
+            if (contextRes && contextRes.data && contextRes.data.hasEligibleMemberships && contextRes.data.companyId) {
+                return contextRes.data.companyId;
             }
         } catch (e) {
-            console.warn('Failed to fetch my-memberships', e);
+            console.warn('Failed to fetch active company context:', e);
         }
-        const userStr = localStorage.getItem('hyrr_user') || localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                if (user.companyId || user.company_id) return user.companyId || user.company_id;
-            } catch (err) {}
+
+        try {
+            const res = await apiClient.request('/api/company/my-memberships', { method: 'GET' });
+            if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
+                const current = res.data.find(m => m.isCurrentContext) || res.data.find(m => m.isEligibleForWorkspace) || res.data[0];
+                if (current && current.companyId) return current.companyId;
+            }
+        } catch (e) {
+            console.warn('Failed to fetch my-memberships:', e);
         }
-        return 1; // Default fallback
+
+        return null;
     },
 
     /**

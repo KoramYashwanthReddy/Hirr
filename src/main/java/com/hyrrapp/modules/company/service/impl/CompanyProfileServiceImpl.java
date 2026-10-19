@@ -47,6 +47,9 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
     @Autowired(required = false)
     private ProfileIdentityService profileIdentityService;
 
+    @Autowired(required = false)
+    private com.hyrrapp.modules.preference.repository.UserPreferenceRepository userPreferenceRepository;
+
     @Override
     @Transactional(readOnly = true)
     public CompanyProfileResponse getMyCompanyProfile(UserPrincipal principal) {
@@ -72,11 +75,26 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
             throw new ResourceNotFoundException("No active company membership found for the authenticated user");
         }
 
-        // Prefer OWNER or ADMIN role if member of multiple companies
-        CompanyMember primaryMember = memberships.stream()
-                .filter(m -> m.getRole() == CompanyRole.COMPANY_OWNER || m.getRole() == CompanyRole.COMPANY_ADMIN)
-                .findFirst()
-                .orElse(memberships.get(0));
+        CompanyMember primaryMember = null;
+        if (userPreferenceRepository != null) {
+            Long activeCompanyId = userPreferenceRepository.findByUserId(user.getId())
+                    .map(com.hyrrapp.modules.preference.entity.UserPreference::getActiveCompanyId)
+                    .orElse(null);
+            if (activeCompanyId != null) {
+                primaryMember = memberships.stream()
+                        .filter(m -> m.getCompany().getId().equals(activeCompanyId))
+                        .findFirst()
+                        .orElse(null);
+            }
+        }
+
+        if (primaryMember == null) {
+            // Prefer OWNER or ADMIN role if member of multiple companies
+            primaryMember = memberships.stream()
+                    .filter(m -> m.getRole() == CompanyRole.COMPANY_OWNER || m.getRole() == CompanyRole.COMPANY_ADMIN)
+                    .findFirst()
+                    .orElse(memberships.get(0));
+        }
 
         Company company = primaryMember.getCompany();
         if (company == null || Boolean.TRUE.equals(company.getDeleted()) || "DELETED".equalsIgnoreCase(company.getStatus())) {

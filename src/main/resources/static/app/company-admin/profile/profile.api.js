@@ -2,24 +2,27 @@ import { apiClient } from '/js/core/api-client.js';
 
 export const profileApi = {
     async getCompanyId() {
-        const userStr = localStorage.getItem('hyrr_user') || localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const u = JSON.parse(userStr);
-                if (u.companyId || u.company_id) return u.companyId || u.company_id;
-            } catch (e) {}
+        try {
+            const contextRes = await apiClient.request('/api/company/active-context', { method: 'GET' });
+            if (contextRes && contextRes.data && contextRes.data.hasEligibleMemberships && contextRes.data.companyId) {
+                return contextRes.data.companyId;
+            }
+        } catch (e) {
+            console.warn('Failed to resolve active company context:', e);
         }
 
         try {
             const res = await apiClient.request('/api/company/my-memberships', { method: 'GET' });
             if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-                return res.data[0].companyId || 1;
+                const current = res.data.find(m => m.isCurrentContext) || res.data.find(m => m.isEligibleForWorkspace) || res.data[0];
+                if (current && current.companyId) return current.companyId;
             }
         } catch (e) {
             console.warn('Failed to resolve companyId from memberships:', e);
         }
 
-        return 1;
+        const stored = localStorage.getItem('current_company_id') || localStorage.getItem('active_company_id') || localStorage.getItem('company_id');
+        return stored ? parseInt(stored, 10) : null;
     },
 
     async getProfile() {
