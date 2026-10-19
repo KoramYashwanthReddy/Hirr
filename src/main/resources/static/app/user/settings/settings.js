@@ -23,6 +23,8 @@ import { initRememberedDevicesForm } from './forms/remembered-devices/remembered
 import { initTwoFactorForm } from './forms/two-factor/two-factor.js';
 import { initRecommendationPreferencesForm } from './forms/recommendation-preferences/recommendation-preferences.js';
 import { initPublicProfileSettingsForm } from './forms/public-profile-settings/public-profile-settings.js';
+import { initDataPermissionsForm } from './forms/data-permissions/data-permissions.js';
+import { initDownloadDataForm } from './forms/download-data/download-data.js';
 
 let currentActiveTabId = 'sec-account';
 
@@ -146,6 +148,8 @@ function setupFormSubViews() {
     initTwoFactorForm(() => restoreMainAccountSection());
     initRecommendationPreferencesForm(() => restoreMainAccountSection());
     initPublicProfileSettingsForm();
+    initDataPermissionsForm(() => restoreMainAccountSection());
+    initDownloadDataForm(() => restoreMainAccountSection());
 }
 
 function setupSettingRowInteractions() {
@@ -279,6 +283,16 @@ function setupSettingRowInteractions() {
 
             if (action === 'public-profile-settings') {
                 showSubView('subview-public-profile-settings');
+                return;
+            }
+
+            if (action === 'data-permissions') {
+                showSubView('subview-data-permissions');
+                return;
+            }
+
+            if (action === 'download-data') {
+                showSubView('subview-download-data');
                 return;
             }
 

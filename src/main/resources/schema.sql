@@ -7569,3 +7569,88 @@ CREATE TABLE IF NOT EXISTS user_profile_privacies (
 CREATE INDEX IF NOT EXISTS idx_user_profile_privacies_user_id ON user_profile_privacies (user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_user_profile_privacies_mode ON user_profile_privacies (visibility_mode)^^^
 
+-- 88.6 Consent Management, Data Export, Account Deletion & Retention (Module 16)
+CREATE TABLE IF NOT EXISTS user_consents (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    consent_type VARCHAR(64) NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'GRANTED',
+    policy_version VARCHAR(32) NOT NULL DEFAULT '1.0',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_consents_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_user_consents_user_type UNIQUE (user_id, consent_type)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_consents_user_id ON user_consents(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_user_consents_type ON user_consents(consent_type)^^^
+
+CREATE TABLE IF NOT EXISTS user_consent_history (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    consent_type VARCHAR(64) NOT NULL,
+    action VARCHAR(32) NOT NULL,
+    policy_version VARCHAR(32) NOT NULL DEFAULT '1.0',
+    source VARCHAR(64) DEFAULT 'WEB_SETTINGS',
+    ip_address VARCHAR(64),
+    user_agent VARCHAR(255),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_consent_history_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_consent_history_user_id ON user_consent_history(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_user_consent_history_created_at ON user_consent_history(created_at)^^^
+
+CREATE TABLE IF NOT EXISTS user_data_export_requests (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    export_format VARCHAR(16) NOT NULL DEFAULT 'JSON',
+    download_token VARCHAR(128) UNIQUE,
+    file_path VARCHAR(500),
+    file_size_bytes BIGINT,
+    expires_at TIMESTAMP WITHOUT TIME ZONE,
+    failure_reason VARCHAR(500),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    CONSTRAINT fk_user_data_export_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_data_export_user_id ON user_data_export_requests(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_user_data_export_token ON user_data_export_requests(download_token)^^^
+CREATE INDEX IF NOT EXISTS idx_user_data_export_status ON user_data_export_requests(status)^^^
+
+CREATE TABLE IF NOT EXISTS user_deletion_requests (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'SCHEDULED',
+    reason VARCHAR(500),
+    blocker_reason VARCHAR(500),
+    grace_period_ends_at TIMESTAMP WITHOUT TIME ZONE,
+    confirmed_at TIMESTAMP WITHOUT TIME ZONE,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_deletion_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_deletion_user_id ON user_deletion_requests(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_user_deletion_status ON user_deletion_requests(status)^^^
+
+CREATE TABLE IF NOT EXISTS user_correction_requests (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    field_name VARCHAR(100) NOT NULL,
+    current_value TEXT,
+    requested_value TEXT NOT NULL,
+    reason VARCHAR(500),
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    review_notes VARCHAR(500),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at TIMESTAMP WITHOUT TIME ZONE,
+    CONSTRAINT fk_user_correction_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_correction_user_id ON user_correction_requests(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_user_correction_status ON user_correction_requests(status)^^^
+
+

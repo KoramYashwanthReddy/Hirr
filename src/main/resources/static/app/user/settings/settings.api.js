@@ -35,13 +35,62 @@ export const settingsApi = {
         });
     },
 
-    async closeAccount(reason) {
-        return await apiClient.request('/api/preferences', {
-            method: 'PATCH',
+    // Module 16: Consent & Data Lifecycle APIs
+    async getConsents() {
+        return await apiClient.request('/api/profile/consents', { method: 'GET' });
+    },
+
+    async updateConsents(preferences) {
+        return await apiClient.request('/api/profile/consents', {
+            method: 'PUT',
+            body: { preferences }
+        });
+    },
+
+    async getConsentHistory() {
+        return await apiClient.request('/api/profile/consents/history', { method: 'GET' });
+    },
+
+    async getDataInventory() {
+        return await apiClient.request('/api/profile/data-inventory', { method: 'GET' });
+    },
+
+    async requestDataExport() {
+        return await apiClient.request('/api/profile/data-export', { method: 'POST' });
+    },
+
+    async getDataExports() {
+        return await apiClient.request('/api/profile/data-export', { method: 'GET' });
+    },
+
+    async getDeletionStatus() {
+        return await apiClient.request('/api/profile/deletion-requests', { method: 'GET' });
+    },
+
+    async closeAccount(reason, confirmationPassword) {
+        return await apiClient.request('/api/profile/deletion-requests', {
+            method: 'POST',
             body: {
-                hibernated: true,
-                hibernateReason: 'ACCOUNT_CLOSED: ' + (reason || '')
+                reason: reason || 'User requested account closure',
+                confirmationPassword: confirmationPassword || null
             }
         });
+    },
+
+    async cancelDeletionRequest() {
+        return await apiClient.request('/api/profile/deletion-requests/cancel', {
+            method: 'POST'
+        });
+    },
+
+    async submitCorrectionRequest(data) {
+        return await apiClient.request('/api/profile/correction-requests', {
+            method: 'POST',
+            body: data
+        });
+    },
+
+    async getPrivacyRequests() {
+        return await apiClient.request('/api/profile/privacy-requests', { method: 'GET' });
     }
 };

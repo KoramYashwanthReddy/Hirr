@@ -1,0 +1,45 @@
+<!-- FORM SUB-VIEW: Manage Data Permissions and Consents -->
+<div id="subview-data-permissions" class="st-subview-panel" style="display:none;">
+    <button type="button" class="st-back-link" id="btn-back-data-permissions">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span>Back</span>
+    </button>
+
+    <div class="st-subview-card">
+        <h2 class="st-subview-title">Manage Data Permissions & Consents</h2>
+        <p class="st-subview-desc">Review and manage the personal data processing permissions for your HirrApp account. Mandatory consents are required to maintain your platform service agreement.</p>
+
+        <!-- Notification container -->
+        <div id="consent-feedback-msg" style="display:none; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:0.875rem;"></div>
+
+        <!-- Mandatory Terms Card -->
+        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:16px; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h4 style="margin:0 0 4px; font-size:0.95rem; font-weight:600; color:#1E293B;">Contractual Terms & Privacy Notice</h4>
+                    <p style="margin:0; font-size:0.8rem; color:#64748B;">Version 2026.1 &bull; Active since registration</p>
+                </div>
+                <span style="background:#E2E8F0; color:#334155; font-size:0.75rem; font-weight:600; padding:4px 8px; border-radius:4px;">Mandatory</span>
+            </div>
+            <p style="margin:8px 0 0; font-size:0.8rem; color:#475569;">Required for core account operations, security verification, and platform delivery. To terminate mandatory processing, request account closure.</p>
+        </div>
+
+        <!-- Dynamic Consent Toggles Container -->
+        <h4 style="font-size:0.9rem; font-weight:600; color:#334155; margin-bottom:12px;">Optional Consents</h4>
+        <div id="consent-options-container" style="display:flex; flex-direction:column; gap:16px;">
+            <!-- Populated via data-permissions.js -->
+            <div style="text-align:center; padding:20px; color:#94A3B8;">Loading consent preferences...</div>
+        </div>
+
+        <div style="margin-top:24px; padding-top:16px; border-top:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center;">
+            <button type="button" class="st-btn-agree-save" id="btn-save-consents">Save Preferences</button>
+            <button type="button" class="st-btn-outline-pill" id="btn-view-consent-history" style="font-size:0.82rem;">View Audit History</button>
+        </div>
+
+        <!-- Audit History Modal / Container -->
+        <div id="consent-history-panel" style="display:none; margin-top:20px; border-top:1px dashed #CBD5E1; padding-top:16px;">
+            <h4 style="font-size:0.875rem; font-weight:600; color:#1E293B; margin-bottom:8px;">Consent Decision History</h4>
+            <div id="consent-history-list" style="max-height:200px; overflow-y:auto; font-size:0.8rem; color:#475569;"></div>
+        </div>
+    </div>
+</div>

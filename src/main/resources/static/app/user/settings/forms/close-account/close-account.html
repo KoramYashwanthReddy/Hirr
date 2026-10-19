@@ -7,11 +7,50 @@
 
     <div class="st-subview-card">
         <h2 class="st-subview-title">Close and delete account</h2>
-        <h4 class="st-close-user-sorry" id="close-account-sorry-text">Koram, we're sorry to see you go</h4>
-        <p class="st-subview-desc">Are you sure you want to close your account? You'll lose your connections, messages, endorsements, and recommendations.</p>
+        <h4 class="st-close-user-sorry" id="close-account-sorry-text">We're sorry to see you go</h4>
 
-        <div style="margin-top: 20px;">
-            <button type="button" class="st-btn-blue-pill" id="btn-continue-close-account">Continue</button>
+        <!-- Blocker Banner (if sole owner of active company) -->
+        <div id="deletion-blocker-banner" style="display:none; background:#FEF2F2; border:1px solid #FECACA; border-radius:8px; padding:16px; margin-bottom:20px;">
+            <div style="display:flex; align-items:flex-start; gap:12px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <div>
+                    <h4 style="margin:0 0 4px; font-size:0.95rem; font-weight:600; color:#991B1B;">Account Deletion Blocked</h4>
+                    <p id="deletion-blocker-message" style="margin:0; font-size:0.85rem; color:#B91C1C;"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scheduled Deletion Status Banner (Grace Period Active) -->
+        <div id="deletion-scheduled-banner" style="display:none; background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:16px; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div>
+                    <h4 style="margin:0 0 4px; font-size:0.95rem; font-weight:600; color:#92400E;">Deletion Scheduled (Grace Period Active)</h4>
+                    <p id="deletion-scheduled-message" style="margin:0; font-size:0.85rem; color:#B45309;"></p>
+                </div>
+                <button type="button" id="btn-cancel-scheduled-deletion" class="st-btn-outline-pill" style="border-color:#D97706; color:#D97706;">Cancel Deletion Request</button>
+            </div>
+        </div>
+
+        <!-- Feedback Alert -->
+        <div id="deletion-feedback-alert" style="display:none; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:0.875rem;"></div>
+
+        <!-- Standard Deletion Form -->
+        <div id="deletion-form-container">
+            <p class="st-subview-desc">Closing your account will initiate deletion of your personal profile, career preferences, uploaded resumes, and connections. A 14-day grace period applies during which you can cancel your request.</p>
+
+            <div style="margin-top: 16px; margin-bottom:16px;">
+                <label style="display:block; font-size:0.8rem; font-weight:600; color:#334155; margin-bottom:4px;">Why are you closing your account? (Optional)</label>
+                <textarea id="close-account-reason" rows="2" placeholder="Tell us why you are leaving..." style="width:100%; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.875rem;"></textarea>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display:block; font-size:0.8rem; font-weight:600; color:#334155; margin-bottom:4px;">Account Password Confirmation</label>
+                <input type="password" id="close-account-password" placeholder="Enter your password to verify" style="width:100%; max-width:320px; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:0.875rem;">
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button type="button" class="st-btn-blue-pill" id="btn-continue-close-account" style="background:#DC2626;">Schedule Account Deletion</button>
+            </div>
         </div>
     </div>
 </div>

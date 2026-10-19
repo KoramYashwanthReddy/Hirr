@@ -41,14 +41,14 @@ To maintain repository cleanliness and organizational consistency:
 | **13** | Company-Specific Member Work Profiles and Professional Identity | [HIRRAPP_PROFILES_MODULE_13_COMPANY_MEMBER_WORK_PROFILES_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_13_COMPANY_MEMBER_WORK_PROFILES_IMPLEMENTATION.md) | Completed |
 | **14** | Company Membership Management, Active Context & Switcher | [HIRRAPP_PROFILES_MODULE_14_COMPANY_MEMBERSHIP_ACTIVE_CONTEXT_SWITCHER_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_14_COMPANY_MEMBERSHIP_ACTIVE_CONTEXT_SWITCHER_IMPLEMENTATION.md) | Completed |
 | **15** | Personal Profile Visibility, Section-Level Privacy & Contact Privacy | [HIRRAPP_PROFILES_MODULE_15_PERSONAL_PROFILE_VISIBILITY_SECTION_PRIVACY_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_15_PERSONAL_PROFILE_VISIBILITY_SECTION_PRIVACY_IMPLEMENTATION.md) | Completed |
+| **16** | Consent Management, Personal Data Access, Export, Correction, Deletion & Retention | [HIRRAPP_PROFILES_MODULE_16_CONSENT_DATA_ACCESS_EXPORT_DELETION_RETENTION_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_16_CONSENT_DATA_ACCESS_EXPORT_DELETION_RETENTION_IMPLEMENTATION.md) | Completed |
 
 ---
 
-## Roadmap: Upcoming Modules (Modules 16–28)
+## Roadmap: Upcoming Modules (Modules 17–28)
 
 Future implementation reports must be placed in `docs/profiles/`:
 
-- **Module 16:** Candidate Profile Privacy, Recruiter Visibility & Signal Controls
 - **Module 17:** Profile Verification, Skill Assessments & Credential Authentication
 - **Module 18:** Company Business Verification & Organizational Trust Scoring
 - **Module 19:** Candidate Profile Analytics, Search Appearances & Recruiter Views
