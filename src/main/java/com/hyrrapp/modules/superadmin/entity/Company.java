@@ -85,6 +85,17 @@ public class Company {
     @Column(name = "social_youtube")
     private String socialYoutube;
 
+    @Column(name = "social_facebook")
+    private String socialFacebook;
+
+    @Column(name = "primary_brand_color", length = 20)
+    @Builder.Default
+    private String primaryBrandColor = "#2563EB";
+
+    @Column(name = "secondary_brand_color", length = 20)
+    @Builder.Default
+    private String secondaryBrandColor = "#0F172A";
+
     @Column(name = "tagline", length = 500)
     private String tagline;
 

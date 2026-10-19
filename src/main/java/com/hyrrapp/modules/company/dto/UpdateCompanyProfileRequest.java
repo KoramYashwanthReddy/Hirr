@@ -80,6 +80,18 @@ public class UpdateCompanyProfileRequest {
     @Size(max = 255, message = "YouTube URL must not exceed 255 characters")
     private String youtubeUrl;
 
+    @Size(max = 255, message = "GitHub URL must not exceed 255 characters")
+    private String githubUrl;
+
+    @Size(max = 255, message = "Facebook URL must not exceed 255 characters")
+    private String facebookUrl;
+
+    @Pattern(regexp = "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", message = "Primary brand color must be a valid hex color code (e.g. #2563EB)")
+    private String primaryBrandColor;
+
+    @Pattern(regexp = "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", message = "Secondary brand color must be a valid hex color code (e.g. #0F172A)")
+    private String secondaryBrandColor;
+
     @Size(max = 2048, message = "Logo URL must not exceed 2048 characters")
     private String logoUrl;
 

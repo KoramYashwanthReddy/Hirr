@@ -8,6 +8,7 @@ import { companyProfileApi } from './company-profile.api.js';
 let currentEditSection = null;
 let currentCompanyProfile = null;
 let currentCompanyId = null;
+let currentCompanyMedia = [];
 
 // ==================================================
 // INITIALIZATION
@@ -16,6 +17,7 @@ export async function initCompanyProfile() {
     setupTabSwitching();
     setupModalHandlers();
     setupSectionEditTriggers();
+    setupAssetUploadInputs();
     await loadCompanyProfile();
 }
 
@@ -71,7 +73,7 @@ function showToast(message, type = 'success') {
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(-8px)';
         setTimeout(() => toast.remove(), 300);
-    }, 3000);
+    }, 3200);
 }
 
 // ==================================================
@@ -92,6 +94,11 @@ function setupTabSwitching() {
             const targetPanel = document.getElementById(`tab-${targetTabName}`);
             if (targetPanel) {
                 targetPanel.classList.add('active');
+            }
+
+            // Lazy load media when switching to media tab
+            if (targetTabName === 'media' && currentCompanyId) {
+                loadCompanyMedia(currentCompanyId);
             }
         });
     });
@@ -144,6 +151,102 @@ function setupTabSwitching() {
 }
 
 // ==================================================
+// LOGO & COVER BANNER FILE UPLOAD SYSTEM
+// ==================================================
+function setupAssetUploadInputs() {
+    let coverInput = document.getElementById('co-file-input-cover');
+    if (!coverInput) {
+        coverInput = document.createElement('input');
+        coverInput.type = 'file';
+        coverInput.id = 'co-file-input-cover';
+        coverInput.accept = 'image/png,image/jpeg,image/webp,image/gif';
+        coverInput.style.display = 'none';
+        document.body.appendChild(coverInput);
+    }
+
+    let logoInput = document.getElementById('co-file-input-logo');
+    if (!logoInput) {
+        logoInput = document.createElement('input');
+        logoInput.type = 'file';
+        logoInput.id = 'co-file-input-logo';
+        logoInput.accept = 'image/png,image/jpeg,image/webp,image/gif';
+        logoInput.style.display = 'none';
+        document.body.appendChild(logoInput);
+    }
+
+    // Cover banner file change
+    coverInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !currentCompanyId) return;
+
+        if (file.size > 10 * 1024 * 1024) {
+            showToast('Cover banner exceeds maximum allowed size of 10 MB', 'error');
+            coverInput.value = '';
+            return;
+        }
+
+        showToast('Uploading cover photo...', 'success');
+        try {
+            const res = await companyProfileApi.uploadBanner(currentCompanyId, file);
+            if (res && res.data) {
+                const bannerUrl = res.data.url;
+                if (currentCompanyProfile) currentCompanyProfile.bannerUrl = bannerUrl;
+
+                const coverImg = document.querySelector('.co-hero-cover-img');
+                if (coverImg) {
+                    coverImg.src = bannerUrl + (bannerUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+                }
+                showToast('Cover photo updated successfully!');
+            } else {
+                showToast(res?.message || 'Failed to upload cover photo', 'error');
+            }
+        } catch (err) {
+            showToast(err.message || 'Error uploading cover photo', 'error');
+        } finally {
+            coverInput.value = '';
+        }
+    });
+
+    // Logo file change
+    logoInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !currentCompanyId) return;
+
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Logo file exceeds maximum allowed size of 5 MB', 'error');
+            logoInput.value = '';
+            return;
+        }
+
+        showToast('Uploading logo...', 'success');
+        try {
+            const res = await companyProfileApi.uploadLogo(currentCompanyId, file);
+            if (res && res.data) {
+                const logoUrl = res.data.url;
+                if (currentCompanyProfile) currentCompanyProfile.logoUrl = logoUrl;
+
+                const freshLogoUrl = logoUrl + (logoUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+                const logoBox = document.querySelector('.co-logo-box');
+                if (logoBox) {
+                    logoBox.innerHTML = `<img src="${escapeHtml(freshLogoUrl)}" alt="Logo" style="width:100%; height:100%; object-fit:contain; border-radius:10px;">`;
+                }
+                const logoMini = document.querySelector('.co-logo-mini');
+                if (logoMini) {
+                    logoMini.innerHTML = `<img src="${escapeHtml(freshLogoUrl)}" alt="Logo" style="width:100%; height:100%; object-fit:contain; border-radius:6px;">`;
+                }
+                showToast('Company logo updated successfully!');
+            } else {
+                showToast(res?.message || 'Failed to upload logo', 'error');
+            }
+        } catch (err) {
+            showToast(err.message || 'Error uploading logo', 'error');
+        } finally {
+            logoInput.value = '';
+        }
+    });
+}
+
+// ==================================================
 // MIDDLE EDIT MODAL POP-UP SYSTEM
 // ==================================================
 function setupModalHandlers() {
@@ -188,6 +291,27 @@ function openEditModal(sectionKey, title, subtitle, formHtml) {
     if (bodyEl) bodyEl.innerHTML = formHtml;
 
     if (overlay) overlay.classList.remove('hidden');
+
+    // Attach real-time color syncing if palette section
+    if (sectionKey === 'palette') {
+        syncColorInputs('modal-clr-p', 'modal-clr-p-hex');
+        syncColorInputs('modal-clr-s', 'modal-clr-s-hex');
+    }
+}
+
+function syncColorInputs(pickerId, hexId) {
+    const picker = document.getElementById(pickerId);
+    const hex = document.getElementById(hexId);
+    if (!picker || !hex) return;
+
+    picker.addEventListener('input', () => {
+        hex.value = picker.value.toUpperCase();
+    });
+    hex.addEventListener('input', () => {
+        if (/^#[0-9a-fA-F]{6}$/.test(hex.value)) {
+            picker.value = hex.value;
+        }
+    });
 }
 
 // ==================================================
@@ -196,7 +320,22 @@ function openEditModal(sectionKey, title, subtitle, formHtml) {
 function setupSectionEditTriggers() {
     document.addEventListener('click', (e) => {
         const target = e.target;
-        const btnEdit = target.closest('.co-btn-card-edit') || target.closest('.co-btn-edit-cover') || target.closest('.co-logo-edit-badge') || target.closest('#co-btn-edit-info') || target.closest('#co-btn-edit-palette') || target.closest('#co-btn-edit-careers-portal') || target.closest('#co-btn-edit-social-links') || target.closest('#co-btn-upload-media') || target.closest('#co-btn-add-location') || target.closest('#co-btn-manage-contacts');
+
+        // Cover edit trigger
+        if (target.closest('.co-btn-edit-cover')) {
+            const coverInput = document.getElementById('co-file-input-cover');
+            if (coverInput) coverInput.click();
+            return;
+        }
+
+        // Logo edit trigger
+        if (target.closest('.co-logo-edit-badge') || target.closest('.co-btn-ctrl-outline')?.textContent?.includes('Change Logo') || target.closest('.co-swatch-card .co-btn-icon-xs')?.parentElement?.querySelector('.co-logo-mini')) {
+            const logoInput = document.getElementById('co-file-input-logo');
+            if (logoInput) logoInput.click();
+            return;
+        }
+
+        const btnEdit = target.closest('.co-btn-card-edit') || target.closest('#co-btn-edit-info') || target.closest('#co-btn-edit-palette') || target.closest('#co-btn-edit-careers-portal') || target.closest('#co-btn-edit-social-links') || target.closest('#co-btn-upload-media') || target.closest('#co-btn-add-location') || target.closest('#co-btn-manage-contacts');
 
         if (!btnEdit) return;
 
@@ -243,26 +382,20 @@ function setupSectionEditTriggers() {
                 </div>
             `);
         } else if (cardTitle.includes('Branding') || cardTitle.includes('Palette') || btnEdit.id === 'co-btn-edit-palette') {
-            const pColor = document.getElementById('val-primary-color')?.textContent.trim() || '#2563EB';
-            const sColor = document.getElementById('val-secondary-color')?.textContent.trim() || '#0F172A';
-            const eColor = document.getElementById('val-success-color')?.textContent.trim() || '#047857';
+            const pColor = p.primaryBrandColor || document.getElementById('val-primary-color')?.textContent.trim() || '#2563EB';
+            const sColor = p.secondaryBrandColor || document.getElementById('val-secondary-color')?.textContent.trim() || '#0F172A';
 
-            openEditModal('palette', 'Edit Brand Color Palette', 'Customize theme accent colors for public careers page.', `
-                <div style="display:flex; flex-direction:column; gap:14px;">
+            openEditModal('palette', 'Edit Brand Color Palette', 'Customize theme accent colors for public careers portal and brand headers.', `
+                <div style="display:flex; flex-direction:column; gap:16px;">
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:16px;">
-                        <label class="co-field-label" style="width:160px;">Primary Brand Accent</label>
-                        <input type="color" id="modal-clr-p" value="${pColor}" style="width:42px; height:38px; border:none; cursor:pointer;">
-                        <input type="text" class="co-input-std" id="modal-clr-p-hex" value="${pColor}" style="flex:1; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;">
+                        <label class="co-field-label" style="width:160px; font-weight:600;">Primary Brand Accent</label>
+                        <input type="color" id="modal-clr-p" value="${pColor}" style="width:44px; height:38px; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; padding:2px;">
+                        <input type="text" class="co-input-std" id="modal-clr-p-hex" value="${pColor}" style="flex:1; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px; font-family:monospace; font-weight:600;">
                     </div>
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:16px;">
-                        <label class="co-field-label" style="width:160px;">Secondary Navy Accent</label>
-                        <input type="color" id="modal-clr-s" value="${sColor}" style="width:42px; height:38px; border:none; cursor:pointer;">
-                        <input type="text" class="co-input-std" id="modal-clr-s-hex" value="${sColor}" style="flex:1; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;">
-                    </div>
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:16px;">
-                        <label class="co-field-label" style="width:160px;">Success Accent</label>
-                        <input type="color" id="modal-clr-e" value="${eColor}" style="width:42px; height:38px; border:none; cursor:pointer;">
-                        <input type="text" class="co-input-std" id="modal-clr-e-hex" value="${eColor}" style="flex:1; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;">
+                        <label class="co-field-label" style="width:160px; font-weight:600;">Secondary Navy Accent</label>
+                        <input type="color" id="modal-clr-s" value="${sColor}" style="width:44px; height:38px; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; padding:2px;">
+                        <input type="text" class="co-input-std" id="modal-clr-s-hex" value="${sColor}" style="flex:1; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px; font-family:monospace; font-weight:600;">
                     </div>
                 </div>
             `);
@@ -281,19 +414,31 @@ function setupSectionEditTriggers() {
                 </div>
             `);
         } else if (cardTitle.includes('Social') || btnEdit.id === 'co-btn-edit-social-links') {
-            openEditModal('social', 'Edit Official Social Profiles', 'Update verified company social network handles.', `
+            openEditModal('social', 'Edit Official Social Profiles', 'Update verified company social network handles and official links.', `
                 <div style="display:flex; flex-direction:column; gap:12px;">
                     <div class="co-field-group"><label class="co-field-label">LinkedIn Profile URL</label><input type="url" class="co-input-std" id="modal-soc-li" value="${escapeHtml(p.linkedinUrl || '')}" placeholder="https://www.linkedin.com/company/..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">X / Twitter Handle</label><input type="url" class="co-input-std" id="modal-soc-x" value="${escapeHtml(p.twitterUrl || '')}" placeholder="https://x.com/..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">X / Twitter URL</label><input type="url" class="co-input-std" id="modal-soc-x" value="${escapeHtml(p.twitterUrl || '')}" placeholder="https://x.com/..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">GitHub Organization</label><input type="url" class="co-input-std" id="modal-soc-gh" value="${escapeHtml(p.githubUrl || '')}" placeholder="https://github.com/..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
                     <div class="co-field-group"><label class="co-field-label">Instagram Profile</label><input type="url" class="co-input-std" id="modal-soc-ig" value="${escapeHtml(p.instagramUrl || '')}" placeholder="https://instagram.com/..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
                     <div class="co-field-group"><label class="co-field-label">YouTube Channel</label><input type="url" class="co-input-std" id="modal-soc-yt" value="${escapeHtml(p.youtubeUrl || '')}" placeholder="https://youtube.com/@..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Facebook Page</label><input type="url" class="co-input-std" id="modal-soc-fb" value="${escapeHtml(p.facebookUrl || '')}" placeholder="https://facebook.com/..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
                 </div>
             `);
         } else if (cardTitle.includes('Media') || btnEdit.id === 'co-btn-upload-media') {
-            openEditModal('media', 'Upload Media & Photos', 'Add high-resolution office culture or team photos to gallery.', `
-                <div style="display:flex; flex-direction:column; gap:12px;">
-                    <div class="co-field-group"><label class="co-field-label">Photo Title / Caption</label><input type="text" class="co-input-std" id="modal-med-title" placeholder="e.g. Headquarters Campus" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Image Asset URL</label><input type="text" class="co-input-std" id="modal-med-url" placeholder="https://images.unsplash.com/photo-..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+            openEditModal('media', 'Upload Media to Company Gallery', 'Add high-resolution office culture or team photos to gallery.', `
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                    <div class="co-field-group">
+                        <label class="co-field-label">Photo Title *</label>
+                        <input type="text" class="co-input-std" id="modal-med-title" placeholder="e.g. Headquarters Collaboration Lounge" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;">
+                    </div>
+                    <div class="co-field-group">
+                        <label class="co-field-label">Caption / Description</label>
+                        <input type="text" class="co-input-std" id="modal-med-caption" placeholder="e.g. Open-concept workspace in Indiranagar" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;">
+                    </div>
+                    <div class="co-field-group">
+                        <label class="co-field-label">Select Image File (PNG, JPG, WEBP, GIF - max 8MB) *</label>
+                        <input type="file" id="modal-med-file" accept="image/png,image/jpeg,image/webp,image/gif" style="width:100%; padding:8px 0;">
+                    </div>
                 </div>
             `);
         } else if (cardTitle.includes('Location') || btnEdit.id === 'co-btn-add-location') {
@@ -330,78 +475,144 @@ async function handleSaveModal() {
     }
 
     try {
-        let payload = {};
+        if (currentEditSection === 'palette') {
+            const pHex = document.getElementById('modal-clr-p-hex')?.value?.trim();
+            const sHex = document.getElementById('modal-clr-s-hex')?.value?.trim();
 
-        if (currentEditSection === 'about') {
-            const val = document.getElementById('modal-inp-about')?.value ?? '';
-            payload.description = val.trim();
-        } else if (currentEditSection === 'basic') {
-            const name = document.getElementById('modal-inp-name')?.value?.trim();
-            const legal = document.getElementById('modal-inp-legal')?.value?.trim();
-            const industry = document.getElementById('modal-inp-industry')?.value?.trim();
-            const size = document.getElementById('modal-inp-size')?.value?.trim();
-            const yearStr = document.getElementById('modal-inp-year')?.value?.trim();
-            const type = document.getElementById('modal-inp-type')?.value?.trim();
-            const email = document.getElementById('modal-inp-email')?.value?.trim();
-            const phone = document.getElementById('modal-inp-phone')?.value?.trim();
-            const website = document.getElementById('modal-inp-website')?.value?.trim();
-            const postal = document.getElementById('modal-inp-postal')?.value?.trim();
-            const city = document.getElementById('modal-inp-city')?.value?.trim();
-            const state = document.getElementById('modal-inp-state')?.value?.trim();
-            const country = document.getElementById('modal-inp-country')?.value?.trim();
-            const address = document.getElementById('modal-inp-address')?.value?.trim();
+            if (!pHex || !/^#[0-9a-fA-F]{3,6}$/.test(pHex)) {
+                showToast('Please provide a valid primary hex color code (e.g. #2563EB)', 'error');
+                return;
+            }
+            if (!sHex || !/^#[0-9a-fA-F]{3,6}$/.test(sHex)) {
+                showToast('Please provide a valid secondary hex color code (e.g. #0F172A)', 'error');
+                return;
+            }
 
-            if (name) payload.name = name;
-            if (legal !== undefined) payload.legalRegisteredName = legal;
-            if (industry !== undefined) payload.industry = industry;
-            if (size !== undefined) payload.companySize = size;
-            if (yearStr && !isNaN(parseInt(yearStr, 10))) payload.foundedYear = parseInt(yearStr, 10);
-            if (type !== undefined) payload.companyType = type;
-            if (email !== undefined) payload.email = email;
-            if (phone !== undefined) payload.phone = phone;
-            if (website !== undefined) payload.website = website;
-            if (postal !== undefined) payload.postalCode = postal;
-            if (city !== undefined) payload.city = city;
-            if (state !== undefined) payload.state = state;
-            if (country !== undefined) payload.country = country;
-            if (address !== undefined) payload.address = address;
-        } else if (currentEditSection === 'info') {
-            const legal = document.getElementById('modal-info-name')?.value?.trim();
-            const cin = document.getElementById('modal-info-cin')?.value?.trim();
-            const gstin = document.getElementById('modal-info-gstin')?.value?.trim();
-            const postal = document.getElementById('modal-info-postal')?.value?.trim();
-            const address = document.getElementById('modal-info-address')?.value?.trim();
+            const res = await companyProfileApi.updateBranding(currentCompanyId, {
+                primaryBrandColor: pHex,
+                secondaryBrandColor: sHex
+            });
 
-            if (legal !== undefined) payload.legalRegisteredName = legal;
-            if (cin !== undefined) payload.businessRegistrationNo = cin;
-            if (gstin !== undefined) payload.taxIdEin = gstin;
-            if (postal !== undefined) payload.postalCode = postal;
-            if (address !== undefined) payload.address = address;
-        } else if (currentEditSection === 'social') {
-            const li = document.getElementById('modal-soc-li')?.value?.trim();
-            const x = document.getElementById('modal-soc-x')?.value?.trim();
-            const ig = document.getElementById('modal-soc-ig')?.value?.trim();
-            const yt = document.getElementById('modal-soc-yt')?.value?.trim();
-
-            if (li !== undefined) payload.linkedinUrl = li;
-            if (x !== undefined) payload.twitterUrl = x;
-            if (ig !== undefined) payload.instagramUrl = ig;
-            if (yt !== undefined) payload.youtubeUrl = yt;
-        }
-
-        // If payload has fields to update, call backend API
-        if (Object.keys(payload).length > 0) {
-            const res = await companyProfileApi.updateProfile(currentCompanyId, payload);
             if (res && res.data) {
                 currentCompanyProfile = res.data;
                 bindProfileData(currentCompanyProfile);
-                showToast('Organization section details updated successfully!');
+                showToast('Brand color palette updated successfully!');
             } else {
-                showToast(res?.message || 'Failed to update section details', 'error');
+                showToast(res?.message || 'Failed to update brand color palette', 'error');
+                return;
+            }
+        } else if (currentEditSection === 'social') {
+            const li = document.getElementById('modal-soc-li')?.value?.trim();
+            const x = document.getElementById('modal-soc-x')?.value?.trim();
+            const gh = document.getElementById('modal-soc-gh')?.value?.trim();
+            const ig = document.getElementById('modal-soc-ig')?.value?.trim();
+            const yt = document.getElementById('modal-soc-yt')?.value?.trim();
+            const fb = document.getElementById('modal-soc-fb')?.value?.trim();
+
+            const payload = {};
+            if (li !== undefined) payload.linkedinUrl = li;
+            if (x !== undefined) payload.twitterUrl = x;
+            if (gh !== undefined) payload.githubUrl = gh;
+            if (ig !== undefined) payload.instagramUrl = ig;
+            if (yt !== undefined) payload.youtubeUrl = yt;
+            if (fb !== undefined) payload.facebookUrl = fb;
+
+            const res = await companyProfileApi.updateBranding(currentCompanyId, payload);
+            if (res && res.data) {
+                currentCompanyProfile = res.data;
+                bindProfileData(currentCompanyProfile);
+                showToast('Official social network links updated successfully!');
+            } else {
+                showToast(res?.message || 'Failed to update social links', 'error');
+                return;
+            }
+        } else if (currentEditSection === 'media') {
+            const title = document.getElementById('modal-med-title')?.value?.trim();
+            const caption = document.getElementById('modal-med-caption')?.value?.trim();
+            const file = document.getElementById('modal-med-file')?.files?.[0];
+
+            if (!title) {
+                showToast('Photo title is required', 'error');
+                return;
+            }
+            if (!file) {
+                showToast('Please select an image file to upload', 'error');
+                return;
+            }
+            if (file.size > 8 * 1024 * 1024) {
+                showToast('Media file exceeds maximum size of 8 MB', 'error');
+                return;
+            }
+
+            const res = await companyProfileApi.uploadMedia(currentCompanyId, file, title, caption);
+            if (res && res.data) {
+                showToast('Photo uploaded to company gallery successfully!');
+                await loadCompanyMedia(currentCompanyId);
+            } else {
+                showToast(res?.message || 'Failed to upload media item', 'error');
                 return;
             }
         } else {
-            showToast('Section settings updated in current session!');
+            let payload = {};
+
+            if (currentEditSection === 'about') {
+                const val = document.getElementById('modal-inp-about')?.value ?? '';
+                payload.description = val.trim();
+            } else if (currentEditSection === 'basic') {
+                const name = document.getElementById('modal-inp-name')?.value?.trim();
+                const legal = document.getElementById('modal-inp-legal')?.value?.trim();
+                const industry = document.getElementById('modal-inp-industry')?.value?.trim();
+                const size = document.getElementById('modal-inp-size')?.value?.trim();
+                const yearStr = document.getElementById('modal-inp-year')?.value?.trim();
+                const type = document.getElementById('modal-inp-type')?.value?.trim();
+                const email = document.getElementById('modal-inp-email')?.value?.trim();
+                const phone = document.getElementById('modal-inp-phone')?.value?.trim();
+                const website = document.getElementById('modal-inp-website')?.value?.trim();
+                const postal = document.getElementById('modal-inp-postal')?.value?.trim();
+                const city = document.getElementById('modal-inp-city')?.value?.trim();
+                const state = document.getElementById('modal-inp-state')?.value?.trim();
+                const country = document.getElementById('modal-inp-country')?.value?.trim();
+                const address = document.getElementById('modal-inp-address')?.value?.trim();
+
+                if (name) payload.name = name;
+                if (legal !== undefined) payload.legalRegisteredName = legal;
+                if (industry !== undefined) payload.industry = industry;
+                if (size !== undefined) payload.companySize = size;
+                if (yearStr && !isNaN(parseInt(yearStr, 10))) payload.foundedYear = parseInt(yearStr, 10);
+                if (type !== undefined) payload.companyType = type;
+                if (email !== undefined) payload.email = email;
+                if (phone !== undefined) payload.phone = phone;
+                if (website !== undefined) payload.website = website;
+                if (postal !== undefined) payload.postalCode = postal;
+                if (city !== undefined) payload.city = city;
+                if (state !== undefined) payload.state = state;
+                if (country !== undefined) payload.country = country;
+                if (address !== undefined) payload.address = address;
+            } else if (currentEditSection === 'info') {
+                const legal = document.getElementById('modal-info-name')?.value?.trim();
+                const cin = document.getElementById('modal-info-cin')?.value?.trim();
+                const gstin = document.getElementById('modal-info-gstin')?.value?.trim();
+                const postal = document.getElementById('modal-info-postal')?.value?.trim();
+                const address = document.getElementById('modal-info-address')?.value?.trim();
+
+                if (legal !== undefined) payload.legalRegisteredName = legal;
+                if (cin !== undefined) payload.businessRegistrationNo = cin;
+                if (gstin !== undefined) payload.taxIdEin = gstin;
+                if (postal !== undefined) payload.postalCode = postal;
+                if (address !== undefined) payload.address = address;
+            }
+
+            if (Object.keys(payload).length > 0) {
+                const res = await companyProfileApi.updateProfile(currentCompanyId, payload);
+                if (res && res.data) {
+                    currentCompanyProfile = res.data;
+                    bindProfileData(currentCompanyProfile);
+                    showToast('Organization section details updated successfully!');
+                } else {
+                    showToast(res?.message || 'Failed to update section details', 'error');
+                    return;
+                }
+            }
         }
 
         const overlay = document.getElementById('co-profile-edit-modal-overlay');
@@ -422,21 +633,22 @@ async function handleSaveModal() {
 // ==================================================
 async function loadCompanyProfile() {
     try {
-        // 1. Try to fetch the canonical authorized company profile via /api/company/my-company
         const myRes = await companyProfileApi.getMyProfile();
         if (myRes && myRes.data) {
             currentCompanyProfile = myRes.data;
             currentCompanyId = myRes.data.companyId;
             bindProfileData(currentCompanyProfile);
+            loadCompanyMedia(currentCompanyId);
             return;
         }
 
-        // 2. Fall back to company ID from stored authenticated user session
-        const userStr = localStorage.getItem('hyrr_user') || localStorage.getItem('user');
+        const userStr = localStorage.getItem('hyrrapp_user') || localStorage.getItem('user');
         let companyId = null;
         if (userStr) {
-            const user = JSON.parse(userStr);
-            companyId = user.companyId || user.company_id;
+            try {
+                const user = JSON.parse(userStr);
+                companyId = user.companyId || user.company_id;
+            } catch (ignore) {}
         }
 
         if (companyId) {
@@ -445,11 +657,72 @@ async function loadCompanyProfile() {
                 currentCompanyProfile = res.data;
                 currentCompanyId = res.data.companyId;
                 bindProfileData(currentCompanyProfile);
+                loadCompanyMedia(currentCompanyId);
             }
         }
     } catch (e) {
         console.warn('Company profile API error or offline mode:', e);
     }
+}
+
+async function loadCompanyMedia(companyId) {
+    if (!companyId) return;
+    try {
+        const res = await companyProfileApi.getMedia(companyId);
+        currentCompanyMedia = (res && res.data) ? res.data : [];
+        renderCompanyMediaGrid(currentCompanyMedia);
+    } catch (e) {
+        console.warn('Could not load company media gallery:', e);
+    }
+}
+
+function renderCompanyMediaGrid(items) {
+    const grid = document.querySelector('.co-media-grid-3');
+    if (!grid) return;
+
+    if (!items || items.length === 0) {
+        grid.innerHTML = `
+            <div style="grid-column: 1 / -1; padding: 36px 20px; text-align: center; background: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.75" style="margin: 0 auto 10px; display:block;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <p style="font-weight: 600; font-size: 14px; color: #334155; margin-bottom: 4px;">No media items uploaded yet</p>
+                <p style="font-size: 12px; color: #64748b; margin: 0;">Click "+ Upload Media" above to showcase office workplace photos and team events.</p>
+            </div>
+        `;
+        return;
+    }
+
+    grid.innerHTML = items.map(item => `
+        <div class="co-media-card" style="position: relative; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+            <div style="width: 100%; height: 160px; background: #0f172a; overflow: hidden;">
+                <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+            </div>
+            <div style="padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <div style="overflow: hidden;">
+                    <div style="font-size: 13px; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(item.title)}</div>
+                    ${item.caption ? `<div style="font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(item.caption)}</div>` : ''}
+                </div>
+                <button type="button" class="co-btn-del-media" data-id="${item.id}" title="Delete Photo" style="background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; font-size: 14px; cursor: pointer; padding: 4px 8px; border-radius: 6px; line-height: 1;">🗑</button>
+            </div>
+        </div>
+    `).join('');
+
+    // Attach delete listeners
+    grid.querySelectorAll('.co-btn-del-media').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            const mediaId = e.currentTarget.getAttribute('data-id');
+            if (!mediaId || !currentCompanyId) return;
+
+            if (!confirm('Are you sure you want to delete this media photo?')) return;
+
+            try {
+                await companyProfileApi.deleteMedia(currentCompanyId, mediaId);
+                showToast('Photo removed from company gallery successfully!');
+                await loadCompanyMedia(currentCompanyId);
+            } catch (err) {
+                showToast(err.message || 'Error deleting media item', 'error');
+            }
+        });
+    });
 }
 
 function bindProfileData(data) {
@@ -559,6 +832,34 @@ function bindProfileData(data) {
         if (fullAddr) valAddr.textContent = fullAddr;
     }
 
+    // Brand Palette Swatches (Tab 3 & Tab 1)
+    const pColor = data.primaryBrandColor || '#2563EB';
+    const sColor = data.secondaryBrandColor || '#0F172A';
+
+    const swatchPrimary = document.getElementById('swatch-primary');
+    if (swatchPrimary) swatchPrimary.style.backgroundColor = pColor;
+    const valPrimaryColor = document.getElementById('val-primary-color');
+    if (valPrimaryColor) valPrimaryColor.textContent = pColor;
+
+    const swatchSecondary = document.getElementById('swatch-secondary');
+    if (swatchSecondary) swatchSecondary.style.backgroundColor = sColor;
+    const valSecondaryColor = document.getElementById('val-secondary-color');
+    if (valSecondaryColor) valSecondaryColor.textContent = sColor;
+
+    // Overview Tab Swatches
+    const overviewSwatches = document.querySelectorAll('#tab-overview .co-swatch-card');
+    if (overviewSwatches.length >= 2) {
+        const pBox = overviewSwatches[0].querySelector('.co-swatch-box');
+        const pHex = overviewSwatches[0].querySelector('.hex');
+        if (pBox) pBox.style.backgroundColor = pColor;
+        if (pHex) pHex.textContent = pColor;
+
+        const sBox = overviewSwatches[1].querySelector('.co-swatch-box');
+        const sHex = overviewSwatches[1].querySelector('.hex');
+        if (sBox) sBox.style.backgroundColor = sColor;
+        if (sHex) sHex.textContent = sColor;
+    }
+
     // Portal link input
     const portalInput = document.getElementById('co-portal-link-input');
     if (portalInput) {
@@ -569,16 +870,46 @@ function bindProfileData(data) {
         }
     }
 
-    // Social Links Tab
+    // Social Links Tab (Tab 5)
     const socLi = document.getElementById('val-social-linkedin');
-    if (socLi && data.linkedinUrl) {
-        socLi.innerHTML = `${escapeHtml(data.linkedinUrl)} ↗`;
-        socLi.href = data.linkedinUrl;
+    if (socLi) {
+        if (data.linkedinUrl) {
+            socLi.innerHTML = `${escapeHtml(data.linkedinUrl)} ↗`;
+            socLi.href = data.linkedinUrl;
+        } else {
+            socLi.innerHTML = `Not Configured`;
+            socLi.removeAttribute('href');
+        }
     }
+
     const socX = document.getElementById('val-social-x');
-    if (socX && data.twitterUrl) {
-        socX.innerHTML = `${escapeHtml(data.twitterUrl)} ↗`;
-        socX.href = data.twitterUrl;
+    if (socX) {
+        if (data.twitterUrl) {
+            socX.innerHTML = `${escapeHtml(data.twitterUrl)} ↗`;
+            socX.href = data.twitterUrl;
+        } else {
+            socX.innerHTML = `Not Configured`;
+            socX.removeAttribute('href');
+        }
+    }
+
+    const socGh = document.getElementById('val-social-github');
+    if (socGh) {
+        if (data.githubUrl) {
+            socGh.innerHTML = `${escapeHtml(data.githubUrl)} ↗`;
+            socGh.href = data.githubUrl;
+        } else {
+            socGh.innerHTML = `Not Configured`;
+            socGh.removeAttribute('href');
+        }
+    }
+
+    const socGlassdoor = document.getElementById('val-social-glassdoor');
+    if (socGlassdoor) {
+        if (data.facebookUrl) {
+            socGlassdoor.innerHTML = `${escapeHtml(data.facebookUrl)} ↗`;
+            socGlassdoor.href = data.facebookUrl;
+        }
     }
 
     // Logo & Banner
@@ -590,6 +921,10 @@ function bindProfileData(data) {
         const logoBox = document.querySelector('.co-logo-box');
         if (logoBox) {
             logoBox.innerHTML = `<img src="${escapeHtml(data.logoUrl)}" alt="${escapeHtml(data.name || 'Company')}" style="width:100%; height:100%; object-fit:contain; border-radius:10px;">`;
+        }
+        const logoMini = document.querySelector('.co-logo-mini');
+        if (logoMini) {
+            logoMini.innerHTML = `<img src="${escapeHtml(data.logoUrl)}" alt="${escapeHtml(data.name || 'Company')}" style="width:100%; height:100%; object-fit:contain; border-radius:6px;">`;
         }
     }
 }

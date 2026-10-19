@@ -121,7 +121,9 @@ public class SecurityConfig {
                                 "/api/v1/webhooks/payments/**",
                                 "/api/webhooks/payments/**",
                                 "/api/v1/plans/**",
-                                "/api/plans/**"
+                                "/api/plans/**",
+                                "/api/companies/public/**",
+                                "/api/company/public/**"
                         ).permitAll()
                         .requestMatchers(
                                 org.springframework.http.HttpMethod.GET,

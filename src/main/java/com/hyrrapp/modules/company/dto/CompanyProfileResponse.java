@@ -41,6 +41,7 @@ public class CompanyProfileResponse {
     private String websiteUrl;
     private String instagramUrl;
     private String youtubeUrl;
+    private String facebookUrl;
     private String verificationStatus;
     private String verifiedDateFormatted;
 
@@ -51,6 +52,8 @@ public class CompanyProfileResponse {
 
     private String logoUrl;
     private String bannerUrl;
+    private String primaryBrandColor;
+    private String secondaryBrandColor;
 
     // Follow & Network Integration (Module 04)
     private String profileType;

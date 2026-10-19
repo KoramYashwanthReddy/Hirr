@@ -190,6 +190,18 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
         if (req.getYoutubeUrl() != null) {
             company.setSocialYoutube(req.getYoutubeUrl().trim());
         }
+        if (req.getGithubUrl() != null) {
+            company.setSocialGithub(req.getGithubUrl().trim());
+        }
+        if (req.getFacebookUrl() != null) {
+            company.setSocialFacebook(req.getFacebookUrl().trim());
+        }
+        if (req.getPrimaryBrandColor() != null) {
+            company.setPrimaryBrandColor(req.getPrimaryBrandColor().trim());
+        }
+        if (req.getSecondaryBrandColor() != null) {
+            company.setSecondaryBrandColor(req.getSecondaryBrandColor().trim());
+        }
         if (req.getLogoUrl() != null) {
             company.setLogoUrl(req.getLogoUrl().trim());
         }
@@ -252,6 +264,7 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
                 .websiteUrl(company.getWebsite())
                 .instagramUrl(company.getSocialInstagram())
                 .youtubeUrl(company.getSocialYoutube())
+                .facebookUrl(company.getSocialFacebook())
                 .verificationStatus(company.getVerificationStatus() != null ? company.getVerificationStatus() : "DRAFT")
                 .verifiedDateFormatted(null)
                 .activeJobsCount((int) activeJobsCount)
@@ -260,6 +273,8 @@ public class CompanyProfileServiceImpl implements CompanyProfileService {
                 .teamMembersCount((int) teamMembersCount)
                 .logoUrl(company.getLogoUrl())
                 .bannerUrl(company.getBannerUrl())
+                .primaryBrandColor(company.getPrimaryBrandColor() != null ? company.getPrimaryBrandColor() : "#2563EB")
+                .secondaryBrandColor(company.getSecondaryBrandColor() != null ? company.getSecondaryBrandColor() : "#0F172A")
                 .profileType("COMPANY")
                 .followEligible(isEligible)
                 .isFollowing(followStatus != null && followStatus.isFollowing())
