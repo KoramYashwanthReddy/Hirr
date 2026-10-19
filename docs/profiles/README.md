@@ -1,0 +1,69 @@
+# HirrApp Profiles Platform Documentation Directory
+
+This directory serves as the canonical home for all architecture, audit, design, and implementation documents for the **HirrApp Profiles Platform (Modules 01–28)**.
+
+---
+
+## Documentation Policy for Future Modules
+
+To maintain repository cleanliness and organizational consistency:
+
+1. **Mandatory Documentation Location:**
+   - All implementation reports, audit documents, schema specifications, and technical guides for the Profiles Platform must be created inside this folder:
+     `docs/profiles/`
+   - **Do not create profile markdown documents in the root directory.**
+
+2. **Standard File Naming Convention:**
+   - Architecture & Implementation Reports:
+     `HIRRAPP_PROFILES_MODULE_<XX>_<MODULE_NAME_UPPERCASE>.md`
+     *(e.g., `HIRRAPP_PROFILES_MODULE_11_COMPANY_BRANDING_LOGO_BANNER_MEDIA_SOCIAL.md`)*
+   - Audits, inventories, and maps:
+     `HIRRAPP_PROFILES_<DESCRIPTOR>.md`
+
+---
+
+## Directory Index: Modules 01–10 (Completed)
+
+| Module | Title | Documentation File | Status |
+|:---:|:---|:---|:---:|
+| **01** | Complete Profiles Codebase Audit & Existing Functionality Analysis | [HIRRAPP_PROFILES_MODULE_01_AUDIT.md](HIRRAPP_PROFILES_MODULE_01_AUDIT.md)<br>[HIRRAPP_PROFILES_MODULE_01_INVENTORY.md](HIRRAPP_PROFILES_MODULE_01_INVENTORY.md)<br>[HIRRAPP_PROFILES_MODULE_01_UI_BASELINE.md](HIRRAPP_PROFILES_MODULE_01_UI_BASELINE.md) | Completed |
+| **02** | Canonical Profile, Company Profile & Membership Data Architecture | [HIRRAPP_PROFILES_MODULE_02_CANONICAL_DATA_ARCHITECTURE.md](HIRRAPP_PROFILES_MODULE_02_CANONICAL_DATA_ARCHITECTURE.md) | Completed |
+| **03** | Profiles Platform API Contracts & Validation Specifications | [HIRRAPP_PROFILES_MODULE_03_API_CONTRACTS.md](HIRRAPP_PROFILES_MODULE_03_API_CONTRACTS.md) | Completed |
+| **04** | Complete Profiles Database Schema & Integrity Constraints | [HIRRAPP_PROFILES_MODULE_04_DATABASE_SCHEMA.md](HIRRAPP_PROFILES_MODULE_04_DATABASE_SCHEMA.md) | Completed |
+| **05** | Canonical Personal Profile & Account Identity Management | [HIRRAPP_PROFILES_MODULE_05_PERSONAL_PROFILE_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_05_PERSONAL_PROFILE_IMPLEMENTATION.md) | Completed |
+| **06** | Experience & Education Management | [HIRRAPP_PROFILES_MODULE_06_EXPERIENCE_EDUCATION_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_06_EXPERIENCE_EDUCATION_IMPLEMENTATION.md) | Completed |
+| **07** | Skills, Projects, Certifications, Achievements & Portfolio | [HIRRAPP_PROFILES_MODULE_07_SKILLS_PROJECTS_CERTIFICATIONS_ACHIEVEMENTS_PORTFOLIO.md](HIRRAPP_PROFILES_MODULE_07_SKILLS_PROJECTS_CERTIFICATIONS_ACHIEVEMENTS_PORTFOLIO.md) | Completed |
+| **08** | Resume, CV, Profile Documents & Secure File Management | [HIRRAPP_PROFILES_MODULE_08_RESUME_CV_DOCUMENTS_SECURE_FILE_MANAGEMENT.md](HIRRAPP_PROFILES_MODULE_08_RESUME_CV_DOCUMENTS_SECURE_FILE_MANAGEMENT.md) | Completed |
+| **09** | Candidate Career Preferences, Job Preferences & Recruiter Availability | [HIRRAPP_PROFILES_MODULE_09_CAREER_JOB_PREFERENCES_RECRUITER_AVAILABILITY.md](HIRRAPP_PROFILES_MODULE_09_CAREER_JOB_PREFERENCES_RECRUITER_AVAILABILITY.md) | Completed |
+| **10** | Canonical Company Profile & Organization Information Management | [HIRRAPP_PROFILES_MODULE_10_CANONICAL_COMPANY_PROFILE_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_10_CANONICAL_COMPANY_PROFILE_IMPLEMENTATION.md) | Completed |
+
+---
+
+## Roadmap: Upcoming Modules (Modules 11–28)
+
+Future implementation reports must be placed in `docs/profiles/`:
+
+- **Module 11:** Company Branding, Logo, Cover Banner, Media & Social Links Management
+- **Module 12:** Public Company Profile, Employer Branding & Career Page System
+- **Module 13:** Company-Scoped Member Work Profile & Professional Identity
+- **Module 14:** Full Company Membership Management, Invitations & Access Delegation
+- **Module 15:** Candidate Public Profile, Vanity URL & SEO Optimization
+- **Module 16:** Candidate Profile Privacy, Recruiter Visibility & Signal Controls
+- **Module 17:** Profile Verification, Skill Assessments & Credential Authentication
+- **Module 18:** Company Business Verification & Organizational Trust Scoring
+- **Module 19:** Candidate Profile Analytics, Search Appearances & Recruiter Views
+- **Module 20:** Company Profile Analytics, Follower Metrics & Talent Engagement
+- **Module 21:** Candidate Portfolio & Rich Showcase Project Media
+- **Module 22:** Professional Recommendations, Endorsements & Peer Testimonials
+- **Module 23:** Multi-Profile Switcher, Personal-to-Company Transition & RBAC
+- **Module 24:** Profiles Platform Notifications, Activity Feeds & Digest Delivery
+- **Module 25:** Profiles Data Export, PDF Resume Generation & GDPR Data Takeout
+- **Module 26:** Candidate Matching & Recruiter Search Profiling Engine
+- **Module 27:** Profiles Security Hardening, Audit Trail & Tamper Prevention
+- **Module 28:** Production Acceptance, Enterprise Compliance & Final Signoff
+
+---
+
+## Master Architecture Map
+- [HIRRAPP_PROFILES_MODULES_02_28_IMPLEMENTATION_MAP.md](HIRRAPP_PROFILES_MODULES_02_28_IMPLEMENTATION_MAP.md)
+- [HIRRAPP_PROFILES_MODULE_CODEBASE_AUDIT.md](HIRRAPP_PROFILES_MODULE_CODEBASE_AUDIT.md)
