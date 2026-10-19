@@ -53,6 +53,9 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
     private final PasswordEncoder passwordEncoder;
     private final TokenBlacklistService tokenBlacklistService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService auditLogService;
+
     private static final String APP_VERSION = "2.4.0";
     private static final String CURRENT_POLICY_VERSION = "2026.1";
 
@@ -135,6 +138,21 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
                         .build();
                 userConsentRepository.save(newConsent);
                 recordConsentHistory(user, type, newStatus.name(), version, ipAddress, userAgent);
+            }
+        }
+
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        userId,
+                        user.getEmail(),
+                        userId,
+                        user.getEmail(),
+                        "USER_CONSENT_UPDATED",
+                        "Updated consent preferences for " + (request.getPreferences() != null ? request.getPreferences().size() : 0) + " items"
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to log consent audit: {}", ex.getMessage());
             }
         }
 
@@ -382,6 +400,21 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
         UserDataExportRequest saved = dataExportRequestRepository.save(exportRequest);
         log.info("Generated personal data export for user ID: {}, size: {} bytes", userId, payloadBytes.length);
 
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        userId,
+                        user.getEmail(),
+                        userId,
+                        user.getEmail(),
+                        "PERSONAL_DATA_EXPORT_REQUESTED",
+                        "Generated personal data export ID " + saved.getId() + " (" + payloadBytes.length + " bytes)"
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to log export request audit: {}", ex.getMessage());
+            }
+        }
+
         return mapToExportDto(saved);
     }
 
@@ -411,6 +444,21 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
         if (request.getStatus() != DataExportStatus.COMPLETED ||
                 (request.getExpiresAt() != null && request.getExpiresAt().isBefore(LocalDateTime.now()))) {
             throw new BadRequestException("Data export has expired or is not available for download.");
+        }
+
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        userId,
+                        request.getUser().getEmail(),
+                        userId,
+                        request.getUser().getEmail(),
+                        "PERSONAL_DATA_EXPORT_DOWNLOADED",
+                        "Downloaded personal data export ID " + request.getId()
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to log export download audit: {}", ex.getMessage());
+            }
         }
 
         return generateExportBytes(request.getUser(), request.getExpiresAt());
@@ -726,6 +774,21 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
             log.warn("Failed to clear session tokens for user {}: {}", user.getEmail(), e.getMessage());
         }
 
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        userId,
+                        user.getEmail(),
+                        userId,
+                        user.getEmail(),
+                        "ACCOUNT_DELETION_REQUESTED",
+                        "Scheduled account deletion for user ID " + userId + ", grace period ends: " + gracePeriodEndsAt
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to log deletion request audit: {}", ex.getMessage());
+            }
+        }
+
         log.info("Scheduled account deletion for user ID: {}, grace period ends: {}", userId, gracePeriodEndsAt);
         return mapToDeletionDto(saved, false,
                 "Your account deletion request has been scheduled. You have a 14-day grace period ending on "
@@ -772,6 +835,21 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
         UserDeletionRequest req = scheduledOpt.get();
         req.setStatus(DeletionRequestStatus.CANCELLED);
         UserDeletionRequest saved = deletionRequestRepository.save(req);
+
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        userId,
+                        saved.getUser().getEmail(),
+                        userId,
+                        saved.getUser().getEmail(),
+                        "ACCOUNT_DELETION_CANCELLED",
+                        "Cancelled account deletion request ID " + saved.getId()
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to log deletion cancellation audit: {}", ex.getMessage());
+            }
+        }
 
         log.info("Cancelled account deletion request ID: {} for user ID: {}", saved.getId(), userId);
         return mapToDeletionDto(saved, false, "Account deletion request has been cancelled successfully. Your account remains active.");
@@ -849,6 +927,21 @@ public class UserDataLifecycleServiceImpl implements UserDataLifecycleService {
 
         UserCorrectionRequest saved = correctionRequestRepository.save(correction);
         log.info("Created correction request ID: {} for user ID: {}, field: {}", saved.getId(), userId, saved.getFieldName());
+
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        userId,
+                        user.getEmail(),
+                        userId,
+                        user.getEmail(),
+                        "DATA_CORRECTION_REQUESTED",
+                        "Submitted correction request for field '" + saved.getFieldName() + "'"
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to log correction request audit: {}", ex.getMessage());
+            }
+        }
 
         return mapToCorrectionDto(saved);
     }

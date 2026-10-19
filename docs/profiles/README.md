@@ -44,13 +44,13 @@ To maintain repository cleanliness and organizational consistency:
 | **16** | Consent Management, Personal Data Access, Export, Correction, Deletion & Retention | [HIRRAPP_PROFILES_MODULE_16_CONSENT_DATA_ACCESS_EXPORT_DELETION_RETENTION_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_16_CONSENT_DATA_ACCESS_EXPORT_DELETION_RETENTION_IMPLEMENTATION.md) | Completed |
 | **17** | Global and Company-Scoped Role-Based Access Control and Profile Authorization | [HIRRAPP_PROFILES_MODULE_17_RBAC_PROFILE_AUTHORIZATION_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_17_RBAC_PROFILE_AUTHORIZATION_IMPLEMENTATION.md) | Completed |
 | **18** | Company Verification, Business Identity Governance and Ownership Controls | [HIRRAPP_PROFILES_MODULE_18_COMPANY_VERIFICATION_BUSINESS_IDENTITY_OWNERSHIP_CONTROLS_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_18_COMPANY_VERIFICATION_BUSINESS_IDENTITY_OWNERSHIP_CONTROLS_IMPLEMENTATION.md)<br>[HIRRAPP_PROFILES_MODULE_18_EXISTING_VERIFICATION_OWNERSHIP_AUDIT.md](HIRRAPP_PROFILES_MODULE_18_EXISTING_VERIFICATION_OWNERSHIP_AUDIT.md) | Completed |
+| **19** | Profile Security, Sensitive Data Protection, Audit Logging and Privacy Enforcement | [HIRRAPP_PROFILES_MODULE_19_SECURITY_PRIVACY_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_19_SECURITY_PRIVACY_IMPLEMENTATION.md)<br>[HIRRAPP_PROFILES_MODULE_19_SECURITY_PRIVACY_AUDIT.md](HIRRAPP_PROFILES_MODULE_19_SECURITY_PRIVACY_AUDIT.md) | Completed |
 
 ---
 
-## Roadmap: Upcoming Modules (Modules 19–28)
+## Roadmap: Upcoming Modules (Modules 20–28)
 
 Future implementation reports must be placed in `docs/profiles/`:
-- **Module 19:** Candidate Profile Analytics, Search Appearances & Recruiter Views
 - **Module 20:** Company Profile Analytics, Follower Metrics & Talent Engagement
 - **Module 21:** Candidate Portfolio & Rich Showcase Project Media
 - **Module 22:** Professional Recommendations, Endorsements & Peer Testimonials

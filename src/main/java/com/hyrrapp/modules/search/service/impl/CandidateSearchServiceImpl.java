@@ -341,23 +341,53 @@ public class CandidateSearchServiceImpl implements CandidateSearchService {
                 })
                 .map(u -> {
                     Optional<UserProfile> profileOpt = userProfileRepository.findByUserId(u.getId());
-                    String headline = profileOpt.map(UserProfile::getHeadline).orElse("Professional Specialist");
-                    String userLoc = profileOpt.map(p -> {
-                        StringBuilder sb = new StringBuilder();
-                        if (p.getCity() != null && !p.getCity().isBlank()) sb.append(p.getCity());
-                        if (p.getCountry() != null && !p.getCountry().isBlank()) {
-                            if (sb.length() > 0) sb.append(", ");
-                            sb.append(p.getCountry());
-                        }
-                        return sb.length() > 0 ? sb.toString() : "Bengaluru, India";
-                    }).orElse("Bengaluru, India");
+                    Optional<com.hyrrapp.modules.user.entity.UserProfilePrivacy> privacyOpt = (userProfilePrivacyRepository != null)
+                            ? userProfilePrivacyRepository.findByUserId(u.getId())
+                            : Optional.empty();
+
+                    boolean showHeadline = privacyOpt.map(com.hyrrapp.modules.user.entity.UserProfilePrivacy::isShowHeadline).orElse(true);
+                    boolean showAddress = privacyOpt.map(com.hyrrapp.modules.user.entity.UserProfilePrivacy::isShowAddress).orElse(true);
+                    boolean showEmail = privacyOpt.map(com.hyrrapp.modules.user.entity.UserProfilePrivacy::isShowEmail).orElse(false);
+
+                    String headline;
+                    if (showHeadline) {
+                        headline = profileOpt.map(UserProfile::getHeadline).orElse("Professional Specialist");
+                    } else {
+                        headline = "Professional Specialist";
+                    }
+
+                    String userLoc;
+                    if (showAddress) {
+                        userLoc = profileOpt.map(p -> {
+                            StringBuilder sb = new StringBuilder();
+                            if (p.getCity() != null && !p.getCity().isBlank()) sb.append(p.getCity());
+                            if (p.getCountry() != null && !p.getCountry().isBlank()) {
+                                if (sb.length() > 0) sb.append(", ");
+                                sb.append(p.getCountry());
+                            }
+                            return sb.length() > 0 ? sb.toString() : "Bengaluru, India";
+                        }).orElse("Bengaluru, India");
+                    } else {
+                        userLoc = "Location Private";
+                    }
 
                     String photoUrl = profileOpt.map(UserProfile::getProfilePhotoUrl).orElse(null);
+
+                    String displayName = u.getName();
+                    if (displayName == null || displayName.isBlank()) {
+                        if (u.getFirstName() != null && !u.getFirstName().isBlank()) {
+                            displayName = (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim();
+                        } else if (showEmail && u.getEmail() != null) {
+                            displayName = u.getEmail();
+                        } else {
+                            displayName = "HirrApp Candidate";
+                        }
+                    }
 
                     List<String> skills = List.of("Java", "Spring Boot", "SQL");
                     return PeopleSearchResultDto.builder()
                             .id(u.getId())
-                            .name(u.getName() != null ? u.getName() : u.getEmail())
+                            .name(displayName)
                             .headline(headline)
                             .location(userLoc)
                             .photoUrl(photoUrl)

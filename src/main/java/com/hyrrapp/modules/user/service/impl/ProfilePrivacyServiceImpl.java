@@ -34,6 +34,9 @@ public class ProfilePrivacyServiceImpl implements ProfilePrivacyService {
     private final UserRepository userRepository;
     private final CacheInvalidationService cacheInvalidationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService auditLogService;
+
     @Override
     @Transactional(readOnly = true)
     public ProfilePrivacyResponse getPrivacySettings(String email) {
@@ -116,6 +119,24 @@ public class ProfilePrivacyServiceImpl implements ProfilePrivacyService {
             cacheInvalidationService.invalidateCandidateDiscovery(null);
         } catch (Exception ex) {
             log.warn("Cache invalidation error after privacy update for userId {}: {}", user.getId(), ex.getMessage());
+        }
+
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        user.getId(),
+                        user.getEmail(),
+                        user.getId(),
+                        user.getEmail(),
+                        "PROFILE_PRIVACY_UPDATED",
+                        "Personal profile visibility set to " + saved.getVisibilityMode() +
+                                ", recruiterSignal: " + saved.isRecruiterSignal() +
+                                ", showResumes: " + saved.isShowResumes() +
+                                ", showContactInfo: " + saved.isShowContactInfo()
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to log privacy update audit: {}", ex.getMessage());
+            }
         }
 
         log.info("Updated personal profile privacy preferences for userId: {} (mode: {})", user.getId(), saved.getVisibilityMode());

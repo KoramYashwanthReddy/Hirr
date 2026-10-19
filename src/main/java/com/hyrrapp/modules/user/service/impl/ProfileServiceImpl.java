@@ -54,6 +54,9 @@ public class ProfileServiceImpl implements ProfileService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService auditLogService;
+
     private void notifyProfileUpdate(User user, String sectionName) {
         if (user == null || notificationService == null) return;
         try {
@@ -149,6 +152,26 @@ public class ProfileServiceImpl implements ProfileService {
                         response.getJobPreferences().setContactPhone(null);
                         response.getJobPreferences().setAvailabilityNotes(null);
                     }
+                }
+            }
+        }
+
+        if (!isSelf && viewerPrincipal != null && auditLogService != null) {
+            boolean isPrivileged = viewerPrincipal.getAuthorities() != null &&
+                    viewerPrincipal.getAuthorities().stream().anyMatch(a ->
+                            a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_SUPER_ADMIN"));
+            if (isPrivileged) {
+                try {
+                    auditLogService.logAction(
+                            viewerPrincipal.getId(),
+                            viewerPrincipal.getUsername(),
+                            userId,
+                            user.getEmail(),
+                            "ADMIN_PROFILE_ACCESSED",
+                            "Administrator accessed profile of user ID " + userId
+                    );
+                } catch (Exception ex) {
+                    log.warn("Failed to log admin profile access audit: {}", ex.getMessage());
                 }
             }
         }
@@ -1143,8 +1166,29 @@ public class ProfileServiceImpl implements ProfileService {
         User user = findUserByEmail(email);
         UserDocument doc = userDocumentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("UserDocument", "id", id));
-        if (!doc.getUser().getId().equals(user.getId())) {
-            throw new AccessDeniedException("You do not have permission to access this document");
+        boolean isOwner = doc.getUser().getId().equals(user.getId());
+        boolean isAdmin = user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN ||
+                user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN;
+
+        if (!isOwner && !isAdmin) {
+            boolean isRecruiter = user.getRole() == com.hyrrapp.modules.auth.entity.Role.RECRUITER ||
+                    user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_ADMIN ||
+                    user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_OWNER;
+            if (!isRecruiter && companyMemberRepository != null) {
+                isRecruiter = companyMemberRepository.findByUserId(user.getId()).stream()
+                        .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                        .anyMatch(m -> m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER
+                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN
+                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER
+                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.HIRING_MANAGER);
+            }
+            boolean showResumes = false;
+            if (profilePrivacyService != null) {
+                showResumes = profilePrivacyService.getOrCreatePrivacy(doc.getUser()).isShowResumes();
+            }
+            if (!isRecruiter || !showResumes) {
+                throw new AccessDeniedException("You do not have permission to access this document");
+            }
         }
         return mapToDocumentDTO(doc);
     }
@@ -1314,6 +1358,21 @@ public class ProfileServiceImpl implements ProfileService {
             }
             if (!isRecruiter || !showResumes) {
                 throw new AccessDeniedException("You do not have permission to download this document");
+            }
+        }
+
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        user.getId(),
+                        user.getEmail(),
+                        doc.getUser().getId(),
+                        doc.getUser().getEmail(),
+                        "PROFILE_DOCUMENT_DOWNLOADED",
+                        "Document ID " + doc.getId() + " (" + doc.getCategory() + ") downloaded by " + user.getEmail()
+                );
+            } catch (Exception ex) {
+                log.warn("Failed to log document download audit: {}", ex.getMessage());
             }
         }
 

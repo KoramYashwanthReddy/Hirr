@@ -36,6 +36,9 @@ public class UserServiceImpl implements UserService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.user.repository.UserProfileRepository userProfileRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService auditLogService;
+
     @Override
     @Transactional(readOnly = true)
     public UserResponse getCurrentUserProfile(String email) {
@@ -126,6 +129,21 @@ public class UserServiceImpl implements UserService {
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
         log.info("Password changed successfully for user ID: {}", user.getId());
+
+        if (auditLogService != null) {
+            try {
+                auditLogService.logAction(
+                        user.getId(),
+                        user.getEmail(),
+                        user.getId(),
+                        user.getEmail(),
+                        "PASSWORD_CHANGED",
+                        "User changed account password"
+                );
+            } catch (Exception e) {
+                log.warn("Failed to audit password change for user {}: {}", user.getId(), e.getMessage());
+            }
+        }
     }
 
     @Override
