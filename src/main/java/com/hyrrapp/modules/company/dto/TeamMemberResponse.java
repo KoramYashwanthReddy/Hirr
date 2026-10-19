@@ -26,7 +26,12 @@ public class TeamMemberResponse {
     private CompanyRole role;
     private CompanyMemberStatus status;
     private String department;
+    private Long departmentId;
     private String title;
+    private String workEmail;
+    private String employmentType;
+    private Long reportsToMemberId;
+    private String reportsToMemberName;
     private String phone;
     private String location;
     private String timeZone;

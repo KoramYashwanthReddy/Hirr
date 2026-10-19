@@ -25,8 +25,19 @@ public class UpdateMemberRoleRequest {
     @Size(max = 100, message = "Department must not exceed 100 characters")
     private String department;
 
+    private Long departmentId;
+
     @Size(max = 100, message = "Title must not exceed 100 characters")
     private String title;
+
+    @jakarta.validation.constraints.Email(message = "Invalid work email format")
+    @Size(max = 150, message = "Work email must not exceed 150 characters")
+    private String workEmail;
+
+    @Size(max = 50, message = "Employment type must not exceed 50 characters")
+    private String employmentType;
+
+    private Long reportsToMemberId;
 
     @Size(max = 30, message = "Phone must not exceed 30 characters")
     private String phone;

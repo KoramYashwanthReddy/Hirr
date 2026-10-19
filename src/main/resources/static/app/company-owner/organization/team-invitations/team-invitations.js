@@ -1278,6 +1278,10 @@ function setupEditRoleModal() {
             const role = document.getElementById('co-er-role')?.value;
             const dept = document.getElementById('co-er-dept')?.value;
             const scope = document.getElementById('co-er-scope')?.value;
+            const title = document.getElementById('co-er-title')?.value?.trim();
+            const workEmail = document.getElementById('co-er-work-email')?.value?.trim();
+            const phone = document.getElementById('co-er-phone')?.value?.trim();
+            const empType = document.getElementById('co-er-emp-type')?.value;
 
             const submitBtn = form.querySelector('button[type="submit"]');
             if (submitBtn) {
@@ -1290,11 +1294,14 @@ function setupEditRoleModal() {
                     role: role,
                     department: dept,
                     accessType: scope,
-                    title: mapRoleToTitle(role)
+                    title: title || mapRoleToTitle(role),
+                    workEmail: workEmail || null,
+                    phone: phone || null,
+                    employmentType: empType || 'FULL_TIME'
                 });
 
                 if (res && (res.success || res.id || res.data)) {
-                    showNotification('success', `Role and access configuration updated successfully!`);
+                    showNotification('success', `Role and work profile updated successfully!`);
                     closeModal();
                     await loadTeamData();
                 } else {
@@ -1327,6 +1334,18 @@ function openEditRoleModal(member) {
 
     document.getElementById('co-er-member-id').value = member.id || '';
     document.getElementById('co-er-name').value = name;
+
+    const elTitle = document.getElementById('co-er-title');
+    if (elTitle) elTitle.value = member.title || mapRoleToTitle(role);
+
+    const elWorkEmail = document.getElementById('co-er-work-email');
+    if (elWorkEmail) elWorkEmail.value = member.workEmail || member.email || '';
+
+    const elPhone = document.getElementById('co-er-phone');
+    if (elPhone) elPhone.value = member.phone || '';
+
+    const elEmpType = document.getElementById('co-er-emp-type');
+    if (elEmpType) elEmpType.value = member.employmentType || 'FULL_TIME';
     
     const selRole = document.getElementById('co-er-role');
     if (selRole) selRole.value = role.includes('OWNER') ? 'COMPANY_OWNER' : (role.includes('ADMIN') ? 'COMPANY_ADMIN' : role);

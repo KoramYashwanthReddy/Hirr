@@ -275,8 +275,28 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         if (request.getDepartment() != null) {
             targetMember.setDepartment(request.getDepartment());
         }
+        if (request.getDepartmentId() != null) {
+            targetMember.setDepartmentId(request.getDepartmentId());
+        }
         if (request.getTitle() != null) {
             targetMember.setTitle(request.getTitle());
+        }
+        if (request.getWorkEmail() != null) {
+            targetMember.setWorkEmail(request.getWorkEmail().trim());
+        }
+        if (request.getEmploymentType() != null) {
+            targetMember.setEmploymentType(request.getEmploymentType().trim());
+        }
+        if (request.getReportsToMemberId() != null) {
+            if (request.getReportsToMemberId().equals(targetMember.getId())) {
+                throw new BadRequestException("A member cannot report to themselves");
+            }
+            CompanyMember manager = companyMemberRepository.findById(request.getReportsToMemberId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Reporting manager not found with id: " + request.getReportsToMemberId()));
+            if (!manager.getCompany().getId().equals(companyId)) {
+                throw new BadRequestException("Reporting manager must belong to the same company");
+            }
+            targetMember.setReportsTo(manager);
         }
         if (request.getPhone() != null) {
             targetMember.setPhone(request.getPhone());
@@ -913,7 +933,12 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
                 .role(member.getRole() != null ? member.getRole() : CompanyRole.COMPANY_OWNER)
                 .status(member.getStatus() != null ? member.getStatus() : CompanyMemberStatus.ACTIVE)
                 .department(member.getDepartment() != null ? member.getDepartment() : "Management")
+                .departmentId(member.getDepartmentId())
                 .title(member.getTitle() != null ? member.getTitle() : "Company Owner")
+                .workEmail(member.getWorkEmail() != null ? member.getWorkEmail() : email)
+                .employmentType(member.getEmploymentType())
+                .reportsToMemberId(member.getReportsTo() != null ? member.getReportsTo().getId() : null)
+                .reportsToMemberName(member.getReportsTo() != null && member.getReportsTo().getUser() != null ? member.getReportsTo().getUser().getName() : null)
                 .phone(member.getPhone())
                 .location(member.getLocation())
                 .timeZone(member.getTimeZone())
@@ -957,7 +982,12 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
                 .role(base.getRole())
                 .status(base.getStatus())
                 .department(base.getDepartment())
+                .departmentId(base.getDepartmentId())
                 .title(base.getTitle())
+                .workEmail(base.getWorkEmail())
+                .employmentType(base.getEmploymentType())
+                .reportsToMemberId(base.getReportsToMemberId())
+                .reportsToMemberName(base.getReportsToMemberName())
                 .phone(base.getPhone())
                 .location(base.getLocation())
                 .timeZone(base.getTimeZone())
@@ -1013,21 +1043,21 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .email(user.getEmail())
-                .phone(member.getPhone() != null ? member.getPhone() : "+91 98765 43210")
-                .title(member.getTitle() != null ? member.getTitle() : "Company Owner & Founder")
+                .phone(member.getPhone())
+                .title(member.getTitle() != null ? member.getTitle() : "Company Owner")
                 .role(member.getRole() != null ? member.getRole().name() : "COMPANY_OWNER")
                 .department(member.getDepartment() != null ? member.getDepartment() : "Executive Management")
-                .location(member.getLocation() != null ? member.getLocation() : "Bangalore, Karnataka, India")
-                .linkedinUrl(member.getLinkedinUrl() != null ? member.getLinkedinUrl() : "https://www.linkedin.com/in/bhopalreddy")
-                .twitterUrl(member.getTwitterUrl() != null ? member.getTwitterUrl() : "https://twitter.com/bhopalreddy")
-                .githubUrl(member.getGithubUrl() != null ? member.getGithubUrl() : "https://github.com/bhopalreddy")
-                .websiteUrl(member.getWebsiteUrl() != null ? member.getWebsiteUrl() : "https://hirrapp.com")
-                .experience(member.getExperience() != null ? member.getExperience() : "5+ years")
-                .bio(member.getAbout() != null ? member.getAbout() : "Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.")
+                .location(member.getLocation())
+                .linkedinUrl(member.getLinkedinUrl())
+                .twitterUrl(member.getTwitterUrl())
+                .githubUrl(member.getGithubUrl())
+                .websiteUrl(member.getWebsiteUrl())
+                .experience(member.getExperience())
+                .bio(member.getAbout())
                 .skills(skillsList)
-                .emergencyContactName(member.getEmergencyContactName() != null ? member.getEmergencyContactName() : "Rajesh Reddy")
-                .emergencyContactPhone(member.getEmergencyContactPhone() != null ? member.getEmergencyContactPhone() : "+91 98123 45678")
-                .emergencyContactRelation(member.getEmergencyContactRelation() != null ? member.getEmergencyContactRelation() : "Co-Founder / Partner")
+                .emergencyContactName(member.getEmergencyContactName())
+                .emergencyContactPhone(member.getEmergencyContactPhone())
+                .emergencyContactRelation(member.getEmergencyContactRelation())
                 .companyId(member.getCompany().getId())
                 .companyName(member.getCompany().getName())
                 .companyHeadquarters(member.getCompany().getCity() != null ? member.getCompany().getCity() + ", " + member.getCompany().getState() + ", " + member.getCompany().getCountry() : "Bangalore, Karnataka, India")

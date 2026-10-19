@@ -48,17 +48,17 @@ async function loadProfile() {
         }
 
         const user = profile || {
-            name: 'Koram Bhupal Reddy',
-            email: 'bhopalreddy71@gmail.com',
-            primaryEmail: 'bhopalreddy71@gmail.com',
-            phone: '+91 98765 43210',
-            altEmail: 'v.malhotra.personal@gmail.com',
-            title: 'Company Owner & Chief Executive Officer',
-            headline: 'Senior HR Leader & Executive Strategist | Scaling Enterprise Talent, Global Operations & Technology Teams across MNCs',
-            department: 'Executive Management & Board',
-            location: 'Bangalore, Karnataka, India',
-            linkedinUrl: 'https://linkedin.com/in/bhopalreddy',
-            bio: 'Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.'
+            name: '',
+            email: '',
+            primaryEmail: '',
+            phone: '',
+            altEmail: '',
+            title: 'Company Owner',
+            headline: '',
+            department: 'Executive Management',
+            location: '',
+            linkedinUrl: '',
+            bio: ''
         };
 
         originalProfileData = { ...user };
@@ -73,15 +73,15 @@ async function loadProfile() {
  * Populate all UI fields (both Read-Only Display and Modal Form Inputs)
  */
 function populateUI(user) {
-    const displayName = user.name || 'Koram Bhupal Reddy';
-    const displayEmail = user.email || user.primaryEmail || 'bhopalreddy71@gmail.com';
-    const displayPhone = user.phone || '+91 98765 43210';
-    const displayAltEmail = user.altEmail || 'v.malhotra.personal@gmail.com';
-    const displayDept = user.department || 'Executive Management & Board';
-    const displayLoc = user.location || 'Bangalore, Karnataka, India';
-    const displayLinkedin = user.linkedinUrl || user.linkedin || 'https://linkedin.com/in/bhopalreddy';
-    const displayHeadline = user.headline || 'Senior HR Leader & Executive Strategist | Scaling Enterprise Talent, Global Operations & Technology Teams across MNCs';
-    const displayBio = user.bio || 'Company Owner and Super Administrator managing HirrApp workspace, talent acquisition pipelines, and enterprise recruitment.';
+    const displayName = user.name || (user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'Company Owner');
+    const displayEmail = user.email || user.primaryEmail || '';
+    const displayPhone = user.phone || '';
+    const displayAltEmail = user.altEmail || '';
+    const displayDept = user.department || 'Executive Management';
+    const displayLoc = user.location || '';
+    const displayLinkedin = user.linkedinUrl || user.linkedin || '';
+    const displayHeadline = user.headline || (user.title || 'Company Owner');
+    const displayBio = user.bio || user.about || '';
 
     // Hero Text Header
     setElementText('co-hero-name', displayName);

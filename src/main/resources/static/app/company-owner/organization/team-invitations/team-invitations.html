@@ -362,24 +362,51 @@
                 
                 <div>
                     <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Member Name</label>
-                    <input type="text" id="co-er-name" readonly style="width: 100%; padding: 10px 14px; border: 1px solid #E2E8F0; border-radius: 8px; font-size: 14px; color: #475569; background: #F8FAFC; outline: none;">
+                    <input type="text" id="co-er-name" readonly style="width: 100%; padding: 10px 14px; border: 1px solid #E2E8F0; border-radius: 8px; font-size: 14px; color: #475569; background: #F8FAFC; outline: none; box-sizing: border-box;">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div>
+                        <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Job Title</label>
+                        <input type="text" id="co-er-title" placeholder="e.g. Senior Recruiter" style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Employment Type</label>
+                        <select id="co-er-emp-type" style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff; box-sizing: border-box;">
+                            <option value="FULL_TIME">Full Time</option>
+                            <option value="PART_TIME">Part Time</option>
+                            <option value="CONTRACTOR">Contractor</option>
+                            <option value="INTERN">Intern</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div>
+                        <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Work Email</label>
+                        <input type="email" id="co-er-work-email" placeholder="work.email@company.com" style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Work Phone</label>
+                        <input type="text" id="co-er-phone" placeholder="+91 98765 00000" style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff; box-sizing: border-box;">
+                    </div>
                 </div>
 
                 <div>
                     <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Assigned RBAC Role *</label>
-                    <select id="co-er-role" required style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff;">
+                    <select id="co-er-role" required style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff; box-sizing: border-box;">
                         <option value="COMPANY_OWNER">Company Owner (Root Access)</option>
                         <option value="COMPANY_ADMIN">Company Admin (Full Enterprise Access)</option>
                         <option value="RECRUITER">Recruiter (Talent Acquisition)</option>
                         <option value="HIRING_MANAGER">Hiring Manager (Requisition Lead)</option>
                         <option value="SECURITY_OFFICER">Security Officer (Compliance & SOC-2)</option>
-                        <option value="PANEL">Interviewer / Panel Evaluator</option>
+                        <option value="INTERVIEWER">Interviewer / Panel Evaluator</option>
                     </select>
                 </div>
 
                 <div>
                     <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Department *</label>
-                    <select id="co-er-dept" required style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff;">
+                    <select id="co-er-dept" required style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff; box-sizing: border-box;">
                         <option value="Executive Management">Executive Management</option>
                         <option value="People Operations">People Operations</option>
                         <option value="Talent Acquisition">Talent Acquisition & Pools</option>
@@ -391,7 +418,7 @@
 
                 <div>
                     <label style="display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Access Scope & Authority</label>
-                    <select id="co-er-scope" style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff;">
+                    <select id="co-er-scope" style="width: 100%; padding: 10px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; color: #0F172A; outline: none; background: #fff; box-sizing: border-box;">
                         <option value="FULL">FULL • Global Enterprise Admin</option>
                         <option value="RECRUITMENT">RECRUITMENT • Job Posting & Sourcing</option>
                         <option value="DEPARTMENT">DEPARTMENT • Assigned Department Only</option>

@@ -54,8 +54,21 @@ public class CompanyMember {
     @Column(name = "department", length = 100)
     private String department;
 
+    @Column(name = "department_id")
+    private Long departmentId;
+
     @Column(name = "title", length = 100)
     private String title;
+
+    @Column(name = "work_email", length = 150)
+    private String workEmail;
+
+    @Column(name = "employment_type", length = 50)
+    private String employmentType;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reports_to_member_id")
+    private CompanyMember reportsTo;
 
     @Column(name = "phone", length = 30)
     private String phone;

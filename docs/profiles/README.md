@@ -38,14 +38,14 @@ To maintain repository cleanliness and organizational consistency:
 | **10** | Canonical Company Profile & Organization Information Management | [HIRRAPP_PROFILES_MODULE_10_CANONICAL_COMPANY_PROFILE_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_10_CANONICAL_COMPANY_PROFILE_IMPLEMENTATION.md) | Completed |
 | **11** | Company Branding, Logo, Cover Banner, Media & Social Links Management | [HIRRAPP_PROFILES_MODULE_11_COMPANY_BRANDING_MEDIA_SOCIAL_LINKS_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_11_COMPANY_BRANDING_MEDIA_SOCIAL_LINKS_IMPLEMENTATION.md) | Completed |
 | **12** | Public Company Profile, Employer Branding and Company Careers Page | [HIRRAPP_PROFILES_MODULE_12_PUBLIC_COMPANY_PROFILE_CAREERS_PAGE_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_12_PUBLIC_COMPANY_PROFILE_CAREERS_PAGE_IMPLEMENTATION.md) | Completed |
+| **13** | Company-Specific Member Work Profiles and Professional Identity | [HIRRAPP_PROFILES_MODULE_13_COMPANY_MEMBER_WORK_PROFILES_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_13_COMPANY_MEMBER_WORK_PROFILES_IMPLEMENTATION.md) | Completed |
 
 ---
 
-## Roadmap: Upcoming Modules (Modules 13–28)
+## Roadmap: Upcoming Modules (Modules 14–28)
 
 Future implementation reports must be placed in `docs/profiles/`:
 
-- **Module 13:** Company-Scoped Member Work Profile & Professional Identity
 - **Module 14:** Full Company Membership Management, Invitations & Access Delegation
 - **Module 15:** Candidate Public Profile, Vanity URL & SEO Optimization
 - **Module 16:** Candidate Profile Privacy, Recruiter Visibility & Signal Controls
