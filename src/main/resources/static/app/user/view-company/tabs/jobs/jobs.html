@@ -8,8 +8,8 @@
     <!-- 1. SEARCH & FILTERS HEADER CARD -->
     <div class="co-jobs-search-card">
         <div class="co-jobs-search-header">
-            <h2 class="co-jobs-search-title" id="co-jobs-tab-title">Explore Opportunities at Google</h2>
-            <span class="co-jobs-count-badge" id="co-jobs-header-count">12 Open Roles</span>
+            <h2 class="co-jobs-search-title" id="co-jobs-tab-title">Explore Opportunities</h2>
+            <span class="co-jobs-count-badge" id="co-jobs-header-count">0 Open Roles</span>
         </div>
 
         <!-- Inputs Row -->
@@ -21,34 +21,25 @@
 
             <select id="co-jobs-location-select" class="co-jobs-select">
                 <option value="">All Locations</option>
-                <option value="Hyderabad">Hyderabad / Bengaluru, India</option>
-                <option value="Mountain View">Mountain View, CA, US</option>
-                <option value="London">London, UK</option>
-                <option value="Zurich">Zurich, Switzerland</option>
-                <option value="Remote">Remote / Flexible</option>
             </select>
 
             <select id="co-jobs-dept-select" class="co-jobs-select">
                 <option value="">All Functions</option>
-                <option value="Engineering">Software Engineering</option>
-                <option value="Cloud">Cloud Infrastructure &amp; DevOps</option>
-                <option value="AI">AI &amp; Deep Learning Research</option>
-                <option value="Product">Product &amp; Data Science</option>
+            </select>
+
+            <select id="co-jobs-type-select" class="co-jobs-select">
+                <option value="">All Types</option>
             </select>
         </div>
 
         <!-- Quick Filter Pills -->
         <div class="co-jobs-filter-pills" id="co-jobs-filter-pills">
-            <button class="co-filter-pill active" data-filter="all">All Roles (12)</button>
-            <button class="co-filter-pill" data-filter="Engineering">Software Engineering (6)</button>
-            <button class="co-filter-pill" data-filter="Cloud">Cloud &amp; DevOps (3)</button>
-            <button class="co-filter-pill" data-filter="AI">AI Research (3)</button>
-            <button class="co-filter-pill" data-filter="Remote">Remote Roles (4)</button>
+            <button class="co-filter-pill active" data-filter="all">All Roles</button>
         </div>
     </div>
 
     <!-- 2. FEATURED SPOTLIGHT JOB BANNER -->
-    <div class="co-job-spotlight-card" id="co-job-spotlight-box">
+    <div class="co-job-spotlight-card" id="co-job-spotlight-box" style="display: none;">
         <div class="co-spotlight-tag">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             Featured Priority Role
@@ -56,189 +47,52 @@
 
         <div class="co-spotlight-title-row">
             <div>
-                <h3 class="co-spotlight-title" id="co-spotlight-job-title">Senior Staff Software Engineer – Distributed Cloud Infrastructure</h3>
-                <div style="font-size:0.84rem; color:#0A66C2; font-weight:600; margin-top:3px;" id="co-spotlight-dept">Google Cloud Platform &bull; Bengaluru / Hyderabad (Hybrid)</div>
+                <h3 class="co-spotlight-title" id="co-spotlight-job-title"></h3>
+                <div style="font-size:0.84rem; color:var(--co-primary, #0A66C2); font-weight:600; margin-top:3px;" id="co-spotlight-dept"></div>
             </div>
-            <a href="/app/user/job-detail/job-detail.html?id=101" class="co-btn co-btn-primary" style="height:36px; padding:0 18px; font-weight:600; flex-shrink:0;">
+            <a href="#" id="co-spotlight-apply-btn" class="co-btn co-btn-primary" style="height:36px; padding:0 18px; font-weight:600; flex-shrink:0;">
                 1-Click Apply
             </a>
         </div>
 
-        <p class="co-spotlight-desc" id="co-spotlight-desc">
-            Lead architectural design and high-availability zero-downtime microservices scaling across core distributed storage and vector indexing engine. Collaborate directly with senior principal architects to build sub-50ms query latency infrastructure.
-        </p>
+        <p class="co-spotlight-desc" id="co-spotlight-desc"></p>
 
-        <div class="co-spotlight-meta-tags">
-            <span class="co-spotlight-tag-item">Full-time</span>
-            <span class="co-spotlight-tag-item">Java / Go</span>
-            <span class="co-spotlight-tag-item">Kubernetes Engine</span>
-            <span class="co-spotlight-tag-item">Microservices</span>
-            <span class="co-spotlight-tag-item" style="color:#16A34A; background:#F0FDF4; border-color:#BBF7D0; font-weight:600;">₹45L - ₹75L / yr</span>
-        </div>
+        <div class="co-spotlight-meta-tags" id="co-spotlight-tags"></div>
     </div>
 
     <!-- 3. OPEN POSITIONS LIST -->
     <div class="co-jobs-list-card">
         <div class="co-card-header" style="margin-bottom:16px;">
             <h3 class="co-card-title">All Open Positions</h3>
-            <span style="font-size:0.82rem; color:#64748B;">Showing active openings</span>
+            <span style="font-size:0.82rem; color:#64748B;" id="co-jobs-list-status">Showing published openings</span>
         </div>
 
-        <div id="co-jobs-full-list">
-            <!-- Job Card Item 1 -->
-            <div class="co-job-card-item" data-dept="Engineering" data-loc="Hyderabad">
-                <div class="co-job-item-main">
-                    <a href="/app/user/job-detail/job-detail.html?id=101" class="co-job-item-title">Senior Staff Software Engineer – Distributed Cloud Infrastructure</a>
-                    <div class="co-job-item-dept">Google Cloud Platform &bull; Bengaluru / Hyderabad (Hybrid)</div>
-                    <div class="co-job-item-tags">
-                        <span class="co-job-pill">Full-time</span>
-                        <span class="co-job-pill">Senior Level</span>
-                        <span class="co-job-pill">Java / Go</span>
-                        <span class="co-job-pill">Kubernetes</span>
-                        <span class="co-job-pill highlight">₹45L - ₹75L / yr</span>
-                    </div>
-                </div>
-                <div class="co-job-item-right">
-                    <span class="co-job-posted-time">2 days ago</span>
-                    <a href="/app/user/job-detail/job-detail.html?id=101" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
-                </div>
-            </div>
-
-            <!-- Job Card Item 2 -->
-            <div class="co-job-card-item" data-dept="Cloud" data-loc="Mountain View">
-                <div class="co-job-item-main">
-                    <a href="/app/user/job-detail/job-detail.html?id=102" class="co-job-item-title">Lead DevOps &amp; Site Reliability Architect (SRE)</a>
-                    <div class="co-job-item-dept">Google Core Infrastructure &bull; Mountain View, CA / Remote</div>
-                    <div class="co-job-item-tags">
-                        <span class="co-job-pill">Full-time</span>
-                        <span class="co-job-pill">Architect</span>
-                        <span class="co-job-pill">SRE</span>
-                        <span class="co-job-pill">Distributed Systems</span>
-                        <span class="co-job-pill highlight">$180k - $240k / yr</span>
-                    </div>
-                </div>
-                <div class="co-job-item-right">
-                    <span class="co-job-posted-time">3 days ago</span>
-                    <a href="/app/user/job-detail/job-detail.html?id=102" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
-                </div>
-            </div>
-
-            <!-- Job Card Item 3 -->
-            <div class="co-job-card-item" data-dept="AI" data-loc="London">
-                <div class="co-job-item-main">
-                    <a href="/app/user/job-detail/job-detail.html?id=103" class="co-job-item-title">Principal AI Research &amp; Vector Indexing Lead</a>
-                    <div class="co-job-item-dept">Google DeepMind &bull; London / San Francisco</div>
-                    <div class="co-job-item-tags">
-                        <span class="co-job-pill">Full-time</span>
-                        <span class="co-job-pill">Lead</span>
-                        <span class="co-job-pill">Python / C++</span>
-                        <span class="co-job-pill">LLM Systems</span>
-                        <span class="co-job-pill highlight">Competitive Equity + Bonus</span>
-                    </div>
-                </div>
-                <div class="co-job-item-right">
-                    <span class="co-job-posted-time">5 days ago</span>
-                    <a href="/app/user/job-detail/job-detail.html?id=103" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
-                </div>
-            </div>
-
-            <!-- Job Card Item 4 -->
-            <div class="co-job-card-item" data-dept="Engineering" data-loc="Remote">
-                <div class="co-job-item-main">
-                    <a href="/app/user/job-detail/job-detail.html?id=104" class="co-job-item-title">Staff Frontend Systems Engineer – Angular &amp; Web Platform</a>
-                    <div class="co-job-item-dept">Google Web Platform &bull; Remote (US / EMEA)</div>
-                    <div class="co-job-item-tags">
-                        <span class="co-job-pill">Full-time</span>
-                        <span class="co-job-pill">Staff</span>
-                        <span class="co-job-pill">TypeScript</span>
-                        <span class="co-job-pill">Performance Optimization</span>
-                        <span class="co-job-pill highlight">$160k - $210k / yr</span>
-                    </div>
-                </div>
-                <div class="co-job-item-right">
-                    <span class="co-job-posted-time">1 week ago</span>
-                    <a href="/app/user/job-detail/job-detail.html?id=104" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
-                </div>
-            </div>
-
-            <!-- Job Card Item 5 -->
-            <div class="co-job-card-item" data-dept="Product" data-loc="Mountain View">
-                <div class="co-job-item-main">
-                    <a href="/app/user/job-detail/job-detail.html?id=105" class="co-job-item-title">Group Product Manager – Enterprise Generative AI</a>
-                    <div class="co-job-item-dept">Google Workspace &bull; Mountain View, CA</div>
-                    <div class="co-job-item-tags">
-                        <span class="co-job-pill">Full-time</span>
-                        <span class="co-job-pill">Management</span>
-                        <span class="co-job-pill">AI Strategy</span>
-                        <span class="co-job-pill">Product Growth</span>
-                        <span class="co-job-pill highlight">$190k - $250k / yr</span>
-                    </div>
-                </div>
-                <div class="co-job-item-right">
-                    <span class="co-job-posted-time">1 week ago</span>
-                    <a href="/app/user/job-detail/job-detail.html?id=105" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
-                </div>
-            </div>
-
-            <!-- Job Card Item 6 -->
-            <div class="co-job-card-item" data-dept="Engineering" data-loc="Hyderabad">
-                <div class="co-job-item-main">
-                    <a href="/app/user/job-detail/job-detail.html?id=106" class="co-job-item-title">Software Engineer II – Backend Microservices (Java/Spring Boot)</a>
-                    <div class="co-job-item-dept">Google Pay &bull; Hyderabad, India</div>
-                    <div class="co-job-item-tags">
-                        <span class="co-job-pill">Full-time</span>
-                        <span class="co-job-pill">Mid Level</span>
-                        <span class="co-job-pill">Java / Spring Boot</span>
-                        <span class="co-job-pill">Distributed Caching</span>
-                        <span class="co-job-pill highlight">₹28L - ₹42L / yr</span>
-                    </div>
-                </div>
-                <div class="co-job-item-right">
-                    <span class="co-job-posted-time">2 weeks ago</span>
-                    <a href="/app/user/job-detail/job-detail.html?id=106" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px;">1-Click Apply</a>
-                </div>
-            </div>
+        <!-- Loading State -->
+        <div id="co-jobs-loading" style="display:none; padding:32px 16px; text-align:center; color:#64748B;">
+            <div style="display:inline-block; width:24px; height:24px; border:3px solid #E2E8F0; border-top-color:var(--co-primary, #2563EB); border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+            <p style="margin-top:8px; font-size:0.85rem;">Loading available positions...</p>
         </div>
-    </div>
 
-    <!-- 4. RECRUITMENT & BENEFITS SUMMARY -->
-    <div class="co-jobs-culture-summary">
-        <div class="co-card-header">
-            <h3 class="co-card-title">Innovation &amp; Working Experience</h3>
-            <a href="/app/user/jobs/jobs.html" class="co-link-btn">Explore all HirrApp jobs &rsaquo;</a>
+        <!-- Empty State -->
+        <div id="co-jobs-empty-state" style="display:none; padding:48px 24px; text-align:center;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#F1F5F9; color:#64748B; display:inline-flex; align-items:center; justify-content:center; margin-bottom:12px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            </div>
+            <h4 style="margin:0 0 6px; font-size:1rem; font-weight:600; color:#0F172A;" id="co-jobs-empty-title">No Open Positions</h4>
+            <p style="margin:0; font-size:0.85rem; color:#64748B; max-width:400px; margin-inline:auto;" id="co-jobs-empty-desc">
+                There are currently no active published roles matching your criteria. Please check back later.
+            </p>
         </div>
-        <p style="font-size:0.84rem; color:#475569; margin:0 0 12px; line-height:1.5;">
-            Our hiring process evaluates problem solving, systems architecture, coding proficiency, and collaborative impact. All candidate applications submitted through HirrApp receive prioritized recruitment review.
-        </p>
 
-        <div class="co-jobs-benefits-grid">
-            <div class="co-jobs-benefit-card">
-                <div class="co-jobs-benefit-icon" style="background:#E0F2FE; color:#0284C7;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-                </div>
-                <h4 class="co-jobs-benefit-title">Healthcare</h4>
-                <p class="co-jobs-benefit-desc">Comprehensive medical, dental, vision, and mental wellness coverage.</p>
-            </div>
-            <div class="co-jobs-benefit-card">
-                <div class="co-jobs-benefit-icon" style="background:#F0FDF4; color:#16A34A;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                </div>
-                <h4 class="co-jobs-benefit-title">Hybrid Work</h4>
-                <p class="co-jobs-benefit-desc">Flexible hybrid work models with home office stipends.</p>
-            </div>
-            <div class="co-jobs-benefit-card">
-                <div class="co-jobs-benefit-icon" style="background:#FEF3C7; color:#D97706;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                </div>
-                <h4 class="co-jobs-benefit-title">Learning Budget</h4>
-                <p class="co-jobs-benefit-desc">Generative AI learning stipends &amp; conference sponsorship.</p>
-            </div>
-            <div class="co-jobs-benefit-card">
-                <div class="co-jobs-benefit-icon" style="background:#F3E8FF; color:#9333EA;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-                </div>
-                <h4 class="co-jobs-benefit-title">Generous PTO</h4>
-                <p class="co-jobs-benefit-desc">Paid leave, parental leave, and annual wellness recharge days.</p>
+        <!-- Dynamic Jobs List -->
+        <div id="co-jobs-full-list"></div>
+
+        <!-- Pagination Controls -->
+        <div id="co-jobs-pagination" style="display:none; margin-top:20px; padding-top:16px; border-top:1px solid #E2E8F0; display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-size:0.82rem; color:#64748B;" id="co-jobs-pagination-info">Showing 1 to 10 of 10</span>
+            <div style="display:flex; gap:8px;">
+                <button class="co-btn co-btn-outline" id="co-jobs-prev-btn" style="height:32px; font-size:0.8rem;" disabled>Previous</button>
+                <button class="co-btn co-btn-outline" id="co-jobs-next-btn" style="height:32px; font-size:0.8rem;" disabled>Next</button>
             </div>
         </div>
     </div>

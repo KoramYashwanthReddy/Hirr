@@ -6,52 +6,39 @@
 <div class="co-life-tab-wrapper">
 
     <!-- 1. LIFE HERO HEADER & PHOTO GALLERY CARD -->
-    <div class="co-life-hero-card">
-        <h2 class="co-life-hero-title" id="co-life-tab-title">Life at Google: Innovation, Inclusion &amp; Workplace</h2>
+    <div class="co-life-hero-card" id="co-life-gallery-section">
+        <h2 class="co-life-hero-title" id="co-life-tab-title">Life &amp; Workplace Culture</h2>
         <p class="co-life-hero-subtitle" id="co-life-tab-subtitle">
-            Explore how engineers, designers, researchers, and project leads collaborate globally to solve complex infrastructure and AI problems while thriving in an empowering environment.
+            Explore our work environment, team collaboration, and organizational identity.
         </p>
 
-        <!-- Photo Gallery Grid -->
-        <div class="co-life-photo-gallery">
-            <div class="co-gallery-item-large">
-                <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1000&q=80" class="co-gallery-img" alt="Google Bay View Campus">
-                <div class="co-gallery-caption">Google Bay View &amp; Modern Headquarters Campus</div>
-            </div>
-            <div class="co-gallery-item-small">
-                <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80" class="co-gallery-img" alt="Team Collaboration">
-                <div class="co-gallery-caption">Engineering Collaborative Workspaces</div>
-            </div>
-            <div class="co-gallery-item-small">
-                <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=600&q=80" class="co-gallery-img" alt="Tech Conference & Talks">
-                <div class="co-gallery-caption">Tech Summit &amp; AI Talks</div>
-            </div>
-        </div>
+        <!-- Dynamic Photo Gallery Grid -->
+        <div class="co-life-photo-gallery" id="co-life-photo-gallery" style="display:flex; flex-wrap:wrap; gap:16px;"></div>
 
-        <!-- Quote Callout -->
-        <div class="co-life-quote-box">
-            <p class="co-life-quote-text" id="co-life-quote-text">
-                &ldquo;At Google, we believe innovation flourishes when diverse perspectives come together to tackle world-scale engineering challenges with autonomy, psychological safety, and creative freedom.&rdquo;
-            </p>
-            <div class="co-life-quote-author" id="co-life-quote-author">&mdash; Sundar Pichai, CEO Alphabet &amp; Google</div>
+        <!-- Empty Gallery State -->
+        <div id="co-life-media-empty" style="display:none; text-align:center; padding:32px 16px; background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:8px; margin-top:16px;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.8" style="margin-bottom:8px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <p style="margin:0; font-size:0.86rem; color:#64748B;">Photos and workplace highlights will be published here by the organization.</p>
         </div>
     </div>
 
-    <!-- 2. WORK AT COMPANY (CULTURE PILLARS GRID) -->
-    <div class="co-card">
+    <!-- 2. WORK ENVIRONMENT OVERVIEW -->
+    <div class="co-card" id="co-life-overview-card">
         <div class="co-card-header">
-            <h3 class="co-card-title">Work at Google: Culture Pillars</h3>
-            <span style="font-size:0.82rem; color:#64748B;">Core foundations of our work environment</span>
+            <h3 class="co-card-title">Working with Us</h3>
+            <span style="font-size:0.82rem; color:#64748B;">Employer Overview</span>
         </div>
 
-        <div class="co-life-pillars-grid">
+        <p id="co-life-company-overview" style="font-size:0.9rem; color:#334155; line-height:1.6; margin:0 0 16px;"></p>
+
+        <div class="co-life-pillars-grid" id="co-life-pillars-grid">
             <div class="co-pillar-card">
                 <div class="co-pillar-icon" style="background:#E0F2FE; color:#0284C7;">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                 </div>
-                <h4 class="co-pillar-title">Continuous Learning &amp; Tech Growth</h4>
+                <h4 class="co-pillar-title">Collaborative Innovation</h4>
                 <p class="co-pillar-desc">
-                    Access to world-class internal tech talks, Generative AI research workshops, tuition reimbursement, and open internal mobility across teams.
+                    Empowering talented individuals to solve meaningful problems with autonomy and shared purpose.
                 </p>
             </div>
 
@@ -59,9 +46,9 @@
                 <div class="co-pillar-icon" style="background:#F0FDF4; color:#16A34A;">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 </div>
-                <h4 class="co-pillar-title">Inclusive Culture &amp; Global ERGs</h4>
+                <h4 class="co-pillar-title">Inclusive Community</h4>
                 <p class="co-pillar-desc">
-                    Over 16 active Employee Resource Groups (ERGs) fostering connection, mentorship, community outreach, and equitable leadership opportunities.
+                    Fostering an open, respectful workplace where diverse backgrounds and perspectives are valued.
                 </p>
             </div>
 
@@ -69,144 +56,20 @@
                 <div class="co-pillar-icon" style="background:#FEF3C7; color:#D97706;">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                 </div>
-                <h4 class="co-pillar-title">Scalable High Impact Architecture</h4>
+                <h4 class="co-pillar-title">Growth &amp; Development</h4>
                 <p class="co-pillar-desc">
-                    Engineers build zero-downtime microservices, low-latency search indices, and scalable cloud infra impacting billions of global users daily.
+                    Providing opportunities for continuous learning, technical mastery, and career progression.
                 </p>
             </div>
 
             <div class="co-pillar-card">
                 <div class="co-pillar-icon" style="background:#F3E8FF; color:#9333EA;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                 </div>
-                <h4 class="co-pillar-title">Sustainable &amp; Green Engineering</h4>
+                <h4 class="co-pillar-title">Transparent Recognition</h4>
                 <p class="co-pillar-desc">
-                    Developing 24/7 carbon-free data center technologies, eco-friendly routing algorithms, and zero-waste operational hardware packaging.
+                    Recognizing impactful contributions and rewarding dedication to excellence and client success.
                 </p>
-            </div>
-        </div>
-    </div>
-
-    <!-- 3. CAMPUS & WALK-THROUGH HIGHLIGHTS -->
-    <div class="co-card">
-        <div class="co-card-header">
-            <h3 class="co-card-title">Campus &amp; Walk-Through Highlights</h3>
-            <span class="co-link-btn">Explore global offices &rsaquo;</span>
-        </div>
-
-        <div class="co-campus-grid">
-            <div class="co-campus-card">
-                <img src="https://images.unsplash.com/photo-1541888946425-d0fbb186a5b7?auto=format&fit=crop&w=600&q=80" class="co-campus-card-img" alt="Eco Architecture">
-                <div class="co-campus-card-body">
-                    <h4 class="co-campus-card-title">Bay View Eco Architecture</h4>
-                    <p class="co-campus-card-desc">100% dragon-scale solar canopy design powering sustainable campus micro-grids.</p>
-                </div>
-            </div>
-
-            <div class="co-campus-card">
-                <img src="https://images.unsplash.com/photo-1565895405138-6c3a1555da6a?auto=format&fit=crop&w=600&q=80" class="co-campus-card-img" alt="Culinary & Wellness">
-                <div class="co-campus-card-body">
-                    <h4 class="co-campus-card-title">Culinary &amp; Workplace Cafes</h4>
-                    <p class="co-campus-card-desc">Gourmet organic dining, barista bars, micro-kitchens, and wellness nutritionists.</p>
-                </div>
-            </div>
-
-            <div class="co-campus-card">
-                <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=600&q=80" class="co-campus-card-img" alt="Innovation Spaces">
-                <div class="co-campus-card-body">
-                    <h4 class="co-campus-card-title">Hardware &amp; Robotics Labs</h4>
-                    <p class="co-campus-card-desc">State-of-the-art Pixel silicon testing, Tensor TPU clusters, and quantum computing spaces.</p>
-                </div>
-            </div>
-
-            <div class="co-campus-card">
-                <img src="https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?auto=format&fit=crop&w=600&q=80" class="co-campus-card-img" alt="Pet Friendly Workplace">
-                <div class="co-campus-card-body">
-                    <h4 class="co-campus-card-title">Pet-Friendly &amp; Green Spaces</h4>
-                    <p class="co-campus-card-desc">Dog-friendly campus policies, outdoor workspaces, walking trails, and fitness hubs.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 4. DIVERSITY, EQUITY & INCLUSION -->
-    <div class="co-card">
-        <div class="co-card-header">
-            <h3 class="co-card-title">Diversity, Equity &amp; Belonging</h3>
-            <span style="font-size:0.8rem; color:#137333; font-weight:600;">✓ Verified ERG Programs</span>
-        </div>
-        <p style="font-size:0.84rem; color:#475569; margin:0 0 12px; line-height:1.5;">
-            We build tools for everyone, so our workforce must reflect the global community we serve. Our ERGs sponsor mentorship, executive roundtables, and community summits worldwide.
-        </p>
-
-        <div class="co-dei-badges">
-            <span class="co-dei-badge">Women@Google</span>
-            <span class="co-dei-badge">Black+ Network</span>
-            <span class="co-dei-badge">Pride Alliance</span>
-            <span class="co-dei-badge">Disability Alliance</span>
-            <span class="co-dei-badge">Asian Leadership Network</span>
-            <span class="co-dei-badge">HOLA Latine Group</span>
-            <span class="co-dei-badge">VetNet Military</span>
-        </div>
-    </div>
-
-    <!-- 5. HOLISTIC BENEFITS & WELLBEING -->
-    <div class="co-card">
-        <div class="co-card-header">
-            <h3 class="co-card-title">Holistic Benefits &amp; Wellbeing</h3>
-            <span class="co-link-btn">View benefits guide &rsaquo;</span>
-        </div>
-
-        <div class="co-benefits-grid-4">
-            <div class="co-benefit-box">
-                <h4 class="co-benefit-box-title">Healthcare &amp; Wellness</h4>
-                <p class="co-benefit-box-desc">Top-tier health, dental, vision, second medical opinions, and onsite wellness centers.</p>
-            </div>
-            <div class="co-benefit-box">
-                <h4 class="co-benefit-box-title">Financial Growth &amp; GSUs</h4>
-                <p class="co-benefit-box-desc">Competitive base pay, annual performance bonuses, Alphabet stock grants (GSUs), and 401(k) matching.</p>
-            </div>
-            <div class="co-benefit-box">
-                <h4 class="co-benefit-box-title">Flexible Work &amp; Time Off</h4>
-                <p class="co-benefit-box-desc">Hybrid 3/2 work model, 4 work-from-anywhere weeks per year, generous PTO, and sabbaticals.</p>
-            </div>
-            <div class="co-benefit-box">
-                <h4 class="co-benefit-box-title">Family &amp; Parental Support</h4>
-                <p class="co-benefit-box-desc">Up to 24 weeks paid parental leave for birthing parents, adoption assistance, and childcare stipends.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- 6. LATEST LIFE & ENGINEERING ARTICLES -->
-    <div class="co-card">
-        <div class="co-card-header">
-            <h3 class="co-card-title">Life &amp; Tech Culture Articles</h3>
-            <span class="co-link-btn">Browse Google Blog &rsaquo;</span>
-        </div>
-
-        <div class="co-life-blogs-list">
-            <div class="co-life-blog-item">
-                <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=200&q=80" class="co-life-blog-img" alt="Blog 1">
-                <div>
-                    <a href="javascript:void(0)" class="co-life-blog-title">Behind the Code: How Google Engineers Built Sub-50ms TPU Microservices</a>
-                    <div class="co-life-blog-meta">Google Cloud Engineering Blog &bull; 4 min read &bull; Oct 2026</div>
-                </div>
-            </div>
-
-            <div class="co-life-blog-item">
-                <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=200&q=80" class="co-life-blog-img" alt="Blog 2">
-                <div>
-                    <a href="javascript:void(0)" class="co-life-blog-title">Culture &amp; Belonging: Spotlighting Women in AI Research at DeepMind</a>
-                    <div class="co-life-blog-meta">Google Careers &amp; Culture &bull; 6 min read &bull; Sep 2026</div>
-                </div>
-            </div>
-
-            <div class="co-life-blog-item">
-                <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=200&q=80" class="co-life-blog-img" alt="Blog 3">
-                <div>
-                    <a href="javascript:void(0)" class="co-life-blog-title">Inside Bay View: Designing a 100% Carbon-Free Energy Office Campus</a>
-                    <div class="co-life-blog-meta">Google Sustainability &bull; 5 min read &bull; Aug 2026</div>
-                </div>
             </div>
         </div>
     </div>

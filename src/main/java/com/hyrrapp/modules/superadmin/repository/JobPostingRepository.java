@@ -44,6 +44,24 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
                                       @Param("location") String location,
                                       Pageable pageable);
 
+    @Query("SELECT j FROM JobPosting j WHERE " +
+           "j.companyId = :companyId AND " +
+           "(j.status IS NULL OR UPPER(j.status) = 'ACTIVE') AND " +
+           "(:query IS NULL OR :query = '' OR " +
+           " LOWER(COALESCE(j.title, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(j.department, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(j.location, '')) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(COALESCE(j.skills, '')) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
+           "(:department IS NULL OR :department = '' OR :department = 'ALL' OR LOWER(COALESCE(j.department, '')) = LOWER(:department)) AND " +
+           "(:location IS NULL OR :location = '' OR :location = 'ALL' OR LOWER(COALESCE(j.location, '')) LIKE LOWER(CONCAT('%', :location, '%'))) AND " +
+           "(:employmentType IS NULL OR :employmentType = '' OR :employmentType = 'ALL' OR LOWER(COALESCE(j.employmentType, '')) LIKE LOWER(CONCAT('%', :employmentType, '%')))")
+    Page<JobPosting> findPublicCompanyJobs(@Param("companyId") Long companyId,
+                                          @Param("query") String query,
+                                          @Param("department") String department,
+                                          @Param("location") String location,
+                                          @Param("employmentType") String employmentType,
+                                          Pageable pageable);
+
     java.util.List<JobPosting> findByCompanyId(Long companyId);
 
     long countByCompanyId(Long companyId);

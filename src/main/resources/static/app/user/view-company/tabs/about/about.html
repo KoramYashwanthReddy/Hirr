@@ -9,383 +9,70 @@
     <div class="co-card" id="about-sec-overview">
         <div class="co-card-header">
             <h2 class="co-card-title">Company Overview</h2>
-            <a href="#about-sec-details" class="co-link-btn">Organization structured overview &rsaquo;</a>
+            <span class="co-link-btn" id="co-about-industry-badge"></span>
         </div>
 
         <!-- Mission Statement Box -->
-        <div class="co-mission-callout">
-            <div class="co-mission-label">Official Mission Statement</div>
-            <div class="co-mission-text" id="co-about-mission">
-                &ldquo;To organize the world's information and make it universally accessible and useful.&rdquo;
-            </div>
+        <div class="co-mission-callout" id="co-about-mission-box" style="display:none;">
+            <div class="co-mission-label">Tagline &amp; Mission</div>
+            <div class="co-mission-text" id="co-about-mission"></div>
         </div>
 
-        <p class="co-about-paragraph" id="co-about-full-desc">
-            Google LLC is an American multinational technology corporation specializing in online advertising, search engine technology, cloud computing, computer software, quantum computing, e-commerce, artificial intelligence, and consumer electronics. It has been referred to as "the most powerful company in the world" and as one of the world's most valuable brands due to its market dominance, data collection, and technological advantages in the area of artificial intelligence. Google's parent company Alphabet Inc. is considered one of the Big Five American information technology companies, alongside Amazon, Apple, Meta, and Microsoft.
-        </p>
+        <p class="co-about-paragraph" id="co-about-full-desc" style="font-size:0.92rem; color:#334155; line-height:1.65; margin:0 0 16px;"></p>
 
         <!-- Overview Details Grid -->
         <div class="co-details-grid" id="about-sec-details">
-            <div class="co-detail-box">
+            <div class="co-detail-box" id="co-box-hq">
                 <div class="co-detail-label">Headquarters</div>
-                <div class="co-detail-val" id="co-about-hq">Mountain View, 1600 Amphitheatre Pkwy, Mountain View, CA 94043</div>
+                <div class="co-detail-val" id="co-about-hq">—</div>
             </div>
-            <div class="co-detail-box">
+            <div class="co-detail-box" id="co-box-founded">
                 <div class="co-detail-label">Founded</div>
-                <div class="co-detail-val" id="co-about-founded">September 4, 1998, Menlo Park, CA (by Larry Page &amp; Sergey Brin)</div>
+                <div class="co-detail-val" id="co-about-founded">—</div>
             </div>
-            <div class="co-detail-box">
-                <div class="co-detail-label">Company Size</div>
-                <div class="co-detail-val" id="co-about-size">182,000+ full-time employees</div>
+            <div class="co-detail-box" id="co-box-size">
+                <div class="co-detail-label">Organization Size</div>
+                <div class="co-detail-val" id="co-about-size">—</div>
             </div>
-            <div class="co-detail-box">
-                <div class="co-detail-label">Specialties</div>
-                <div class="co-detail-val" id="co-about-specialties">Search, Cloud, AI, Android, Hardware, YouTube, Web &amp; Mobile Platforms</div>
+            <div class="co-detail-box" id="co-box-type">
+                <div class="co-detail-label">Organization Type</div>
+                <div class="co-detail-val" id="co-about-type">—</div>
             </div>
-        </div>
-    </div>
-
-    <!-- 2. COMPANY FACTS & FAST STATS -->
-    <div class="co-card" id="about-sec-stats">
-        <div class="co-card-header">
-            <h2 class="co-card-title">Company Facts &amp; Fast Stats</h2>
-        </div>
-
-        <div class="co-stats-grid">
-            <div class="co-stat-box">
-                <div class="co-stat-num">182,000+</div>
-                <div class="co-stat-label">Global Employees</div>
+            <div class="co-detail-box" id="co-box-industry">
+                <div class="co-detail-label">Industry</div>
+                <div class="co-detail-val" id="co-about-industry">—</div>
             </div>
-            <div class="co-stat-box">
-                <div class="co-stat-num">50+</div>
-                <div class="co-stat-label">Countries Operational</div>
-            </div>
-            <div class="co-stat-box">
-                <div class="co-stat-num">$300B+</div>
-                <div class="co-stat-label">Annual Revenue</div>
-            </div>
-            <div class="co-stat-box">
-                <div class="co-stat-num">25+</div>
-                <div class="co-stat-label">Major Tech Hubs</div>
-            </div>
-        </div>
-
-        <div class="co-stats-footer-note">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            <span>Global enterprise with 100,000+ engineering headcount across Google Search, DeepMind, Google Cloud, Android, YouTube, Tensor, and Pixel design teams.</span>
-        </div>
-    </div>
-
-    <!-- 3. CORE BUSINESS AREAS & PRODUCT ECOSYSTEM -->
-    <div class="co-card" id="about-sec-products">
-        <div class="co-card-header">
-            <h2 class="co-card-title">Core Business Areas &amp; Product Ecosystem</h2>
-            <span class="co-link-btn">Explore products &amp; services &rsaquo;</span>
-        </div>
-
-        <div class="co-products-grid">
-            <!-- Product 1 -->
-            <div class="co-prod-card">
-                <div class="co-prod-header">
-                    <div class="co-prod-icon" style="background:#E0F2FE; color:#0284C7;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3"/><path d="M15 1v3"/><path d="M9 20v3"/><path d="M15 20v3"/><path d="M20 9h3"/><path d="M20 15h3"/><path d="M1 9h3"/><path d="M1 15h3"/></svg>
-                    </div>
-                    <h3 class="co-prod-title">AI &amp; Deep Learning</h3>
-                </div>
-                <p class="co-prod-desc">
-                    Gemini models, DeepMind research, PaLM, Vertex AI platform, Transformer architecture, TPU v5e clusters, and generative neural search.
-                </p>
-            </div>
-
-            <!-- Product 2 -->
-            <div class="co-prod-card">
-                <div class="co-prod-header">
-                    <div class="co-prod-icon" style="background:#F0FDF4; color:#16A34A;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19h-13a4.5 4.5 0 0 1-.5-8.97A7 7 0 0 1 15.71 8h1.79a4.5 4.5 0 0 1 0 9Z"/></svg>
-                    </div>
-                    <h3 class="co-prod-title">Google Cloud Platform</h3>
-                </div>
-                <p class="co-prod-desc">
-                    Enterprise cloud infrastructure, BigQuery data warehouse, Anthos hybrid cloud, Kubernetes Engine (GKE), and Google Workspace enterprise APIs.
-                </p>
-            </div>
-
-            <!-- Product 3 -->
-            <div class="co-prod-card">
-                <div class="co-prod-header">
-                    <div class="co-prod-icon" style="background:#FEF3C7; color:#D97706;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                    </div>
-                    <h3 class="co-prod-title">Android &amp; Hardware</h3>
-                </div>
-                <p class="co-prod-desc">
-                    Android OS powering 3B+ active devices, Pixel flagship smartphones, Pixel Watch, Nest smart home automation, and custom Google Tensor silicon.
-                </p>
-            </div>
-
-            <!-- Product 4 -->
-            <div class="co-prod-card">
-                <div class="co-prod-header">
-                    <div class="co-prod-icon" style="background:#FEE2E2; color:#DC2626;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-                    </div>
-                    <h3 class="co-prod-title">YouTube &amp; Media</h3>
-                </div>
-                <p class="co-prod-desc">
-                    Global video streaming infrastructure, YouTube Music, YouTube TV, Shorts creator monetization, and multi-region video CDN distribution.
-                </p>
-            </div>
-
-            <!-- Product 5 -->
-            <div class="co-prod-card">
-                <div class="co-prod-header">
-                    <div class="co-prod-icon" style="background:#F3E8FF; color:#9333EA;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    </div>
-                    <h3 class="co-prod-title">Search &amp; Ads Engine</h3>
-                </div>
-                <p class="co-prod-desc">
-                    Google Search Engine, Google Ads, Merchant Center, Maps, Assistant, and Chrome web browser powering the open internet ecosystem.
-                </p>
-            </div>
-
-            <!-- Product 6 -->
-            <div class="co-prod-card">
-                <div class="co-prod-header">
-                    <div class="co-prod-icon" style="background:#E0E7FF; color:#4338CA;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                    </div>
-                    <h3 class="co-prod-title">Developer Platforms</h3>
-                </div>
-                <p class="co-prod-desc">
-                    Chrome V8 engine, TensorFlow ML framework, Flutter UI toolkit, Android Studio, Golang programming language, and Angular web framework.
-                </p>
+            <div class="co-detail-box" id="co-box-website">
+                <div class="co-detail-label">Official Website</div>
+                <div class="co-detail-val" id="co-about-website-val">—</div>
             </div>
         </div>
     </div>
 
-    <!-- 4. LEADERSHIP & EXECUTIVE TEAM -->
-    <div class="co-card" id="about-sec-leadership">
+    <!-- 2. PUBLIC SOCIAL PROFILES & CHANNELS -->
+    <div class="co-card" id="about-sec-social" style="display:none;">
         <div class="co-card-header">
-            <h2 class="co-card-title">Leadership &amp; Executive Team</h2>
-            <span class="co-link-btn">Leadership directory &rsaquo;</span>
+            <h2 class="co-card-title">Official Social Profiles &amp; Web Links</h2>
+            <span style="font-size:0.8rem; color:#64748B;">Verified Channels</span>
         </div>
 
-        <div class="co-leadership-grid">
-            <!-- Executive 1 -->
-            <div class="co-leader-card">
-                <div class="co-leader-avatar" style="background:#0A66C2;">SP</div>
-                <div class="co-leader-info">
-                    <h4 class="co-leader-name">Sundar Pichai</h4>
-                    <div class="co-leader-role">CEO, Alphabet &amp; Google</div>
-                    <div class="co-leader-sub">Joined 2004 &bull; Appointed CEO 2015</div>
-                </div>
-            </div>
-
-            <!-- Executive 2 -->
-            <div class="co-leader-card">
-                <div class="co-leader-avatar" style="background:#2563EB;">RP</div>
-                <div class="co-leader-info">
-                    <h4 class="co-leader-name">Ruth Porat</h4>
-                    <div class="co-leader-role">President &amp; Chief Investment Officer</div>
-                    <div class="co-leader-sub">Former Chief Financial Officer &bull; Alphabet</div>
-                </div>
-            </div>
-
-            <!-- Executive 3 -->
-            <div class="co-leader-card">
-                <div class="co-leader-avatar" style="background:#0D9488;">TK</div>
-                <div class="co-leader-info">
-                    <h4 class="co-leader-name">Thomas Kurian</h4>
-                    <div class="co-leader-role">CEO, Google Cloud</div>
-                    <div class="co-leader-sub">Leading Cloud Infrastructure &amp; AI Enterprise</div>
-                </div>
-            </div>
-
-            <!-- Executive 4 -->
-            <div class="co-leader-card">
-                <div class="co-leader-avatar" style="background:#7C3AED;">PR</div>
-                <div class="co-leader-info">
-                    <h4 class="co-leader-name">Prabhakar Raghavan</h4>
-                    <div class="co-leader-role">Chief Technologist</div>
-                    <div class="co-leader-sub">Overseeing Search, Ads &amp; Knowledge Systems</div>
-                </div>
-            </div>
-
-            <!-- Executive 5 -->
-            <div class="co-leader-card">
-                <div class="co-leader-avatar" style="background:#D97706;">JD</div>
-                <div class="co-leader-info">
-                    <h4 class="co-leader-name">Jeff Dean</h4>
-                    <div class="co-leader-role">Chief Scientist, Google DeepMind</div>
-                    <div class="co-leader-sub">Pioneer of MapReduce, TensorFlow &amp; Distributed AI</div>
-                </div>
-            </div>
-        </div>
+        <div class="co-social-links-grid" id="co-about-social-grid" style="display:flex; flex-wrap:wrap; gap:12px; margin-top:12px;"></div>
     </div>
 
-    <!-- 5. WORKPLACE CULTURE & CORE VALUES -->
-    <div class="co-card" id="about-sec-culture">
+    <!-- 3. PUBLIC CONTACT INFO -->
+    <div class="co-card" id="about-sec-contact" style="display:none;">
         <div class="co-card-header">
-            <h2 class="co-card-title">Workplace Culture &amp; Core Values</h2>
-            <span class="co-link-btn">Our culture &amp; commitments &rsaquo;</span>
+            <h2 class="co-card-title">Official Contact Information</h2>
         </div>
 
-        <div class="co-values-grid">
-            <div class="co-value-card">
-                <div class="co-value-icon-title">
-                    <div class="co-value-num">1</div>
-                    <h3 class="co-value-title">Focus on the user and all else will follow</h3>
-                </div>
-                <p class="co-value-desc">
-                    From search engine algorithms to AI assistants, we prioritize end-user simplicity, high accessibility, zero latency, and universal utility.
-                </p>
+        <div class="co-details-grid" style="margin-top:12px;">
+            <div class="co-detail-box" id="co-box-email" style="display:none;">
+                <div class="co-detail-label">Inquiry Email</div>
+                <div class="co-detail-val" id="co-about-email-val"></div>
             </div>
-
-            <div class="co-value-card">
-                <div class="co-value-icon-title">
-                    <div class="co-value-num">2</div>
-                    <h3 class="co-value-title">It's best to do one thing really, really well</h3>
-                </div>
-                <p class="co-value-desc">
-                    Deep technical excellence in distributed systems, search indexing, microservices infrastructure, and specialized TPU hardware-software co-design.
-                </p>
-            </div>
-
-            <div class="co-value-card">
-                <div class="co-value-icon-title">
-                    <div class="co-value-num">3</div>
-                    <h3 class="co-value-title">Fast is better than slow</h3>
-                </div>
-                <p class="co-value-desc">
-                    Continuous integration deployment, zero-downtime microservice architecture, and rapid technical iteration across engineering teams worldwide.
-                </p>
-            </div>
-
-            <div class="co-value-card">
-                <div class="co-value-icon-title">
-                    <div class="co-value-num">4</div>
-                    <h3 class="co-value-title">Great just isn't good enough</h3>
-                </div>
-                <p class="co-value-desc">
-                    Pushing the boundaries of sustainability, 24/7 carbon-free computing, quantum supremacy, and an equitable, inclusive workplace culture.
-                </p>
-            </div>
-        </div>
-    </div>
-
-    <!-- 6. GLOBAL LOCATIONS & MAJOR TECH HUBS -->
-    <div class="co-card" id="about-sec-locations">
-        <div class="co-card-header">
-            <h2 class="co-card-title">Global Locations &amp; Major Tech Hubs</h2>
-            <span class="co-link-btn">View all 50+ global offices &rsaquo;</span>
-        </div>
-
-        <div class="co-locations-grid">
-            <!-- Location 1 -->
-            <div class="co-loc-card">
-                <div class="co-loc-header">
-                    <h4 class="co-loc-title">Mountain View, CA (HQ)</h4>
-                    <span class="co-loc-tag">Primary HQ</span>
-                </div>
-                <p class="co-loc-desc">
-                    Amphitheatre Pkwy, Googleplex Campus (Search, DeepMind, Pixel, Cloud, Technical Leadership)
-                </p>
-            </div>
-
-            <!-- Location 2 -->
-            <div class="co-loc-card">
-                <div class="co-loc-header">
-                    <h4 class="co-loc-title">New York City, NY</h4>
-                    <span class="co-loc-tag">Tech Hub</span>
-                </div>
-                <p class="co-loc-desc">
-                    Chelsea &amp; St. John's Terminal (Ads, Cloud Infrastructure, Engineering, Search Platform)
-                </p>
-            </div>
-
-            <!-- Location 3 -->
-            <div class="co-loc-card">
-                <div class="co-loc-header">
-                    <h4 class="co-loc-title">Bengaluru &amp; Hyderabad</h4>
-                    <span class="co-loc-tag">India Hub</span>
-                </div>
-                <p class="co-loc-desc">
-                    RMZ Ecoworld &amp; DivyaSree Omega (Google Cloud, Payments, Technical Support, Workspace)
-                </p>
-            </div>
-
-            <!-- Location 4 -->
-            <div class="co-loc-card">
-                <div class="co-loc-header">
-                    <h4 class="co-loc-title">Zurich, Switzerland</h4>
-                    <span class="co-loc-tag">Europe Hub</span>
-                </div>
-                <p class="co-loc-desc">
-                    Europaallee Campus (YouTube, Search, Maps, AI Research, Privacy &amp; Security Engineering)
-                </p>
-            </div>
-
-            <!-- Location 5 -->
-            <div class="co-loc-card">
-                <div class="co-loc-header">
-                    <h4 class="co-loc-title">London, United Kingdom</h4>
-                    <span class="co-loc-tag">UK Hub</span>
-                </div>
-                <p class="co-loc-desc">
-                    King's Cross Campus (DeepMind HQ, Cloud Infrastructure, Developer Operations)
-                </p>
-            </div>
-
-            <!-- Location 6 -->
-            <div class="co-loc-card">
-                <div class="co-loc-header">
-                    <h4 class="co-loc-title">Tokyo, Japan</h4>
-                    <span class="co-loc-tag">Asia Hub</span>
-                </div>
-                <p class="co-loc-desc">
-                    Shibuya Stream Campus (Search, Android, Consumer Hardware, Engineering &amp; AI Research)
-                </p>
-            </div>
-        </div>
-    </div>
-
-    <!-- 7. COMMITMENT TO SUSTAINABILITY & RESPONSIBILITY -->
-    <div class="co-card" id="about-sec-sustainability">
-        <div class="co-card-header">
-            <h2 class="co-card-title">Commitment to Sustainability &amp; Responsibility</h2>
-            <span class="co-link-btn">Sustainability report &rsaquo;</span>
-        </div>
-
-        <div class="co-sustain-grid">
-            <div class="co-sustain-card">
-                <div class="co-sustain-icon" style="background:#E0F2FE; color:#0284C7;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                </div>
-                <h3 class="co-sustain-title">24/7 Carbon-Free Energy</h3>
-                <p class="co-sustain-desc">
-                    Targeting 100% carbon-free energy across all data centers and office campuses by 2030.
-                </p>
-            </div>
-
-            <div class="co-sustain-card">
-                <div class="co-sustain-icon" style="background:#F0FDF4; color:#16A34A;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-                </div>
-                <h3 class="co-sustain-title">Zero Waste to Landfill</h3>
-                <p class="co-sustain-desc">
-                    Implementing zero-waste operational practices and circular economy hardware packaging.
-                </p>
-            </div>
-
-            <div class="co-sustain-card">
-                <div class="co-sustain-icon" style="background:#EFF6FF; color:#2563EB;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-                </div>
-                <h3 class="co-sustain-title">Water Positive Operations</h3>
-                <p class="co-sustain-desc">
-                    Replenishing 120% of the water consumed across global data centers and local communities.
-                </p>
+            <div class="co-detail-box" id="co-box-phone" style="display:none;">
+                <div class="co-detail-label">Telephone</div>
+                <div class="co-detail-val" id="co-about-phone-val"></div>
             </div>
         </div>
     </div>

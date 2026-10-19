@@ -23,12 +23,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const paramCompanyId = urlParams.get('companyId') || urlParams.get('id');
     const paramName = urlParams.get('name') || urlParams.get('company');
+    const paramDomain = urlParams.get('domain');
     const paramTab = urlParams.get('tab');
 
     // 3. Load Company Data
-    await loadCompanyData(paramCompanyId, paramName);
+    await loadCompanyData(paramCompanyId, paramName, paramDomain);
 
-    // 4. Setup Event Listeners (Tabs, Follow, Share)
+    // 4. Setup Event Listeners
     setupEventListeners();
 
     if (paramTab) {
@@ -44,25 +45,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-async function loadCompanyData(paramCompanyId, paramName) {
+async function loadCompanyData(paramCompanyId, paramName, paramDomain) {
     let companyData = null;
 
     if (paramCompanyId) {
         companyData = await viewCompanyApi.getCompanyById(paramCompanyId);
     }
 
+    if (!companyData && paramDomain) {
+        companyData = await viewCompanyApi.getCompanyByDomain(paramDomain);
+    }
+
     if (!companyData && paramName) {
         companyData = await viewCompanyApi.getCompanyByName(paramName);
     }
 
-    if (!companyData && !paramCompanyId && !paramName) {
-        companyData = await viewCompanyApi.getCompanyByName('Google');
+    // If no specific parameter given, fetch the first available published company from search
+    if (!companyData && !paramCompanyId && !paramName && !paramDomain) {
+        try {
+            const similar = await viewCompanyApi.getSimilarCompanies();
+            if (similar && similar.length > 0) {
+                companyData = similar[0];
+            }
+        } catch (e) {
+            companyData = null;
+        }
     }
 
-    currentCompany = companyData || buildFallbackCompany('Google');
-    companyId = currentCompany.companyId || currentCompany.id || 101;
+    if (!companyData) {
+        // Show clean Not-Found state without fabricating fake company records
+        showNotFoundState();
+        return;
+    }
 
-    // Check authoritative follow status
+    currentCompany = companyData;
+    companyId = currentCompany.companyId || currentCompany.id;
+
+    // Check authoritative follow status if available
     if (currentCompany && currentCompany.isFollowing !== undefined) {
         isFollowingCompany = Boolean(currentCompany.isFollowing);
     } else {
@@ -74,32 +93,55 @@ async function loadCompanyData(paramCompanyId, paramName) {
     renderHero(currentCompany);
     renderAboutSection(currentCompany);
     renderAboutTab(currentCompany);
-    renderJobsTab(currentCompany, currentCompany.jobs);
+    renderHomeJobsSpotlight(currentCompany);
+    renderJobsTab(currentCompany);
     renderLifeTab(currentCompany);
     renderSimilarCompanies();
 }
 
+function showNotFoundState() {
+    const mainContainer = document.getElementById('co-main-container');
+    const notFoundState = document.getElementById('co-not-found-state');
+
+    if (mainContainer) mainContainer.style.display = 'none';
+    if (notFoundState) notFoundState.style.display = 'block';
+
+    document.title = 'Company Not Found — HirrApp';
+}
+
 function renderHero(co) {
-    const name = co.name || 'Google';
-    const tagline = co.tagline || 'Organizing the world\'s information and making it universally accessible and useful.';
-    const industry = co.industry || 'Software & Technology';
-    const hq = co.headquarters || 'Mountain View, CA, United States';
-    const size = co.companySize || '100,000+ employees';
-    const logoUrl = co.logoUrl || getLogoForName(name);
-    const bannerUrl = co.bannerUrl || 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1400&q=80';
+    const name = co.name || 'Organization';
+    const tagline = co.tagline || '';
+    const industry = co.industry || '';
+    const hq = co.headquarters || [co.city, co.state, co.country].filter(Boolean).join(', ') || '';
+    const size = co.companySize || '';
+    const logoUrl = co.logoUrl;
+    const bannerUrl = co.bannerUrl;
+
+    // Apply primary and secondary brand colors
+    if (co.primaryBrandColor) {
+        document.documentElement.style.setProperty('--co-primary', co.primaryBrandColor);
+    }
+    if (co.secondaryBrandColor) {
+        document.documentElement.style.setProperty('--co-secondary', co.secondaryBrandColor);
+    }
 
     // Update document title
-    document.title = `${name} — Company Profile | HirrApp`;
+    document.title = `${name} — Company Profile & Careers | HirrApp`;
 
     // Hero Elements
     const nameEl = document.getElementById('co-company-name');
     const taglineEl = document.getElementById('co-tagline');
     const indEl = document.getElementById('co-meta-industry');
+    const indWrap = document.getElementById('co-meta-industry-wrap');
     const hqEl = document.getElementById('co-meta-hq');
+    const hqWrap = document.getElementById('co-meta-hq-wrap');
     const sizeEl = document.getElementById('co-meta-size');
+    const sizeWrap = document.getElementById('co-meta-size-wrap');
     const avatarImg = document.getElementById('co-avatar-img');
     const banner = document.getElementById('co-hero-banner');
     const webTop = document.getElementById('co-website-link-top');
+    const verifiedIcon = document.getElementById('co-verified-icon');
 
     // Mini Left Sidebar Elements
     const miniName = document.getElementById('co-mini-name');
@@ -107,33 +149,96 @@ function renderHero(co) {
     const miniLogo = document.getElementById('co-mini-logo');
 
     if (nameEl) nameEl.textContent = name;
-    if (taglineEl) taglineEl.textContent = tagline;
-    if (indEl) indEl.textContent = industry;
-    if (hqEl) hqEl.textContent = hq;
-    if (sizeEl) sizeEl.textContent = size;
+
+    if (taglineEl) {
+        if (tagline) {
+            taglineEl.textContent = tagline;
+            taglineEl.style.display = 'block';
+        } else {
+            taglineEl.style.display = 'none';
+        }
+    }
+
+    if (indEl && indWrap) {
+        if (industry) {
+            indEl.textContent = industry;
+            indWrap.style.display = 'inline-flex';
+        } else {
+            indWrap.style.display = 'none';
+        }
+    }
+
+    if (hqEl && hqWrap) {
+        if (hq) {
+            hqEl.textContent = hq;
+            hqWrap.style.display = 'inline-flex';
+        } else {
+            hqWrap.style.display = 'none';
+        }
+    }
+
+    if (sizeEl && sizeWrap) {
+        if (size) {
+            sizeEl.textContent = size;
+            sizeWrap.style.display = 'inline-flex';
+        } else {
+            sizeWrap.style.display = 'none';
+        }
+    }
 
     if (miniName) miniName.textContent = name;
-    if (miniInd) miniInd.textContent = industry;
-    if (miniLogo) miniLogo.src = logoUrl;
+    if (miniInd) miniInd.textContent = industry || 'Organization';
 
-    if (avatarImg) {
-        avatarImg.innerHTML = `<img src="${logoUrl}" alt="${escapeHtml(name)}" style="width:85%; height:85%; object-fit:contain;">`;
+    // Logo Avatar
+    if (logoUrl) {
+        if (avatarImg) {
+            avatarImg.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(name)}" style="width:100%; height:100%; object-fit:contain; border-radius:50%;" onerror="this.onerror=null; this.parentElement.innerHTML='<div style=\\'font-weight:700; font-size:1.6rem; color:var(--co-primary, #2563EB);\\'>${escapeHtml(name.charAt(0).toUpperCase())}</div>';">`;
+        }
+        if (miniLogo) {
+            miniLogo.src = logoUrl;
+        }
+    } else {
+        const initials = (name.charAt(0) || 'C').toUpperCase();
+        if (avatarImg) {
+            avatarImg.innerHTML = `<div style="font-weight:700; font-size:1.6rem; color:var(--co-primary, #2563EB);">${escapeHtml(initials)}</div>`;
+        }
+        if (miniLogo) {
+            miniLogo.src = '/assets/favicon.png';
+        }
     }
 
-    if (banner && bannerUrl) {
-        banner.style.backgroundImage = `url("${bannerUrl}")`;
+    // Banner
+    if (banner) {
+        if (bannerUrl) {
+            banner.style.backgroundImage = `url("${escapeHtml(bannerUrl)}")`;
+            banner.style.backgroundSize = 'cover';
+            banner.style.backgroundPosition = 'center';
+        } else {
+            banner.style.background = `linear-gradient(135deg, ${co.primaryBrandColor || '#2563EB'} 0%, ${co.secondaryBrandColor || '#0F172A'} 100%)`;
+        }
     }
 
-    if (webTop && co.website) {
-        webTop.href = co.website;
-        webTop.target = '_blank';
+    // Verification checkmark
+    if (verifiedIcon) {
+        verifiedIcon.style.display = (co.verificationStatus === 'VERIFIED') ? 'inline-block' : 'none';
+    }
+
+    // Official Website Link
+    if (webTop) {
+        if (co.website) {
+            const url = co.website.startsWith('http') ? co.website : `https://${co.website}`;
+            webTop.href = url;
+            webTop.style.display = 'inline-flex';
+        } else {
+            webTop.style.display = 'none';
+        }
     }
 
     // Vanity URL
     const vanityUrl = document.getElementById('co-vanity-url');
     if (vanityUrl) {
-        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        vanityUrl.textContent = `hirr.app/company/${slug}`;
+        const domainOrSlug = co.domain || (co.name ? co.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'company');
+        vanityUrl.textContent = `${window.location.host}/app/user/view-company/view-company.html?companyId=${companyId}`;
     }
 
     // Mount authoritative FollowCounts in Hero subtitle
@@ -204,6 +309,13 @@ function renderHero(co) {
         };
     }
 
+    // Active Jobs count badges
+    const jobsCount = co.activeJobsCount !== undefined ? co.activeJobsCount : 0;
+    const tabCount = document.getElementById('co-tab-jobs-count');
+    const miniJobsBadge = document.getElementById('co-mini-jobs-badge');
+    if (tabCount) tabCount.textContent = jobsCount;
+    if (miniJobsBadge) miniJobsBadge.textContent = jobsCount;
+
     // Synchronize company relationship updates in real time
     if (!window.__coFollowListenerBound) {
         window.__coFollowListenerBound = true;
@@ -220,38 +332,66 @@ function renderHero(co) {
 }
 
 function renderAboutSection(co) {
-    const name = co.name || 'Google';
+    const name = co.name || 'Organization';
+    const homeTitle = document.getElementById('co-home-about-title');
     const descEl = document.getElementById('co-about-description');
-    const descFullEl = document.getElementById('co-about-paragraph-full');
     const gridHq = document.getElementById('co-grid-hq');
     const gridFounded = document.getElementById('co-grid-founded');
     const gridSize = document.getElementById('co-grid-size');
-    const gridSpec = document.getElementById('co-grid-specialties');
+    const gridType = document.getElementById('co-grid-type');
 
-    const aboutMissionEl = document.getElementById('co-about-mission-text');
-    const aboutGridHq = document.getElementById('co-about-grid-hq');
-    const aboutGridFounded = document.getElementById('co-about-grid-founded');
-    const aboutGridSize = document.getElementById('co-about-grid-size');
-    const aboutGridSpec = document.getElementById('co-about-grid-specialties');
-    const aboutTabTitle = document.getElementById('co-about-tab-title');
-    const aboutHeaderTitle = document.getElementById('co-about-header-title');
+    if (homeTitle) homeTitle.textContent = `About ${name}`;
+    if (descEl) descEl.textContent = co.description || `${name} is an active employer on HirrApp.`;
+    if (gridHq) gridHq.textContent = co.headquarters || [co.city, co.state, co.country].filter(Boolean).join(', ') || 'Global';
+    if (gridFounded) gridFounded.textContent = co.foundedYear || co.foundedOnFormatted || '—';
+    if (gridSize) gridSize.textContent = co.companySize || '—';
+    if (gridType) gridType.textContent = co.companyType || 'Privately Held';
+}
 
-    const descText = co.description || `${name} is a leading technology enterprise focused on delivering cutting-edge software solutions and innovation worldwide.`;
+async function renderHomeJobsSpotlight(co) {
+    const listEl = document.getElementById('co-jobs-spotlight-list');
+    if (!listEl) return;
 
-    if (descEl) descEl.textContent = descText;
-    if (descFullEl) descFullEl.textContent = descText;
-    if (gridHq) gridHq.textContent = co.headquarters || 'Mountain View, CA, US';
-    if (gridFounded) gridFounded.textContent = co.foundedOnFormatted || 'September 4, 1998';
-    if (gridSize) gridSize.textContent = co.companySize || '100,000+ employees';
-    if (gridSpec) gridSpec.textContent = co.specialties || 'Search, Cloud, Artificial Intelligence, Mobile, Hardware';
+    const data = await viewCompanyApi.getCompanyJobs(companyId, { page: 0, size: 3 });
+    const jobs = (data && data.content) ? data.content : [];
 
-    if (aboutMissionEl && co.tagline) aboutMissionEl.textContent = `“${co.tagline}”`;
-    if (aboutGridHq) aboutGridHq.textContent = co.headquarters || 'Mountain View, CA, US';
-    if (aboutGridFounded) aboutGridFounded.textContent = co.foundedOnFormatted || 'September 4, 1998';
-    if (aboutGridSize) aboutGridSize.textContent = co.companySize || '100,000+ employees';
-    if (aboutGridSpec) aboutGridSpec.textContent = co.specialties || 'Search, Cloud, Artificial Intelligence, Mobile, Hardware';
-    if (aboutTabTitle) aboutTabTitle.textContent = `About ${name}`;
-    if (aboutHeaderTitle) aboutHeaderTitle.textContent = `About ${name}`;
+    if (jobs.length === 0) {
+        listEl.innerHTML = `
+            <div style="padding:24px 16px; text-align:center; color:#64748B;">
+                <p style="margin:0; font-size:0.88rem;">There are currently no open positions published by ${escapeHtml(co.name || 'this organization')}.</p>
+            </div>
+        `;
+        return;
+    }
+
+    listEl.innerHTML = jobs.map(job => {
+        const jobId = job.id;
+        const title = escapeHtml(job.title || 'Untitled Role');
+        const loc = escapeHtml(job.location || 'Remote / On-site');
+        const dept = escapeHtml(job.department || '');
+        const empType = escapeHtml(job.employmentType || 'Full-time');
+        const salary = escapeHtml(job.salaryRange || '');
+        const applyUrl = `/app/user/job-detail/job-detail.html?id=${jobId}`;
+
+        let deptLoc = loc;
+        if (dept) deptLoc = `${dept} &bull; ${loc}`;
+
+        return `
+            <div class="co-job-card" style="display:flex; justify-content:space-between; align-items:center; padding:14px; border:1px solid #E2E8F0; border-radius:8px; margin-bottom:10px; background:#FFF;">
+                <div style="flex:1; min-width:0; padding-right:12px;">
+                    <a href="${applyUrl}" class="co-job-title" style="font-weight:600; font-size:0.92rem; color:#0F172A; text-decoration:none; display:block; margin-bottom:3px;">${title}</a>
+                    <div style="font-size:0.8rem; color:#64748B; margin-bottom:6px;">${deptLoc}</div>
+                    <div class="co-job-tags" style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <span class="co-job-tag" style="background:#F1F5F9; color:#475569; padding:2px 8px; border-radius:4px; font-size:0.75rem;">${empType}</span>
+                        ${salary ? `<span class="co-job-tag" style="background:#F0FDF4; color:#16A34A; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:600;">${salary}</span>` : ''}
+                    </div>
+                </div>
+                <a href="${applyUrl}" class="co-btn co-btn-primary" style="height:32px; font-size:0.82rem; padding:0 14px; flex-shrink:0; text-decoration:none;">
+                    1-Click Apply
+                </a>
+            </div>
+        `;
+    }).join('');
 }
 
 async function renderSimilarCompanies() {
@@ -259,45 +399,32 @@ async function renderSimilarCompanies() {
     if (!listEl) return;
 
     const similar = await viewCompanyApi.getSimilarCompanies();
-    if (!similar || similar.length === 0) return;
+    if (!similar || similar.length === 0) {
+        listEl.innerHTML = '<p style="font-size:0.82rem; color:#94A3B8; margin:0;">No similar organizations discovered.</p>';
+        return;
+    }
 
-    listEl.innerHTML = similar.map(s => {
-        const logo = s.logoUrl || getLogoForName(s.name);
-        return `
-            <div class="co-side-people-item">
-                <img src="${logo}" class="co-side-avatar" alt="${escapeHtml(s.name)}">
-                <div style="flex:1; min-width:0;">
-                    <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(s.name)}" class="co-side-name">${escapeHtml(s.name)}</a>
-                    <div class="co-side-desc">${escapeHtml(s.industry || 'Technology')} &bull; ${escapeHtml(s.companySize || 'Global')}</div>
+    listEl.innerHTML = similar
+        .filter(s => Number(s.companyId || s.id) !== Number(companyId))
+        .slice(0, 4)
+        .map(s => {
+            const logo = s.logoUrl || '/assets/favicon.png';
+            const sName = escapeHtml(s.name || 'Organization');
+            const sInd = escapeHtml(s.industry || 'Technology');
+            const sSize = escapeHtml(s.companySize || 'Enterprise');
+            const viewUrl = `/app/user/view-company/view-company.html?companyId=${s.companyId || s.id}`;
+
+            return `
+                <div class="co-side-people-item" style="display:flex; align-items:center; gap:10px; padding:6px 0;">
+                    <img src="${logo}" class="co-side-avatar" alt="${sName}" style="width:32px; height:32px; border-radius:6px; object-fit:contain; border:1px solid #E2E8F0;" onerror="this.src='/assets/favicon.png'">
+                    <div style="flex:1; min-width:0;">
+                        <a href="${viewUrl}" class="co-side-name" style="font-size:0.85rem; font-weight:600; color:#0F172A; text-decoration:none; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${sName}</a>
+                        <div class="co-side-desc" style="font-size:0.75rem; color:#64748B;">${sInd} &bull; ${sSize}</div>
+                    </div>
+                    <a href="${viewUrl}" class="co-btn co-btn-outline" style="height:26px; padding:0 10px; font-size:0.75rem; text-decoration:none; display:inline-flex; align-items:center;">View</a>
                 </div>
-                <button class="co-btn co-btn-outline" onclick="window.location.href='/app/user/view-company/view-company.html?name=${encodeURIComponent(s.name)}'" style="height:28px; padding:0 10px; font-size:0.78rem;">View</button>
-            </div>
-        `;
-    }).join('');
-}
-
-function updateFollowUI(following, count = null) {
-    const followBtn = document.getElementById('co-btn-follow');
-    const followText = document.getElementById('co-follow-text');
-    if (!followBtn) return;
-
-    if (following) {
-        followBtn.classList.remove('co-btn-primary');
-        followBtn.classList.add('co-btn-secondary');
-        if (followText) followText.textContent = 'Following';
-    } else {
-        followBtn.classList.remove('co-btn-secondary');
-        followBtn.classList.add('co-btn-primary');
-        if (followText) followText.textContent = '+ Follow';
-    }
-
-    if (count !== null && count !== undefined) {
-        const metaFollowers = document.getElementById('co-meta-followers');
-        const btnFollowers = document.getElementById('co-followers-btn-num');
-        const countStr = `${count} ${count === 1 ? 'follower' : 'followers'}`;
-        if (metaFollowers) metaFollowers.textContent = countStr;
-        if (btnFollowers) btnFollowers.textContent = countStr;
-    }
+            `;
+        }).join('');
 }
 
 function setupEventListeners() {
@@ -307,17 +434,20 @@ function setupEventListeners() {
     const vanityUrlEl = document.getElementById('co-vanity-url');
 
     function copyLink() {
-        if (!vanityUrlEl) return;
-        navigator.clipboard.writeText(`https://${vanityUrlEl.textContent}`);
-        if (copyLinkBtn) {
-            const original = copyLinkBtn.textContent;
-            copyLinkBtn.textContent = 'Copied!';
-            copyLinkBtn.style.color = '#16A34A';
-            setTimeout(() => {
-                copyLinkBtn.textContent = original;
-                copyLinkBtn.style.color = '';
-            }, 2000);
-        }
+        const urlToCopy = vanityUrlEl ? `https://${vanityUrlEl.textContent}` : window.location.href;
+        navigator.clipboard.writeText(urlToCopy).then(() => {
+            if (copyLinkBtn) {
+                const original = copyLinkBtn.textContent;
+                copyLinkBtn.textContent = 'Copied!';
+                copyLinkBtn.style.color = '#16A34A';
+                setTimeout(() => {
+                    copyLinkBtn.textContent = original;
+                    copyLinkBtn.style.color = '';
+                }, 2000);
+            }
+        }).catch(err => {
+            console.warn('Copy failed:', err);
+        });
     }
 
     if (shareBtn) shareBtn.addEventListener('click', copyLink);
@@ -337,37 +467,38 @@ function setupEventListeners() {
         });
     }
 
-    // 3. Wire Left Sidebar Quick Navigation Links
+    // 3. Jump to Tab Buttons
+    const gotoAbout = document.getElementById('co-home-goto-about');
+    const gotoJobs = document.getElementById('co-home-goto-jobs');
+    const seeAllJobs = document.getElementById('co-btn-see-all-jobs');
+    const viewOpenings = document.getElementById('co-btn-view-openings');
+
+    function activateTab(tabName) {
+        if (!tabsBar) return;
+        const targetBtn = tabsBar.querySelector(`.co-tab-btn[data-tab="${tabName}"]`);
+        if (targetBtn) {
+            tabsBar.querySelectorAll('.co-tab-btn').forEach(b => b.classList.remove('active'));
+            targetBtn.classList.add('active');
+            switchTabSection(tabName);
+            window.scrollTo({ top: 380, behavior: 'smooth' });
+        }
+    }
+
+    if (gotoAbout) gotoAbout.onclick = () => activateTab('about');
+    if (gotoJobs) gotoJobs.onclick = () => activateTab('jobs');
+    if (seeAllJobs) seeAllJobs.onclick = () => activateTab('jobs');
+    if (viewOpenings) viewOpenings.onclick = () => activateTab('jobs');
+
+    // 4. Wire Left Sidebar Quick Navigation Links
     const miniBrandCard = document.getElementById('co-mini-brand-card');
     if (miniBrandCard && tabsBar) {
         miniBrandCard.addEventListener('click', (e) => {
             const link = e.target.closest('.co-side-link');
             if (!link) return;
-            const href = link.getAttribute('href');
-            if (href === '#about-sec' || href.includes('about')) {
-                e.preventDefault();
-                const aboutTabBtn = tabsBar.querySelector('.co-tab-btn[data-tab="about"]');
-                if (aboutTabBtn) {
-                    tabsBar.querySelectorAll('.co-tab-btn').forEach(b => b.classList.remove('active'));
-                    aboutTabBtn.classList.add('active');
-                    switchTabSection('about');
-                }
-            } else if (href === '#jobs-sec' || href.includes('jobs')) {
-                e.preventDefault();
-                const jobsTabBtn = tabsBar.querySelector('.co-tab-btn[data-tab="jobs"]');
-                if (jobsTabBtn) {
-                    tabsBar.querySelectorAll('.co-tab-btn').forEach(b => b.classList.remove('active'));
-                    jobsTabBtn.classList.add('active');
-                    switchTabSection('jobs');
-                }
-            } else if (href === '#culture-sec' || href.includes('culture')) {
-                e.preventDefault();
-                const lifeTabBtn = tabsBar.querySelector('.co-tab-btn[data-tab="life"]');
-                if (lifeTabBtn) {
-                    tabsBar.querySelectorAll('.co-tab-btn').forEach(b => b.classList.remove('active'));
-                    lifeTabBtn.classList.add('active');
-                    switchTabSection('life');
-                }
+            e.preventDefault();
+            const targetTab = link.getAttribute('data-target-tab');
+            if (targetTab) {
+                activateTab(targetTab);
             }
         });
     }
@@ -406,33 +537,6 @@ function switchTabSection(tab) {
         // Default to Home view
         if (homeTabView) homeTabView.classList.remove('co-tab-hidden');
     }
-}
-
-function getLogoForName(name) {
-    if (!name) return 'https://www.google.com/favicon.ico';
-    const n = name.toLowerCase();
-    if (n.includes('google')) return 'https://www.google.com/favicon.ico';
-    if (n.includes('microsoft')) return 'https://www.microsoft.com/favicon.ico';
-    if (n.includes('amazon') || n.includes('aws')) return 'https://aws.amazon.com/favicon.ico';
-    if (n.includes('meta')) return 'https://static.xx.fbcdn.net/rsrc.php/yT/r/a9fvV80nWtu.ico';
-    if (n.includes('apple')) return 'https://www.apple.com/favicon.ico';
-    return '/assets/favicon.png';
-}
-
-function buildFallbackCompany(name) {
-    return {
-        companyId: 101,
-        name: name || 'Google',
-        tagline: 'Organizing the world\'s information and making it universally accessible and useful.',
-        description: 'Google is a global technology leader focused on improving the ways people connect with information. Our innovations in web search and advertising have made our site a top internet property and our brand one of the most recognized in the world.',
-        industry: 'Software & Technology',
-        companySize: '100,000+ employees',
-        foundedOnFormatted: 'September 4, 1998',
-        headquarters: 'Mountain View, CA, United States',
-        website: 'https://www.google.com',
-        logoUrl: getLogoForName(name),
-        bannerUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1400&q=80'
-    };
 }
 
 function escapeHtml(str) {

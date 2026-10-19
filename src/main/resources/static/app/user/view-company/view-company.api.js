@@ -6,28 +6,82 @@ export const viewCompanyApi = {
             const res = await apiClient.request('/api/users/me');
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewCompanyAPI] Failed to fetch current user:', err);
             return null;
         }
     },
 
     async getCompanyById(companyId) {
+        if (!companyId) return null;
         try {
             const res = await apiClient.request(`/api/companies/public/${companyId}`);
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewCompanyAPI] Failed to fetch company by ID, using name endpoint:', err);
+            console.warn('[ViewCompanyAPI] Failed to fetch company by ID:', err);
             return null;
         }
     },
 
     async getCompanyByName(companyName) {
+        if (!companyName) return null;
         try {
             const res = await apiClient.request(`/api/companies/public/name/${encodeURIComponent(companyName)}`);
             return res && res.data ? res.data : res;
         } catch (err) {
             console.warn('[ViewCompanyAPI] Failed to fetch company by name:', err);
             return null;
+        }
+    },
+
+    async getCompanyByDomain(domain) {
+        if (!domain) return null;
+        try {
+            const res = await apiClient.request(`/api/companies/public/domain/${encodeURIComponent(domain)}`);
+            return res && res.data ? res.data : res;
+        } catch (err) {
+            console.warn('[ViewCompanyAPI] Failed to fetch company by domain:', err);
+            return null;
+        }
+    },
+
+    async getCompanyJobs(companyId, params = {}) {
+        if (!companyId) return { content: [], totalElements: 0 };
+        try {
+            const queryParams = new URLSearchParams();
+            if (params.query) queryParams.set('query', params.query);
+            if (params.department && params.department !== 'all') queryParams.set('department', params.department);
+            if (params.location && params.location !== 'all') queryParams.set('location', params.location);
+            if (params.employmentType && params.employmentType !== 'all') queryParams.set('employmentType', params.employmentType);
+            if (params.page !== undefined) queryParams.set('page', params.page);
+            if (params.size !== undefined) queryParams.set('size', params.size);
+
+            const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+            const res = await apiClient.request(`/api/companies/public/${companyId}/jobs${queryString}`);
+            return res && res.data ? res.data : (res || { content: [], totalElements: 0 });
+        } catch (err) {
+            console.warn('[ViewCompanyAPI] Failed to fetch company jobs:', err);
+            return { content: [], totalElements: 0 };
+        }
+    },
+
+    async getCareersPageData(companyId) {
+        if (!companyId) return null;
+        try {
+            const res = await apiClient.request(`/api/companies/public/${companyId}/careers`);
+            return res && res.data ? res.data : res;
+        } catch (err) {
+            console.warn('[ViewCompanyAPI] Failed to fetch careers page data:', err);
+            return null;
+        }
+    },
+
+    async getCompanyMedia(companyId) {
+        if (!companyId) return [];
+        try {
+            const res = await apiClient.request(`/api/companies/public/${companyId}/media`);
+            return res && res.data ? res.data : (Array.isArray(res) ? res : []);
+        } catch (err) {
+            console.warn('[ViewCompanyAPI] Failed to fetch public company media:', err);
+            return [];
         }
     },
 
@@ -51,7 +105,6 @@ export const viewCompanyApi = {
                 const fallback = await apiClient.request(`/api/follows/status?targetType=COMPANY&targetId=${companyId}`);
                 return fallback && fallback.data ? fallback.data : fallback;
             } catch (fallbackErr) {
-                console.warn('[ViewCompanyAPI] Failed to fetch follow status:', fallbackErr);
                 return null;
             }
         }
@@ -62,7 +115,6 @@ export const viewCompanyApi = {
             const res = await apiClient.request(`/api/v1/network/follows/COMPANY/${companyId}`, { method: 'POST' });
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewCompanyAPI] Retrying with legacy follow endpoint...', err);
             const res = await apiClient.request(`/api/companies/${companyId}/follow`, { method: 'POST' });
             return res && res.data ? res.data : res;
         }
@@ -73,7 +125,6 @@ export const viewCompanyApi = {
             const res = await apiClient.request(`/api/v1/network/follows/COMPANY/${companyId}`, { method: 'DELETE' });
             return res && res.data ? res.data : res;
         } catch (err) {
-            console.warn('[ViewCompanyAPI] Retrying with legacy unfollow endpoint...', err);
             const res = await apiClient.request(`/api/companies/${companyId}/unfollow`, { method: 'POST' });
             return res && res.data ? res.data : res;
         }
