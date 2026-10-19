@@ -591,7 +591,7 @@ public class CompanyManagementController {
         return ResponseEntity.ok(ApiResponse.success("Company profile retrieved successfully", response));
     }
 
-    @GetMapping("/{companyId}/profile")
+    @GetMapping({"/{companyId}/profile", "/{companyId}/canonical-profile"})
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<CompanyProfileResponse>> getCompanyProfile(
             @PathVariable Long companyId,
@@ -600,7 +600,7 @@ public class CompanyManagementController {
         return ResponseEntity.ok(ApiResponse.success("Company profile retrieved successfully", profile));
     }
 
-    @PutMapping("/{companyId}/profile")
+    @PutMapping({"/{companyId}/profile", "/{companyId}/canonical-profile"})
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<CompanyProfileResponse>> updateCompanyProfile(
             @PathVariable Long companyId,

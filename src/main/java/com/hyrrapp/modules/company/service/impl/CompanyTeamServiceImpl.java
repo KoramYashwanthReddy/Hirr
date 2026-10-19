@@ -257,6 +257,10 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
             throw new BadRequestException("Member does not belong to specified company");
         }
 
+        if (actorMember != null && actorMember.getId().equals(targetMember.getId())) {
+            throw new AccessDeniedException("You cannot modify your own membership role. Another company owner or administrator must make this change.");
+        }
+
         if (targetMember.getRole() == CompanyRole.COMPANY_OWNER) {
             if (currentUser.getRole() != Role.ADMIN && currentUser.getRole() != Role.SUPER_ADMIN &&
                 (actorMember == null || actorMember.getRole() != CompanyRole.COMPANY_OWNER)) {
@@ -328,13 +332,17 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
     @Override
     @Transactional
     public void removeMember(Long companyId, Long memberId, User currentUser) {
-        verifyCompanyManagementAccess(companyId, currentUser);
+        CompanyMember actorMember = verifyCompanyManagementAccess(companyId, currentUser);
 
         CompanyMember targetMember = companyMemberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Team member not found with id: " + memberId));
 
         if (!targetMember.getCompany().getId().equals(companyId)) {
             throw new BadRequestException("Member does not belong to specified company");
+        }
+
+        if (actorMember != null && actorMember.getId().equals(targetMember.getId())) {
+            throw new AccessDeniedException("You cannot remove yourself through the team management console. Use organization departure or ownership transfer.");
         }
 
         if (targetMember.getRole() == CompanyRole.COMPANY_OWNER) {

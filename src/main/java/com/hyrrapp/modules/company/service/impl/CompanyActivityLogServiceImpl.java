@@ -228,31 +228,19 @@ public class CompanyActivityLogServiceImpl implements CompanyActivityLogService 
     }
 
     private void verifyCompanyAccess(Long companyId, User currentUser) {
-        if (currentUser == null) return;
+        if (currentUser == null || !currentUser.isEnabled()) {
+            throw new AccessDeniedException("Access denied: active authentication is required");
+        }
         if (currentUser.getRole() == Role.ADMIN || currentUser.getRole() == Role.SUPER_ADMIN) {
             return;
         }
-        boolean isMember = memberRepository.existsByUserIdAndCompanyId(currentUser.getId(), companyId);
-        if (!isMember) {
-            Company company = companyRepository.findById(companyId).orElse(null);
-            boolean userHasNoCompany = memberRepository.findByUserId(currentUser.getId()).isEmpty();
-            if (company != null && userHasNoCompany) {
-                com.hyrrapp.modules.company.entity.CompanyMember member = com.hyrrapp.modules.company.entity.CompanyMember.builder()
-                        .company(company)
-                        .user(currentUser)
-                        .role(com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER)
-                        .status(com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
-                        .department("Management")
-                        .title("Company Owner")
-                        .accessType("FULL")
-                        .joinedAt(java.time.LocalDateTime.now())
-                        .lastActive(java.time.LocalDateTime.now())
-                        .build();
-                memberRepository.save(member);
-                return;
-            }
-            throw new AccessDeniedException("Access denied: Not a member of company ID " + companyId);
-        }
+        memberRepository.findByUserIdAndCompanyId(currentUser.getId(), companyId)
+                .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                .filter(m -> m.getCompany() != null
+                        && !Boolean.TRUE.equals(m.getCompany().getDeleted())
+                        && !"DELETED".equalsIgnoreCase(m.getCompany().getStatus())
+                        && !"SUSPENDED".equalsIgnoreCase(m.getCompany().getStatus()))
+                .orElseThrow(() -> new AccessDeniedException("Access denied: Not an active member of company ID " + companyId));
     }
 
     private CompanyActivityLogResponse mapToResponse(CompanyActivityLog log) {

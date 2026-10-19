@@ -234,10 +234,16 @@ public class CompanyWorkProfileServiceImpl implements CompanyWorkProfileService 
             if (request.getRole() == CompanyRole.COMPANY_OWNER && target.getRole() != CompanyRole.COMPANY_OWNER) {
                 throw new AccessDeniedException("Ownership can only be granted through the ownership-transfer workflow");
             }
+            if (!isSuperAdmin && actorMembership != null && actorMembership.getId().equals(target.getId()) && request.getRole() != target.getRole()) {
+                throw new AccessDeniedException("You cannot modify your own company role via work profile updates");
+            }
             target.setRole(request.getRole());
         }
 
         if (request.getStatus() != null) {
+            if (!isSuperAdmin && actorMembership != null && actorMembership.getId().equals(target.getId()) && request.getStatus() != target.getStatus()) {
+                throw new AccessDeniedException("You cannot modify your own membership status");
+            }
             target.setStatus(request.getStatus());
         }
 

@@ -51,6 +51,9 @@ public class ProfileServiceImpl implements ProfileService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.user.service.ProfilePrivacyService profilePrivacyService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository;
+
     private void notifyProfileUpdate(User user, String sectionName) {
         if (user == null || notificationService == null) return;
         try {
@@ -1297,6 +1300,14 @@ public class ProfileServiceImpl implements ProfileService {
             boolean isRecruiter = user.getRole() == com.hyrrapp.modules.auth.entity.Role.RECRUITER ||
                     user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_ADMIN ||
                     user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_OWNER;
+            if (!isRecruiter && companyMemberRepository != null) {
+                isRecruiter = companyMemberRepository.findByUserId(user.getId()).stream()
+                        .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                        .anyMatch(m -> m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER
+                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN
+                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER
+                                || m.getRole() == com.hyrrapp.modules.company.entity.CompanyRole.HIRING_MANAGER);
+            }
             boolean showResumes = false;
             if (profilePrivacyService != null) {
                 showResumes = profilePrivacyService.getOrCreatePrivacy(doc.getUser()).isShowResumes();
