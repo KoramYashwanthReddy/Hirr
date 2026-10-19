@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Career Growth & Skills Gap | HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="career-growth.css">
+</head>
+<body class="cg-body">
+
+    <!-- Global User Topbar -->
+    <div id="user-topbar"></div>
+
+    <main class="cg-container">
+
+        <!-- Header Banner & Target Career Section -->
+        <section class="cg-header-card" aria-label="Page Header & Target Career Selector">
+            <div class="cg-header-top">
+                <div class="cg-header-left">
+                    <a href="/app/user/profile/skills/skills.html" class="cg-back-btn" title="Back to Skills Profile">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                    </a>
+                    <div>
+                        <h1 class="cg-page-title">Career Growth & Skills Gap</h1>
+                        <p class="cg-page-subtitle">Analyze target job readiness, identify missing market skills, and track learning progress.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Target Career Selector -->
+            <div class="cg-role-selector-wrap">
+                <div class="cg-role-selector-left">
+                    <span class="cg-role-label">Target Career Track:</span>
+                    <div class="cg-role-chips" id="cg-role-chips-container">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+                <div class="cg-custom-role-input-box">
+                    <input type="text" id="cg-custom-role-input" class="cg-custom-role-input" placeholder="Custom role title..." />
+                    <button type="button" id="cg-btn-apply-role" class="cg-btn-apply">Analyze</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Career Readiness Evaluation -->
+        <section class="cg-readiness-card" id="cg-readiness-section" aria-label="Career Readiness Analysis">
+            <div class="cg-readiness-layout">
+                <div class="cg-score-circle-box">
+                    <div class="cg-score-value" id="cg-score-value">--</div>
+                    <div class="cg-score-max">Readiness Score</div>
+                    <div class="cg-readiness-badge developing" id="cg-readiness-badge">Analyzing...</div>
+                </div>
+                <div class="cg-readiness-details">
+                    <p class="cg-readiness-explanation" id="cg-readiness-explanation">
+                        Loading your personalized career readiness and target skill profile...
+                    </p>
+                    <div class="cg-dimension-bars" id="cg-dimension-bars-container">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Skills Gap Comparison Table -->
+        <section class="cg-section-card" aria-label="Skill Gap Comparison">
+            <div class="cg-section-header">
+                <h2 class="cg-section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    Skill Gap Analysis
+                </h2>
+                <span style="font-size: 12.5px; color: #64748B;" id="cg-skills-count-label">Evaluating requirements...</span>
+            </div>
+            <div class="cg-table-wrapper">
+                <table class="cg-table">
+                    <thead>
+                        <tr>
+                            <th>Skill</th>
+                            <th>Category</th>
+                            <th>Requirement</th>
+                            <th>Your Evidence</th>
+                            <th>Gap Status</th>
+                            <th>Priority</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cg-skills-table-body">
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 24px; color: #64748B;">Analyzing skills against active job market...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Section 4: Prioritized Skill Recommendations & Roadmaps -->
+        <section class="cg-section-card" aria-label="Recommended Skills">
+            <div class="cg-section-header">
+                <h2 class="cg-section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    Prioritized Skills & Learning Roadmaps
+                </h2>
+                <span style="font-size: 12px; color: #64748B;">Based on active hiring role frequency</span>
+            </div>
+            <div class="cg-cards-grid" id="cg-rec-cards-grid">
+                <!-- Rendered dynamically -->
+            </div>
+        </section>
+
+        <!-- Section 5 & 6: Learning Objectives & Progress Overview -->
+        <section class="cg-section-card" aria-label="Learning Objectives and Progress">
+            <div class="cg-section-header">
+                <h2 class="cg-section-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    My Learning Plan & Objectives
+                </h2>
+            </div>
+
+            <!-- Progress Overview Bar -->
+            <div class="cg-progress-bar-box" id="cg-progress-box">
+                <div class="cg-stat-item">
+                    <span class="cg-stat-num" id="cg-stat-total">0</span>
+                    <span class="cg-stat-label">Total Goals</span>
+                </div>
+                <div class="cg-stat-item">
+                    <span class="cg-stat-num" id="cg-stat-planned" style="color: #475569;">0</span>
+                    <span class="cg-stat-label">Planned</span>
+                </div>
+                <div class="cg-stat-item">
+                    <span class="cg-stat-num" id="cg-stat-inprogress" style="color: #0A66C2;">0</span>
+                    <span class="cg-stat-label">In Progress</span>
+                </div>
+                <div class="cg-stat-item">
+                    <span class="cg-stat-num" id="cg-stat-completed" style="color: #166534;">0</span>
+                    <span class="cg-stat-label">Completed</span>
+                </div>
+                <div class="cg-stat-item">
+                    <span class="cg-stat-num" id="cg-stat-rate" style="color: #0A66C2;">0%</span>
+                    <span class="cg-stat-label">Completion Rate</span>
+                </div>
+            </div>
+
+            <!-- Objectives List -->
+            <div class="cg-obj-list" id="cg-obj-list-container">
+                <div style="text-align: center; padding: 24px; color: #64748B;">No learning objectives planned yet. Add recommended skills to your learning plan above!</div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Global Footer -->
+    <div id="user-footer"></div>
+
+    <script type="module" src="career-growth.js"></script>
+</body>
+</html>

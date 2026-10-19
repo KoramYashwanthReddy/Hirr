@@ -47,6 +47,22 @@ public class OutboxEvent {
     @Column(name = "user_id")
     private Long userId;
 
+    @Column(name = "tenant_id", length = 128)
+    private String tenantId;
+
+    @Column(name = "correlation_id", length = 128)
+    private String correlationId;
+
+    @Column(name = "causation_id", length = 128)
+    private String causationId;
+
+    @Column(name = "event_version", nullable = false)
+    @Builder.Default
+    private Integer eventVersion = 1;
+
+    @Column(name = "aggregate_version")
+    private Long aggregateVersion;
+
     @Column(name = "payload", columnDefinition = "TEXT", nullable = false)
     private String payload;
 

@@ -5,11 +5,27 @@ export function initManagePremiumForm(onBackCallback) {
     const manageSubBtn = document.getElementById('btn-manage-subscription-link');
     const planTitle = document.getElementById('premium-plan-title');
 
-    settingsApi.getPreferences().then(prefs => {
-        if (prefs && planTitle) {
-            const isPremium = prefs.subscriptionType === 'PREMIUM';
-            planTitle.textContent = isPremium ? 'Premium Career Plan (Active)' : 'Free Member Plan';
+    // Query authoritative lifecycle API
+    fetch('/api/v1/billing/subscriptions/lifecycle/current', {
+        headers: {
+            'Authorization': `Bearer ${localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token')}`
         }
+    })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+        const sub = data?.data || data;
+        if (sub && planTitle) {
+            const isActive = sub.status === 'ACTIVE' || sub.status === 'TRIAL' || sub.status === 'CANCEL_SCHEDULED';
+            planTitle.textContent = `${sub.planName || 'Plan'} (${sub.status || 'Active'})`;
+        }
+    })
+    .catch(() => {
+        settingsApi.getPreferences().then(prefs => {
+            if (prefs && planTitle) {
+                const isPremium = prefs.subscriptionType === 'PREMIUM';
+                planTitle.textContent = isPremium ? 'Premium Career Plan (Active)' : 'Free Member Plan';
+            }
+        });
     });
 
     if (backBtn) {
@@ -19,18 +35,9 @@ export function initManagePremiumForm(onBackCallback) {
     }
 
     if (manageSubBtn) {
-        manageSubBtn.addEventListener('click', async (e) => {
+        manageSubBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            try {
-                const prefs = await settingsApi.getPreferences();
-                const isPremium = prefs && prefs.subscriptionType === 'PREMIUM';
-                const nextStatus = isPremium ? 'FREE' : 'PREMIUM';
-                await settingsApi.updatePreferences({ subscriptionType: nextStatus });
-                if (planTitle) planTitle.textContent = nextStatus === 'PREMIUM' ? 'Premium Career Plan (Active)' : 'Free Member Plan';
-                alert(`💳 Subscription updated to: ${nextStatus === 'PREMIUM' ? 'Premium Career Plan' : 'Free Member Plan'}`);
-            } catch (err) {
-                alert('💳 Subscription Portal: Update processed.');
-            }
+            window.location.href = '/app/user/subscription/index.html';
         });
     }
 }

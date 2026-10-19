@@ -32,6 +32,14 @@ public class BillingSettingEntity {
     @Builder.Default
     private Boolean isSecret = false;
 
+    @Column(name = "is_encrypted")
+    @Builder.Default
+    private Boolean isEncrypted = false;
+
+    @Column(name = "key_version", length = 20)
+    @Builder.Default
+    private String keyVersion = "v1";
+
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 

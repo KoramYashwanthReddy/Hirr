@@ -120,6 +120,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
         String[][] companyOwnerPages = {
             {"dashboard", "dashboard/dashboard.html"},
+            {"intelligence", "intelligence/intelligence.html"},
             {"verification-onboarding", "verification-onboarding/verification-onboarding.html"},
             {"recruitment/jobs", "recruitment/jobs/jobs.html"},
             {"recruitment/applications", "recruitment/applications/applications.html"},
@@ -171,7 +172,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/app/company-admin.html", "/app/company-admin/index.html");
 
         String[] companyAdminModules = {
-            "dashboard", "team", "jobs", "applications", "interviews",
+            "dashboard", "intelligence", "team", "jobs", "applications", "interviews",
             "pipeline", "profile", "reports", "audit", "settings"
         };
         for (String module : companyAdminModules) {
@@ -280,15 +281,30 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
         String[] superAdminModules = {
             "administrators", "analytics", "api-docs", "applications", "audit-logs",
-            "automation", "billing", "communications", "companies", "dashboard",
+            "automation", "billing", "cache", "calendar", "communications", "companies", "dashboard",
             "features", "integrations", "interviews", "jobs", "moderation",
-            "reports", "settings", "system-diagnostics", "users", "verification"
+            "reports", "settings", "system-diagnostics", "users", "verification",
+            "verification-workflow", "verifications"
         };
         for (String module : superAdminModules) {
             addRoute(registry, "/app/superadmin/" + module, "/app/superadmin/" + module + "/index.html");
             addRoute(registry, "/app/superadmin/" + module + "/", "/app/superadmin/" + module + "/index.html");
             addRoute(registry, "/superadmin/" + module, "/app/superadmin/" + module + "/index.html");
             addRoute(registry, "/superadmin/" + module + "/", "/app/superadmin/" + module + "/index.html");
+        }
+
+        // ── Superadmin Billing Sub-Consoles Mappings ──
+        String[] billingSubModules = {
+            "operations", "publishing", "analytics", "retention", "reconciliation"
+        };
+        for (String sub : billingSubModules) {
+            String targetView = "/app/superadmin/billing/" + sub + "/index.html";
+            addRoute(registry, "/app/superadmin/billing/" + sub, targetView);
+            addRoute(registry, "/app/superadmin/billing/" + sub + "/", targetView);
+            addRoute(registry, "/app/superadmin/billing/" + sub + ".html", targetView);
+            addRoute(registry, "/superadmin/billing/" + sub, targetView);
+            addRoute(registry, "/superadmin/billing/" + sub + "/", targetView);
+            addRoute(registry, "/superadmin/billing/" + sub + ".html", targetView);
         }
 
         // ── Feature Flag Platform Views Mappings ──

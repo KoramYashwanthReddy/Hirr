@@ -4,13 +4,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Render Sidebar
-    if (window.SuperAdminSidebar && typeof window.SuperAdminSidebar.render === 'function') {
-        const sidebarContainer = document.getElementById('sidebar-container');
-        if (sidebarContainer) {
-            sidebarContainer.innerHTML = window.SuperAdminSidebar.render();
-        }
-    }
+    // 1. Render Sidebar handled by navigation.js
 
     // 2. Controller State
     const state = {

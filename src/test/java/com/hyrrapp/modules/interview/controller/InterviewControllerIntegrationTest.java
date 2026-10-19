@@ -69,6 +69,21 @@ class InterviewControllerIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private com.hyrrapp.modules.calendar.repository.CalendarReminderRepository calendarReminderRepository;
+
+    @Autowired
+    private com.hyrrapp.modules.calendar.repository.CalendarParticipantRepository calendarParticipantRepository;
+
+    @Autowired
+    private com.hyrrapp.modules.calendar.repository.CalendarEventRepository calendarEventRepository;
+
+    @Autowired
+    private com.hyrrapp.modules.calendar.repository.CalendarPermissionRepository calendarPermissionRepository;
+
+    @Autowired
+    private com.hyrrapp.modules.calendar.repository.CalendarRepository calendarRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -82,6 +97,11 @@ class InterviewControllerIntegrationTest {
                 .webAppContextSetup(webApplicationContext)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
+        calendarReminderRepository.deleteAll();
+        calendarParticipantRepository.deleteAll();
+        calendarEventRepository.deleteAll();
+        calendarPermissionRepository.deleteAll();
+        calendarRepository.deleteAll();
         interviewStatusHistoryRepository.deleteAll();
         interviewRepository.deleteAll();
         applicationStatusHistoryRepository.deleteAll();

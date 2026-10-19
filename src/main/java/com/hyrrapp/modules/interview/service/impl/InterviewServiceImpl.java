@@ -32,7 +32,23 @@ import com.hyrrapp.modules.interview.entity.InterviewType;
 import com.hyrrapp.modules.interview.repository.InterviewEvaluationRepository;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
 import com.hyrrapp.modules.interview.repository.InterviewStatusHistoryRepository;
+import com.hyrrapp.modules.calendar.dto.CheckConflictRequest;
+import com.hyrrapp.modules.calendar.service.CalendarAvailabilityService;
 import com.hyrrapp.modules.interview.service.InterviewService;
+import com.hyrrapp.modules.calendar.entity.Calendar;
+import com.hyrrapp.modules.calendar.entity.CalendarEvent;
+import com.hyrrapp.modules.calendar.entity.CalendarEventStatus;
+import com.hyrrapp.modules.calendar.entity.CalendarEventType;
+import com.hyrrapp.modules.calendar.entity.CalendarParticipant;
+import com.hyrrapp.modules.calendar.entity.CalendarParticipantRole;
+import com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus;
+import com.hyrrapp.modules.calendar.entity.CalendarScope;
+import com.hyrrapp.modules.calendar.repository.CalendarEventRepository;
+import com.hyrrapp.modules.calendar.repository.CalendarParticipantRepository;
+import com.hyrrapp.modules.calendar.repository.CalendarRepository;
+import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,8 +66,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -68,7 +86,16 @@ public class InterviewServiceImpl implements InterviewService {
     private final InterviewStatusHistoryRepository statusHistoryRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final UserRepository userRepository;
+    private final CalendarRepository calendarRepository;
+    private final CalendarEventRepository calendarEventRepository;
+    private final CalendarParticipantRepository calendarParticipantRepository;
+    private final CompanyMemberRepository companyMemberRepository;
     private final com.hyrrapp.modules.automation.event.DomainEventPublisher domainEventPublisher;
+    private final CalendarAvailabilityService availabilityService;
+    @org.springframework.context.annotation.Lazy
+    private final com.hyrrapp.modules.calendar.service.CalendarNotificationService calendarNotificationService;
+    @org.springframework.context.annotation.Lazy
+    private final com.hyrrapp.modules.calendar.service.CalendarMeetingService calendarMeetingService;
 
     @Override
     @Transactional
@@ -82,11 +109,60 @@ public class InterviewServiceImpl implements InterviewService {
         JobApplication application = findApplicationByIdAndUser(appId, user.getId());
 
         if (application.getStatus() != ApplicationStatus.INTERVIEW) {
-            application.setStatus(ApplicationStatus.INTERVIEW);
-            jobApplicationRepository.save(application);
+            throw new ApplicationNotInInterviewStageException(
+                    "Interview can only be scheduled for applications in INTERVIEW status. Current status: " + application.getStatus()
+            );
         }
 
-        validateInterviewDetails(request.getInterviewType(), request.getLocation(), request.getMeetingLink());
+        // Module 13: Resolve and validate meeting configuration
+        com.hyrrapp.modules.calendar.entity.MeetingMode meetingMode = request.getMeetingMode();
+        com.hyrrapp.modules.calendar.entity.MeetingProvider meetingProvider = request.getMeetingProvider();
+        com.hyrrapp.modules.calendar.entity.MeetingStatus meetingStatus = com.hyrrapp.modules.calendar.entity.MeetingStatus.CONFIRMED;
+        String location = request.getLocation();
+        String meetingLink = request.getMeetingLink();
+        String conferenceId = request.getConferenceId();
+        String dialInNumber = request.getDialInNumber();
+        String dialInPin = request.getDialInPin();
+        String meetingInstructions = request.getMeetingInstructions();
+
+        if (Boolean.TRUE.equals(request.getGenerateMeetingLink()) ||
+            (meetingMode == com.hyrrapp.modules.calendar.entity.MeetingMode.VIDEO &&
+             (meetingProvider == com.hyrrapp.modules.calendar.entity.MeetingProvider.GOOGLE_MEET || meetingProvider == com.hyrrapp.modules.calendar.entity.MeetingProvider.MICROSOFT_TEAMS))) {
+            com.hyrrapp.modules.calendar.dto.GenerateMeetingRequest genReq = com.hyrrapp.modules.calendar.dto.GenerateMeetingRequest.builder()
+                    .meetingMode(meetingMode != null ? meetingMode : com.hyrrapp.modules.calendar.entity.MeetingMode.VIDEO)
+                    .meetingProvider(meetingProvider != null ? meetingProvider : com.hyrrapp.modules.calendar.entity.MeetingProvider.GOOGLE_MEET)
+                    .title(request.getInterviewTitle() != null ? request.getInterviewTitle() : "Interview - " + application.getJobTitle())
+                    .startTime(request.getScheduledAt())
+                    .endTime(request.getScheduledAt().plusMinutes(request.getDurationMinutes() != null ? request.getDurationMinutes() : 60))
+                    .location(location)
+                    .manualMeetingLink(meetingLink)
+                    .dialInNumber(dialInNumber)
+                    .dialInPin(dialInPin)
+                    .meetingInstructions(meetingInstructions)
+                    .build();
+            com.hyrrapp.modules.calendar.dto.MeetingDetailsDto genDetails = calendarMeetingService.generateMeeting(genReq, userEmail);
+            meetingMode = genDetails.getMeetingMode();
+            meetingProvider = genDetails.getMeetingProvider();
+            meetingStatus = genDetails.getMeetingStatus();
+            meetingLink = genDetails.getJoinUrl();
+            location = genDetails.getLocation();
+            conferenceId = genDetails.getConferenceId();
+            dialInNumber = genDetails.getDialInNumber();
+            dialInPin = genDetails.getDialInPin();
+            meetingInstructions = genDetails.getMeetingInstructions();
+        } else if (meetingLink != null && !meetingLink.isBlank()) {
+            meetingLink = com.hyrrapp.modules.calendar.util.MeetingUrlValidator.validateAndNormalize(meetingLink);
+            if (meetingMode == null) meetingMode = com.hyrrapp.modules.calendar.entity.MeetingMode.VIDEO;
+            if (meetingProvider == null) meetingProvider = com.hyrrapp.modules.calendar.util.MeetingUrlValidator.detectProvider(meetingLink);
+        } else if (location != null && !location.isBlank()) {
+            if (meetingMode == null) meetingMode = com.hyrrapp.modules.calendar.entity.MeetingMode.IN_PERSON;
+            if (meetingProvider == null) meetingProvider = com.hyrrapp.modules.calendar.entity.MeetingProvider.NONE;
+        } else if (dialInNumber != null && !dialInNumber.isBlank()) {
+            if (meetingMode == null) meetingMode = com.hyrrapp.modules.calendar.entity.MeetingMode.PHONE;
+            if (meetingProvider == null) meetingProvider = com.hyrrapp.modules.calendar.entity.MeetingProvider.NONE;
+        }
+
+        validateInterviewDetails(request.getInterviewType(), location, meetingLink);
         validateNoScheduleConflict(user.getId(), request.getScheduledAt(), request.getDurationMinutes(), null);
 
         InterviewRound round = request.getRound() != null ? request.getRound() : InterviewRound.TECHNICAL;
@@ -98,8 +174,15 @@ public class InterviewServiceImpl implements InterviewService {
                 .status(InterviewStatus.SCHEDULED)
                 .scheduledAt(request.getScheduledAt())
                 .durationMinutes(request.getDurationMinutes())
-                .location(request.getLocation() != null ? request.getLocation().trim() : null)
-                .meetingLink(request.getMeetingLink() != null ? request.getMeetingLink().trim() : generateMeetingLink(request.getMeetingPlatform()))
+                .location(location)
+                .meetingLink(meetingLink)
+                .meetingMode(meetingMode)
+                .meetingProvider(meetingProvider)
+                .meetingStatus(meetingStatus)
+                .conferenceId(conferenceId)
+                .dialInNumber(dialInNumber)
+                .dialInPin(dialInPin)
+                .meetingInstructions(meetingInstructions)
                 .interviewerName(request.getInterviewerName() != null ? request.getInterviewerName().trim() : user.getName())
                 .interviewerEmail(request.getInterviewerEmail() != null ? request.getInterviewerEmail().trim() : user.getEmail())
                 .interviewer(user)
@@ -113,9 +196,18 @@ public class InterviewServiceImpl implements InterviewService {
 
         Interview saved = interviewRepository.save(interview);
         recordHistory(saved, null, InterviewStatus.SCHEDULED, user);
+        CalendarEvent calEvent = syncInterviewToCalendar(saved, user);
+        if (calendarNotificationService != null) {
+            calendarNotificationService.notifyInterviewScheduled(saved);
+            calendarNotificationService.scheduleInterviewReminders(saved);
+        }
         log.info("Created interview ID {} for application ID {} and user ID {}", saved.getId(), appId, user.getId());
 
-        return InterviewResponse.fromEntity(saved);
+        InterviewResponse response = InterviewResponse.fromEntity(saved);
+        if (calEvent != null) {
+            response.setCalendarEventId(calEvent.getId());
+        }
+        return response;
     }
 
     @Override
@@ -123,7 +215,12 @@ public class InterviewServiceImpl implements InterviewService {
     public InterviewResponse getInterviewById(Long id, String userEmail) {
         User user = findUserByEmail(userEmail);
         Interview interview = findInterviewByIdAndUser(id, user.getId());
-        return InterviewResponse.fromEntity(interview);
+        InterviewResponse response = InterviewResponse.fromEntity(interview);
+        if (calendarEventRepository != null) {
+            calendarEventRepository.findByInterviewId(interview.getId())
+                    .ifPresent(e -> response.setCalendarEventId(e.getId()));
+        }
+        return response;
     }
 
     @Override
@@ -134,7 +231,14 @@ public class InterviewServiceImpl implements InterviewService {
 
         List<Interview> interviews = interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId);
         return interviews.stream()
-                .map(InterviewResponse::fromEntity)
+                .map(i -> {
+                    InterviewResponse resp = InterviewResponse.fromEntity(i);
+                    if (calendarEventRepository != null) {
+                        calendarEventRepository.findByInterviewId(i.getId())
+                                .ifPresent(e -> resp.setCalendarEventId(e.getId()));
+                    }
+                    return resp;
+                })
                 .toList();
     }
 
@@ -150,11 +254,37 @@ public class InterviewServiceImpl implements InterviewService {
         if (request.getRound() != null) {
             interview.setRound(request.getRound());
         }
-        if (request.getLocation() != null) {
-            interview.setLocation(request.getLocation().trim());
-        }
-        if (request.getMeetingLink() != null) {
-            interview.setMeetingLink(request.getMeetingLink().trim());
+        if (Boolean.TRUE.equals(request.getRegenerateMeetingLink())) {
+            com.hyrrapp.modules.calendar.dto.GenerateMeetingRequest genReq = com.hyrrapp.modules.calendar.dto.GenerateMeetingRequest.builder()
+                    .meetingMode(request.getMeetingMode() != null ? request.getMeetingMode() : (interview.getMeetingMode() != null ? interview.getMeetingMode() : com.hyrrapp.modules.calendar.entity.MeetingMode.VIDEO))
+                    .meetingProvider(request.getMeetingProvider() != null ? request.getMeetingProvider() : interview.getMeetingProvider())
+                    .title(interview.getInterviewTitle() != null ? interview.getInterviewTitle() : "Interview")
+                    .startTime(interview.getScheduledAt())
+                    .endTime(interview.getScheduledAt().plusMinutes(interview.getDurationMinutes() != null ? interview.getDurationMinutes() : 60))
+                    .location(request.getLocation() != null ? request.getLocation() : interview.getLocation())
+                    .meetingInstructions(request.getMeetingInstructions() != null ? request.getMeetingInstructions() : interview.getMeetingInstructions())
+                    .build();
+            com.hyrrapp.modules.calendar.dto.MeetingDetailsDto genDetails = calendarMeetingService.generateMeeting(genReq, userEmail);
+            interview.setMeetingMode(genDetails.getMeetingMode());
+            interview.setMeetingProvider(genDetails.getMeetingProvider());
+            interview.setMeetingStatus(genDetails.getMeetingStatus());
+            interview.setMeetingLink(genDetails.getJoinUrl());
+            interview.setLocation(genDetails.getLocation());
+            interview.setConferenceId(genDetails.getConferenceId());
+            interview.setDialInNumber(genDetails.getDialInNumber());
+            interview.setDialInPin(genDetails.getDialInPin());
+            interview.setMeetingInstructions(genDetails.getMeetingInstructions());
+        } else {
+            if (request.getMeetingMode() != null) interview.setMeetingMode(request.getMeetingMode());
+            if (request.getMeetingProvider() != null) interview.setMeetingProvider(request.getMeetingProvider());
+            if (request.getConferenceId() != null) interview.setConferenceId(request.getConferenceId().trim());
+            if (request.getDialInNumber() != null) interview.setDialInNumber(request.getDialInNumber().trim());
+            if (request.getDialInPin() != null) interview.setDialInPin(request.getDialInPin().trim());
+            if (request.getMeetingInstructions() != null) interview.setMeetingInstructions(request.getMeetingInstructions().trim());
+            if (request.getLocation() != null) interview.setLocation(request.getLocation().trim());
+            if (request.getMeetingLink() != null) {
+                interview.setMeetingLink(com.hyrrapp.modules.calendar.util.MeetingUrlValidator.validateAndNormalize(request.getMeetingLink()));
+            }
         }
         if (request.getInterviewerName() != null) {
             interview.setInterviewerName(request.getInterviewerName().trim());
@@ -174,8 +304,14 @@ public class InterviewServiceImpl implements InterviewService {
         validateInterviewDetails(interview.getInterviewType(), interview.getLocation(), interview.getMeetingLink());
 
         Interview saved = interviewRepository.save(interview);
+        syncInterviewUpdatesToCalendar(saved);
         log.info("Updated interview ID {} for user ID {}", saved.getId(), user.getId());
-        return InterviewResponse.fromEntity(saved);
+        InterviewResponse response = InterviewResponse.fromEntity(saved);
+        if (calendarEventRepository != null) {
+            calendarEventRepository.findByInterviewId(saved.getId())
+                    .ifPresent(e -> response.setCalendarEventId(e.getId()));
+        }
+        return response;
     }
 
     @Override
@@ -194,15 +330,29 @@ public class InterviewServiceImpl implements InterviewService {
         int duration = request.getDurationMinutes() != null ? request.getDurationMinutes() : interview.getDurationMinutes();
         validateNoScheduleConflict(user.getId(), request.getScheduledAt(), duration, interview.getId());
 
+        LocalDateTime oldScheduledAt = interview.getScheduledAt();
         interview.setScheduledAt(request.getScheduledAt());
         interview.setDurationMinutes(duration);
         interview.setStatus(InterviewStatus.RESCHEDULED);
 
         Interview saved = interviewRepository.save(interview);
         recordHistory(saved, currentStatus, InterviewStatus.RESCHEDULED, user);
+        syncInterviewRescheduleToCalendar(saved);
+
+        if (calendarNotificationService != null) {
+            calendarNotificationService.invalidateRemindersForInterview(saved.getId());
+            calendarNotificationService.notifyInterviewRescheduled(saved, oldScheduledAt);
+            calendarNotificationService.scheduleInterviewReminders(saved);
+        }
+
         log.info("Rescheduled interview ID {} to {} for user ID {}", saved.getId(), request.getScheduledAt(), user.getId());
 
-        return InterviewResponse.fromEntity(saved);
+        InterviewResponse response = InterviewResponse.fromEntity(saved);
+        if (calendarEventRepository != null) {
+            calendarEventRepository.findByInterviewId(saved.getId())
+                    .ifPresent(e -> response.setCalendarEventId(e.getId()));
+        }
+        return response;
     }
 
     @Override
@@ -219,11 +369,24 @@ public class InterviewServiceImpl implements InterviewService {
         }
 
         interview.setStatus(InterviewStatus.CANCELLED);
+        interview.setMeetingStatus(com.hyrrapp.modules.calendar.entity.MeetingStatus.CANCELLED);
         Interview saved = interviewRepository.save(interview);
         recordHistory(saved, currentStatus, InterviewStatus.CANCELLED, user);
+        syncInterviewCancellationToCalendar(saved, "Interview cancelled by user");
+
+        if (calendarNotificationService != null) {
+            calendarNotificationService.invalidateRemindersForInterview(saved.getId());
+            calendarNotificationService.notifyInterviewCancelled(saved, "Interview cancelled by user");
+        }
+
         log.info("Cancelled interview ID {} for user ID {}", saved.getId(), user.getId());
 
-        return InterviewResponse.fromEntity(saved);
+        InterviewResponse response = InterviewResponse.fromEntity(saved);
+        if (calendarEventRepository != null) {
+            calendarEventRepository.findByInterviewId(saved.getId())
+                    .ifPresent(e -> response.setCalendarEventId(e.getId()));
+        }
+        return response;
     }
 
     @Override
@@ -242,9 +405,15 @@ public class InterviewServiceImpl implements InterviewService {
         interview.setStatus(InterviewStatus.COMPLETED);
         Interview saved = interviewRepository.save(interview);
         recordHistory(saved, currentStatus, InterviewStatus.COMPLETED, user);
+        syncInterviewCompletionToCalendar(saved);
         log.info("Completed interview ID {} for user ID {}", saved.getId(), user.getId());
 
-        return InterviewResponse.fromEntity(saved);
+        InterviewResponse response = InterviewResponse.fromEntity(saved);
+        if (calendarEventRepository != null) {
+            calendarEventRepository.findByInterviewId(saved.getId())
+                    .ifPresent(e -> response.setCalendarEventId(e.getId()));
+        }
+        return response;
     }
 
     @Override
@@ -263,9 +432,15 @@ public class InterviewServiceImpl implements InterviewService {
         interview.setStatus(InterviewStatus.NO_SHOW);
         Interview saved = interviewRepository.save(interview);
         recordHistory(saved, currentStatus, InterviewStatus.NO_SHOW, user);
+        syncInterviewCancellationToCalendar(saved, "Marked as NO_SHOW");
         log.info("Marked interview ID {} as NO_SHOW for user ID {}", saved.getId(), user.getId());
 
-        return InterviewResponse.fromEntity(saved);
+        InterviewResponse response = InterviewResponse.fromEntity(saved);
+        if (calendarEventRepository != null) {
+            calendarEventRepository.findByInterviewId(saved.getId())
+                    .ifPresent(e -> response.setCalendarEventId(e.getId()));
+        }
+        return response;
     }
 
     @Override
@@ -508,7 +683,24 @@ public class InterviewServiceImpl implements InterviewService {
     @Transactional(readOnly = true)
     public List<SchedulableApplicationResponse> getSchedulableApplications(String userEmail) {
         User user = findUserByEmail(userEmail);
-        List<JobApplication> apps = jobApplicationRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+        List<JobApplication> apps = new ArrayList<>();
+        if (user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN) {
+            apps = jobApplicationRepository.findAllByOrderByCreatedAtDesc();
+        } else if (companyMemberRepository != null) {
+            List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
+            if (memberships != null && !memberships.isEmpty()) {
+                Set<String> companyNames = memberships.stream()
+                        .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE && m.getCompany() != null && m.getCompany().getName() != null)
+                        .map(m -> m.getCompany().getName())
+                        .collect(Collectors.toSet());
+                for (String cName : companyNames) {
+                    apps.addAll(jobApplicationRepository.findByCompanyNameIgnoreCase(cName, Pageable.unpaged()).getContent());
+                }
+            }
+        }
+        if (apps.isEmpty()) {
+            apps = jobApplicationRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+        }
 
         List<SchedulableApplicationResponse> list = new ArrayList<>();
         for (JobApplication app : apps) {
@@ -628,7 +820,10 @@ public class InterviewServiceImpl implements InterviewService {
 
     private void validateInterviewDetails(InterviewType type, String location, String meetingLink) {
         if (type == InterviewType.VIDEO) {
-            if (meetingLink != null && !meetingLink.isBlank() && !meetingLink.startsWith("http://") && !meetingLink.startsWith("https://")) {
+            if (meetingLink == null || meetingLink.isBlank()) {
+                throw new BadRequestException("Meeting link is required for VIDEO interviews");
+            }
+            if (!meetingLink.startsWith("http://") && !meetingLink.startsWith("https://")) {
                 throw new BadRequestException("Meeting link must be a valid HTTP or HTTPS URL");
             }
         }
@@ -659,9 +854,29 @@ public class InterviewServiceImpl implements InterviewService {
                 );
             }
         }
+
+        // Module 09: Check comprehensive calendar availability, working hours, and exceptions
+        if (availabilityService != null) {
+            User user = userRepository.findById(userId).orElse(null);
+            if (user != null) {
+                CheckConflictRequest conflictReq = CheckConflictRequest.builder()
+                        .startTime(reqStart)
+                        .endTime(reqEnd)
+                        .timezone(user.getTimezone() != null ? user.getTimezone() : "UTC")
+                        .participantUserIds(List.of(userId))
+                        .excludeInterviewId(excludeInterviewId)
+                        .suggestAlternatives(true)
+                        .build();
+
+                availabilityService.validateNoConflicts(conflictReq, user.getEmail());
+            }
+        }
     }
 
     private void recordHistory(Interview interview, InterviewStatus previousStatus, InterviewStatus newStatus, User user) {
+        if (interview == null) {
+            return;
+        }
         InterviewStatusHistory history = InterviewStatusHistory.builder()
                 .interview(interview)
                 .previousStatus(previousStatus)
@@ -717,13 +932,271 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     private JobApplication findApplicationByIdAndUser(Long applicationId, Long userId) {
+        if (userRepository != null) {
+            User user = userRepository.findById(userId).orElse(null);
+            if (user != null) {
+                // 1. Check if user is the direct applicant
+                Optional<JobApplication> directApp = jobApplicationRepository.findByIdAndUserId(applicationId, userId);
+                if (directApp.isPresent()) {
+                    return directApp.get();
+                }
+
+                // 2. Platform Admins have full recruitment access
+                if (user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN) {
+                    return jobApplicationRepository.findById(applicationId)
+                            .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", applicationId));
+                }
+
+                // 3. Organization members (RECRUITER, HIRING_MANAGER, COMPANY_ADMIN, COMPANY_OWNER)
+                if (companyMemberRepository != null) {
+                    JobApplication app = jobApplicationRepository.findById(applicationId).orElse(null);
+                    if (app != null && app.getCompanyName() != null) {
+                        List<CompanyMember> memberships = companyMemberRepository.findByUserId(userId);
+                        boolean isAuthorizedMember = memberships != null && memberships.stream()
+                                .anyMatch(m -> m.getStatus() == CompanyMemberStatus.ACTIVE &&
+                                               m.getCompany() != null &&
+                                               app.getCompanyName().equalsIgnoreCase(m.getCompany().getName()));
+                        if (isAuthorizedMember) {
+                            return app;
+                        }
+                    }
+                }
+            }
+        }
+
         return jobApplicationRepository.findByIdAndUserId(applicationId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", applicationId));
     }
 
     private Interview findInterviewByIdAndUser(Long interviewId, Long userId) {
+        if (userRepository != null) {
+            User user = userRepository.findById(userId).orElse(null);
+            if (user != null) {
+                // 1. Direct applicant access
+                Optional<Interview> direct = interviewRepository.findByIdAndApplicationUserId(interviewId, userId);
+                if (direct.isPresent()) {
+                    return direct.get();
+                }
+
+                // 2. Check if user is the assigned interviewer or platform admin or company team member
+                Optional<Interview> interviewOpt = interviewRepository.findById(interviewId);
+                if (interviewOpt.isPresent()) {
+                    Interview iv = interviewOpt.get();
+                    if (iv.getInterviewer() != null && iv.getInterviewer().getId().equals(userId)) {
+                        return iv;
+                    }
+                    if (user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN) {
+                        return iv;
+                    }
+                    if (companyMemberRepository != null && iv.getApplication() != null && iv.getApplication().getCompanyName() != null) {
+                        List<CompanyMember> memberships = companyMemberRepository.findByUserId(userId);
+                        boolean isAuthorizedMember = memberships != null && memberships.stream()
+                                .anyMatch(m -> m.getStatus() == CompanyMemberStatus.ACTIVE &&
+                                               m.getCompany() != null &&
+                                               iv.getApplication().getCompanyName().equalsIgnoreCase(m.getCompany().getName()));
+                        if (isAuthorizedMember) {
+                            return iv;
+                        }
+                    }
+                }
+            }
+        }
+
         return interviewRepository.findByIdAndApplicationUserId(interviewId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Interview", "id", interviewId));
+    }
+
+    private Calendar resolveTargetCalendarForUser(User user, JobApplication application) {
+        if (calendarRepository == null) return null;
+        // 1. Primary personal calendar
+        Optional<Calendar> primary = calendarRepository.findByOwnerUserIdAndIsPrimaryTrue(user.getId());
+        if (primary.isPresent()) {
+            return primary.get();
+        }
+        // 2. Any owned calendar
+        List<Calendar> userCals = calendarRepository.findByOwnerUserId(user.getId());
+        if (userCals != null && !userCals.isEmpty()) {
+            return userCals.get(0);
+        }
+        // 3. Fallback: create personal primary calendar
+        Calendar personalCal = Calendar.builder()
+                .name(user.getName() != null ? user.getName() + "'s Calendar" : "My Calendar")
+                .description("Default personal interview calendar")
+                .scope(CalendarScope.PERSONAL)
+                .ownerUser(user)
+                .timezone("UTC")
+                .color("#4F46E5")
+                .isPrimary(true)
+                .isActive(true)
+                .build();
+        return calendarRepository.save(personalCal);
+    }
+
+    private CalendarEvent syncInterviewToCalendar(Interview interview, User user) {
+        if (calendarEventRepository == null || calendarRepository == null) {
+            return null;
+        }
+        try {
+            // Check idempotency: avoid duplicate calendar events
+            Optional<CalendarEvent> existingOpt = calendarEventRepository.findByInterviewId(interview.getId());
+            if (existingOpt.isPresent()) {
+                CalendarEvent existing = existingOpt.get();
+                existing.setStartTime(interview.getScheduledAt());
+                existing.setEndTime(interview.getScheduledAt().plusMinutes(interview.getDurationMinutes()));
+                existing.setLocation(interview.getLocation());
+                existing.setMeetingLink(interview.getMeetingLink());
+                if (interview.getInterviewTitle() != null && !interview.getInterviewTitle().isBlank()) {
+                    existing.setTitle(interview.getInterviewTitle());
+                }
+                return calendarEventRepository.save(existing);
+            }
+
+            Calendar calendar = resolveTargetCalendarForUser(user, interview.getApplication());
+            if (calendar == null) return null;
+
+            String eventTitle = interview.getInterviewTitle();
+            if (eventTitle == null || eventTitle.isBlank()) {
+                String candidateName = (interview.getApplication() != null && interview.getApplication().getUser() != null)
+                        ? interview.getApplication().getUser().getName()
+                        : "Candidate";
+                String jobTitle = interview.getApplication() != null ? interview.getApplication().getJobTitle() : "Position";
+                eventTitle = "Interview: " + candidateName + " - " + jobTitle + " (" + interview.getRound() + ")";
+            }
+
+            CalendarEvent event = CalendarEvent.builder()
+                    .calendar(calendar)
+                    .title(eventTitle)
+                    .description(interview.getDescription() != null ? interview.getDescription() : interview.getNotes())
+                    .eventType(CalendarEventType.INTERVIEW)
+                    .startTime(interview.getScheduledAt())
+                    .endTime(interview.getScheduledAt().plusMinutes(interview.getDurationMinutes()))
+                    .isAllDay(false)
+                    .timezone(calendar.getTimezone() != null ? calendar.getTimezone() : "UTC")
+                    .status(CalendarEventStatus.SCHEDULED)
+                    .createdBy(user)
+                    .interview(interview)
+                    .location(interview.getLocation())
+                    .meetingLink(interview.getMeetingLink())
+                    .meetingMode(interview.getMeetingMode())
+                    .meetingProvider(interview.getMeetingProvider())
+                    .meetingStatus(interview.getMeetingStatus())
+                    .conferenceId(interview.getConferenceId())
+                    .dialInNumber(interview.getDialInNumber())
+                    .dialInPin(interview.getDialInPin())
+                    .meetingInstructions(interview.getMeetingInstructions())
+                    .color("#4F46E5")
+                    .build();
+
+            CalendarEvent savedEvent = calendarEventRepository.save(event);
+
+            // Add Candidate Participant
+            if (interview.getApplication() != null && interview.getApplication().getUser() != null) {
+                User cand = interview.getApplication().getUser();
+                CalendarParticipant candParticipant = CalendarParticipant.builder()
+                        .event(savedEvent)
+                        .user(cand)
+                        .email(cand.getEmail())
+                        .name(cand.getName() != null ? cand.getName() : cand.getEmail())
+                        .role(CalendarParticipantRole.ATTENDEE)
+                        .status(CalendarParticipantStatus.NEEDS_ACTION)
+                        .invitedAt(LocalDateTime.now())
+                        .build();
+                savedEvent.getParticipants().add(candParticipant);
+            }
+
+            // Add Interviewer Participant
+            User interviewerUser = interview.getInterviewer();
+            String interviewerEmail = interview.getInterviewerEmail() != null ? interview.getInterviewerEmail() : (interviewerUser != null ? interviewerUser.getEmail() : null);
+            String interviewerName = interview.getInterviewerName() != null ? interview.getInterviewerName() : (interviewerUser != null ? interviewerUser.getName() : null);
+
+            if ((interviewerEmail != null || interviewerUser != null) &&
+                savedEvent.getParticipants().stream().noneMatch(p -> p.getEmail() != null && p.getEmail().equalsIgnoreCase(interviewerEmail))) {
+                CalendarParticipant ivParticipant = CalendarParticipant.builder()
+                        .event(savedEvent)
+                        .user(interviewerUser)
+                        .email(interviewerEmail)
+                        .name(interviewerName != null ? interviewerName : interviewerEmail)
+                        .role(CalendarParticipantRole.ORGANIZER)
+                        .status(CalendarParticipantStatus.ACCEPTED)
+                        .invitedAt(LocalDateTime.now())
+                        .build();
+                savedEvent.getParticipants().add(ivParticipant);
+            }
+
+            return calendarEventRepository.save(savedEvent);
+        } catch (Exception ex) {
+            log.error("Failed to synchronize calendar event for interview ID {}: {}", interview.getId(), ex.getMessage(), ex);
+            return null;
+        }
+    }
+
+    private void syncInterviewUpdatesToCalendar(Interview interview) {
+        if (calendarEventRepository == null) return;
+        try {
+            calendarEventRepository.findByInterviewId(interview.getId()).ifPresent(event -> {
+                event.setStartTime(interview.getScheduledAt());
+                event.setEndTime(interview.getScheduledAt().plusMinutes(interview.getDurationMinutes()));
+                event.setLocation(interview.getLocation());
+                event.setMeetingLink(interview.getMeetingLink());
+                event.setMeetingMode(interview.getMeetingMode());
+                event.setMeetingProvider(interview.getMeetingProvider());
+                event.setMeetingStatus(interview.getMeetingStatus());
+                event.setConferenceId(interview.getConferenceId());
+                event.setDialInNumber(interview.getDialInNumber());
+                event.setDialInPin(interview.getDialInPin());
+                event.setMeetingInstructions(interview.getMeetingInstructions());
+                if (interview.getInterviewTitle() != null && !interview.getInterviewTitle().isBlank()) {
+                    event.setTitle(interview.getInterviewTitle());
+                }
+                calendarEventRepository.save(event);
+                log.info("Synchronized updated interview ID {} to calendar event ID {}", interview.getId(), event.getId());
+            });
+        } catch (Exception ex) {
+            log.error("Failed to sync interview update to calendar: {}", ex.getMessage());
+        }
+    }
+
+    private void syncInterviewRescheduleToCalendar(Interview interview) {
+        if (calendarEventRepository == null) return;
+        try {
+            calendarEventRepository.findByInterviewId(interview.getId()).ifPresent(event -> {
+                event.setStartTime(interview.getScheduledAt());
+                event.setEndTime(interview.getScheduledAt().plusMinutes(interview.getDurationMinutes()));
+                event.setStatus(CalendarEventStatus.SCHEDULED);
+                calendarEventRepository.save(event);
+                log.info("Synchronized rescheduled interview ID {} to calendar event ID {}", interview.getId(), event.getId());
+            });
+        } catch (Exception ex) {
+            log.error("Failed to sync interview reschedule to calendar: {}", ex.getMessage());
+        }
+    }
+
+    private void syncInterviewCancellationToCalendar(Interview interview, String reason) {
+        if (calendarEventRepository == null) return;
+        try {
+            calendarEventRepository.findByInterviewId(interview.getId()).ifPresent(event -> {
+                event.setStatus(CalendarEventStatus.CANCELLED);
+                event.setCancellationReason(reason);
+                event.setMeetingStatus(com.hyrrapp.modules.calendar.entity.MeetingStatus.CANCELLED);
+                calendarEventRepository.save(event);
+                log.info("Synchronized cancelled interview ID {} to calendar event ID {}", interview.getId(), event.getId());
+            });
+        } catch (Exception ex) {
+            log.error("Failed to sync interview cancellation to calendar: {}", ex.getMessage());
+        }
+    }
+
+    private void syncInterviewCompletionToCalendar(Interview interview) {
+        if (calendarEventRepository == null) return;
+        try {
+            calendarEventRepository.findByInterviewId(interview.getId()).ifPresent(event -> {
+                event.setStatus(CalendarEventStatus.COMPLETED);
+                calendarEventRepository.save(event);
+                log.info("Synchronized completed interview ID {} to calendar event ID {}", interview.getId(), event.getId());
+            });
+        } catch (Exception ex) {
+            log.error("Failed to sync interview completion to calendar: {}", ex.getMessage());
+        }
     }
 
     private String getInitials(String name) {

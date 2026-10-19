@@ -22,6 +22,12 @@ public interface InterviewRepository extends JpaRepository<Interview, Long>, Jpa
 
     List<Interview> findByApplicationUserIdAndStatusIn(Long userId, Collection<InterviewStatus> statuses);
 
+    List<Interview> findByInterviewerId(Long interviewerId);
+
+    List<Interview> findByInterviewerIdAndStatusIn(Long interviewerId, Collection<InterviewStatus> statuses);
+
+    List<Interview> findByInterviewerIdAndStatus(Long interviewerId, InterviewStatus status);
+
     List<Interview> findAllByOrderByScheduledAtDesc();
 
     long countByStatus(InterviewStatus status);
@@ -61,4 +67,19 @@ public interface InterviewRepository extends JpaRepository<Interview, Long>, Jpa
     long countByApplicationCompanyNameIgnoreCase(String companyName);
 
     org.springframework.data.domain.Page<Interview> findByApplicationCompanyNameIgnoreCase(String companyName, org.springframework.data.domain.Pageable pageable);
+
+    @Query("SELECT i FROM Interview i JOIN FETCH i.application app " +
+           "WHERE i.status = 'COMPLETED' " +
+           "AND i.scheduledAt <= :cutoff " +
+           "AND (i.notes IS NULL OR TRIM(i.notes) = '')")
+    List<Interview> findInterviewsWithOverdueFeedback(@Param("cutoff") LocalDateTime cutoff, org.springframework.data.domain.Pageable pageable);
+
+    long countByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+
+    List<Interview> findByStatusIn(Collection<InterviewStatus> statuses);
+
+    @Query("SELECT i FROM Interview i JOIN FETCH i.application app " +
+           "WHERE app.status NOT IN ('REJECTED', 'OFFER', 'WITHDRAWN') " +
+           "ORDER BY app.id ASC, i.scheduledAt ASC")
+    List<Interview> findActiveInterviewsForPendingApplications();
 }

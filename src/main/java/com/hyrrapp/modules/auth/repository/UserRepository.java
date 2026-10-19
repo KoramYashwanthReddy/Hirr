@@ -78,4 +78,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE u.deleted = true AND (LOWER(u.email) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(u.name) LIKE LOWER(CONCAT('%', :query, '%')))")
     Page<User> searchDeletedUsers(@org.springframework.data.repository.query.Param("query") String query, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM User u WHERE (u.deleted = false OR u.deleted IS NULL) AND u.active = true AND u.role IN :roles")
+    java.util.List<User> findEligibleRecommendationUsers(@org.springframework.data.repository.query.Param("roles") java.util.Collection<Role> roles);
 }

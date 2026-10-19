@@ -63,7 +63,28 @@ class InterviewServiceTest {
     private UserRepository userRepository;
 
     @Mock
+    private com.hyrrapp.modules.calendar.repository.CalendarRepository calendarRepository;
+
+    @Mock
+    private com.hyrrapp.modules.calendar.repository.CalendarEventRepository calendarEventRepository;
+
+    @Mock
+    private com.hyrrapp.modules.calendar.repository.CalendarParticipantRepository calendarParticipantRepository;
+
+    @Mock
+    private com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository;
+
+    @Mock
     private com.hyrrapp.modules.automation.event.DomainEventPublisher domainEventPublisher;
+
+    @Mock
+    private com.hyrrapp.modules.calendar.service.CalendarAvailabilityService availabilityService;
+
+    @Mock
+    private com.hyrrapp.modules.calendar.service.CalendarNotificationService calendarNotificationService;
+
+    @Mock
+    private com.hyrrapp.modules.calendar.service.CalendarMeetingService calendarMeetingService;
 
     @InjectMocks
     private InterviewServiceImpl interviewService;

@@ -36,8 +36,12 @@ async function loadDashboardData() {
     const attContainer = document.getElementById('dash-attention-items');
     if (attContainer && data.attentionItems) {
         attContainer.innerHTML = data.attentionItems.map(item => `
-            <div class="rc-attention-card">
-                <div class="rc-attention-text">${item.title}</div>
+            <div class="rc-attention-card ${item.cardClass || ''}">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:${item.priority === 'CRITICAL' ? '#EF4444' : (item.priority === 'HIGH' ? '#D97706' : '#2563EB')};">${item.priority || 'RECOMMENDED'}</span>
+                </div>
+                <div class="rc-attention-text" style="margin-bottom:6px;">${item.title}</div>
+                ${item.explanation ? `<p style="font-size:0.78rem; color:#64748B; margin:0 0 12px 0; line-height:1.4;">${item.explanation}</p>` : ''}
                 <a href="${item.target}" class="rc-attention-btn">${item.actionText} →</a>
             </div>
         `).join('');

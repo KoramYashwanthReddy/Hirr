@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Calendar & Schedules — HirrApp Company Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script src="/app/company-admin/layout/auth-guard.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/layout.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-admin/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="/css/calendar/shared-calendar.css">
+</head>
+<body class="ca-body">
+
+    <div class="ca-app-wrapper">
+        <div id="ca-sidebar"></div>
+
+        <div class="ca-main-content">
+            <div id="ca-topbar"></div>
+
+            <main class="ca-content-body" style="padding: 24px 32px;">
+                <div id="ca-calendar-mount"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        import { initSidebar } from '/app/company-admin/layout/sidebar/sidebar.js';
+        import { initTopbar } from '/app/company-admin/layout/topbar/topbar.js';
+        import { initProfileMenu } from '/app/company-admin/layout/profile-menu/profile-menu.js';
+        import { CalendarView } from '/js/calendar/calendar-view.js';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initSidebar();
+            initTopbar();
+            initProfileMenu();
+
+            CalendarView.mount('#ca-calendar-mount', {
+                role: 'COMPANY_ADMIN',
+                title: 'Company Calendar & Schedules',
+                showCreate: true,
+                showSharing: true
+            });
+        });
+    </script>
+</body>
+</html>

@@ -14,6 +14,7 @@ import com.hyrrapp.modules.email.repository.EmailMessageRepository;
 import com.hyrrapp.modules.email.service.EmailCommunicationService;
 import com.hyrrapp.modules.billing.entity.*;
 import com.hyrrapp.modules.billing.repository.SubscriptionPlanRepository;
+import com.hyrrapp.modules.billing.repository.SubscriptionRepository;
 import com.hyrrapp.modules.billing.service.BillingNotificationService;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -42,6 +43,7 @@ public class BillingNotificationServiceImpl implements BillingNotificationServic
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
     private final SubscriptionPlanRepository subscriptionPlanRepository;
+    private final SubscriptionRepository subscriptionRepository;
 
     @Override
     public void sendPaymentConfirmationNotification(PaymentTransactionEntity tx, InvoiceEntity invoice) {
@@ -709,5 +711,157 @@ public class BillingNotificationServiceImpl implements BillingNotificationServic
     private String formatAmount(BigDecimal amount) {
         if (amount == null) return "0.00";
         return amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
+    }
+
+    @Override
+    public void sendDunningPaymentFailedNotification(com.hyrrapp.modules.billing.dunning.PaymentRecoveryCaseEntity recoveryCase) {
+        if (recoveryCase == null) return;
+        try {
+            Optional<SubscriptionEntity> subOpt = subscriptionRepository.findById(recoveryCase.getSubscriptionId());
+            if (subOpt.isEmpty()) return;
+            SubscriptionEntity sub = subOpt.get();
+
+            String recipientEmail = resolveSubscriptionEmail(sub);
+            String customerName = resolveSubscriptionName(sub);
+            String planName = resolvePlanName(sub.getPlanId());
+
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("customer_name", customerName);
+            vars.put("recipientName", customerName);
+            vars.put("plan_name", planName);
+            vars.put("amount", formatAmount(recoveryCase.getAmount()));
+            vars.put("currency", recoveryCase.getCurrency());
+            vars.put("failure_reason", recoveryCase.getCustomerSafeMessage() != null ? recoveryCase.getCustomerSafeMessage() : "Payment decline");
+            vars.put("next_retry_date", recoveryCase.getNextRetryAt() != null ? recoveryCase.getNextRetryAt().toString() : "Shortly");
+            vars.put("attempts_remaining", Math.max(0, recoveryCase.getMaxAttempts() - recoveryCase.getAttemptCount()));
+            vars.put("recovery_link", "/app/user/upgrade");
+
+            SendEmailRequest request = SendEmailRequest.builder()
+                    .recipientEmail(recipientEmail)
+                    .recipientName(customerName)
+                    .emailType(EmailType.PAYMENT_FAILED)
+                    .subject("Payment Unsuccessful — Retry Scheduled — HirrApp")
+                    .templateVariables(vars)
+                    .relatedResourceType("SUBSCRIPTION")
+                    .relatedResourceId(sub.getId())
+                    .build();
+
+            emailCommunicationService.sendEmail(request);
+            log.info("Queued dunning payment failed notification for recoveryCase: {}", recoveryCase.getRecoveryCaseRef());
+        } catch (Exception e) {
+            log.warn("Failed to send dunning payment failed notification for recoveryCase: {}", recoveryCase.getRecoveryCaseRef(), e);
+        }
+    }
+
+    @Override
+    public void sendDunningActionRequiredNotification(com.hyrrapp.modules.billing.dunning.PaymentRecoveryCaseEntity recoveryCase) {
+        if (recoveryCase == null) return;
+        try {
+            Optional<SubscriptionEntity> subOpt = subscriptionRepository.findById(recoveryCase.getSubscriptionId());
+            if (subOpt.isEmpty()) return;
+            SubscriptionEntity sub = subOpt.get();
+
+            String recipientEmail = resolveSubscriptionEmail(sub);
+            String customerName = resolveSubscriptionName(sub);
+            String planName = resolvePlanName(sub.getPlanId());
+
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("customer_name", customerName);
+            vars.put("recipientName", customerName);
+            vars.put("plan_name", planName);
+            vars.put("amount", formatAmount(recoveryCase.getAmount()));
+            vars.put("currency", recoveryCase.getCurrency());
+            vars.put("action_message", recoveryCase.getCustomerSafeMessage() != null ? recoveryCase.getCustomerSafeMessage() : "Action required to complete subscription renewal");
+            vars.put("recovery_link", "/app/user/upgrade");
+
+            SendEmailRequest request = SendEmailRequest.builder()
+                    .recipientEmail(recipientEmail)
+                    .recipientName(customerName)
+                    .emailType(EmailType.PAYMENT_ACTION_REQUIRED)
+                    .subject("Action Required: Complete Your Subscription Renewal — HirrApp")
+                    .templateVariables(vars)
+                    .relatedResourceType("SUBSCRIPTION")
+                    .relatedResourceId(sub.getId())
+                    .build();
+
+            emailCommunicationService.sendEmail(request);
+            log.info("Queued dunning action required notification for recoveryCase: {}", recoveryCase.getRecoveryCaseRef());
+        } catch (Exception e) {
+            log.warn("Failed to send dunning action required notification for recoveryCase: {}", recoveryCase.getRecoveryCaseRef(), e);
+        }
+    }
+
+    @Override
+    public void sendDunningPaymentRecoveredNotification(com.hyrrapp.modules.billing.dunning.PaymentRecoveryCaseEntity recoveryCase) {
+        if (recoveryCase == null) return;
+        try {
+            Optional<SubscriptionEntity> subOpt = subscriptionRepository.findById(recoveryCase.getSubscriptionId());
+            if (subOpt.isEmpty()) return;
+            SubscriptionEntity sub = subOpt.get();
+
+            String recipientEmail = resolveSubscriptionEmail(sub);
+            String customerName = resolveSubscriptionName(sub);
+            String planName = resolvePlanName(sub.getPlanId());
+
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("customer_name", customerName);
+            vars.put("recipientName", customerName);
+            vars.put("plan_name", planName);
+            vars.put("amount", formatAmount(recoveryCase.getAmount()));
+            vars.put("currency", recoveryCase.getCurrency());
+            vars.put("billing_cycle", sub.getCurrentPeriodEnd() != null ? sub.getCurrentPeriodEnd().toLocalDate().toString() : "Current");
+
+            SendEmailRequest request = SendEmailRequest.builder()
+                    .recipientEmail(recipientEmail)
+                    .recipientName(customerName)
+                    .emailType(EmailType.RENEWAL_CONFIRMATION)
+                    .subject("Payment Recovered — Subscription Active — HirrApp")
+                    .templateVariables(vars)
+                    .relatedResourceType("SUBSCRIPTION")
+                    .relatedResourceId(sub.getId())
+                    .build();
+
+            emailCommunicationService.sendEmail(request);
+            log.info("Queued dunning payment recovered notification for recoveryCase: {}", recoveryCase.getRecoveryCaseRef());
+        } catch (Exception e) {
+            log.warn("Failed to send dunning payment recovered notification for recoveryCase: {}", recoveryCase.getRecoveryCaseRef(), e);
+        }
+    }
+
+    @Override
+    public void sendDunningFinalFailureNotification(com.hyrrapp.modules.billing.dunning.PaymentRecoveryCaseEntity recoveryCase) {
+        if (recoveryCase == null) return;
+        try {
+            Optional<SubscriptionEntity> subOpt = subscriptionRepository.findById(recoveryCase.getSubscriptionId());
+            if (subOpt.isEmpty()) return;
+            SubscriptionEntity sub = subOpt.get();
+
+            String recipientEmail = resolveSubscriptionEmail(sub);
+            String customerName = resolveSubscriptionName(sub);
+            String planName = resolvePlanName(sub.getPlanId());
+
+            Map<String, Object> vars = new HashMap<>();
+            vars.put("customer_name", customerName);
+            vars.put("recipientName", customerName);
+            vars.put("plan_name", planName);
+            vars.put("failure_reason", "Maximum automated payment retry attempts reached without successful payment");
+            vars.put("grace_period_end", recoveryCase.getGracePeriodEndDate() != null ? recoveryCase.getGracePeriodEndDate().toLocalDate().toString() : "Ended");
+            vars.put("reactivation_link", "/app/user/upgrade");
+
+            SendEmailRequest request = SendEmailRequest.builder()
+                    .recipientEmail(recipientEmail)
+                    .recipientName(customerName)
+                    .emailType(EmailType.SUBSCRIPTION_EXPIRED)
+                    .subject("Subscription Past Due — Payment Unrecovered — HirrApp")
+                    .templateVariables(vars)
+                    .relatedResourceType("SUBSCRIPTION")
+                    .relatedResourceId(sub.getId())
+                    .build();
+
+            emailCommunicationService.sendEmail(request);
+            log.info("Queued dunning final failure notification for recoveryCase: {}", recoveryCase.getRecoveryCaseRef());
+        } catch (Exception e) {
+            log.warn("Failed to send dunning final failure notification for recoveryCase: {}", recoveryCase.getRecoveryCaseRef(), e);
+        }
     }
 }

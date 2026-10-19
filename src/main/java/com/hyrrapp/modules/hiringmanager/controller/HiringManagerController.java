@@ -36,6 +36,7 @@ public class HiringManagerController {
     private final JobApplicationRepository jobApplicationRepository;
     private final InterviewRepository interviewRepository;
     private final InterviewEvaluationRepository interviewEvaluationRepository;
+    private final com.hyrrapp.config.redis.CacheInvalidationService cacheInvalidationService;
 
     @GetMapping("/dashboard")
     @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'hiringmanager:' + (#userPrincipal != null ? #userPrincipal.id : 0)")
@@ -43,11 +44,22 @@ public class HiringManagerController {
         long openPositions = jobPostingRepository.countByStatus("ACTIVE");
         long pendingReviews = jobApplicationRepository.countByStatus(ApplicationStatus.SCREENING);
         long totalInterviews = interviewRepository.count();
+        long totalCandidates = jobApplicationRepository.count();
+
+        Map<String, Long> pipeline = new HashMap<>();
+        pipeline.put("APPLIED", jobApplicationRepository.countByStatus(ApplicationStatus.APPLIED));
+        pipeline.put("SCREENING", pendingReviews);
+        pipeline.put("INTERVIEW", jobApplicationRepository.countByStatus(ApplicationStatus.INTERVIEW));
+        pipeline.put("OFFER", jobApplicationRepository.countByStatus(ApplicationStatus.OFFER));
+        pipeline.put("REJECTED", jobApplicationRepository.countByStatus(ApplicationStatus.REJECTED));
+        pipeline.put("WITHDRAWN", jobApplicationRepository.countByStatus(ApplicationStatus.WITHDRAWN));
 
         Map<String, Object> stats = new HashMap<>();
         stats.put("openPositions", openPositions);
         stats.put("pendingReviews", pendingReviews);
         stats.put("totalInterviews", totalInterviews);
+        stats.put("totalCandidates", totalCandidates);
+        stats.put("pipeline", pipeline);
 
         return ResponseEntity.ok(ApiResponse.success("Hiring Manager dashboard stats retrieved successfully", stats));
     }
@@ -67,7 +79,15 @@ public class HiringManagerController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) ApplicationStatus status) {
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<JobApplication> apps = jobApplicationRepository.findAll(pageable);
+        Page<JobApplication> apps;
+        if (status != null) {
+            apps = jobApplicationRepository.findAll(
+                    (root, query, cb) -> cb.equal(root.get("status"), status),
+                    pageable
+            );
+        } else {
+            apps = jobApplicationRepository.findAll(pageable);
+        }
         return ResponseEntity.ok(ApiResponse.success("Applications for review retrieved successfully", PageResponse.of(apps)));
     }
 
@@ -93,6 +113,7 @@ public class HiringManagerController {
         }
 
         JobApplication saved = jobApplicationRepository.save(application);
+        cacheInvalidationService.invalidateInterviewPrep(null, null);
         return ResponseEntity.ok(ApiResponse.success("Hiring decision submitted successfully", saved));
     }
 

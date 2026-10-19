@@ -11,4 +11,13 @@ public class RateLimiterProperties {
     private boolean enabled = true;
     private int requestsPerMinute = 1000;
     private int authRequestsPerMinute = 60;
+
+    // Module 28: Company Verification tiered rate limiting
+    private int verificationSubmitRequestsPerMinute = 20;
+    private int verificationUploadRequestsPerMinute = 30;
+    private int verificationDownloadRequestsPerMinute = 60;
+    private int verificationExportRequestsPerMinute = 15;
+    private int verificationReportRequestsPerMinute = 120;
+    private int verificationBulkRequestsPerMinute = 15;
+    private int verificationRecoveryRequestsPerMinute = 20;
 }

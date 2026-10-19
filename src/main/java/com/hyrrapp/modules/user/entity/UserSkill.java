@@ -35,11 +35,32 @@ public class UserSkill {
     @Builder.Default
     private boolean primary = true;
 
+    @Column(name = "proficiency_level", length = 30)
+    @Builder.Default
+    private String proficiencyLevel = "INTERMEDIATE";
+
+    @Column(name = "years_of_experience")
+    @Builder.Default
+    private Double yearsOfExperience = 1.0;
+
+    @Column(name = "verified_status", length = 30)
+    @Builder.Default
+    private String verifiedStatus = "DECLARED";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+        if (this.proficiencyLevel == null) {
+            this.proficiencyLevel = "INTERMEDIATE";
+        }
+        if (this.yearsOfExperience == null) {
+            this.yearsOfExperience = 1.0;
+        }
+        if (this.verifiedStatus == null) {
+            this.verifiedStatus = "DECLARED";
+        }
     }
 }

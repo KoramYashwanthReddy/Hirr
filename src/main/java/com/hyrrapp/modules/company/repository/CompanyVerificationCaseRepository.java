@@ -44,10 +44,10 @@ public interface CompanyVerificationCaseRepository extends JpaRepository<Company
         JOIN c.ownerUser owner
         WHERE (:status IS NULL OR c.status = :status)
         AND (:stage IS NULL OR c.currentStage = :stage)
-        AND (:search IS NULL OR LOWER(c.caseNumber) LIKE LOWER(CONCAT('%', :search, '%'))
-             OR LOWER(comp.name) LIKE LOWER(CONCAT('%', :search, '%'))
-             OR LOWER(comp.domain) LIKE LOWER(CONCAT('%', :search, '%'))
-             OR LOWER(owner.email) LIKE LOWER(CONCAT('%', :search, '%')))
+        AND (:search IS NULL OR LOWER(c.caseNumber) LIKE :search
+             OR LOWER(comp.name) LIKE :search
+             OR LOWER(comp.domain) LIKE :search
+             OR LOWER(owner.email) LIKE :search)
     """)
     Page<CompanyVerificationCase> searchCases(
             @Param("status") VerificationCaseStatus status,
@@ -55,6 +55,8 @@ public interface CompanyVerificationCaseRepository extends JpaRepository<Company
             @Param("search") String search,
             Pageable pageable
     );
+
+    long countByStatus(VerificationCaseStatus status);
 
     Optional<CompanyVerificationCase> findFirstByCompanyIdAndStatusIn(Long companyId, java.util.Collection<VerificationCaseStatus> statuses);
 

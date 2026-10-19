@@ -37,7 +37,7 @@ public interface VerificationConversationRepository extends JpaRepository<Verifi
             "WHERE c.company.id = :companyId " +
             "AND (:status IS NULL OR c.status = :status) " +
             "AND (:stageType IS NULL OR c.stageType = :stageType) " +
-            "AND (:search IS NULL OR LOWER(c.topic) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (CAST(:search AS string) IS NULL OR LOWER(c.topic) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) " +
             "ORDER BY c.lastMessageAt DESC")
     Page<VerificationConversation> searchConversations(
             @Param("companyId") Long companyId,

@@ -27,6 +27,17 @@ public class DomainEvent {
 
     private final Long userId;
 
+    private final String tenantId;
+
+    private final String correlationId;
+
+    private final String causationId;
+
+    @Builder.Default
+    private final Integer eventVersion = 1;
+
+    private final Long aggregateVersion;
+
     @Builder.Default
     private final LocalDateTime occurredAt = LocalDateTime.now();
 

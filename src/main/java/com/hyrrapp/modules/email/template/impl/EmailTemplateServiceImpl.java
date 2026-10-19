@@ -107,6 +107,44 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case INTERVIEW_REMINDER -> company.isEmpty()
                     ? "Hyrr - Upcoming Interview Reminder"
                     : "Hyrr - Upcoming Interview Reminder: " + company;
+            case CALENDAR_EVENT_CREATED -> {
+                String eventTitle = variables != null && variables.get("eventTitle") != null
+                        ? String.valueOf(variables.get("eventTitle")).trim()
+                        : "Event";
+                yield "Hyrr - Calendar Event Scheduled: " + eventTitle;
+            }
+            case CALENDAR_EVENT_UPDATED -> {
+                String eventTitle = variables != null && variables.get("eventTitle") != null
+                        ? String.valueOf(variables.get("eventTitle")).trim()
+                        : "Event";
+                yield "Hyrr - Calendar Event Updated: " + eventTitle;
+            }
+            case CALENDAR_EVENT_RESCHEDULED -> {
+                String eventTitle = variables != null && variables.get("eventTitle") != null
+                        ? String.valueOf(variables.get("eventTitle")).trim()
+                        : "Event";
+                yield "Hyrr - Calendar Event Rescheduled: " + eventTitle;
+            }
+            case CALENDAR_EVENT_CANCELLED -> {
+                String eventTitle = variables != null && variables.get("eventTitle") != null
+                        ? String.valueOf(variables.get("eventTitle")).trim()
+                        : "Event";
+                yield "Hyrr - Calendar Event Cancelled: " + eventTitle;
+            }
+            case CALENDAR_EVENT_REMINDER -> {
+                String eventTitle = variables != null && variables.get("eventTitle") != null
+                        ? String.valueOf(variables.get("eventTitle")).trim()
+                        : "Event";
+                yield "Hyrr - Upcoming Event Reminder: " + eventTitle;
+            }
+            case CALENDAR_PARTICIPANT_INVITED -> {
+                String eventTitle = variables != null && variables.get("eventTitle") != null
+                        ? String.valueOf(variables.get("eventTitle")).trim()
+                        : "Event";
+                yield "Hyrr - Invitation to Event: " + eventTitle;
+            }
+            case CALENDAR_INVITATION_ACCEPTED -> "Hyrr - Event Invitation Accepted";
+            case CALENDAR_INVITATION_DECLINED -> "Hyrr - Event Invitation Declined";
             case COMPANY_REGISTRATION_RECEIVED -> "Welcome to HirrApp — Company Registration Received";
             case COMPANY_VERIFICATION_APPROVED -> "HirrApp — Company Verification Approved!";
             case COMPANY_VERIFICATION_ACTION_REQUIRED -> "HirrApp — Action Required: Company Verification Updates Needed";
@@ -191,6 +229,12 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case INTERVIEW_COMPLETED -> "templates/email/interview-completed.html";
             case INTERVIEW_NO_SHOW -> "templates/email/interview-no-show.html";
             case INTERVIEW_REMINDER -> "templates/email/interview-reminder.html";
+            case CALENDAR_EVENT_CREATED, CALENDAR_EVENT_UPDATED -> "templates/email/calendar-event-created.html";
+            case CALENDAR_EVENT_RESCHEDULED -> "templates/email/calendar-event-rescheduled.html";
+            case CALENDAR_EVENT_CANCELLED -> "templates/email/calendar-event-cancelled.html";
+            case CALENDAR_EVENT_REMINDER -> "templates/email/calendar-event-reminder.html";
+            case CALENDAR_PARTICIPANT_INVITED, CALENDAR_INVITATION_ACCEPTED, CALENDAR_INVITATION_DECLINED ->
+                    "templates/email/calendar-participant-invited.html";
             case COMPANY_REGISTRATION_RECEIVED -> "templates/email/company-registration-received.html";
             case COMPANY_VERIFICATION_APPROVED, COMPANY_APPROVED, COMPANY_ACTIVATED -> "templates/email/company-verification-approved.html";
             case COMPANY_VERIFICATION_ACTION_REQUIRED, CHANGES_REQUESTED, DOCUMENTS_REQUIRED, DOCUMENT_REJECTED -> "templates/email/company-verification-action-required.html";
@@ -209,6 +253,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case ROLE_ACTIVATION_RESUME -> "templates/email/role-activation-resume.html";
             case ROLE_ACTIVATED -> "templates/email/role-activated.html";
             case INVITED_USER_ACCOUNT_CREATED -> "templates/email/invited-user-account-created.html";
+            case INVOICE_ISSUED, INVOICE_AVAILABLE -> "templates/email/invoice-issued.html";
             default -> "templates/email/general.html";
         };
     }

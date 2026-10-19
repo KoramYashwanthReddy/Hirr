@@ -216,6 +216,9 @@ public class NotificationServiceImpl implements NotificationService {
         com.hyrrapp.modules.email.entity.EmailType emailType = com.hyrrapp.modules.email.entity.EmailType.GENERAL;
         if (notification.getType() == NotificationType.APPLICATION_CREATED) emailType = com.hyrrapp.modules.email.entity.EmailType.APPLICATION_CREATED;
         else if (notification.getType() == NotificationType.APPLICATION_STATUS_CHANGED) emailType = com.hyrrapp.modules.email.entity.EmailType.APPLICATION_STATUS_CHANGED;
+        else if (notification.getType() == NotificationType.INTERVIEW_CREATED) emailType = com.hyrrapp.modules.email.entity.EmailType.INTERVIEW_CREATED;
+        else if (notification.getType() == NotificationType.INTERVIEW_RESCHEDULED) emailType = com.hyrrapp.modules.email.entity.EmailType.INTERVIEW_RESCHEDULED;
+        else if (notification.getType() == NotificationType.INTERVIEW_CANCELLED) emailType = com.hyrrapp.modules.email.entity.EmailType.INTERVIEW_CANCELLED;
         else if (notification.getType() == NotificationType.INTERVIEW_REMINDER) emailType = com.hyrrapp.modules.email.entity.EmailType.INTERVIEW_REMINDER;
         else if (notification.getType() == NotificationType.COMPANY_APPROVED) emailType = com.hyrrapp.modules.email.entity.EmailType.COMPANY_APPROVED;
         else if (notification.getType() == NotificationType.COMPANY_VERIFICATION_REJECTED) emailType = com.hyrrapp.modules.email.entity.EmailType.COMPANY_REJECTED;
@@ -229,6 +232,14 @@ public class NotificationServiceImpl implements NotificationService {
         else if (notification.getType() == NotificationType.VERIFICATION_SLA_BREACHED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_OVERDUE;
         else if (notification.getType() == NotificationType.VERIFICATION_ESCALATED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_ESCALATED;
         else if (notification.getType() == NotificationType.VERIFICATION_REVERIFICATION_REQUIRED) emailType = com.hyrrapp.modules.email.entity.EmailType.VERIFICATION_REVERIFICATION_REQUIRED;
+        else if (notification.getType() == NotificationType.CALENDAR_EVENT_CREATED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_EVENT_CREATED;
+        else if (notification.getType() == NotificationType.CALENDAR_EVENT_UPDATED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_EVENT_UPDATED;
+        else if (notification.getType() == NotificationType.CALENDAR_EVENT_RESCHEDULED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_EVENT_RESCHEDULED;
+        else if (notification.getType() == NotificationType.CALENDAR_EVENT_CANCELLED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_EVENT_CANCELLED;
+        else if (notification.getType() == NotificationType.CALENDAR_EVENT_REMINDER) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_EVENT_REMINDER;
+        else if (notification.getType() == NotificationType.CALENDAR_PARTICIPANT_INVITED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_PARTICIPANT_INVITED;
+        else if (notification.getType() == NotificationType.CALENDAR_INVITATION_ACCEPTED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_INVITATION_ACCEPTED;
+        else if (notification.getType() == NotificationType.CALENDAR_INVITATION_DECLINED) emailType = com.hyrrapp.modules.email.entity.EmailType.CALENDAR_INVITATION_DECLINED;
 
         String candidateName = user.getName() != null && !user.getName().isBlank() ? user.getName() : user.getEmail();
         String titleStr = notification.getTitle() != null ? notification.getTitle() : "New Notification";
@@ -249,24 +260,27 @@ public class NotificationServiceImpl implements NotificationService {
         templateVars.put("statusPageUrl", "/app/user/dashboard/dashboard.html");
         templateVars.put("supportUrl", "/app/user/help/help.html");
 
-        com.hyrrapp.modules.email.dto.SendEmailRequest emailReq = com.hyrrapp.modules.email.dto.SendEmailRequest.builder()
-                .userId(user.getId())
-                .recipientEmail(user.getEmail())
-                .recipientName(candidateName)
-                .emailType(emailType)
-                .subject("HirrApp Notification: " + titleStr)
-                .templateVariables(templateVars)
-                .relatedResourceType(notification.getRelatedResourceType() != null ? notification.getRelatedResourceType().name() : "GENERAL")
-                .relatedResourceId(notification.getRelatedResourceId())
-                .idempotencyKey(notification.getIdempotencyKey() == null ? null : notification.getIdempotencyKey() + ":email")
-                .build();
-
-        emailCommunicationService.sendEmail(emailReq);
+        try {
+            emailCommunicationService.sendEmail(com.hyrrapp.modules.email.dto.SendEmailRequest.builder()
+                    .userId(user.getId())
+                    .recipientEmail(user.getEmail())
+                    .recipientName(candidateName)
+                    .emailType(emailType)
+                    .subject(titleStr)
+                    .templateVariables(templateVars)
+                    .relatedResourceType(notification.getRelatedResourceType() != null ? notification.getRelatedResourceType().name() : null)
+                    .relatedResourceId(notification.getRelatedResourceId())
+                    .idempotencyKey(notification.getIdempotencyKey() != null ? "email-" + notification.getIdempotencyKey() : null)
+                    .build());
+            log.info("Dispatched notification email of type {} to {}", emailType, user.getEmail());
+        } catch (Exception ex) {
+            log.warn("Failed to dispatch email for notification {}: {}", notification.getId(), ex.getMessage());
+        }
     }
 
-    private String escapeHtml(String value) {
-        return value == null ? "" : value.replace("&", "&amp;")
-                .replace("<", "&lt;").replace(">", "&gt;")
+    private String escapeHtml(String input) {
+        if (input == null) return "";
+        return input.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;").replace("'", "&#39;");
     }
 
@@ -280,6 +294,12 @@ public class NotificationServiceImpl implements NotificationService {
             case INTERVIEW_CREATED, INTERVIEW_RESCHEDULED, INTERVIEW_CANCELLED, INTERVIEW_COMPLETED, INTERVIEW_NO_SHOW ->
                     pref.isInterviewNotificationsEnabled();
             case INTERVIEW_REMINDER -> pref.isInterviewReminderNotificationsEnabled();
+            case CALENDAR_EVENT_CREATED, CALENDAR_EVENT_UPDATED, CALENDAR_EVENT_RESCHEDULED,
+                 CALENDAR_EVENT_CANCELLED, CALENDAR_PARTICIPANT_INVITED, CALENDAR_INVITATION_ACCEPTED,
+                 CALENDAR_INVITATION_DECLINED, CALENDAR_ATTENDANCE_RECORDED ->
+                    pref.isCalendarEventNotificationsEnabled();
+            case CALENDAR_EVENT_REMINDER ->
+                    pref.isCalendarReminderNotificationsEnabled();
             case VERIFICATION_CASE_CREATED, VERIFICATION_STARTED, VERIFICATION_STAGE_AVAILABLE,
                     VERIFICATION_STAGE_SUBMITTED, VERIFICATION_STAGE_APPROVED, VERIFICATION_STAGE_REJECTED,
                     VERIFICATION_ACTION_REQUIRED, VERIFICATION_STATUS_CHANGED, VERIFICATION_COMPLETED,
@@ -334,6 +354,15 @@ public class NotificationServiceImpl implements NotificationService {
         }
         if (request.getDeadlineReminderNotificationsEnabled() != null) {
             preference.setDeadlineReminderNotificationsEnabled(request.getDeadlineReminderNotificationsEnabled());
+        }
+        if (request.getCalendarEventNotificationsEnabled() != null) {
+            preference.setCalendarEventNotificationsEnabled(request.getCalendarEventNotificationsEnabled());
+        }
+        if (request.getCalendarReminderNotificationsEnabled() != null) {
+            preference.setCalendarReminderNotificationsEnabled(request.getCalendarReminderNotificationsEnabled());
+        }
+        if (request.getCalendarReminderLeadTimeMinutes() != null) {
+            preference.setCalendarReminderLeadTimeMinutes(request.getCalendarReminderLeadTimeMinutes());
         }
 
         NotificationPreference saved = notificationPreferenceRepository.save(preference);

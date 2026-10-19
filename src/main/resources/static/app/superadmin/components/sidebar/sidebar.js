@@ -35,6 +35,7 @@ window.SuperAdminSidebar = {
         const isJobs = currentPath.includes('/jobs') || currentHash.includes('jobs');
         const isApps = currentPath.includes('/applications') || currentHash.includes('applications');
         const isInterviews = currentPath.includes('/interviews') || currentHash.includes('interviews');
+        const isCalendar = currentPath.includes('/calendar') || currentHash.includes('calendar');
         const isModeration = currentPath.includes('/moderation') || currentHash.includes('moderation');
         const isAutomation = currentPath.includes('/automation') || currentHash.includes('automation');
         const isAnalytics = (currentPath.includes('/analytics') || currentHash.includes('analytics')) && !currentPath.includes('feature-analytics') && !currentHash.includes('feature-analytics');
@@ -137,6 +138,10 @@ window.SuperAdminSidebar = {
                     <a class="sa-nav-item ${isInterviews ? 'active' : ''}" id="nav-interviews" data-view="interviews" href="/app/superadmin/interviews/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                         Interviews
+                    </a>
+                    <a class="sa-nav-item ${isCalendar ? 'active' : ''}" id="nav-calendar" data-view="calendar" href="/app/superadmin/calendar/">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        Calendar
                     </a>
                     <a class="sa-nav-item ${isModeration ? 'active' : ''}" id="nav-moderation" data-view="moderation" href="/app/superadmin/moderation/">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -259,11 +264,12 @@ window.SuperAdminSidebar = {
             </div>
         `;
 
-        let sidebarEl = document.querySelector('.sa-sidebar');
+        let sidebarEl = document.querySelector('.sa-sidebar, .sa-sidebar-container, #sidebar-container');
         if (sidebarEl) {
             sidebarEl.innerHTML = html;
             this.bindEvents();
         }
+        return html;
     },
 
     bindEvents() {

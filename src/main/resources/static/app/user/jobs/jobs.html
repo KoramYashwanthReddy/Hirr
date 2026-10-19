@@ -191,6 +191,46 @@
                     </div>
                 </div>
 
+                <!-- Sort Dropdown Pill + Popover (Module 30 / Module 31) -->
+                <div class="lk-subnav-pill-wrapper">
+                    <button class="lk-subnav-pill" id="pill-sort" onclick="window.toggleSortDropdown(event)">
+                        <span id="txt-sort">Sort: Most relevant</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <div class="lk-date-posted-popover lk-filter-popover" id="lk-sort-popover" style="display: none;" onclick="event.stopPropagation()">
+                        <div class="lk-popover-options-group">
+                            <label class="lk-popover-radio-item">
+                                <input type="radio" name="sortOption" value="RELEVANCE" checked>
+                                <span class="lk-custom-radio-circle"></span>
+                                <span class="lk-radio-label-text">Most relevant (Recommended)</span>
+                            </label>
+                            <label class="lk-popover-radio-item">
+                                <input type="radio" name="sortOption" value="MATCH_SCORE">
+                                <span class="lk-custom-radio-circle"></span>
+                                <span class="lk-radio-label-text">Highest match score</span>
+                            </label>
+                            <label class="lk-popover-radio-item">
+                                <input type="radio" name="sortOption" value="RECENT">
+                                <span class="lk-custom-radio-circle"></span>
+                                <span class="lk-radio-label-text">Most recent</span>
+                            </label>
+                            <label class="lk-popover-radio-item">
+                                <input type="radio" name="sortOption" value="SALARY_DESC">
+                                <span class="lk-custom-radio-circle"></span>
+                                <span class="lk-radio-label-text">Highest salary</span>
+                            </label>
+                        </div>
+
+                        <div class="lk-popover-divider"></div>
+
+                        <div class="lk-popover-actions-row">
+                            <button class="lk-btn-popover-reset" onclick="window.resetSortOption(event)">Reset</button>
+                            <button class="lk-btn-popover-apply" onclick="window.applySortOption(event)">Apply</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Reset Button -->
                 <button class="lk-subnav-pill clear-pill" id="pill-reset-filters" onclick="window.resetSubnavFilters()">
                     Reset

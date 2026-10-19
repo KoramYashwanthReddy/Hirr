@@ -29,14 +29,32 @@ public class ConditionEvaluator {
             "company",
             "jobTitle",
             "applicationId",
-            "interviewId"
+            "interviewId",
+            "eventId",
+            "title",
+            "calendarId",
+            "companyId",
+            "eventType",
+            "isAllDay",
+            "meetingMode",
+            "meetingProvider",
+            "participantRole",
+            "rsvpStatus",
+            "priority",
+            "durationMinutes",
+            "location",
+            "interviewStatus"
     );
 
     private static final Set<String> WHITELISTED_OPERATORS = Set.of(
             "EQUALS",
             "NOT_EQUALS",
             "IN",
-            "CONTAINS"
+            "CONTAINS",
+            "GREATER_THAN",
+            "LESS_THAN",
+            "GREATER_THAN_OR_EQUAL",
+            "LESS_THAN_OR_EQUAL"
     );
 
     public List<String> validate(String conditionsJson) {
@@ -47,14 +65,18 @@ public class ConditionEvaluator {
             return List.of("conditions must not exceed 16KB");
         }
         try {
-            List<Map<String, String>> conditions = objectMapper.readValue(conditionsJson, new TypeReference<>() {});
-            if (conditions.size() > 10) return List.of("at most 10 conditions are allowed");
+            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(conditionsJson);
+            List<com.fasterxml.jackson.databind.JsonNode> conditionNodes = extractConditionNodes(root);
+            if (conditionNodes == null) {
+                return List.of("conditions must be a JSON array or object with 'conditions' array of {field, operator, value} objects");
+            }
+            if (conditionNodes.size() > 10) return List.of("at most 10 conditions are allowed");
             List<String> errors = new ArrayList<>();
-            for (int i = 0; i < conditions.size(); i++) {
-                Map<String, String> condition = conditions.get(i);
-                String field = condition.get("field");
-                String operator = condition.get("operator");
-                String value = condition.get("value");
+            for (int i = 0; i < conditionNodes.size(); i++) {
+                com.fasterxml.jackson.databind.JsonNode node = conditionNodes.get(i);
+                String field = node.has("field") ? node.get("field").asText(null) : null;
+                String operator = node.has("operator") ? node.get("operator").asText(null) : null;
+                String value = node.has("value") ? node.get("value").asText(null) : null;
                 if (field == null || !WHITELISTED_FIELDS.contains(field)) errors.add("condition " + i + ": unsupported field");
                 if (operator == null || !WHITELISTED_OPERATORS.contains(operator.toUpperCase())) errors.add("condition " + i + ": unsupported operator");
                 if (value == null || value.length() > 512) errors.add("condition " + i + ": value is required and must be <= 512 characters");
@@ -63,6 +85,21 @@ public class ConditionEvaluator {
         } catch (Exception ex) {
             return List.of("conditions must be a JSON array of {field, operator, value} objects");
         }
+    }
+
+    private List<com.fasterxml.jackson.databind.JsonNode> extractConditionNodes(com.fasterxml.jackson.databind.JsonNode root) {
+        if (root == null || root.isNull()) return Collections.emptyList();
+        if (root.isArray()) {
+            List<com.fasterxml.jackson.databind.JsonNode> list = new ArrayList<>();
+            root.forEach(list::add);
+            return list;
+        }
+        if (root.isObject() && root.has("conditions") && root.get("conditions").isArray()) {
+            List<com.fasterxml.jackson.databind.JsonNode> list = new ArrayList<>();
+            root.get("conditions").forEach(list::add);
+            return list;
+        }
+        return null;
     }
 
     public boolean evaluate(String conditionsJson, Map<String, Object> payload) {
@@ -75,15 +112,16 @@ public class ConditionEvaluator {
 
         try {
             if (!validate(conditionsJson).isEmpty()) return false;
-            List<Map<String, String>> conditions = objectMapper.readValue(conditionsJson, new TypeReference<>() {});
-            if (conditions.isEmpty()) {
+            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(conditionsJson);
+            List<com.fasterxml.jackson.databind.JsonNode> conditions = extractConditionNodes(root);
+            if (conditions == null || conditions.isEmpty()) {
                 return true;
             }
 
-            for (Map<String, String> condition : conditions) {
-                String field = condition.get("field");
-                String operator = condition.get("operator");
-                String expectedValue = condition.get("value");
+            for (com.fasterxml.jackson.databind.JsonNode condition : conditions) {
+                String field = condition.has("field") ? condition.get("field").asText(null) : null;
+                String operator = condition.has("operator") ? condition.get("operator").asText(null) : null;
+                String expectedValue = condition.has("value") ? condition.get("value").asText(null) : null;
 
                 if (field == null || operator == null || expectedValue == null) return false;
 
@@ -123,7 +161,21 @@ public class ConditionEvaluator {
                         .map(String::trim)
                         .anyMatch(v -> v.equalsIgnoreCase(actual));
             }
+            case "GREATER_THAN" -> compareNumbers(actual, expected) > 0;
+            case "LESS_THAN" -> compareNumbers(actual, expected) < 0;
+            case "GREATER_THAN_OR_EQUAL" -> compareNumbers(actual, expected) >= 0;
+            case "LESS_THAN_OR_EQUAL" -> compareNumbers(actual, expected) <= 0;
             default -> false;
         };
+    }
+
+    private int compareNumbers(String actual, String expected) {
+        try {
+            double a = Double.parseDouble(actual.trim());
+            double e = Double.parseDouble(expected.trim());
+            return Double.compare(a, e);
+        } catch (Exception ex) {
+            return actual.compareToIgnoreCase(expected);
+        }
     }
 }

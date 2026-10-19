@@ -43,9 +43,13 @@ public class CompanyWorkflowEngineService {
     private final WorkflowApplicabilityEvaluator applicabilityEvaluator;
     private final ObjectMapper objectMapper;
     private final CompanyVerificationNotificationService verificationNotificationService;
+    private final CompanyVerificationStatusSynchronizationService synchronizationService;
 
     @Transactional
     public List<VerificationStage> initializeDefaultStages(CompanyVerificationCase verificationCase) {
+        if (verificationCase.getId() != null) {
+            verificationCase = caseRepository.findById(verificationCase.getId()).orElse(verificationCase);
+        }
         VerificationWorkflowVersion workflowVersion = workflowConfigService.getActiveWorkflowVersionEntity();
         verificationCase.setWorkflowVersionId(workflowVersion.getId());
         verificationCase.setCurrentStage(mapStageType(workflowVersion.getStages().stream()
@@ -146,16 +150,13 @@ public class CompanyWorkflowEngineService {
         stage.setReviewNotes(reason + (notes != null ? " - " + notes : ""));
         stageRepository.save(stage);
 
-        vCase.setStatus(VerificationCaseStatus.CHANGES_REQUESTED);
         vCase.setCurrentStage(targetStage);
         vCase.setLastReviewedAt(LocalDateTime.now());
         vCase.setNotes("Changes requested on stage " + targetStage + ": " + reason);
-        caseRepository.save(vCase);
+        vCase = synchronizationService.synchronizeStatus(vCase, VerificationCaseStatus.CHANGES_REQUESTED,
+                reviewer != null ? reviewer.getEmail() : "compliance@hyrrapp.com", reason, null);
 
         Company company = vCase.getCompany();
-        company.setStatus("CHANGES_REQUESTED");
-        company.setVerificationStatus(VerificationCaseStatus.CHANGES_REQUESTED.name());
-        companyRepository.save(company);
 
         logReviewAction(vCase, reviewer, "CHANGES_REQUESTED", targetStage, notes, reason);
         VerificationAuditEvent auditEvent = logAuditEvent(vCase, reviewer.getEmail(), "CHANGES_REQUESTED", targetStage.name(), "Requested changes on stage " + targetStage + ". Reason: " + reason);
@@ -264,16 +265,11 @@ public class CompanyWorkflowEngineService {
     public CompanyVerificationCase rejectCase(Long caseId, User reviewer, String reason) {
         CompanyVerificationCase vCase = getCaseOrThrow(caseId);
 
-        vCase.setStatus(VerificationCaseStatus.REJECTED);
-        vCase.setRejectionReason(reason);
-        vCase.setLastReviewedAt(LocalDateTime.now());
-        vCase.setCompletedAt(LocalDateTime.now());
-        caseRepository.save(vCase);
+        String reviewerEmail = reviewer != null ? reviewer.getEmail() : "compliance@hyrrapp.com";
+        vCase = synchronizationService.synchronizeStatus(vCase, VerificationCaseStatus.REJECTED,
+                reviewerEmail, reason, null);
 
         Company company = vCase.getCompany();
-        company.setStatus("REJECTED");
-        company.setVerificationStatus(VerificationCaseStatus.REJECTED.name());
-        companyRepository.save(company);
 
         logReviewAction(vCase, reviewer, "CASE_REJECTED", null, null, reason);
         VerificationAuditEvent auditEvent = logAuditEvent(vCase, reviewer.getEmail(), "CASE_REJECTED", vCase.getCurrentStage().name(), "Verification case rejected. Reason: " + reason);
@@ -320,9 +316,10 @@ public class CompanyWorkflowEngineService {
                 && areConfiguredPrerequisitesSatisfied(vCase, finalStage, stages)) {
             finalStage.setStatus(VerificationStageStatus.AVAILABLE);
             stageRepository.save(finalStage);
-            vCase.setStatus(VerificationCaseStatus.FINAL_REVIEW);
             vCase.setCurrentStage(finalStage.getStageType());
-            caseRepository.save(vCase);
+            vCase = synchronizationService.synchronizeStatus(vCase, VerificationCaseStatus.FINAL_REVIEW,
+                    actor != null ? actor.getEmail() : "system@hyrrapp.com",
+                    "Prerequisites satisfied for Final Review.", null);
         }
     }
 
@@ -359,25 +356,11 @@ public class CompanyWorkflowEngineService {
 
     @Transactional
     public void activateCompany(CompanyVerificationCase vCase, User actor) {
-        vCase.setStatus(VerificationCaseStatus.APPROVED);
-        vCase.setCompletedAt(LocalDateTime.now());
-        vCase.setFinalDecisionAt(LocalDateTime.now());
-        vCase.setDecisionReason("All mandatory verification stages satisfied. Company workspace activated.");
-        vCase.setLastReviewedAt(LocalDateTime.now());
-        caseRepository.save(vCase);
-
-        Company company = vCase.getCompany();
-        company.setStatus("ACTIVE");
-        company.setVerification("VERIFIED");
-        company.setVerificationStatus(VerificationCaseStatus.APPROVED.name());
-        companyRepository.save(company);
-
-        onboardingRepository.findByCompanyId(company.getId()).ifPresent(onboarding -> {
-            onboarding.setVerificationCompleted(true);
-            onboardingRepository.save(onboarding);
-        });
-
         String actorEmail = actor != null ? actor.getEmail() : "system@hyrrapp.com";
+        Company company = vCase.getCompany();
+
+        vCase = synchronizationService.synchronizeStatus(vCase, VerificationCaseStatus.APPROVED,
+                actorEmail, "All mandatory verification stages satisfied. Company workspace activated.", null);
         VerificationAuditEvent auditEvent = logAuditEvent(vCase, actorEmail, "COMPANY_ACTIVATED", "FINAL_REVIEW", "Company verification approved and organization workspace activated.");
 
         notifyOwner(vCase.getOwnerUser(), NotificationType.COMPANY_APPROVED, "Congratulations! Company Workspace Activated",

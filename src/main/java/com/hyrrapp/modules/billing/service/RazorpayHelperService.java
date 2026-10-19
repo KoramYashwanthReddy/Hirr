@@ -19,17 +19,20 @@ public class RazorpayHelperService {
     private static final String HMAC_SHA256 = "HmacSHA256";
 
     /**
-     * Verifies the Razorpay payment signature for an order payment.
+     * Verifies the Razorpay payment signature for an order payment using constant-time comparison.
      * signature = HMAC_SHA256(orderId + "|" + paymentId, secret)
      */
     public boolean verifyPaymentSignature(String orderId, String paymentId, String signature, String keySecret) {
-        if (orderId == null || paymentId == null || signature == null || keySecret == null || keySecret.isBlank()) {
+        if (orderId == null || orderId.isBlank()
+                || paymentId == null || paymentId.isBlank()
+                || signature == null || signature.isBlank()
+                || keySecret == null || keySecret.isBlank()) {
             return false;
         }
         try {
             String payload = orderId + "|" + paymentId;
             String calculatedSignature = calculateHmacSha256(payload, keySecret);
-            return calculatedSignature.equalsIgnoreCase(signature);
+            return constantTimeEquals(calculatedSignature, signature);
         } catch (Exception e) {
             log.error("Error verifying Razorpay payment signature", e);
             return false;
@@ -37,20 +40,35 @@ public class RazorpayHelperService {
     }
 
     /**
-     * Verifies the Razorpay webhook signature.
+     * Verifies the Razorpay webhook signature using constant-time comparison.
      * signature = HMAC_SHA256(rawRequestBody, webhookSecret)
      */
     public boolean verifyWebhookSignature(String rawBody, String signature, String webhookSecret) {
-        if (rawBody == null || signature == null || webhookSecret == null || webhookSecret.isBlank()) {
+        if (rawBody == null
+                || signature == null || signature.isBlank()
+                || webhookSecret == null || webhookSecret.isBlank()) {
             return false;
         }
         try {
             String calculatedSignature = calculateHmacSha256(rawBody, webhookSecret);
-            return calculatedSignature.equalsIgnoreCase(signature);
+            return constantTimeEquals(calculatedSignature, signature);
         } catch (Exception e) {
             log.error("Error verifying Razorpay webhook signature", e);
             return false;
         }
+    }
+
+    /**
+     * Secure constant-time string comparison to prevent timing side-channel attacks on signatures.
+     */
+    public boolean constantTimeEquals(String expected, String actual) {
+        if (expected == null || actual == null) {
+            return false;
+        }
+        // Normalize lowercase hexadecimal before byte comparison
+        byte[] expectedBytes = expected.toLowerCase().getBytes(StandardCharsets.UTF_8);
+        byte[] actualBytes = actual.toLowerCase().getBytes(StandardCharsets.UTF_8);
+        return java.security.MessageDigest.isEqual(expectedBytes, actualBytes);
     }
 
     /**

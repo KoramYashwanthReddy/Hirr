@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 @Builder
 public class CalendarEventPayload {
 
+    private String externalEventId;
     private String title;
     private String description;
     private LocalDateTime startDateTime;
@@ -23,4 +24,6 @@ public class CalendarEventPayload {
     private String meetingLink;
     @Builder.Default
     private String timeZone = "UTC";
+    private String etag;
+    private String status;
 }

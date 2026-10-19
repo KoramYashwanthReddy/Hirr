@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Contract — HirrApp Company Owner</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="contracts.css">
+</head>
+<body class="co-body">
+
+    <div class="co-app-layout">
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <div class="co-main-wrapper">
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <main class="co-content-body">
+                <!-- Page Header -->
+                <div class="co-page-header">
+                    <div>
+                        <h1 class="co-page-title">Enterprise Commercial Agreement</h1>
+                        <p class="co-page-subtitle">View your customized enterprise contract, negotiated pricing terms, seat commitments, and historical versions.</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs across Business modules -->
+                <div class="co-business-tabs" role="tablist">
+                    <a href="/app/company-owner/business/subscription-billing/" class="co-bus-tab">Subscription Plan</a>
+                    <a href="/app/company-owner/business/usage-limits/" class="co-bus-tab">Usage &amp; Limits</a>
+                    <a href="/app/company-owner/business/invoices/" class="co-bus-tab">Invoices &amp; Receipts</a>
+                    <a href="/app/company-owner/business/contracts/" class="co-bus-tab active">Enterprise Contract</a>
+                    <a href="/app/company-owner/business/exceptions/" class="co-bus-tab">Overrides &amp; Exceptions</a>
+                </div>
+
+                <!-- Loading State -->
+                <div id="contract-loading" style="text-align:center; padding: 48px 0; color: #64748b;">
+                    <p>Loading enterprise agreement details...</p>
+                </div>
+
+                <!-- Empty / Standard Plan State -->
+                <div id="contract-empty" class="co-empty-state" style="display: none;">
+                    <svg class="co-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <h3 style="font-size: 1.125rem; font-weight: 600; color: #0f172a; margin-bottom: 8px;">Standard Subscription Account</h3>
+                    <p id="empty-text" style="color: #64748b; font-size: 0.875rem; max-width: 500px; margin: 0 auto 20px;">
+                        Your organization is currently on a standard subscription plan catalog with self-serve billing. Enterprise customers with custom multi-year commitments, negotiated seat volumes, or tailored pricing terms can request an Enterprise Agreement.
+                    </p>
+                    <a href="mailto:sales@hyrr.io?subject=Enterprise%20Contract%20Inquiry" class="co-btn-primary" style="display: inline-block; padding: 10px 20px; background: #4f46e5; color: #fff; border-radius: 6px; text-decoration: none; font-weight: 600;">
+                        Inquire About Custom Enterprise Pricing
+                    </a>
+                </div>
+
+                <!-- Contract Content Section -->
+                <div id="contract-content" class="co-contract-container" style="display: none;">
+                    
+                    <!-- 1. Overview Card -->
+                    <div class="co-contract-card">
+                        <div class="co-contract-card-header">
+                            <div class="co-contract-title-area">
+                                <h2 id="display-contract-title">Enterprise Commercial Agreement</h2>
+                                <span class="co-contract-num">Contract #: <strong id="display-contract-number">CTR-2026-00000</strong></span>
+                            </div>
+                            <span id="display-status-badge" class="co-contract-status-badge badge-active">ACTIVE</span>
+                        </div>
+
+                        <div class="co-contract-grid">
+                            <div class="co-contract-metric">
+                                <div class="co-metric-label">Negotiated Recurring Price</div>
+                                <div class="co-metric-val" id="metric-price">₹0</div>
+                                <div class="co-metric-hint" id="metric-price-hint">Billed Annually</div>
+                            </div>
+
+                            <div class="co-contract-metric">
+                                <div class="co-metric-label">Committed Seat Allocation</div>
+                                <div class="co-metric-val" id="metric-seats">1 Seat</div>
+                                <div class="co-metric-hint" id="metric-add-seat">+₹0 / addl. seat</div>
+                            </div>
+
+                            <div class="co-contract-metric">
+                                <div class="co-metric-label">Effective Term</div>
+                                <div class="co-metric-val" style="font-size: 1rem;" id="metric-dates">—</div>
+                                <div class="co-metric-hint" id="metric-renewal">Renewal Policy: MANUAL</div>
+                            </div>
+
+                            <div class="co-contract-metric">
+                                <div class="co-metric-label">Payment &amp; Discounts</div>
+                                <div class="co-metric-val" style="font-size: 1rem;" id="metric-payment-terms">NET_30</div>
+                                <div class="co-metric-hint">Approved Discount: <span id="metric-discount">None</span></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span style="font-size: 0.8125rem; color: #64748b;">Contracted Plan Tier:</span>
+                            <strong id="display-contract-plan" style="color: #0f172a; margin-left: 6px;">Enterprise Custom Plan</strong>
+                        </div>
+                    </div>
+
+                    <!-- 2. Interactive Seat & Pricing Preview Simulator -->
+                    <div class="co-contract-card">
+                        <h3 style="font-size: 1.125rem; font-weight: 700; color: #0f172a; margin-bottom: 12px;">Interactive Seat &amp; Pricing Calculator</h3>
+                        <p style="font-size: 0.875rem; color: #64748b; margin-bottom: 16px;">
+                            Simulate future invoice amounts when scaling your team seats under the terms of this enterprise contract.
+                        </p>
+
+                        <div class="co-pricing-input-row">
+                            <label for="sim-seats-input">Target Team Seats:</label>
+                            <input type="number" id="sim-seats-input" value="1" min="1" step="1">
+                            <button id="sim-calc-btn" class="co-btn-primary" style="padding: 8px 16px; background: #4f46e5; color: #fff; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                                Calculate Price Breakdown
+                            </button>
+                        </div>
+
+                        <div id="sim-result-box" class="co-pricing-preview-box" style="display: none;">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 12px;">
+                                <div>
+                                    <div class="co-metric-label">Base Committed Price</div>
+                                    <strong id="sim-res-base">₹0</strong>
+                                </div>
+                                <div>
+                                    <div class="co-metric-label">Additional Seats Charge</div>
+                                    <strong id="sim-res-seats">₹0</strong>
+                                </div>
+                                <div>
+                                    <div class="co-metric-label">Subtotal Pre-Discount</div>
+                                    <strong id="sim-res-subtotal">₹0</strong>
+                                </div>
+                                <div>
+                                    <div class="co-metric-label">Approved Discount</div>
+                                    <strong id="sim-res-discount" style="color: #16a34a;">- ₹0</strong>
+                                </div>
+                                <div>
+                                    <div class="co-metric-label">Estimated Tax (18%)</div>
+                                    <strong id="sim-res-tax">₹0</strong>
+                                </div>
+                                <div>
+                                    <div class="co-metric-label">Total Payable</div>
+                                    <strong id="sim-res-total" style="color: #4f46e5; font-size: 1.15rem;">₹0</strong>
+                                </div>
+                            </div>
+                            <div id="sim-res-explanation" style="font-size: 0.8125rem; color: #475569; padding-top: 8px; border-top: 1px dashed #cbd5e1;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Contract Version History -->
+                    <div class="co-contract-card">
+                        <h3 style="font-size: 1.125rem; font-weight: 700; color: #0f172a; margin-bottom: 16px;">Approved Commercial Revisions &amp; Amendments</h3>
+                        <div style="overflow-x: auto;">
+                            <table class="co-table">
+                                <thead>
+                                    <tr>
+                                        <th>Version</th>
+                                        <th>Status</th>
+                                        <th>Negotiated Terms</th>
+                                        <th>Committed Seats</th>
+                                        <th>Effective Period</th>
+                                        <th>Revision Summary</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="versions-table-body">
+                                    <tr><td colspan="6" style="text-align: center; color: #94a3b8;">Loading versions...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 4. Contract Documents -->
+                    <div class="co-contract-card">
+                        <h3 style="font-size: 1.125rem; font-weight: 700; color: #0f172a; margin-bottom: 12px;">Signed Agreements &amp; Legal Addenda</h3>
+                        <div id="documents-list">
+                            <p style="color: #94a3b8; font-size: 0.875rem;">Loading documents...</p>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Layout Mounts -->
+    <div id="co-notifications-mount"></div>
+    <div id="co-profile-menu-mount"></div>
+
+    <!-- Scripts -->
+    <script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
+    <script type="module" src="/app/company-owner/layout/notifications/notifications.js"></script>
+    <script type="module" src="/app/company-owner/layout/profile-menu/profile-menu.js"></script>
+    <script type="module" src="contracts.js"></script>
+</body>
+</html>

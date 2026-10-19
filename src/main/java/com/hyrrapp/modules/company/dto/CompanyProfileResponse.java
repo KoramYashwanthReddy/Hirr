@@ -23,6 +23,17 @@ public class CompanyProfileResponse {
     private String website;
     private String email;
     private String phone;
+    private String address;
+    private String city;
+    private String state;
+    private String country;
+    private String postalCode;
+    private String businessRegistrationNo;
+    private String taxIdEin;
+    private Integer foundedYear;
+    private String domain;
+    private java.time.LocalDateTime createdAt;
+    private java.time.LocalDateTime updatedAt;
     private String headquarters;
     private String linkedinUrl;
     private String twitterUrl;

@@ -28,6 +28,13 @@ public class BillingSecurityAuditServiceImpl implements BillingSecurityAuditServ
 
     private final BillingAuditLogRepository auditLogRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.audit.AuditIntegrityService auditIntegrityService;
+
+    public void setAuditIntegrityService(com.hyrrapp.modules.billing.audit.AuditIntegrityService auditIntegrityService) {
+        this.auditIntegrityService = auditIntegrityService;
+    }
+
     @Override
     @Transactional
     public BillingAuditLogEntity recordAuditEvent(
@@ -64,7 +71,12 @@ public class BillingSecurityAuditServiceImpl implements BillingSecurityAuditServ
                 .ipAddress(ipAddress != null ? ipAddress : "127.0.0.1")
                 .requestCorrelationId(correlationId != null ? correlationId : "CORR-" + System.currentTimeMillis())
                 .metadataJson(redactedMetadata)
+                .chainPartitionKey("GLOBAL")
                 .build();
+
+        if (auditIntegrityService != null) {
+            auditIntegrityService.stampIntegrity(auditEntry);
+        }
 
         BillingAuditLogEntity saved = auditLogRepository.save(auditEntry);
         if (saved == null) {
@@ -143,8 +155,9 @@ public class BillingSecurityAuditServiceImpl implements BillingSecurityAuditServ
         LocalDateTime queryStart = start != null ? start : LocalDateTime.of(2000, 1, 1, 0, 0);
         LocalDateTime queryEnd = end != null ? end : LocalDateTime.of(2099, 12, 31, 23, 59, 59);
 
+        String searchTerm = (search != null && !search.isBlank()) ? "%" + search.trim().toLowerCase() + "%" : null;
         Page<BillingAuditLogEntity> pagedResult = auditLogRepository.filterAuditLogs(
-                search, filterAction, filterOutcome, filterSeverity, queryStart, queryEnd, pageable
+                searchTerm, filterAction, filterOutcome, filterSeverity, queryStart, queryEnd, pageable
         );
 
         return PageResponse.<BillingAuditLogEntity>builder()
@@ -251,6 +264,13 @@ public class BillingSecurityAuditServiceImpl implements BillingSecurityAuditServ
 
     private String escapeCsv(String val) {
         if (val == null) return "\"\"";
-        return "\"" + val.replace("\"", "\"\"") + "\"";
+        String sanitized = val;
+        if (!sanitized.isEmpty()) {
+            char firstChar = sanitized.charAt(0);
+            if (firstChar == '=' || firstChar == '+' || firstChar == '-' || firstChar == '@' || firstChar == '\t' || firstChar == '\r') {
+                sanitized = "'" + sanitized;
+            }
+        }
+        return "\"" + sanitized.replace("\"", "\"\"") + "\"";
     }
 }

@@ -25,9 +25,9 @@ public interface EnvironmentRepository extends JpaRepository<Environment, Long> 
 
     @Query("SELECT e FROM Environment e WHERE " +
             "(:status IS NULL OR e.status = :status) AND " +
-            "(:search IS NULL OR LOWER(e.name) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(e.key) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(e.description) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "(CAST(:search AS string) IS NULL OR LOWER(e.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+            "OR LOWER(e.key) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+            "OR LOWER(e.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))")
     Page<Environment> searchEnvironments(
             @Param("status") EnvironmentStatus status,
             @Param("search") String search,

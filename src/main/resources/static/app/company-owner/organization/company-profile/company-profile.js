@@ -6,6 +6,8 @@
 import { companyProfileApi } from './company-profile.api.js';
 
 let currentEditSection = null;
+let currentCompanyProfile = null;
+let currentCompanyId = null;
 
 // ==================================================
 // INITIALIZATION
@@ -73,7 +75,7 @@ function showToast(message, type = 'success') {
 }
 
 // ==================================================
-// TAB SWITCHING
+// TAB SWITCHING & GLOBAL CONTROLS
 // ==================================================
 function setupTabSwitching() {
     const subnavTabs = document.querySelectorAll('.co-subnav-tab');
@@ -98,15 +100,45 @@ function setupTabSwitching() {
     const inputEl = document.getElementById('co-portal-link-input');
     if (copyBtn && inputEl) {
         copyBtn.addEventListener('click', () => {
-            navigator.clipboard.writeText(inputEl.value || 'https://hyrrapp.com/careers/hyrrapp');
+            navigator.clipboard.writeText(inputEl.value || window.location.origin);
             showToast('Careers portal link copied to clipboard!');
         });
     }
 
     const saveHeaderBtn = document.getElementById('co-btn-save-profile');
     if (saveHeaderBtn) {
-        saveHeaderBtn.addEventListener('click', () => {
-            showToast('All organization profile & brand settings saved successfully!');
+        saveHeaderBtn.addEventListener('click', async () => {
+            if (!currentCompanyId) {
+                showToast('No active company loaded to save.', 'error');
+                return;
+            }
+            saveHeaderBtn.disabled = true;
+            saveHeaderBtn.style.opacity = '0.7';
+
+            try {
+                const payload = {
+                    name: document.querySelector('.co-hero-name')?.textContent.trim() || currentCompanyProfile?.name,
+                    description: document.querySelector('.co-about-body')?.textContent.trim() || currentCompanyProfile?.description,
+                    legalRegisteredName: document.getElementById('val-info-name')?.textContent.trim() || currentCompanyProfile?.legalRegisteredName,
+                    businessRegistrationNo: document.getElementById('val-info-cin')?.textContent.trim() || currentCompanyProfile?.businessRegistrationNo,
+                    taxIdEin: document.getElementById('val-info-gstin')?.textContent.trim() || currentCompanyProfile?.taxIdEin,
+                    address: document.getElementById('val-info-address')?.textContent.trim() || currentCompanyProfile?.address
+                };
+
+                const res = await companyProfileApi.updateProfile(currentCompanyId, payload);
+                if (res && res.data) {
+                    currentCompanyProfile = res.data;
+                    bindProfileData(currentCompanyProfile);
+                    showToast('All organization profile & brand settings saved successfully!');
+                } else {
+                    showToast(res?.message || 'Failed to save organization settings', 'error');
+                }
+            } catch (err) {
+                showToast(err.message || 'Error saving organization settings', 'error');
+            } finally {
+                saveHeaderBtn.disabled = false;
+                saveHeaderBtn.style.opacity = '1';
+            }
         });
     }
 }
@@ -171,8 +203,10 @@ function setupSectionEditTriggers() {
         const card = btnEdit.closest('.co-section-card') || btnEdit.closest('.co-hero-card') || btnEdit.closest('.co-tab-panel');
         const cardTitle = card?.querySelector('.co-sc-title')?.textContent.trim() || btnEdit.id || '';
 
+        const p = currentCompanyProfile || {};
+
         if (cardTitle.includes('About') || btnEdit.id === 'edit-about') {
-            const currentAbout = document.querySelector('.co-about-body')?.textContent.trim() || '';
+            const currentAbout = p.description || document.querySelector('.co-about-body')?.textContent.trim() || '';
             openEditModal('about', 'Edit About Organization', 'Update company background description visible on careers portal.', `
                 <div class="co-field-group full-width">
                     <label class="co-field-label">Organization Summary & Bio</label>
@@ -180,28 +214,32 @@ function setupSectionEditTriggers() {
                 </div>
             `);
         } else if (cardTitle.includes('Basic Information') || btnEdit.id === 'edit-basic') {
-            const getVal = (id) => document.getElementById(id)?.textContent.trim() || '';
             openEditModal('basic', 'Edit Basic Information', 'Update organization legal identity, industry, and contact details.', `
                 <div class="co-form-grid-2col" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-                    <div class="co-field-group"><label class="co-field-label">Legal Entity Name</label><input type="text" class="co-input-std" id="modal-inp-legal" value="${escapeHtml(getVal('val-info-name') || 'HirrApp Technologies Private Limited')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Industry</label><input type="text" class="co-input-std" id="modal-inp-industry" value="Technology, Information & Internet" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Company Size</label><input type="text" class="co-input-std" id="modal-inp-size" value="50–200 Employees" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Headquarters Location</label><input type="text" class="co-input-std" id="modal-inp-hq" value="Indiranagar, Bangalore, Karnataka, India" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Primary Contact Email</label><input type="email" class="co-input-std" id="modal-inp-email" value="contact@hyrrapp.com" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Phone Number</label><input type="text" class="co-input-std" id="modal-inp-phone" value="+91 98765 43210" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Display Company Name</label><input type="text" class="co-input-std" id="modal-inp-name" value="${escapeHtml(p.name || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Legal Registered Name</label><input type="text" class="co-input-std" id="modal-inp-legal" value="${escapeHtml(p.legalRegisteredName || p.name || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Industry</label><input type="text" class="co-input-std" id="modal-inp-industry" value="${escapeHtml(p.industry || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Company Size</label><input type="text" class="co-input-std" id="modal-inp-size" value="${escapeHtml(p.companySize || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Founded Year</label><input type="number" class="co-input-std" id="modal-inp-year" value="${escapeHtml(p.foundedYear || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Company Type</label><input type="text" class="co-input-std" id="modal-inp-type" value="${escapeHtml(p.companyType || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Official Email</label><input type="email" class="co-input-std" id="modal-inp-email" value="${escapeHtml(p.email || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Official Phone</label><input type="text" class="co-input-std" id="modal-inp-phone" value="${escapeHtml(p.phone || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Website URL</label><input type="url" class="co-input-std" id="modal-inp-website" value="${escapeHtml(p.website || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Postal Code</label><input type="text" class="co-input-std" id="modal-inp-postal" value="${escapeHtml(p.postalCode || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">City</label><input type="text" class="co-input-std" id="modal-inp-city" value="${escapeHtml(p.city || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">State / Region</label><input type="text" class="co-input-std" id="modal-inp-state" value="${escapeHtml(p.state || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Country</label><input type="text" class="co-input-std" id="modal-inp-country" value="${escapeHtml(p.country || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group full-width" style="grid-column:1/-1;"><label class="co-field-label">Full Street Address</label><textarea class="co-input-textarea" id="modal-inp-address" rows="2" style="width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:10px;">${escapeHtml(p.address || '')}</textarea></div>
                 </div>
             `);
         } else if (cardTitle.includes('Legal Entity') || btnEdit.id === 'co-btn-edit-info') {
-            const getVal = (id) => document.getElementById(id)?.textContent.trim() || '';
             openEditModal('info', 'Edit Legal & Statutory Details', 'Update corporate identification number, GSTIN, and registered office.', `
                 <div class="co-form-grid-2col" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-                    <div class="co-field-group"><label class="co-field-label">Full Legal Entity Name</label><input type="text" class="co-input-std" id="modal-info-name" value="${escapeHtml(getVal('val-info-name'))}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Corporate Identification Number (CIN)</label><input type="text" class="co-input-std" id="modal-info-cin" value="${escapeHtml(getVal('val-info-cin'))}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">GSTIN / Tax ID</label><input type="text" class="co-input-std" id="modal-info-gstin" value="${escapeHtml(getVal('val-info-gstin'))}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">D-U-N-S Number</label><input type="text" class="co-input-std" id="modal-info-duns" value="${escapeHtml(getVal('val-info-duns'))}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Date of Incorporation</label><input type="text" class="co-input-std" id="modal-info-inc" value="${escapeHtml(getVal('val-info-inc-date'))}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Financial Year Cycle</label><input type="text" class="co-input-std" id="modal-info-fy" value="${escapeHtml(getVal('val-info-fy-cycle'))}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group full-width" style="grid-column:1/-1;"><label class="co-field-label">Registered Office Address</label><textarea class="co-input-textarea" id="modal-info-address" rows="2" style="width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:10px;">${escapeHtml(getVal('val-info-address'))}</textarea></div>
+                    <div class="co-field-group"><label class="co-field-label">Full Legal Entity Name</label><input type="text" class="co-input-std" id="modal-info-name" value="${escapeHtml(p.legalRegisteredName || p.name || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Corporate Identification Number (CIN)</label><input type="text" class="co-input-std" id="modal-info-cin" value="${escapeHtml(p.businessRegistrationNo || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">GSTIN / Tax ID</label><input type="text" class="co-input-std" id="modal-info-gstin" value="${escapeHtml(p.taxIdEin || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Postal Code</label><input type="text" class="co-input-std" id="modal-info-postal" value="${escapeHtml(p.postalCode || '')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group full-width" style="grid-column:1/-1;"><label class="co-field-label">Registered Office Address</label><textarea class="co-input-textarea" id="modal-info-address" rows="2" style="width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:10px;">${escapeHtml(p.address || '')}</textarea></div>
                 </div>
             `);
         } else if (cardTitle.includes('Branding') || cardTitle.includes('Palette') || btnEdit.id === 'co-btn-edit-palette') {
@@ -230,9 +268,9 @@ function setupSectionEditTriggers() {
             `);
         } else if (cardTitle.includes('Careers') || cardTitle.includes('Hero') || btnEdit.id === 'co-btn-edit-careers-portal') {
             const h = document.getElementById('val-careers-headline')?.textContent.trim() || 'Build the future of hiring with us';
-            const sub = document.getElementById('val-careers-subheadline')?.textContent.trim() || 'Join a team that\'s redefining how global tech enterprises hire top-tier talent.';
+            const sub = document.getElementById('val-careers-subheadline')?.textContent.trim() || 'Join a team that is redefining how global tech enterprises hire top-tier talent.';
             const cta = document.getElementById('val-careers-cta')?.textContent.trim() || 'Explore Open Positions';
-            const dom = document.getElementById('val-careers-domain')?.textContent.trim() || 'careers.hyrrapp.com';
+            const dom = document.getElementById('val-careers-domain')?.textContent.trim() || (p.domain ? 'careers.' + p.domain : 'careers.hyrrapp.com');
 
             openEditModal('careers', 'Edit Careers Portal Customization', 'Configure careers hero headline, call to action, and domain alias.', `
                 <div style="display:flex; flex-direction:column; gap:12px;">
@@ -245,16 +283,16 @@ function setupSectionEditTriggers() {
         } else if (cardTitle.includes('Social') || btnEdit.id === 'co-btn-edit-social-links') {
             openEditModal('social', 'Edit Official Social Profiles', 'Update verified company social network handles.', `
                 <div style="display:flex; flex-direction:column; gap:12px;">
-                    <div class="co-field-group"><label class="co-field-label">LinkedIn Profile URL</label><input type="text" class="co-input-std" id="modal-soc-li" value="https://www.linkedin.com/company/hyrrapp" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">X / Twitter Handle</label><input type="text" class="co-input-std" id="modal-soc-x" value="https://x.com/hyrrapp" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">GitHub Organization</label><input type="text" class="co-input-std" id="modal-soc-gh" value="https://github.com/hyrrapp" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">Glassdoor Company Page</label><input type="text" class="co-input-std" id="modal-soc-gd" value="https://www.glassdoor.com/Overview/hyrrapp" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">LinkedIn Profile URL</label><input type="url" class="co-input-std" id="modal-soc-li" value="${escapeHtml(p.linkedinUrl || '')}" placeholder="https://www.linkedin.com/company/..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">X / Twitter Handle</label><input type="url" class="co-input-std" id="modal-soc-x" value="${escapeHtml(p.twitterUrl || '')}" placeholder="https://x.com/..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Instagram Profile</label><input type="url" class="co-input-std" id="modal-soc-ig" value="${escapeHtml(p.instagramUrl || '')}" placeholder="https://instagram.com/..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">YouTube Channel</label><input type="url" class="co-input-std" id="modal-soc-yt" value="${escapeHtml(p.youtubeUrl || '')}" placeholder="https://youtube.com/@..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
                 </div>
             `);
         } else if (cardTitle.includes('Media') || btnEdit.id === 'co-btn-upload-media') {
             openEditModal('media', 'Upload Media & Photos', 'Add high-resolution office culture or team photos to gallery.', `
                 <div style="display:flex; flex-direction:column; gap:12px;">
-                    <div class="co-field-group"><label class="co-field-label">Photo Title / Caption</label><input type="text" class="co-input-std" id="modal-med-title" placeholder="e.g. Bangalore Innovation Hub" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">Photo Title / Caption</label><input type="text" class="co-input-std" id="modal-med-title" placeholder="e.g. Headquarters Campus" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
                     <div class="co-field-group"><label class="co-field-label">Image Asset URL</label><input type="text" class="co-input-std" id="modal-med-url" placeholder="https://images.unsplash.com/photo-..." style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
                 </div>
             `);
@@ -268,8 +306,8 @@ function setupSectionEditTriggers() {
         } else if (cardTitle.includes('Leadership') || btnEdit.id === 'co-btn-manage-contacts') {
             openEditModal('contacts', 'Manage Executive Leadership Contacts', 'Update primary organization decision-maker contacts.', `
                 <div style="display:flex; flex-direction:column; gap:12px;">
-                    <div class="co-field-group"><label class="co-field-label">CEO Contact</label><input type="text" class="co-input-std" id="modal-con-ceo" value="Vikram Malhotra (vikram@company.com)" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
-                    <div class="co-field-group"><label class="co-field-label">VP of Talent Contact</label><input type="text" class="co-input-std" id="modal-con-talent" value="Sarah Jenkins (sarah.j@company.com)" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">CEO Contact</label><input type="text" class="co-input-std" id="modal-con-ceo" value="${escapeHtml(p.email || 'ceo@company.com')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
+                    <div class="co-field-group"><label class="co-field-label">VP of Talent Contact</label><input type="text" class="co-input-std" id="modal-con-talent" value="${escapeHtml(p.phone || '+1 555-0199')}" style="width:100%; height:38px; border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;"></div>
                 </div>
             `);
         }
@@ -277,76 +315,106 @@ function setupSectionEditTriggers() {
 }
 
 // ==================================================
-// HANDLE SAVE FROM MODAL
+// HANDLE SAVE FROM MODAL (PERSIST TO BACKEND)
 // ==================================================
-function handleSaveModal() {
-    if (currentEditSection === 'about') {
-        const val = document.getElementById('modal-inp-about')?.value || '';
-        const target = document.querySelector('.co-about-body');
-        if (target && val) target.textContent = val;
-    } else if (currentEditSection === 'info') {
-        const n = document.getElementById('modal-info-name')?.value;
-        const c = document.getElementById('modal-info-cin')?.value;
-        const g = document.getElementById('modal-info-gstin')?.value;
-        const d = document.getElementById('modal-info-duns')?.value;
-        const i = document.getElementById('modal-info-inc')?.value;
-        const f = document.getElementById('modal-info-fy')?.value;
-        const a = document.getElementById('modal-info-address')?.value;
-
-        if (n && document.getElementById('val-info-name')) document.getElementById('val-info-name').textContent = n;
-        if (c && document.getElementById('val-info-cin')) document.getElementById('val-info-cin').textContent = c;
-        if (g && document.getElementById('val-info-gstin')) document.getElementById('val-info-gstin').textContent = g;
-        if (d && document.getElementById('val-info-duns')) document.getElementById('val-info-duns').textContent = d;
-        if (i && document.getElementById('val-info-inc-date')) document.getElementById('val-info-inc-date').textContent = i;
-        if (f && document.getElementById('val-info-fy-cycle')) document.getElementById('val-info-fy-cycle').textContent = f;
-        if (a && document.getElementById('val-info-address')) document.getElementById('val-info-address').textContent = a;
-    } else if (currentEditSection === 'palette') {
-        const pHex = document.getElementById('modal-clr-p-hex')?.value || document.getElementById('modal-clr-p')?.value;
-        const sHex = document.getElementById('modal-clr-s-hex')?.value || document.getElementById('modal-clr-s')?.value;
-        const eHex = document.getElementById('modal-clr-e-hex')?.value || document.getElementById('modal-clr-e')?.value;
-
-        if (pHex && document.getElementById('val-primary-color')) {
-            document.getElementById('val-primary-color').textContent = pHex.toUpperCase();
-            const swatch = document.getElementById('swatch-primary');
-            if (swatch) swatch.style.backgroundColor = pHex;
-        }
-        if (sHex && document.getElementById('val-secondary-color')) {
-            document.getElementById('val-secondary-color').textContent = sHex.toUpperCase();
-            const swatch = document.getElementById('swatch-secondary');
-            if (swatch) swatch.style.backgroundColor = sHex;
-        }
-        if (eHex && document.getElementById('val-success-color')) {
-            document.getElementById('val-success-color').textContent = eHex.toUpperCase();
-            const swatch = document.getElementById('swatch-success');
-            if (swatch) swatch.style.backgroundColor = eHex;
-        }
-    } else if (currentEditSection === 'careers') {
-        const h = document.getElementById('modal-car-headline')?.value;
-        const s = document.getElementById('modal-car-sub')?.value;
-        const c = document.getElementById('modal-car-cta')?.value;
-        const d = document.getElementById('modal-car-domain')?.value;
-
-        if (h && document.getElementById('val-careers-headline')) document.getElementById('val-careers-headline').textContent = h;
-        if (s && document.getElementById('val-careers-subheadline')) document.getElementById('val-careers-subheadline').textContent = s;
-        if (c && document.getElementById('val-careers-cta')) document.getElementById('val-careers-cta').textContent = c;
-        if (d && document.getElementById('val-careers-domain')) document.getElementById('val-careers-domain').textContent = d;
-    } else if (currentEditSection === 'social') {
-        const li = document.getElementById('modal-soc-li')?.value;
-        const x = document.getElementById('modal-soc-x')?.value;
-        if (li && document.getElementById('val-social-linkedin')) {
-            document.getElementById('val-social-linkedin').innerHTML = `${escapeHtml(li)} ↗`;
-            document.getElementById('val-social-linkedin').href = li;
-        }
-        if (x && document.getElementById('val-social-x')) {
-            document.getElementById('val-social-x').innerHTML = `${escapeHtml(x)} ↗`;
-            document.getElementById('val-social-x').href = x;
-        }
+async function handleSaveModal() {
+    if (!currentCompanyId) {
+        showToast('No active company selected for update.', 'error');
+        return;
     }
 
-    showToast('Organization section details updated successfully!');
-    const overlay = document.getElementById('co-profile-edit-modal-overlay');
-    if (overlay) overlay.classList.add('hidden');
-    currentEditSection = null;
+    const saveBtn = document.getElementById('co-btn-save-edit-modal');
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+    }
+
+    try {
+        let payload = {};
+
+        if (currentEditSection === 'about') {
+            const val = document.getElementById('modal-inp-about')?.value ?? '';
+            payload.description = val.trim();
+        } else if (currentEditSection === 'basic') {
+            const name = document.getElementById('modal-inp-name')?.value?.trim();
+            const legal = document.getElementById('modal-inp-legal')?.value?.trim();
+            const industry = document.getElementById('modal-inp-industry')?.value?.trim();
+            const size = document.getElementById('modal-inp-size')?.value?.trim();
+            const yearStr = document.getElementById('modal-inp-year')?.value?.trim();
+            const type = document.getElementById('modal-inp-type')?.value?.trim();
+            const email = document.getElementById('modal-inp-email')?.value?.trim();
+            const phone = document.getElementById('modal-inp-phone')?.value?.trim();
+            const website = document.getElementById('modal-inp-website')?.value?.trim();
+            const postal = document.getElementById('modal-inp-postal')?.value?.trim();
+            const city = document.getElementById('modal-inp-city')?.value?.trim();
+            const state = document.getElementById('modal-inp-state')?.value?.trim();
+            const country = document.getElementById('modal-inp-country')?.value?.trim();
+            const address = document.getElementById('modal-inp-address')?.value?.trim();
+
+            if (name) payload.name = name;
+            if (legal !== undefined) payload.legalRegisteredName = legal;
+            if (industry !== undefined) payload.industry = industry;
+            if (size !== undefined) payload.companySize = size;
+            if (yearStr && !isNaN(parseInt(yearStr, 10))) payload.foundedYear = parseInt(yearStr, 10);
+            if (type !== undefined) payload.companyType = type;
+            if (email !== undefined) payload.email = email;
+            if (phone !== undefined) payload.phone = phone;
+            if (website !== undefined) payload.website = website;
+            if (postal !== undefined) payload.postalCode = postal;
+            if (city !== undefined) payload.city = city;
+            if (state !== undefined) payload.state = state;
+            if (country !== undefined) payload.country = country;
+            if (address !== undefined) payload.address = address;
+        } else if (currentEditSection === 'info') {
+            const legal = document.getElementById('modal-info-name')?.value?.trim();
+            const cin = document.getElementById('modal-info-cin')?.value?.trim();
+            const gstin = document.getElementById('modal-info-gstin')?.value?.trim();
+            const postal = document.getElementById('modal-info-postal')?.value?.trim();
+            const address = document.getElementById('modal-info-address')?.value?.trim();
+
+            if (legal !== undefined) payload.legalRegisteredName = legal;
+            if (cin !== undefined) payload.businessRegistrationNo = cin;
+            if (gstin !== undefined) payload.taxIdEin = gstin;
+            if (postal !== undefined) payload.postalCode = postal;
+            if (address !== undefined) payload.address = address;
+        } else if (currentEditSection === 'social') {
+            const li = document.getElementById('modal-soc-li')?.value?.trim();
+            const x = document.getElementById('modal-soc-x')?.value?.trim();
+            const ig = document.getElementById('modal-soc-ig')?.value?.trim();
+            const yt = document.getElementById('modal-soc-yt')?.value?.trim();
+
+            if (li !== undefined) payload.linkedinUrl = li;
+            if (x !== undefined) payload.twitterUrl = x;
+            if (ig !== undefined) payload.instagramUrl = ig;
+            if (yt !== undefined) payload.youtubeUrl = yt;
+        }
+
+        // If payload has fields to update, call backend API
+        if (Object.keys(payload).length > 0) {
+            const res = await companyProfileApi.updateProfile(currentCompanyId, payload);
+            if (res && res.data) {
+                currentCompanyProfile = res.data;
+                bindProfileData(currentCompanyProfile);
+                showToast('Organization section details updated successfully!');
+            } else {
+                showToast(res?.message || 'Failed to update section details', 'error');
+                return;
+            }
+        } else {
+            showToast('Section settings updated in current session!');
+        }
+
+        const overlay = document.getElementById('co-profile-edit-modal-overlay');
+        if (overlay) overlay.classList.add('hidden');
+        currentEditSection = null;
+    } catch (err) {
+        showToast(err.message || 'Error updating organization section details', 'error');
+    } finally {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Changes';
+        }
+    }
 }
 
 // ==================================================
@@ -354,6 +422,16 @@ function handleSaveModal() {
 // ==================================================
 async function loadCompanyProfile() {
     try {
+        // 1. Try to fetch the canonical authorized company profile via /api/company/my-company
+        const myRes = await companyProfileApi.getMyProfile();
+        if (myRes && myRes.data) {
+            currentCompanyProfile = myRes.data;
+            currentCompanyId = myRes.data.companyId;
+            bindProfileData(currentCompanyProfile);
+            return;
+        }
+
+        // 2. Fall back to company ID from stored authenticated user session
         const userStr = localStorage.getItem('hyrr_user') || localStorage.getItem('user');
         let companyId = null;
         if (userStr) {
@@ -364,22 +442,155 @@ async function loadCompanyProfile() {
         if (companyId) {
             const res = await companyProfileApi.getProfile(companyId);
             if (res && res.data) {
-                bindProfileData(res.data);
+                currentCompanyProfile = res.data;
+                currentCompanyId = res.data.companyId;
+                bindProfileData(currentCompanyProfile);
             }
         }
     } catch (e) {
-        console.warn('Company profile loaded with Stitch organization defaults.', e);
+        console.warn('Company profile API error or offline mode:', e);
     }
 }
 
 function bindProfileData(data) {
-    if (data.companyName || data.name) {
+    if (!data) return;
+
+    // Organization Hero Details
+    if (data.name) {
         const nameEl = document.querySelector('.co-hero-name');
-        if (nameEl) nameEl.textContent = data.companyName || data.name;
+        if (nameEl) nameEl.textContent = data.name;
     }
+
     if (data.description) {
         const aboutEl = document.querySelector('.co-about-body');
         if (aboutEl) aboutEl.textContent = data.description;
+    }
+
+    // Hero Meta Items
+    const metaItems = document.querySelectorAll('.co-hero-meta-row .co-meta-item');
+    if (metaItems.length >= 4) {
+        if (data.industry) {
+            metaItems[0].lastChild.textContent = ' ' + data.industry;
+        }
+        const hq = data.headquarters || [data.city, data.state, data.country].filter(Boolean).join(', ');
+        if (hq) {
+            metaItems[1].lastChild.textContent = ' ' + hq;
+        }
+        if (data.companySize) {
+            metaItems[2].lastChild.textContent = ' ' + data.companySize;
+        }
+        if (data.website) {
+            const webLink = metaItems[3].querySelector('a');
+            if (webLink) {
+                webLink.href = data.website;
+                webLink.textContent = data.website.replace(/^https?:\/\//, '');
+            }
+        }
+    }
+
+    // Metric Cards
+    const metricVals = document.querySelectorAll('.co-metric-card .co-mc-val');
+    if (metricVals.length >= 3) {
+        if (data.companySize) metricVals[0].textContent = data.companySize;
+        if (data.activeJobsCount !== undefined && data.activeJobsCount !== null) {
+            metricVals[1].textContent = data.activeJobsCount;
+        }
+        if (data.totalApplicationsCount !== undefined && data.totalApplicationsCount !== null) {
+            metricVals[2].textContent = data.totalApplicationsCount.toLocaleString();
+        }
+    }
+
+    // Basic Information Table (Tab 1)
+    const infoRows = document.querySelectorAll('#tab-overview .co-info-table .co-info-row');
+    infoRows.forEach(row => {
+        const label = row.querySelector('.co-info-label')?.textContent.trim();
+        const valueEl = row.querySelector('.co-info-value');
+        if (!label || !valueEl) return;
+
+        if (label.includes('Legal Entity Name') && (data.legalRegisteredName || data.name)) {
+            valueEl.textContent = data.legalRegisteredName || data.name;
+        } else if (label.includes('CIN') && data.businessRegistrationNo) {
+            valueEl.textContent = data.businessRegistrationNo;
+        } else if (label.includes('Industry') && data.industry) {
+            valueEl.textContent = data.industry;
+        } else if (label.includes('Company Size') && data.companySize) {
+            valueEl.textContent = data.companySize;
+        } else if (label.includes('Headquarters') && (data.headquarters || data.city)) {
+            valueEl.textContent = data.headquarters || [data.address, data.city, data.state, data.country].filter(Boolean).join(', ');
+        } else if (label.includes('Founded') && (data.foundedOnFormatted || data.foundedYear)) {
+            valueEl.textContent = data.foundedOnFormatted || String(data.foundedYear);
+        } else if (label.includes('Email') && data.email) {
+            valueEl.textContent = data.email;
+        } else if (label.includes('Phone') && data.phone) {
+            valueEl.textContent = data.phone;
+        } else if (label.includes('Website') && data.website) {
+            const a = valueEl.querySelector('a') || document.createElement('a');
+            a.href = data.website;
+            a.target = '_blank';
+            a.textContent = data.website + ' ↗';
+            valueEl.innerHTML = '';
+            valueEl.appendChild(a);
+        } else if (label.includes('LinkedIn') && data.linkedinUrl) {
+            const a = valueEl.querySelector('a') || document.createElement('a');
+            a.href = data.linkedinUrl;
+            a.target = '_blank';
+            a.textContent = data.linkedinUrl + ' ↗';
+            valueEl.innerHTML = '';
+            valueEl.appendChild(a);
+        }
+    });
+
+    // Legal & Statutory Tab (Tab 2)
+    const valName = document.getElementById('val-info-name');
+    if (valName && (data.legalRegisteredName || data.name)) {
+        valName.textContent = data.legalRegisteredName || data.name;
+    }
+    const valCin = document.getElementById('val-info-cin');
+    if (valCin && data.businessRegistrationNo) {
+        valCin.textContent = data.businessRegistrationNo;
+    }
+    const valGstin = document.getElementById('val-info-gstin');
+    if (valGstin && data.taxIdEin) {
+        valGstin.textContent = data.taxIdEin;
+    }
+    const valAddr = document.getElementById('val-info-address');
+    if (valAddr) {
+        const fullAddr = [data.address, data.city, data.state, data.postalCode, data.country].filter(Boolean).join(', ');
+        if (fullAddr) valAddr.textContent = fullAddr;
+    }
+
+    // Portal link input
+    const portalInput = document.getElementById('co-portal-link-input');
+    if (portalInput) {
+        if (data.website) {
+            portalInput.value = data.website;
+        } else if (data.domain) {
+            portalInput.value = `https://hyrrapp.com/careers/${data.domain}`;
+        }
+    }
+
+    // Social Links Tab
+    const socLi = document.getElementById('val-social-linkedin');
+    if (socLi && data.linkedinUrl) {
+        socLi.innerHTML = `${escapeHtml(data.linkedinUrl)} ↗`;
+        socLi.href = data.linkedinUrl;
+    }
+    const socX = document.getElementById('val-social-x');
+    if (socX && data.twitterUrl) {
+        socX.innerHTML = `${escapeHtml(data.twitterUrl)} ↗`;
+        socX.href = data.twitterUrl;
+    }
+
+    // Logo & Banner
+    if (data.bannerUrl) {
+        const bannerImg = document.querySelector('.co-hero-cover-img');
+        if (bannerImg) bannerImg.src = data.bannerUrl;
+    }
+    if (data.logoUrl) {
+        const logoBox = document.querySelector('.co-logo-box');
+        if (logoBox) {
+            logoBox.innerHTML = `<img src="${escapeHtml(data.logoUrl)}" alt="${escapeHtml(data.name || 'Company')}" style="width:100%; height:100%; object-fit:contain; border-radius:10px;">`;
+        }
     }
 }
 

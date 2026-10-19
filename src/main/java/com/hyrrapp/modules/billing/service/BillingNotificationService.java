@@ -38,6 +38,14 @@ public interface BillingNotificationService {
 
     void sendRefundFailedNotification(RefundEntity refund, String failureReason);
 
+    void sendDunningPaymentFailedNotification(com.hyrrapp.modules.billing.dunning.PaymentRecoveryCaseEntity recoveryCase);
+
+    void sendDunningActionRequiredNotification(com.hyrrapp.modules.billing.dunning.PaymentRecoveryCaseEntity recoveryCase);
+
+    void sendDunningPaymentRecoveredNotification(com.hyrrapp.modules.billing.dunning.PaymentRecoveryCaseEntity recoveryCase);
+
+    void sendDunningFinalFailureNotification(com.hyrrapp.modules.billing.dunning.PaymentRecoveryCaseEntity recoveryCase);
+
     Map<String, Object> getBillingNotificationStats();
 
     PageResponse<EmailResponse> getFilteredBillingNotifications(String search, String type, String status, String resourceType, int page, int size);

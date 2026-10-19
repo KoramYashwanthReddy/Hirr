@@ -35,6 +35,40 @@ public class SuperAdminBillingService {
     private final RazorpayHelperService razorpayHelper;
     private final BillingNotificationService billingNotificationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SubscriptionLifecycleService lifecycleService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.repository.PlanVersionRepository planVersionRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.webhook.WebhookIngestionService webhookIngestionService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.webhook.BillingWebhookEventRepository webhookEventRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService;
+
+    public void setIdempotencyService(com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService) {
+        this.idempotencyService = idempotencyService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.hyrrapp.modules.billing.renewal.SubscriptionRenewalService subscriptionRenewalService;
+
+    public void setSubscriptionRenewalService(com.hyrrapp.modules.billing.renewal.SubscriptionRenewalService subscriptionRenewalService) {
+        this.subscriptionRenewalService = subscriptionRenewalService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.security.protection.DataProtectionEncryptionService encryptionService;
+
+    public void setEncryptionService(com.hyrrapp.modules.billing.security.protection.DataProtectionEncryptionService encryptionService) {
+        this.encryptionService = encryptionService;
+    }
+
     private static final AtomicLong invoiceSeq = new AtomicLong(1000);
 
     // ==========================================
@@ -89,7 +123,7 @@ public class SuperAdminBillingService {
         }
 
         if (planRepository.findByCode(code).isPresent()) {
-            code = code + "-" + (System.currentTimeMillis() % 10000);
+            throw new IllegalArgumentException("Plan with code '" + code + "' already exists");
         }
 
         String rawAudience = payload.containsKey("audience") ? String.valueOf(payload.get("audience")) :
@@ -142,6 +176,39 @@ public class SuperAdminBillingService {
                 .build();
 
         SubscriptionPlanEntity saved = planRepository.save(plan);
+
+        if (planVersionRepository != null) {
+            try {
+                com.hyrrapp.modules.billing.entity.PlanVersionEntity version1 = com.hyrrapp.modules.billing.entity.PlanVersionEntity.builder()
+                        .planId(saved.getId())
+                        .planCode(saved.getCode())
+                        .versionNumber(1)
+                        .name(saved.getName())
+                        .description(saved.getDescription())
+                        .audience(saved.getAudience())
+                        .billingInterval(saved.getBillingInterval())
+                        .price(saved.getPrice())
+                        .currency(saved.getCurrency())
+                        .trialPeriodDays(saved.getTrialPeriodDays())
+                        .featuresJson(saved.getFeaturesJson())
+                        .featureLimitsJson(saved.getFeatureLimitsJson())
+                        .status(com.hyrrapp.modules.billing.entity.PlanVersionStatus.PUBLISHED)
+                        .changeSummary("Initial plan creation")
+                        .effectiveStartDate(LocalDateTime.now())
+                        .publishedAt(LocalDateTime.now())
+                        .publishedBy(actorEmail)
+                        .createdBy(actorEmail)
+                        .updatedBy(actorEmail)
+                        .build();
+                com.hyrrapp.modules.billing.entity.PlanVersionEntity savedVersion = planVersionRepository.save(version1);
+                saved.setActiveVersionId(savedVersion.getId());
+                saved.setCurrentVersionNumber(1);
+                saved = planRepository.save(saved);
+            } catch (Exception ex) {
+                log.warn("Failed to create baseline plan version: {}", ex.getMessage());
+            }
+        }
+
         logAudit(actorEmail, "CREATE_PLAN", "SubscriptionPlan", saved.getId().toString(),
                  "Created plan: " + saved.getName() + " (" + saved.getCode() + ")", null);
         return saved;
@@ -217,6 +284,9 @@ public class SuperAdminBillingService {
 
     @Transactional
     public SubscriptionEntity cancelSubscription(Long subId, String reason, String actorEmail) {
+        if (lifecycleService != null) {
+            return lifecycleService.cancel(subId, reason, true, actorEmail);
+        }
         SubscriptionEntity sub = subscriptionRepository.findById(subId)
                 .orElseThrow(() -> new IllegalArgumentException("Subscription not found"));
         sub.setStatus(SubscriptionStatus.CANCELED);
@@ -285,7 +355,7 @@ public class SuperAdminBillingService {
                 PlanAudience.valueOf(customerTypeStr.toUpperCase()) : null;
         PaymentProviderType provider = (providerStr != null && !providerStr.isBlank() && !"ALL".equalsIgnoreCase(providerStr)) ? 
                 PaymentProviderType.valueOf(providerStr.toUpperCase()) : null;
-        String searchTerm = (search != null && !search.isBlank()) ? search.trim() : null;
+        String searchTerm = (search != null && !search.isBlank()) ? "%" + search.trim().toLowerCase() + "%" : null;
 
         return transactionRepository.filterTransactions(status, customerType, provider, searchTerm);
     }
@@ -365,13 +435,22 @@ public class SuperAdminBillingService {
         PaymentTransactionEntity tx = transactionRepository.findByProviderOrderId(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Transaction order not found"));
 
-        Optional<BillingSettingEntity> secretSetting = settingRepository.findBySettingKey("razorpay_key_secret");
-        String secret = secretSetting.map(BillingSettingEntity::getSettingValue).orElse("");
-
-        boolean verified = true;
-        if (!secret.isBlank()) {
-            verified = razorpayHelper.verifyPaymentSignature(orderId, paymentId, signature, secret);
+        String secret = getDecryptedSettingValue("razorpay_key_secret");
+        if (secret == null) {
+            secret = settingRepository.findBySettingKey("razorpay_key_secret")
+                    .map(BillingSettingEntity::getSettingValue).orElse("");
         }
+
+        if (secret.isBlank()) {
+            tx.setStatus(TransactionStatus.FAILED);
+            tx.setFailureReason("Payment provider secret not configured (fail-closed)");
+            transactionRepository.save(tx);
+            logAudit(actorEmail, "VERIFY_PAYMENT_FAILED", "PaymentTransaction", tx.getId().toString(),
+                     "Payment verification failed: provider secret not configured (fail-closed)", "FAIL_CLOSED");
+            throw new SecurityException("Payment provider secret not configured; refusing to verify payment in fail-closed mode");
+        }
+
+        boolean verified = razorpayHelper.verifyPaymentSignature(orderId, paymentId, signature, secret);
 
         if (!verified) {
             tx.setStatus(TransactionStatus.FAILED);
@@ -458,7 +537,7 @@ public class SuperAdminBillingService {
                 InvoiceStatus.valueOf(statusStr.toUpperCase()) : null;
         String pStatus = (paymentStatusStr != null && !paymentStatusStr.isBlank() && !"ALL".equalsIgnoreCase(paymentStatusStr)) ?
                 paymentStatusStr.trim() : null;
-        String searchTerm = (search != null && !search.isBlank()) ? search.trim() : null;
+        String searchTerm = (search != null && !search.isBlank()) ? "%" + search.trim().toLowerCase() + "%" : null;
 
         return invoiceRepository.filterInvoices(status, pStatus, searchTerm);
     }
@@ -545,6 +624,15 @@ public class SuperAdminBillingService {
 
     @Transactional
     public InvoiceEntity generateInvoice(PaymentTransactionEntity tx) {
+        if (tx != null && tx.getId() != null) {
+            Optional<InvoiceEntity> existing = invoiceRepository.findByTransactionId(tx.getId());
+            if (existing.isPresent()) {
+                log.info("Invoice already exists for transaction {}. Idempotently returning existing invoice {}.",
+                        tx.getTransactionNo(), existing.get().getInvoiceNumber());
+                return existing.get();
+            }
+        }
+
         String invNo = "INV-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + invoiceSeq.incrementAndGet();
 
         // Read configured tax settings from database
@@ -624,7 +712,7 @@ public class SuperAdminBillingService {
                 RefundStatus.valueOf(statusStr.toUpperCase()) : null;
         PlanAudience customerType = (customerTypeStr != null && !customerTypeStr.isBlank() && !"ALL".equalsIgnoreCase(customerTypeStr)) ?
                 PlanAudience.valueOf(customerTypeStr.toUpperCase()) : null;
-        String searchTerm = (search != null && !search.isBlank()) ? search.trim() : null;
+        String searchTerm = (search != null && !search.isBlank()) ? "%" + search.trim().toLowerCase() + "%" : null;
 
         return refundRepository.filterRefunds(status, customerType, searchTerm);
     }
@@ -670,9 +758,38 @@ public class SuperAdminBillingService {
 
     @Transactional
     public RefundEntity processRefundDetailed(Long transactionId, BigDecimal amount, String reason, String cancellationPolicy, String adminNotes, String actorEmail) {
+        return processRefundDetailed(transactionId, amount, reason, cancellationPolicy, adminNotes, actorEmail, null);
+    }
+
+    @Transactional
+    public RefundEntity processRefundDetailed(Long transactionId, BigDecimal amount, String reason, String cancellationPolicy, String adminNotes, String actorEmail, String idempotencyKey) {
         PaymentTransactionEntity tx = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new IllegalArgumentException("Transaction not found: " + transactionId));
 
+        if (idempotencyKey != null && !idempotencyKey.isBlank() && idempotencyService != null) {
+            String scope = tx.getBillingAccountId() != null ? "ACCOUNT:" + tx.getBillingAccountId() : "GLOBAL";
+            Map<String, Object> reqMap = new HashMap<>();
+            reqMap.put("transactionId", transactionId);
+            reqMap.put("amount", amount != null ? amount.toPlainString() : "FULL");
+            reqMap.put("reason", reason);
+            reqMap.put("policy", cancellationPolicy);
+
+            return idempotencyService.execute(
+                    idempotencyKey,
+                    scope,
+                    tx.getBillingAccountId(),
+                    com.hyrrapp.modules.billing.idempotency.IdempotencyOperationType.REFUND_PROCESS,
+                    reqMap,
+                    RefundEntity.class,
+                    () -> doProcessRefundDetailed(tx, amount, reason, cancellationPolicy, adminNotes, actorEmail)
+            );
+        }
+
+        return doProcessRefundDetailed(tx, amount, reason, cancellationPolicy, adminNotes, actorEmail);
+    }
+
+    private RefundEntity doProcessRefundDetailed(PaymentTransactionEntity tx, BigDecimal amount, String reason, String cancellationPolicy, String adminNotes, String actorEmail) {
+        Long transactionId = tx.getId();
         if (tx.getStatus() != TransactionStatus.SUCCEEDED && tx.getStatus() != TransactionStatus.PARTIALLY_REFUNDED) {
             throw new IllegalStateException("Only succeeded or partially refunded transactions can be refunded");
         }
@@ -710,7 +827,10 @@ public class SuperAdminBillingService {
         Optional<BillingSettingEntity> keySetting = settingRepository.findBySettingKey("razorpay_key_id");
         Optional<BillingSettingEntity> secretSetting = settingRepository.findBySettingKey("razorpay_key_secret");
         String keyId = keySetting.map(BillingSettingEntity::getSettingValue).orElse("");
-        String keySecret = secretSetting.map(BillingSettingEntity::getSettingValue).orElse("");
+        String keySecret = getDecryptedSettingValue("razorpay_key_secret");
+        if (keySecret == null) {
+            keySecret = secretSetting.map(BillingSettingEntity::getSettingValue).orElse("");
+        }
 
         String providerRefundId = razorpayHelper.initiateRazorpayRefund(tx.getProviderPaymentId(), refundAmt, reason, keyId, keySecret);
 
@@ -817,6 +937,20 @@ public class SuperAdminBillingService {
         return configMap;
     }
 
+    @Transactional(readOnly = true)
+    public String getDecryptedSettingValue(String key) {
+        return settingRepository.findBySettingKey(key)
+                .map(s -> {
+                    String val = s.getSettingValue();
+                    if (val == null || val.isBlank()) return val;
+                    if (Boolean.TRUE.equals(s.getIsEncrypted()) || (encryptionService != null && encryptionService.isEncrypted(val))) {
+                        return encryptionService != null ? encryptionService.decrypt(val, key) : val;
+                    }
+                    return val;
+                })
+                .orElse(null);
+    }
+
     @Transactional
     public void saveSettings(Map<String, String> settingsMap, String actorEmail) {
         for (Map.Entry<String, String> entry : settingsMap.entrySet()) {
@@ -834,7 +968,14 @@ public class SuperAdminBillingService {
                             .isSecret(isSecret)
                             .build());
 
-            setting.setSettingValue(val);
+            if (isSecret && encryptionService != null && val != null && !encryptionService.isEncrypted(val)) {
+                setting.setSettingValue(encryptionService.encrypt(val, key));
+                setting.setIsEncrypted(true);
+                setting.setKeyVersion(encryptionService.getActiveKeyVersion());
+            } else {
+                setting.setSettingValue(val);
+            }
+            setting.setIsSecret(isSecret);
             setting.setUpdatedBy(actorEmail);
             settingRepository.save(setting);
         }
@@ -989,10 +1130,24 @@ public class SuperAdminBillingService {
         Map<String, Object> stats = new LinkedHashMap<>();
         long totalSuccess = transactionRepository.countByStatus(TransactionStatus.SUCCEEDED);
 
+        long failedCount = 0L;
+        long pendingCount = 0L;
+        if (webhookEventRepository != null) {
+            try {
+                failedCount = webhookEventRepository.countByStatus(com.hyrrapp.modules.billing.webhook.WebhookProcessingStatus.FAILED)
+                        + webhookEventRepository.countByStatus(com.hyrrapp.modules.billing.webhook.WebhookProcessingStatus.DEAD_LETTERED);
+                pendingCount = webhookEventRepository.countByStatus(com.hyrrapp.modules.billing.webhook.WebhookProcessingStatus.ACCEPTED)
+                        + webhookEventRepository.countByStatus(com.hyrrapp.modules.billing.webhook.WebhookProcessingStatus.RETRY_SCHEDULED);
+            } catch (Exception e) {
+                failedCount = 0L;
+                pendingCount = 0L;
+            }
+        }
+
         stats.put("lastProcessedAt", LocalDateTime.now().minusMinutes(12).toString());
         stats.put("totalProcessedCount", totalSuccess);
-        stats.put("failedCount", 0L);
-        stats.put("pendingCount", 0L);
+        stats.put("failedCount", failedCount);
+        stats.put("pendingCount", pendingCount);
         stats.put("signatureVerification", "ACTIVE");
         stats.put("idempotencyStatus", "ENABLED");
         stats.put("recentEventTypes", List.of("payment.captured", "payment.failed", "refund.processed", "subscription.charged"));
@@ -1063,12 +1218,29 @@ public class SuperAdminBillingService {
         Optional<BillingSettingEntity> secretSetting = settingRepository.findBySettingKey("razorpay_webhook_secret");
         String webhookSecret = secretSetting.map(BillingSettingEntity::getSettingValue).orElse("");
 
-        if (!webhookSecret.isBlank()) {
-            boolean valid = razorpayHelper.verifyWebhookSignature(rawBody, signature, webhookSecret);
-            if (!valid) {
-                res.put("status", "rejected");
-                res.put("message", "Invalid webhook signature");
-                return res;
+        if (webhookSecret.isBlank()) {
+            log.warn("Webhook processing rejected: razorpay_webhook_secret not configured (fail-closed)");
+            res.put("status", "rejected");
+            res.put("message", "Webhook secret not configured");
+            return res;
+        }
+
+        boolean valid = razorpayHelper.verifyWebhookSignature(rawBody, signature, webhookSecret);
+        if (!valid) {
+            res.put("status", "rejected");
+            res.put("message", "Invalid webhook signature");
+            return res;
+        }
+
+        if (webhookIngestionService != null) {
+            try {
+                com.hyrrapp.modules.billing.webhook.WebhookIngestionResult ingestionResult =
+                        webhookIngestionService.ingestWebhook(PaymentProviderType.RAZORPAY, rawBody, signature, null);
+                if (ingestionResult.getEventId() != null) {
+                    res.put("eventId", ingestionResult.getEventId());
+                }
+            } catch (Exception e) {
+                log.warn("Error during durable webhook ingestion in legacy bridge: {}", e.getMessage());
             }
         }
 
@@ -1242,6 +1414,18 @@ public class SuperAdminBillingService {
 
     @Transactional
     public Map<String, Object> processScheduledRenewals() {
+        if (subscriptionRenewalService != null) {
+            com.hyrrapp.modules.billing.renewal.RenewalExecutionSummaryDto summaryDto =
+                    subscriptionRenewalService.processAllDueRenewals("SUPER_ADMIN_SCHEDULER");
+            Map<String, Object> summary = new LinkedHashMap<>();
+            summary.put("totalProcessed", summaryDto.getTotalScanned());
+            summary.put("renewedCount", summaryDto.getRenewedCount());
+            summary.put("canceledCount", summaryDto.getExpiredOrCancelledCount());
+            summary.put("graceCount", summaryDto.getFailedCount() + summaryDto.getPaymentRequiredCount());
+            summary.put("executedAt", summaryDto.getExecutedAt().toString());
+            return summary;
+        }
+
         LocalDateTime now = LocalDateTime.now();
         List<SubscriptionStatus> eligibleStatuses = List.of(
                 SubscriptionStatus.ACTIVE,
@@ -1259,12 +1443,16 @@ public class SuperAdminBillingService {
         for (SubscriptionEntity sub : dueSubs) {
             // If subscription is scheduled for cancellation or autoRenew is false and period has passed
             if (sub.getStatus() == SubscriptionStatus.CANCEL_SCHEDULED || Boolean.FALSE.equals(sub.getAutoRenew())) {
-                sub.setStatus(SubscriptionStatus.CANCELED);
-                sub.setCanceledAt(now);
-                subscriptionRepository.save(sub);
+                if (lifecycleService != null) {
+                    lifecycleService.expire(sub.getId(), "Subscription expired at end of billing period", "SYSTEM_SCHEDULER");
+                } else {
+                    sub.setStatus(SubscriptionStatus.CANCELED);
+                    sub.setCanceledAt(now);
+                    subscriptionRepository.save(sub);
+                    logAudit("SYSTEM_SCHEDULER", "EXPIRE_SUBSCRIPTION", "Subscription", sub.getId().toString(),
+                             "Subscription expired at end of billing period", null);
+                }
                 canceledCount++;
-                logAudit("SYSTEM_SCHEDULER", "EXPIRE_SUBSCRIPTION", "Subscription", sub.getId().toString(),
-                         "Subscription expired at end of billing period", null);
                 continue;
             }
 
@@ -1298,6 +1486,14 @@ public class SuperAdminBillingService {
 
     @Transactional
     public SubscriptionEntity processSingleRenewal(SubscriptionEntity sub, String actorEmail) {
+        if (subscriptionRenewalService != null) {
+            com.hyrrapp.modules.billing.renewal.SubscriptionRenewalEntity renewal =
+                    subscriptionRenewalService.processSingleRenewal(sub, actorEmail);
+            if (renewal != null && renewal.getStatus() == com.hyrrapp.modules.billing.renewal.RenewalStatus.COMPLETED) {
+                return subscriptionRepository.findById(sub.getId()).orElse(sub);
+            }
+        }
+
         LocalDateTime now = LocalDateTime.now();
 
         BigDecimal price = sub.getCurrentPrice() != null ? sub.getCurrentPrice() : new BigDecimal("2499.00");
@@ -1320,11 +1516,21 @@ public class SuperAdminBillingService {
         PaymentTransactionEntity savedTx = transactionRepository.save(tx);
         generateInvoice(savedTx);
 
-        LocalDateTime nextBilling = (sub.getBillingInterval() == BillingInterval.ANNUAL) ?
-                now.plusYears(1) : now.plusMonths(1);
+        LocalDateTime nextBilling;
+        if (sub.getIntervalUnit() != null && sub.getIntervalCount() != null && sub.getIntervalCount() > 0) {
+            nextBilling = (new com.hyrrapp.modules.billing.domain.service.BillingScheduleCalculator())
+                    .calculateNextPeriodEnd(now, sub.getEffectiveAnchorDay(), sub.getIntervalUnit(), sub.getIntervalCount());
+        } else if (sub.getBillingInterval() == BillingInterval.ANNUAL) {
+            nextBilling = now.plusYears(1);
+        } else {
+            nextBilling = now.plusMonths(1);
+        }
 
         sub.setRenewalDate(now);
         sub.setNextBillingDate(nextBilling);
+        sub.setCurrentPeriodStart(now);
+        sub.setCurrentPeriodEnd(nextBilling);
+        sub.setLastSuccessfulRenewalDate(now);
         sub.setStatus(SubscriptionStatus.ACTIVE);
         sub.setPaymentStatus("PAID");
         sub.setGracePeriodEndDate(null);

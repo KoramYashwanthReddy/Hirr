@@ -5,20 +5,29 @@ spring:
   cache:
     type: redis
   datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD}}
+    url: ${SPRING_DATASOURCE_URL:${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:hyrrapp}}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:postgres}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:}}
+    hikari:
+      maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:20}
+      minimum-idle: ${HIKARI_MIN_IDLE:5}
+      idle-timeout: ${HIKARI_IDLE_TIMEOUT_MS:300000}
+      connection-timeout: ${HIKARI_CONN_TIMEOUT_MS:30000}
+      max-lifetime: ${HIKARI_MAX_LIFETIME_MS:1800000}
   jpa:
     hibernate:
       ddl-auto: validate
     show-sql: false
+  sql:
+    init:
+      mode: ${SPRING_SQL_INIT_MODE:never}
 
 app:
   redis:
     enabled: ${REDIS_ENABLED:true}
     host: ${REDIS_HOST:localhost}
     port: ${REDIS_PORT:6379}
-    password: ${REDIS_PASSWORD}
+    password: ${REDIS_PASSWORD:}
     database: ${REDIS_DATABASE:0}
 
 hyrrapp:
@@ -26,6 +35,19 @@ hyrrapp:
     enabled: true
   jwt:
     secret: ${JWT_SECRET}
+  calendar:
+    enabled: ${CALENDAR_ENABLED:true}
+    google:
+      enabled: ${GOOGLE_CALENDAR_ENABLED:false}
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+      redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/calendar/google/callback}
+    microsoft:
+      enabled: ${MICROSOFT_CALENDAR_ENABLED:false}
+      client-id: ${MICROSOFT_CLIENT_ID:}
+      client-secret: ${MICROSOFT_CLIENT_SECRET:}
+      tenant-id: ${MICROSOFT_TENANT_ID:common}
+      redirect-uri: ${MICROSOFT_REDIRECT_URI:http://localhost:8080/api/calendar/microsoft/callback}
 
 logging:
   level:
@@ -35,6 +57,18 @@ logging:
     org.hibernate: WARN
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
   endpoint:
     health:
-      show-details: when-authorized
+      show-details: when_authorized
+      roles: "ADMIN,SUPER_ADMIN"
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+      probes:
+        enabled: true

@@ -4,5 +4,6 @@ public enum CalendarSyncStatus {
     PENDING,
     SYNCED,
     FAILED,
-    CANCELLED
+    CANCELLED,
+    CONFLICT
 }

@@ -737,7 +737,12 @@ public class VerificationDocumentService {
         if (filename == null || filename.isBlank()) {
             return "evidence_document.pdf";
         }
-        String cleaned = filename.replaceAll("[\\r\\n\"\\\\;]", "_");
+        String baseName = filename;
+        int lastSlash = Math.max(baseName.lastIndexOf('/'), baseName.lastIndexOf('\\'));
+        if (lastSlash >= 0 && lastSlash < baseName.length() - 1) {
+            baseName = baseName.substring(lastSlash + 1);
+        }
+        String cleaned = baseName.replaceAll("[\\r\\n\"\\\\;]", "_");
         cleaned = cleaned.replaceAll("[^a-zA-Z0-9._-]", "_");
         return cleaned.isBlank() ? "evidence_document.pdf" : cleaned;
     }

@@ -55,7 +55,7 @@ export class ProfileCard {
 
     render() {
         const id = this.profile.id;
-        const name = this.profile.name || 'Member';
+        const name = this.profile.name || this.profile.fullName || 'Member';
         const headline = this.profile.headline || '';
         const location = this.profile.location || 'Global';
         const avatarUrl = this.profile.avatarUrl || null;
@@ -79,7 +79,11 @@ export class ProfileCard {
             ? `<img class="hirr-avatar-img" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" loading="lazy" />`
             : `<span class="hirr-avatar-initials" aria-hidden="true">${escapeHtml(initials)}</span>`;
 
-        const badgeText = isCompany ? 'Company' : 'Professional';
+        let badgeText = isCompany ? 'Company' : 'Professional';
+        if (!isCompany && this.profile.role) {
+            if (this.profile.role === 'RECRUITER') badgeText = 'Recruiter';
+            else if (this.profile.role === 'HIRING_MANAGER') badgeText = 'Hiring Manager';
+        }
 
         if (this.options.layout === 'row') {
             cardEl.innerHTML = `

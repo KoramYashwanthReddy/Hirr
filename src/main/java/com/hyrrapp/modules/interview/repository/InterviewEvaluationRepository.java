@@ -21,4 +21,6 @@ public interface InterviewEvaluationRepository extends JpaRepository<InterviewEv
 
     @Query("SELECT AVG(e.overallScore) FROM InterviewEvaluation e")
     Double findAverageOverallScore();
+
+    List<InterviewEvaluation> findByInterviewIdIn(java.util.Collection<Long> interviewIds);
 }

@@ -49,6 +49,7 @@ public class CompanyManagementController {
     private final JobPostingRepository jobPostingRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final InterviewRepository interviewRepository;
+    private final CompanyProfileService companyProfileService;
 
     @GetMapping("/owner-profile")
     @PreAuthorize("isAuthenticated()")
@@ -63,7 +64,7 @@ public class CompanyManagementController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<CompanyOwnerProfileResponse>> updateOwnerProfile(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
-            @RequestBody UpdateCompanyOwnerProfileRequest request) {
+            @Valid @RequestBody UpdateCompanyOwnerProfileRequest request) {
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         CompanyOwnerProfileResponse response = companyTeamService.updateOwnerProfile(currentUser, request);
@@ -567,53 +568,20 @@ public class CompanyManagementController {
         return ResponseEntity.ok(ApiResponse.success("Security check and MFA reset dispatched to team member successfully", null));
     }
 
+    @GetMapping({"/my-company", "/current"})
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyProfileResponse>> getMyCompanyProfile(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        CompanyProfileResponse response = companyProfileService.getMyCompanyProfile(userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Company profile retrieved successfully", response));
+    }
+
     @GetMapping("/{companyId}/profile")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<CompanyProfileResponse>> getCompanyProfile(
-            @PathVariable Long companyId) {
-        accessPolicyService.enforceCompanyMembership(companyId);
-        Company company = companyRepository.findById(companyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
-
-        String hq = (company.getCity() != null ? company.getCity() + ", " : "") +
-                    (company.getState() != null ? company.getState() + ", " : "") +
-                    (company.getCountry() != null ? company.getCountry() : "India");
-        if (hq.endsWith(", ")) hq = hq.substring(0, hq.length() - 2);
-        if (hq.isBlank()) hq = "Bangalore, Karnataka, India";
-
-        long activeJobsCount = jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(company.getId(), "ACTIVE");
-        long totalAppsCount = company.getName() != null ? jobApplicationRepository.countByCompanyNameIgnoreCase(company.getName()) : 0L;
-        long scheduledInterviewsCount = company.getName() != null ? interviewRepository.countByApplicationCompanyNameIgnoreCase(company.getName()) : 0L;
-        long teamMembersCount = companyMemberRepository.countByCompanyId(company.getId());
-
-        CompanyProfileResponse profile = CompanyProfileResponse.builder()
-                .companyId(company.getId())
-                .name(company.getName() != null ? company.getName() : "HirrApp Technologies Pvt. Ltd.")
-                .legalRegisteredName(company.getLegalRegisteredName() != null ? company.getLegalRegisteredName() : "HirrApp Technologies Pvt. Ltd.")
-                .tagline("Build Careers. Empower Futures.")
-                .description(company.getDescription() != null ? company.getDescription() : "HirrApp is a next-generation hiring platform that helps companies find, assess, and hire top talent faster with AI-powered tools.")
-                .industry(company.getIndustry() != null ? company.getIndustry() : "Software & Technology")
-                .companySize(company.getCompanySize() != null ? company.getCompanySize() : "51 - 200 employees")
-                .foundedOnFormatted(company.getFoundedYear() != null ? "Jan 15, " + company.getFoundedYear() : "Jan 15, 2022")
-                .companyType(company.getCompanyType() != null ? company.getCompanyType() : "Private Limited")
-                .website(company.getWebsite() != null ? company.getWebsite() : "https://www.hirrapp.com")
-                .email(company.getEmail() != null ? company.getEmail() : "contact@hirrapp.com")
-                .phone(company.getPhone() != null ? company.getPhone() : "+91 98765 43210")
-                .headquarters(hq)
-                .linkedinUrl(company.getSocialLinkedin() != null ? company.getSocialLinkedin() : "https://www.linkedin.com/company/hirrapp")
-                .twitterUrl(company.getSocialTwitter() != null ? company.getSocialTwitter() : "https://twitter.com/hirrapp")
-                .githubUrl(company.getSocialGithub() != null ? company.getSocialGithub() : "https://github.com/hirrapp")
-                .websiteUrl(company.getWebsite() != null ? company.getWebsite() : "https://www.hirrapp.com")
-                .instagramUrl("https://instagram.com/hirrapp")
-                .youtubeUrl("https://youtube.com/@hirrapp")
-                .verificationStatus(company.getVerificationStatus() != null ? company.getVerificationStatus() : "VERIFIED")
-                .verifiedDateFormatted("Sep 1, 2025")
-                .activeJobsCount((int) activeJobsCount)
-                .totalApplicationsCount((int) totalAppsCount)
-                .scheduledInterviewsCount((int) scheduledInterviewsCount)
-                .teamMembersCount((int) teamMembersCount)
-                .build();
-
+            @PathVariable Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        CompanyProfileResponse profile = companyProfileService.getCompanyProfile(companyId, userPrincipal);
         return ResponseEntity.ok(ApiResponse.success("Company profile retrieved successfully", profile));
     }
 
@@ -621,26 +589,9 @@ public class CompanyManagementController {
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<CompanyProfileResponse>> updateCompanyProfile(
             @PathVariable Long companyId,
-            @RequestBody UpdateCompanyProfileRequest req) {
-        accessPolicyService.enforceCompanyMembership(companyId,
-                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
-                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
-        Company company = companyRepository.findById(companyId).orElseThrow(() -> new ResourceNotFoundException("Company not found"));
-        if (req.getName() != null && !req.getName().isBlank()) company.setName(req.getName());
-        if (req.getIndustry() != null) company.setIndustry(req.getIndustry());
-        if (req.getCompanySize() != null) company.setCompanySize(req.getCompanySize());
-        if (req.getWebsite() != null) company.setWebsite(req.getWebsite());
-        if (req.getEmail() != null) company.setEmail(req.getEmail());
-        if (req.getPhone() != null) company.setPhone(req.getPhone());
-        if (req.getDescription() != null) company.setDescription(req.getDescription());
-        if (req.getLinkedinUrl() != null) company.setSocialLinkedin(req.getLinkedinUrl());
-        if (req.getTwitterUrl() != null) company.setSocialTwitter(req.getTwitterUrl());
-        if (req.getCity() != null) company.setCity(req.getCity());
-        if (req.getState() != null) company.setState(req.getState());
-        if (req.getCountry() != null) company.setCountry(req.getCountry());
-
-        companyRepository.save(company);
-
-        return getCompanyProfile(companyId);
+            @Valid @RequestBody UpdateCompanyProfileRequest req,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        CompanyProfileResponse profile = companyProfileService.updateCompanyProfile(companyId, req, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Company profile updated successfully", profile));
     }
 }

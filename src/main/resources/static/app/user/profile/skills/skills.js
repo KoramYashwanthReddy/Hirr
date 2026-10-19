@@ -83,6 +83,23 @@ function setupGlobalCallbacks() {
 
 async function loadSkillsData() {
     try {
+        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+        const intelRes = await fetch('/api/v1/recommendations/career-intelligence/skills', {
+            headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        });
+        if (intelRes.ok) {
+            const intelData = await intelRes.json();
+            if (intelData && intelData.data && intelData.data.length > 0) {
+                currentSkills = intelData.data;
+                renderSkillsList(currentSkills);
+                return;
+            }
+        }
+    } catch (e) {
+        console.warn("[Skills Page] Career intel fetch:", e);
+    }
+
+    try {
         const res = await profileApi.getProfile();
         if (res && res.data && res.data.skills && res.data.skills.length > 0) {
             currentSkills = res.data.skills;
@@ -117,6 +134,18 @@ function renderSkillsList(skills) {
         const category = typeof s === 'object' ? (s.category || 'tools') : 'tools';
         const catKey = String(category).toLowerCase().includes('industry') ? 'industry' : 'tools';
 
+        const profLevel = typeof s === 'object' && s.proficiencyLevel ? s.proficiencyLevel : null;
+        const verStatus = typeof s === 'object' && s.verificationStatus ? s.verificationStatus : null;
+        let badgeHtml = '';
+        if (profLevel) {
+            badgeHtml += `<span style="font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #EEF2F6; color: #475569; margin-left: 8px;">${escapeHtml(profLevel)}</span>`;
+        }
+        if (verStatus === 'VERIFIED') {
+            badgeHtml += `<span style="font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #DCFCE7; color: #15803D; margin-left: 6px;">✓ Verified</span>`;
+        } else if (verStatus === 'EVIDENCE_SUPPORTED') {
+            badgeHtml += `<span style="font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #E0E7FF; color: #3730A3; margin-left: 6px;">★ Experience Backed</span>`;
+        }
+
         let subHtml = '';
         if (school) {
             subHtml += `
@@ -138,7 +167,7 @@ function renderSkillsList(skills) {
         return `
             <div class="sk-item-row" data-cat="${catKey}" data-id="${id || ''}" data-index="${idx}">
                 <div class="sk-item-content">
-                    <h3 class="sk-item-name">${escapeHtml(name)}</h3>
+                    <h3 class="sk-item-name" style="display: flex; align-items: center; flex-wrap: wrap;">${escapeHtml(name)} ${badgeHtml}</h3>
                     ${subHtml}
                 </div>
                 <button class="sk-action-btn btn-edit-single-skill" data-index="${idx}" data-name="${escapeHtml(name)}" title="Edit skill">

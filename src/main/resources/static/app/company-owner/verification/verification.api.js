@@ -204,6 +204,29 @@ export const verificationApi = {
     },
     async getDocumentEvidenceHistory(caseId, documentId) {
         return request(`/cases/${encodeURIComponent(caseId)}/evidence-history?documentId=${encodeURIComponent(documentId)}`, { method: 'GET' });
+    },
+    async getSyncStatus(caseId) {
+        return request(`/cases/${encodeURIComponent(caseId)}/sync-status`, { method: 'GET' });
+    },
+    async reconcileStatus(companyId) {
+        return request(`/sync/reconcile?companyId=${encodeURIComponent(companyId)}`, { method: 'POST' });
+    },
+    async getBackgroundJobs(companyId) {
+        return request(`/jobs?companyId=${encodeURIComponent(companyId)}`, { method: 'GET' });
+    },
+    async getVerificationAnalytics(companyId = null, startDate = null, endDate = null) {
+        const params = new URLSearchParams();
+        if (companyId) params.set('companyId', companyId);
+        if (startDate) params.set('startDate', startDate);
+        if (endDate) params.set('endDate', endDate);
+        return request(`/reports/analytics?${params.toString()}`, { method: 'GET' });
+    },
+    exportVerificationCasesUrl(companyId = null, startDate = null, endDate = null) {
+        const params = new URLSearchParams();
+        if (companyId) params.set('companyId', companyId);
+        if (startDate) params.set('startDate', startDate);
+        if (endDate) params.set('endDate', endDate);
+        return `${BASE}/reports/export/cases?${params.toString()}`;
     }
 };
 

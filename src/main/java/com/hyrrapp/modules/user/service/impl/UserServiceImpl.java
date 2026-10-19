@@ -33,6 +33,9 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final jakarta.persistence.EntityManager entityManager;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.repository.UserProfileRepository userProfileRepository;
+
     @Override
     @Transactional(readOnly = true)
     public UserResponse getCurrentUserProfile(String email) {
@@ -90,6 +93,18 @@ public class UserServiceImpl implements UserService {
 
         User updatedUser = userRepository.save(user);
         log.info("User profile updated for ID: {}, email: {}", updatedUser.getId(), updatedUser.getEmail());
+
+        if (userProfileRepository != null) {
+            userProfileRepository.findByUserId(updatedUser.getId()).ifPresent(profile -> {
+                if (request.getFirstName() != null) profile.setFirstName(updatedUser.getFirstName());
+                if (request.getLastName() != null) profile.setLastName(updatedUser.getLastName());
+                if (request.getPhone() != null) profile.setPhone(updatedUser.getPhone());
+                if (request.getBio() != null) profile.setAboutSummary(updatedUser.getBio());
+                if (request.getTitle() != null) profile.setHeadline(updatedUser.getTitle());
+                if (request.getWorkLocation() != null) profile.setCity(updatedUser.getWorkLocation());
+                userProfileRepository.save(profile);
+            });
+        }
 
         return UserResponse.fromEntity(updatedUser);
     }

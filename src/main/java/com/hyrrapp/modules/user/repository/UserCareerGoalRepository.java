@@ -11,4 +11,7 @@ public interface UserCareerGoalRepository extends JpaRepository<UserCareerGoal, 
     List<UserCareerGoal> findByUserId(Long userId);
     boolean existsByUserIdAndGoalIgnoreCase(Long userId, String goal);
     void deleteByUserId(Long userId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT cg FROM UserCareerGoal cg WHERE cg.user.id IN :userIds")
+    List<UserCareerGoal> findByUserIdIn(@org.springframework.data.repository.query.Param("userIds") java.util.Collection<Long> userIds);
 }

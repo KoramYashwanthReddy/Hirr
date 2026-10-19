@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Operations Console — Super Admin | HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="operations.css">
+</head>
+<body class="soc-body">
+
+    <div class="soc-container">
+        <!-- Breadcrumbs Navigation -->
+        <nav class="soc-breadcrumbs" aria-label="Breadcrumb">
+            <a href="/app/superadmin/dashboard/">Super Admin</a>
+            <span>/</span>
+            <a href="/app/superadmin/billing/">Billing &amp; Subscriptions</a>
+            <span>/</span>
+            <span class="active">Operations Console</span>
+        </nav>
+
+        <!-- Page Header -->
+        <header class="soc-header">
+            <div class="soc-header-title">
+                <h1>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                    </svg>
+                    Subscription Operations Console
+                </h1>
+                <p>Real-time lifecycle monitoring, payment exception reconciliation, dunning queue, and auditable operational actions.</p>
+            </div>
+            <div class="soc-header-actions">
+                <span id="data-freshness-indicator" style="font-size: 0.8125rem; color: var(--soc-text-muted);">Freshness: Syncing...</span>
+                <button type="button" class="soc-btn soc-btn-outline" id="btn-refresh-all">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    Refresh
+                </button>
+                <a href="/app/superadmin/billing/" class="soc-btn soc-btn-outline">&larr; Back to Billing Plans</a>
+            </div>
+        </header>
+
+        <!-- KPI Operational Overview Cards -->
+        <section class="soc-kpi-grid" id="soc-kpi-container" aria-label="Operational Metrics">
+            <div class="soc-kpi-card">
+                <div class="soc-kpi-label">Active Subscriptions</div>
+                <div class="soc-kpi-value" id="kpi-active-subs">-</div>
+                <div class="soc-kpi-subtext" id="kpi-total-subs">- total accounts</div>
+            </div>
+            <div class="soc-kpi-card">
+                <div class="soc-kpi-label">Grace Period / Past Due</div>
+                <div class="soc-kpi-value" id="kpi-grace-subs" style="color: #F59E0B;">-</div>
+                <div class="soc-kpi-subtext warning" id="kpi-pastdue-subs">- past due</div>
+            </div>
+            <div class="soc-kpi-card">
+                <div class="soc-kpi-label">Dunning Recovery Cases</div>
+                <div class="soc-kpi-value" id="kpi-open-recovery" style="color: #EF4444;">-</div>
+                <div class="soc-kpi-subtext danger" id="kpi-pending-retries">- pending retries</div>
+            </div>
+            <div class="soc-kpi-card">
+                <div class="soc-kpi-label">Unknown Payment Outcomes</div>
+                <div class="soc-kpi-value" id="kpi-unknown-payments" style="color: #8B5CF6;">-</div>
+                <div class="soc-kpi-subtext" id="kpi-failed-payments">- definitive declines</div>
+            </div>
+            <div class="soc-kpi-card">
+                <div class="soc-kpi-label">Reconciliation Discrepancies</div>
+                <div class="soc-kpi-value" id="kpi-open-discrepancies" style="color: #EC4899;">-</div>
+                <div class="soc-kpi-subtext" id="kpi-resolved-discrepancies">- resolved</div>
+            </div>
+            <div class="soc-kpi-card">
+                <div class="soc-kpi-label">Failed Webhooks / Dead Letter</div>
+                <div class="soc-kpi-value" id="kpi-failed-webhooks" style="color: #F97316;">-</div>
+                <div class="soc-kpi-subtext" id="kpi-failed-jobs">- failed jobs</div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="soc-tabs-nav" role="tablist">
+            <button class="soc-tab-btn active" data-tab="tab-subscriptions" role="tab" aria-selected="true">Subscriptions</button>
+            <button class="soc-tab-btn" data-tab="tab-payments" role="tab" aria-selected="false">Payment Transactions</button>
+            <button class="soc-tab-btn" data-tab="tab-recovery" role="tab" aria-selected="false">Recovery (Dunning) Queue</button>
+            <button class="soc-tab-btn" data-tab="tab-financial" role="tab" aria-selected="false">Refunds &amp; Invoices</button>
+            <button class="soc-tab-btn" data-tab="tab-reconciliation" role="tab" aria-selected="false">Reconciliation Discrepancies</button>
+            <button class="soc-tab-btn" data-tab="tab-webhooks" role="tab" aria-selected="false">Webhook Ingestion</button>
+            <button class="soc-tab-btn" data-tab="tab-jobs" role="tab" aria-selected="false">Background Jobs</button>
+        </nav>
+
+        <!-- ===================================================================
+             TAB 1: SUBSCRIPTIONS
+             =================================================================== -->
+        <section class="soc-tab-panel active" id="tab-subscriptions" role="tabpanel">
+            <div class="soc-toolbar">
+                <div class="soc-filter-group">
+                    <input type="text" id="filter-sub-search" class="soc-input" style="width: 260px;" placeholder="Search sub ID, account or company...">
+                    <select id="filter-sub-status" class="soc-select">
+                        <option value="ALL">All Statuses</option>
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="IN_GRACE_PERIOD">IN GRACE PERIOD</option>
+                        <option value="PAST_DUE">PAST DUE</option>
+                        <option value="TRIALING">TRIALING</option>
+                        <option value="CANCELED">CANCELED</option>
+                        <option value="EXPIRED">EXPIRED</option>
+                    </select>
+                    <select id="filter-sub-type" class="soc-select">
+                        <option value="ALL">All Subscriber Types</option>
+                        <option value="COMPANY">Company Organization</option>
+                        <option value="INDIVIDUAL_USER">Individual Candidate</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="soc-table-wrapper">
+                <table class="soc-table" id="table-subscriptions">
+                    <thead>
+                        <tr>
+                            <th>Subscription Ref</th>
+                            <th>Billing Account / Org</th>
+                            <th>Plan &amp; Tier</th>
+                            <th>Status</th>
+                            <th>Current Period</th>
+                            <th>Renewal Date</th>
+                            <th>Recovery State</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-subscriptions">
+                        <tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--soc-text-muted);">Loading subscriptions...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 2: PAYMENT TRANSACTIONS EXPLORER
+             =================================================================== -->
+        <section class="soc-tab-panel" id="tab-payments" role="tabpanel">
+            <div class="soc-toolbar">
+                <div class="soc-filter-group">
+                    <input type="text" id="filter-payment-search" class="soc-input" style="width: 260px;" placeholder="Search Tx No, customer email, order ID...">
+                    <select id="filter-payment-status" class="soc-select">
+                        <option value="ALL">All Payment Statuses</option>
+                        <option value="SUCCEEDED">SUCCEEDED</option>
+                        <option value="PENDING">PENDING (Unknown)</option>
+                        <option value="PROCESSING">PROCESSING (Unknown)</option>
+                        <option value="FAILED">FAILED</option>
+                        <option value="REFUNDED">REFUNDED</option>
+                    </select>
+                    <select id="filter-payment-provider" class="soc-select">
+                        <option value="ALL">All Providers</option>
+                        <option value="RAZORPAY">Razorpay</option>
+                        <option value="STRIPE">Stripe</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="soc-table-wrapper">
+                <table class="soc-table" id="table-payments">
+                    <thead>
+                        <tr>
+                            <th>Transaction No</th>
+                            <th>Customer &amp; Account</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Provider Order ID</th>
+                            <th>Verification Outcome</th>
+                            <th>Attempted At</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-payments">
+                        <tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--soc-text-muted);">Loading payments...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 3: RECOVERY (DUNNING) QUEUE
+             =================================================================== -->
+        <section class="soc-tab-panel" id="tab-recovery" role="tabpanel">
+            <div class="soc-toolbar">
+                <div class="soc-filter-group">
+                    <input type="text" id="filter-recovery-search" class="soc-input" style="width: 260px;" placeholder="Search Case Ref, email, sub ID...">
+                    <select id="filter-recovery-status" class="soc-select">
+                        <option value="ALL">All Recovery Statuses</option>
+                        <option value="OPEN">OPEN</option>
+                        <option value="PROCESSING">PROCESSING</option>
+                        <option value="RESOLVED">RESOLVED</option>
+                        <option value="EXHAUSTED">EXHAUSTED</option>
+                        <option value="PENDING_MANUAL_REVIEW">PENDING MANUAL REVIEW</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="soc-table-wrapper">
+                <table class="soc-table" id="table-recovery">
+                    <thead>
+                        <tr>
+                            <th>Recovery Case Ref</th>
+                            <th>Subscription ID</th>
+                            <th>Failure Category</th>
+                            <th>Attempts</th>
+                            <th>Next Scheduled Retry</th>
+                            <th>Grace Period End</th>
+                            <th>Outstanding Amount</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-recovery">
+                        <tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--soc-text-muted);">Loading recovery cases...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 4: FINANCIAL: REFUNDS & INVOICES
+             =================================================================== -->
+        <section class="soc-tab-panel" id="tab-financial" role="tabpanel">
+            <h3 style="color: #fff; margin: 0 0 1rem;">Official Invoices (Immutable Snapshots)</h3>
+            <div class="soc-table-wrapper" style="margin-bottom: 2rem;">
+                <table class="soc-table" id="table-invoices">
+                    <thead>
+                        <tr>
+                            <th>Invoice No</th>
+                            <th>Customer Name</th>
+                            <th>Total Amount</th>
+                            <th>Status</th>
+                            <th>Billing Event</th>
+                            <th>Issue Date</th>
+                            <th>Document</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-invoices">
+                        <tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--soc-text-muted);">Loading invoices...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 style="color: #fff; margin: 0 0 1rem;">Customer Refunds &amp; Adjustments</h3>
+            <div class="soc-table-wrapper">
+                <table class="soc-table" id="table-refunds">
+                    <thead>
+                        <tr>
+                            <th>Refund No</th>
+                            <th>Related Tx</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Customer</th>
+                            <th>Requested At</th>
+                            <th>Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-refunds">
+                        <tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--soc-text-muted);">Loading refunds...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 5: RECONCILIATION DISCREPANCIES
+             =================================================================== -->
+        <section class="soc-tab-panel" id="tab-reconciliation" role="tabpanel">
+            <div class="soc-table-wrapper">
+                <table class="soc-table" id="table-reconciliation">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Billing Account</th>
+                            <th>Metric Key</th>
+                            <th>Discrepancy Type</th>
+                            <th>Expected vs. Actual</th>
+                            <th>Difference</th>
+                            <th>Detected At</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-reconciliation">
+                        <tr><td colspan="9" style="text-align: center; padding: 2rem; color: var(--soc-text-muted);">Loading reconciliation discrepancies...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 6: WEBHOOK INGESTION EXPLORER
+             =================================================================== -->
+        <section class="soc-tab-panel" id="tab-webhooks" role="tabpanel">
+            <div class="soc-table-wrapper">
+                <table class="soc-table" id="table-webhooks">
+                    <thead>
+                        <tr>
+                            <th>Event ID</th>
+                            <th>Provider</th>
+                            <th>Provider Event ID</th>
+                            <th>Event Type</th>
+                            <th>Status</th>
+                            <th>Signature Valid</th>
+                            <th>Attempts</th>
+                            <th>Received At</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-webhooks">
+                        <tr><td colspan="9" style="text-align: center; padding: 2rem; color: var(--soc-text-muted);">Loading webhook events...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             TAB 7: BACKGROUND JOBS MONITOR
+             =================================================================== -->
+        <section class="soc-tab-panel" id="tab-jobs" role="tabpanel">
+            <div class="soc-table-wrapper">
+                <table class="soc-table" id="table-jobs">
+                    <thead>
+                        <tr>
+                            <th>Job ID</th>
+                            <th>Job Type</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Attempts</th>
+                            <th>Next Attempt</th>
+                            <th>Failure Reason</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-jobs">
+                        <tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--soc-text-muted);">Loading background jobs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- =========================================================================
+         DETAIL DRAWER: 360-DEGREE SUBSCRIPTION INVESTIGATION
+         ========================================================================= -->
+    <div id="modal-sub-drawer" class="soc-modal-backdrop" style="display: none;" role="dialog" aria-modal="true">
+        <div class="soc-drawer">
+            <div class="soc-drawer-header">
+                <div>
+                    <h2 style="font-size: 1.125rem; font-weight: 700; margin: 0; color: #fff;" id="drawer-sub-title">Subscription Investigation</h2>
+                    <span style="font-size: 0.75rem; color: var(--soc-text-muted);" id="drawer-sub-ref">SUB-000</span>
+                </div>
+                <button type="button" class="soc-btn soc-btn-outline" id="btn-close-drawer" style="padding: 4px 8px;">&times;</button>
+            </div>
+            <div class="soc-drawer-body" id="drawer-content-body">
+                <div style="text-align: center; padding: 2rem; color: var(--soc-text-muted);">Loading subscription investigation...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         ACTION CONFIRMATION MODAL (AUDITABLE SENSITIVE ACTION)
+         ========================================================================= -->
+    <div id="modal-action-confirm" class="soc-modal-backdrop" style="display: none; justify-content: center; align-items: center;" role="dialog" aria-modal="true">
+        <div style="background: var(--soc-surface); border: 1px solid var(--soc-border); border-radius: var(--soc-radius); width: 500px; max-width: 90vw; padding: 1.5rem; box-shadow: var(--soc-shadow);">
+            <h3 style="margin: 0 0 0.5rem; color: #fff;" id="action-modal-title">Confirm Sensitive Administrative Action</h3>
+            <p style="font-size: 0.875rem; color: var(--soc-text-muted); margin-bottom: 1rem;" id="action-modal-desc">Are you sure you want to proceed?</p>
+
+            <div style="margin-bottom: 1rem;">
+                <label for="action-reason-input" style="font-size: 0.75rem; text-transform: uppercase; color: var(--soc-text-muted); font-weight: 600; display: block; margin-bottom: 0.35rem;">Administrative Reason / Investigation Note:</label>
+                <input type="text" id="action-reason-input" class="soc-input" style="width: 100%; box-sizing: border-box;" placeholder="Enter reason for audit record...">
+            </div>
+
+            <div style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                <input type="checkbox" id="action-confirm-checkbox" style="cursor: pointer;">
+                <label for="action-confirm-checkbox" style="font-size: 0.875rem; color: #fff; cursor: pointer;">I explicitly confirm this operational action.</label>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                <button type="button" class="soc-btn soc-btn-outline" id="btn-cancel-action">Cancel</button>
+                <button type="button" class="soc-btn soc-btn-primary" id="btn-confirm-action" disabled>Execute Action</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="operations.api.js"></script>
+    <script src="operations.js"></script>
+</body>
+</html>

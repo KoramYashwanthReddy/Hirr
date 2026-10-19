@@ -176,9 +176,12 @@ public class SuperAdminJobServiceImpl implements SuperAdminJobService {
                 map.put("website", c.getWebsite() != null ? c.getWebsite() : "https://www." + c.getDomain());
                 if (c.getIndustry() != null) map.put("industry", c.getIndustry());
                 if (c.getCity() != null || c.getCountry() != null) map.put("headquarters", ((c.getCity() != null ? c.getCity() + ", " : "") + (c.getCountry() != null ? c.getCountry() : "")).trim());
-                if (c.getCompanySize() != null) map.put("companySize", c.getCompanySize());
-                if (c.getVerification() != null) map.put("verificationStatus", c.getVerification());
-                map.put("verified", "VERIFIED".equalsIgnoreCase(c.getVerification()));
+                if (c.getVerificationStatus() != null) {
+                    map.put("verificationStatus", c.getVerificationStatus());
+                } else if (c.getVerification() != null) {
+                    map.put("verificationStatus", c.getVerification());
+                }
+                map.put("verified", "VERIFIED".equalsIgnoreCase(c.getVerification()) || "APPROVED".equalsIgnoreCase(c.getVerificationStatus()));
             });
         }
         return map;

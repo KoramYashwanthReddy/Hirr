@@ -6,5 +6,6 @@ public enum RelatedResourceType {
     NETWORK_PROFILE,
     VERIFICATION_CASE,
     VERIFICATION_CONVERSATION,
+    CALENDAR_EVENT,
     GENERAL
 }

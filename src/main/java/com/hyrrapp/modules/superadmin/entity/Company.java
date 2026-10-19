@@ -34,6 +34,9 @@ public class Company {
     private String state;
     private String city;
 
+    @Column(name = "postal_code", length = 50)
+    private String postalCode;
+
     @Column(length = 2000)
     private String description;
 
@@ -75,6 +78,18 @@ public class Company {
     private String socialLinkedin;
     private String socialTwitter;
     private String socialGithub;
+
+    @Column(name = "social_instagram")
+    private String socialInstagram;
+
+    @Column(name = "social_youtube")
+    private String socialYoutube;
+
+    @Column(name = "tagline", length = 500)
+    private String tagline;
+
+    @Column(name = "banner_url", columnDefinition = "TEXT")
+    private String bannerUrl;
 
     @Builder.Default
     private Integer riskScore = 0;

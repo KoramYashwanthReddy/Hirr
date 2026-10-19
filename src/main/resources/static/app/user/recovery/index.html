@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Recovery &amp; Resolution | HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="recovery.css">
+</head>
+<body class="pr-body">
+
+    <!-- Navigation Header -->
+    <div id="user-topbar"></div>
+
+    <main class="pr-container" id="pr-main-container">
+
+        <!-- Breadcrumbs Navigation -->
+        <nav class="pr-breadcrumbs" aria-label="Breadcrumb">
+            <a href="/app/user/dashboard/dashboard.html">Home</a>
+            <span>/</span>
+            <a href="/app/user/settings/settings.html">Settings</a>
+            <span>/</span>
+            <a href="/app/user/billing/">Billing &amp; Invoices</a>
+            <span>/</span>
+            <span class="active">Payment Recovery</span>
+        </nav>
+
+        <!-- Page Header & Account Selector -->
+        <header class="pr-header-wrap">
+            <div>
+                <h1 class="pr-title">Payment Recovery &amp; Resolution</h1>
+                <p class="pr-subtitle">Review payment exceptions, safely retry eligible charges, and track subscription protection.</p>
+            </div>
+
+            <div class="pr-account-selector" id="pr-account-selector-box" style="display: none;">
+                <label for="pr-account-dropdown" class="pr-detail-label">Account:</label>
+                <select id="pr-account-dropdown" class="pr-select" aria-label="Select billing account">
+                    <option value="personal">Personal Account</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Dynamic Status Banner -->
+        <div id="pr-status-banner" class="pr-status-banner danger" style="display: none;" role="alert">
+            <div class="pr-banner-content">
+                <svg class="pr-banner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <div class="pr-banner-text">
+                    <strong id="pr-banner-title">Payment Problem Detected</strong>
+                    <span id="pr-banner-message">Your payment could not be completed. Your account is currently protected under our grace period.</span>
+                </div>
+            </div>
+            <div id="pr-banner-actions"></div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="pr-loading-state" class="pr-card" style="text-align: center; padding: 3rem;">
+            <div class="pr-spinner" style="width: 32px; height: 32px; margin-bottom: 1rem;"></div>
+            <p style="color: var(--pr-text-muted); margin: 0;">Loading payment recovery status...</p>
+        </div>
+
+        <!-- Empty State (No Active Recovery Case) -->
+        <div id="pr-empty-state" class="pr-empty-state" style="display: none;">
+            <svg class="pr-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            <h2 class="pr-empty-title">All Payments Are in Good Standing</h2>
+            <p class="pr-empty-desc">There are no outstanding failed payments or active recovery cases for this account. Your subscription and entitlements are fully operational.</p>
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <a href="/app/user/billing/" class="pr-btn secondary">View Billing History</a>
+                <a href="/app/user/subscription/" class="pr-btn primary">Manage Subscription</a>
+            </div>
+        </div>
+
+        <!-- Main Recovery View -->
+        <div id="pr-case-container" class="pr-grid" style="display: none;">
+
+            <!-- Left Primary Column -->
+            <div class="pr-col-main">
+
+                <!-- Primary Case Details Card -->
+                <section class="pr-card" aria-labelledby="case-details-heading">
+                    <div class="pr-card-title">
+                        <span id="case-details-heading">Payment Issue Details</span>
+                        <span id="pr-case-status-badge" class="pr-badge danger">OPEN</span>
+                    </div>
+
+                    <div class="pr-detail-grid">
+                        <div class="pr-detail-item">
+                            <span class="pr-detail-label">Outstanding Amount</span>
+                            <span class="pr-detail-value amount" id="pr-amount-display">--</span>
+                        </div>
+                        <div class="pr-detail-item">
+                            <span class="pr-detail-label">Failure Category</span>
+                            <span class="pr-detail-value" id="pr-category-display">--</span>
+                        </div>
+                        <div class="pr-detail-item">
+                            <span class="pr-detail-label">Case Reference</span>
+                            <span class="pr-detail-value" id="pr-ref-display" style="font-family: monospace; font-size: 0.9rem;">--</span>
+                        </div>
+                        <div class="pr-detail-item">
+                            <span class="pr-detail-label">Payment Method</span>
+                            <span class="pr-detail-value" id="pr-method-display">Card / Mandate</span>
+                        </div>
+                    </div>
+
+                    <!-- Recommended Action Box -->
+                    <div class="pr-action-box" id="pr-action-box">
+                        <h2 class="pr-action-title" id="pr-action-title">Recommended Action</h2>
+                        <p class="pr-action-desc" id="pr-action-desc">Please verify your payment method details and initiate a retry when ready.</p>
+                        <div class="pr-btn-group" id="pr-action-btn-group">
+                            <button type="button" class="pr-btn primary" id="btn-retry-now">
+                                <span class="btn-text">Retry Payment Now</span>
+                            </button>
+                            <button type="button" class="pr-btn secondary" id="btn-update-method">
+                                Update Payment Method
+                            </button>
+                            <button type="button" class="pr-btn secondary" id="btn-check-status" style="display: none;">
+                                Check Status With Bank
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Notice / Policy Note -->
+                    <p style="font-size: 0.8rem; color: var(--pr-text-dim); margin: 0; line-height: 1.5;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        Financial Safety Guarantee: Retries are strictly deduplicated and coordinated through distributed idempotency. You will never be charged twice for the same billing occurrence.
+                    </p>
+                </section>
+
+                <!-- Recovery Timeline Card -->
+                <section class="pr-card" aria-labelledby="timeline-heading">
+                    <div class="pr-card-title">
+                        <span id="timeline-heading">Recovery Attempt History</span>
+                        <button type="button" class="pr-btn secondary" id="btn-refresh-history" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                            Refresh History
+                        </button>
+                    </div>
+
+                    <div class="pr-timeline" id="pr-timeline-container">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column Widgets -->
+            <div class="pr-col-side">
+
+                <!-- Subscription & Grace Period Impact Card -->
+                <section class="pr-card" aria-labelledby="impact-heading">
+                    <div class="pr-card-title">
+                        <span id="impact-heading">Subscription Protection</span>
+                    </div>
+
+                    <ul class="pr-widget-list">
+                        <li class="pr-widget-item">
+                            <span class="pr-widget-label">Entitlement Status</span>
+                            <span class="pr-widget-val" id="pr-entitlement-status" style="color: var(--pr-warning);">In Grace Period</span>
+                        </li>
+                        <li class="pr-widget-item">
+                            <span class="pr-widget-label">Grace Period Ends</span>
+                            <span class="pr-widget-val" id="pr-grace-end">--</span>
+                        </li>
+                        <li class="pr-widget-item">
+                            <span class="pr-widget-label">Final Resolution Deadline</span>
+                            <span class="pr-widget-val" id="pr-deadline">--</span>
+                        </li>
+                    </ul>
+
+                    <p style="font-size: 0.825rem; color: var(--pr-text-muted); margin: 1rem 0 0; line-height: 1.4;">
+                        Your team maintains full access to your plan features until the grace period concludes. Resolving payment before this deadline ensures uninterrupted service.
+                    </p>
+                </section>
+
+                <!-- Automatic Retry Policy Widget -->
+                <section class="pr-card" aria-labelledby="policy-heading">
+                    <div class="pr-card-title">
+                        <span id="policy-heading">Automatic Recovery Policy</span>
+                    </div>
+
+                    <ul class="pr-widget-list">
+                        <li class="pr-widget-item">
+                            <span class="pr-widget-label">Attempts Completed</span>
+                            <span class="pr-widget-val" id="pr-attempts-count">0 of 3</span>
+                        </li>
+                        <li class="pr-widget-item">
+                            <span class="pr-widget-label">Attempts Remaining</span>
+                            <span class="pr-widget-val" id="pr-attempts-left">3</span>
+                        </li>
+                        <li class="pr-widget-item">
+                            <span class="pr-widget-label">Next Scheduled Retry</span>
+                            <span class="pr-widget-val" id="pr-next-retry">--</span>
+                        </li>
+                    </ul>
+
+                    <p style="font-size: 0.825rem; color: var(--pr-text-muted); margin: 1rem 0 0; line-height: 1.4;">
+                        Automatic retries are spaced using smart exponential backoff with randomized jitter to minimize bank declines.
+                    </p>
+                </section>
+
+                <!-- Quick Links -->
+                <section class="pr-card">
+                    <div class="pr-card-title">
+                        <span>Need Assistance?</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        <a href="/app/user/billing/" class="pr-btn secondary" style="width: 100%; box-sizing: border-box;">
+                            View Related Invoices
+                        </a>
+                        <a href="/app/user/subscription/" class="pr-btn secondary" style="width: 100%; box-sizing: border-box;">
+                            Manage Subscription Plan
+                        </a>
+                        <a href="mailto:support@hyrrapp.com?subject=Payment%20Recovery%20Assistance" class="pr-btn secondary" style="width: 100%; box-sizing: border-box;">
+                            Contact Billing Support
+                        </a>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Payment Method Update Modal -->
+    <div id="pr-payment-modal" class="pr-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="pr-modal">
+            <div class="pr-modal-header">
+                <h3 id="modal-title">Update Payment Method &amp; Retry</h3>
+                <button type="button" class="pr-modal-close" id="btn-modal-close" aria-label="Close dialog">&times;</button>
+            </div>
+            <form id="pr-payment-form">
+                <div class="pr-modal-body">
+                    <p style="font-size: 0.875rem; color: var(--pr-text-muted); margin: 0 0 1.25rem; line-height: 1.4;">
+                        Enter your tokenized payment method or authorized mandate ID. Your new payment method will be used to recover the outstanding balance and for future renewals.
+                    </p>
+
+                    <div class="pr-form-group">
+                        <label for="pr-modal-token" class="pr-form-label">Payment Method Token / Card ID *</label>
+                        <input type="text" id="pr-modal-token" class="pr-input" placeholder="e.g. tok_live_card_9921" required>
+                    </div>
+
+                    <div class="pr-form-group">
+                        <label for="pr-modal-mandate" class="pr-form-label">Recurring Mandate ID (Optional)</label>
+                        <input type="text" id="pr-modal-mandate" class="pr-input" placeholder="e.g. man_live_autodebit_4401">
+                    </div>
+
+                    <div style="font-size: 0.8rem; color: var(--pr-text-dim); display: flex; align-items: center; gap: 0.5rem;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        Raw payment card numbers are never stored on HirrApp servers. PCI-DSS compliant tokenization enforced.
+                    </div>
+                </div>
+                <div class="pr-modal-footer">
+                    <button type="button" class="pr-btn secondary" id="btn-modal-cancel">Cancel</button>
+                    <button type="submit" class="pr-btn primary" id="btn-modal-submit">
+                        <span class="btn-text">Save &amp; Execute Retry</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="recovery.api.js"></script>
+    <script src="recovery.js"></script>
+</body>
+</html>

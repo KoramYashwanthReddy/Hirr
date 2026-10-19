@@ -2,6 +2,7 @@ package com.hyrrapp.modules.company.validation;
 
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.company.dto.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -49,6 +50,7 @@ public class CompanyVerificationValidator {
         this.businessAddressValidator = new BusinessAddressValidator();
     }
 
+    @Autowired
     public CompanyVerificationValidator(TaxIdentificationValidator taxIdentificationValidator,
                                         AuthorizedRepresentativeValidator authorizedRepresentativeValidator,
                                         BusinessAddressValidator businessAddressValidator) {

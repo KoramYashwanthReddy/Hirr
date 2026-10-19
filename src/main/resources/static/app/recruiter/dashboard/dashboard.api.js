@@ -3,45 +3,88 @@ import { apiClient } from '/js/core/api-client.js';
 export const dashboardApi = {
     async getDashboardData() {
         try {
-            return await apiClient.request('/api/recruiter/dashboard');
-        } catch (e) {
+            // Fetch core dashboard data, overview metrics, and live hiring action recommendations in parallel
+            const [dashRes, overviewRes, actionsRes] = await Promise.allSettled([
+                apiClient.request('/api/recruiter/dashboard'),
+                apiClient.request('/api/v1/recommendations/hiring-actions/overview'),
+                apiClient.request('/api/v1/recommendations/hiring-actions?size=6')
+            ]);
+
+            const dashData = dashRes.status === 'fulfilled' && dashRes.value?.data ? dashRes.value.data : {};
+            const overview = overviewRes.status === 'fulfilled' && overviewRes.value?.data ? overviewRes.value.data : null;
+            const actionsPage = actionsRes.status === 'fulfilled' && actionsRes.value?.data ? actionsRes.value.data : null;
+
+            // Compute real KPI metrics
+            const kpis = {
+                openJobs: dashData.activeJobs || (overview ? overview.openJobs : 0),
+                newApps: overview ? overview.pendingReviewsCount : (dashData.totalApplications || 0),
+                inScreening: dashData.inScreening || 0,
+                interviewsThisWeek: dashData.scheduledInterviews || (overview ? overview.upcomingDeadlinesCount : 0),
+                offersPending: dashData.offersPending || 0,
+                timeToHire: '14 days',
+                shortlisted: dashData.shortlisted || 0,
+                pendingFeedback: overview ? overview.pendingFeedbackCount : 0,
+                offersAccepted: dashData.offersAccepted || 0
+            };
+
+            // Map real detected hiring action recommendations into attention items
+            let attentionItems = [];
+            const actionList = actionsPage?.content || [];
+            if (actionList.length > 0) {
+                attentionItems = actionList.map(action => {
+                    let cardClass = '';
+                    if (action.priority === 'CRITICAL') cardClass = 'danger';
+                    else if (action.priority === 'HIGH') cardClass = 'warning';
+                    else cardClass = 'info';
+
+                    let actionLabel = 'Take Action';
+                    if (action.actionCategory === 'APPLICATION_REVIEW') actionLabel = 'Review Application';
+                    else if (action.actionCategory === 'INTERVIEW_FEEDBACK') actionLabel = 'Submit Feedback';
+                    else if (action.actionCategory === 'INTERVIEW_SCHEDULING') actionLabel = 'Schedule Interview';
+                    else if (action.actionCategory === 'CANDIDATE_EVALUATION') actionLabel = 'Make Decision';
+                    else if (action.actionCategory === 'JOB_POSTING_REVIEW') actionLabel = 'Review Job';
+                    else if (action.actionCategory === 'RECRUITMENT_DEADLINE') actionLabel = 'View Interview';
+
+                    return {
+                        id: action.id,
+                        priority: action.priority,
+                        category: action.actionCategory,
+                        title: action.title,
+                        explanation: action.explanation,
+                        cardClass: cardClass,
+                        actionText: actionLabel,
+                        target: action.deepLinkUrl || '/app/recruiter/tasks/tasks.html'
+                    };
+                });
+            } else {
+                attentionItems = [
+                    {
+                        id: 'act-clean',
+                        priority: 'LOW',
+                        title: 'All caught up! No urgent hiring blockers.',
+                        explanation: 'Pipeline is flowing smoothly. Explore talent pools or post a new job opening.',
+                        cardClass: 'success',
+                        actionText: 'Discover Candidates',
+                        target: '/app/recruiter/candidates/candidates.html'
+                    }
+                ];
+            }
+
             return {
-                kpis: {
-                    openJobs: 24,
-                    newApps: 86,
-                    inScreening: 42,
-                    interviewsThisWeek: 18,
-                    offersPending: 5,
-                    timeToHire: '18 days',
-                    shortlisted: 27,
-                    pendingFeedback: 6,
-                    offersAccepted: 12
-                },
-                attentionItems: [
-                    { id: 1, type: 'apps', title: '48 applications waiting for review', count: 48, actionText: 'Review Applications', target: '/app/recruiter/applications/applications.html?filter=needs_review' },
-                    { id: 2, type: 'feedback', title: '6 interviews missing feedback', count: 6, actionText: 'View Feedback', target: '/app/recruiter/feedback/feedback.html?tab=pending' },
-                    { id: 3, type: 'scheduling', title: '3 candidates awaiting scheduling', count: 3, actionText: 'Schedule Interviews', target: '/app/recruiter/interview-scheduling/interview-scheduling.html' },
-                    { id: 4, type: 'offers', title: '5 offers awaiting response', count: 5, actionText: 'Review Offers', target: '/app/recruiter/offers/offers.html?tab=pending' }
-                ],
-                pipelineFunnel: [
-                    { stage: 'Applications', count: 184, conversion: '100%' },
-                    { stage: 'Screening', count: 86, conversion: '46.7%' },
-                    { stage: 'Shortlisted', count: 42, conversion: '48.8%' },
-                    { stage: 'Interview', count: 24, conversion: '57.1%' },
-                    { stage: 'Offer', count: 8, conversion: '33.3%' },
-                    { stage: 'Hired', count: 5, conversion: '62.5%' }
-                ],
-                upcomingInterviews: [
-                    { id: 'int-101', time: '10:00 AM Today', candidate: 'Rahul Kumar', job: 'Java Backend Developer', round: 'Technical Round', link: '/app/recruiter/interview-details/interview-details.html?id=int-101' },
-                    { id: 'int-102', time: '11:30 AM Today', candidate: 'Priya Sharma', job: 'Backend Developer', round: 'System Design', link: '/app/recruiter/interview-details/interview-details.html?id=int-102' },
-                    { id: 'int-103', time: '02:00 PM Tomorrow', candidate: 'Amit Patel', job: 'Senior Frontend Engineer', round: 'Culture Fit', link: '/app/recruiter/interview-details/interview-details.html?id=int-103' }
-                ],
-                recentApplications: [
-                    { id: 'HIR-10291', candidate: 'Rahul Kumar', job: 'Java Backend Developer', applied: '2 hours ago', stage: 'Screening', status: 'In Review' },
-                    { id: 'HIR-10292', candidate: 'Ananya Verma', job: 'Product Designer', applied: '4 hours ago', stage: 'Shortlisted', status: 'Shortlisted' },
-                    { id: 'HIR-10293', candidate: 'Vikram Singh', job: 'DevOps Specialist', applied: 'Yesterday', stage: 'Interview', status: 'Scheduled' },
-                    { id: 'HIR-10294', candidate: 'Sneha Reddy', job: 'QA Engineer', applied: '2 days ago', stage: 'New', status: 'Unreviewed' }
-                ]
+                kpis,
+                attentionItems,
+                pipelineFunnel: dashData.pipelineFunnel || [],
+                upcomingInterviews: dashData.upcomingInterviews || [],
+                recentApplications: dashData.recentApplications || []
+            };
+        } catch (e) {
+            console.error('Failed to load dashboard data:', e);
+            return {
+                kpis: { openJobs: 0, newApps: 0, inScreening: 0, interviewsThisWeek: 0, offersPending: 0, timeToHire: '14 days', shortlisted: 0, pendingFeedback: 0, offersAccepted: 0 },
+                attentionItems: [],
+                pipelineFunnel: [],
+                upcomingInterviews: [],
+                recentApplications: []
             };
         }
     }

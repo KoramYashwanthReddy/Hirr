@@ -102,7 +102,7 @@ async function loadUpcomingInterviews() {
                         </div>
                         <div class="dash-iv-actions">
                             ${meetingUrl !== '#' ? `<button class="dash-btn-join" onclick="window.open('${meetingUrl}', '_blank')">Join Call</button>` : ''}
-                            <a href="/app/user/interviews/interviews.html" class="dash-btn-details">View Details</a>
+                            <a href="/app/user/calendar/calendar.html" class="dash-btn-details">Calendar Details</a>
                         </div>
                     </div>
                 `;
@@ -110,11 +110,15 @@ async function loadUpcomingInterviews() {
         } else {
             container.innerHTML = `
                 <div class="dash-empty-state-box" style="padding: 24px 16px; text-align: center;">
-                    <div class="dash-empty-icon-box" style="width: 44px; height: 44px; background: #ECFDF5; color: #0D9488; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px auto;">
+                    <div class="dash-empty-icon-box" style="width: 44px; height: 44px; background: #EFF6FF; color: #0A66C2; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px auto;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                     </div>
                     <h4 style="font-size: 0.88rem; font-weight: 700; color: #0F172A; margin: 0 0 4px 0;">No upcoming interviews scheduled</h4>
-                    <p style="font-size: 0.76rem; color: #64748B; margin: 0 auto; max-width: 360px;">When recruiters invite you to an interview, details will appear here.</p>
+                    <p style="font-size: 0.76rem; color: #64748B; margin: 0 auto 14px auto; max-width: 360px;">When recruiters invite you to an interview, details will appear here.</p>
+                    <a href="/app/user/calendar/calendar.html" class="dash-btn-open-cal" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; background: #0A66C2; color: #FFFFFF; font-size: 0.82rem; font-weight: 600; border-radius: 6px; text-decoration: none; transition: background 0.15s ease; box-shadow: 0 1px 2px rgba(10, 102, 194, 0.2);">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        <span>Open Interview Calendar</span>
+                    </a>
                 </div>
             `;
         }

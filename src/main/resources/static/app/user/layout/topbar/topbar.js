@@ -56,6 +56,14 @@ function renderTopbar() {
                     <span>Jobs</span>
                 </a>
 
+                <a href="/app/user/calendar/calendar.html" class="usr-topbar-nav-item ${currentPath.includes('/calendar/') ? 'active' : ''}" title="Interview Calendar">
+                    <div style="position:relative; display:inline-flex; align-items:center; justify-content:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                        <span class="usr-nav-count-badge" id="topbar-cal-badge" style="display:none;"></span>
+                    </div>
+                    <span>Calendar</span>
+                </a>
+
                 <a href="/app/user/interviews/interviews.html" class="usr-topbar-nav-item ${currentPath.includes('/interviews/') ? 'active' : ''}">
                     <div style="position:relative; display:inline-flex; align-items:center; justify-content:center;">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -110,6 +118,8 @@ function renderTopbar() {
                         <div class="usr-dropdown-section-title">Account</div>
                         <ul class="usr-dropdown-menu">
                             <li class="usr-dropdown-item"><a href="/app/user/settings/settings.html">Settings & Privacy</a></li>
+                            <li class="usr-dropdown-item"><a href="/app/user/subscription/index.html">Subscription Management</a></li>
+                            <li class="usr-dropdown-item"><a href="/app/user/billing/index.html">Billing History & Invoices</a></li>
                             <li class="usr-dropdown-item"><a href="/app/user/help/help.html">Help & Support</a></li>
                         </ul>
 
@@ -117,6 +127,7 @@ function renderTopbar() {
                         <ul class="usr-dropdown-menu">
                             <li class="usr-dropdown-item"><a href="/app/user/applications/applications.html">My Applications</a></li>
                             <li class="usr-dropdown-item"><a href="/app/user/jobs/jobs.html">Saved Jobs</a></li>
+                            <li class="usr-dropdown-item"><a href="/app/user/calendar/calendar.html">Interview Calendar</a></li>
                         </ul>
 
                         <div style="border-top:1px solid #E2E8F0; margin-top:6px; padding-top:4px;">
@@ -194,6 +205,7 @@ async function populateUserInfo() {
 async function loadTopbarBadges() {
     const notifBadge = document.getElementById('topbar-notif-badge') || document.querySelector('.usr-topbar-nav-item[href*="notifications"] .usr-nav-count-badge');
     const msgBadge = document.getElementById('topbar-msg-badge') || document.querySelector('.usr-topbar-nav-item[href*="interviews"] .usr-nav-count-badge');
+    const calBadge = document.getElementById('topbar-cal-badge') || document.querySelector('.usr-topbar-nav-item[href*="calendar"] .usr-nav-count-badge');
 
     try {
         const unreadNotifCount = await topbarApi.getUnreadNotificationCount();
@@ -207,6 +219,20 @@ async function loadTopbarBadges() {
         }
     } catch {
         if (notifBadge) notifBadge.style.display = 'none';
+    }
+
+    try {
+        const calCount = await topbarApi.getUpcomingInterviewsCount();
+        if (calBadge) {
+            if (calCount > 0) {
+                calBadge.textContent = calCount > 99 ? '99+' : calCount;
+                calBadge.style.display = 'inline-flex';
+            } else {
+                calBadge.style.display = 'none';
+            }
+        }
+    } catch {
+        if (calBadge) calBadge.style.display = 'none';
     }
 
     try {

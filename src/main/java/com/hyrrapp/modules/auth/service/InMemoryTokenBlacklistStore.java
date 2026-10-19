@@ -88,6 +88,26 @@ public class InMemoryTokenBlacklistStore implements TokenBlacklistStore {
         return true;
     }
 
+    @Override
+    public void unrevokeSession(String username, String sessionId) {
+        if (username == null || sessionId == null) return;
+        String userKey = username.trim().toLowerCase();
+        Map<String, Long> sessions = revokedUserSessionsFallback.get(userKey);
+        if (sessions != null) {
+            sessions.remove(sessionId);
+            if (sessions.isEmpty()) {
+                revokedUserSessionsFallback.remove(userKey);
+            }
+        }
+    }
+
+    @Override
+    public void clearRevocationsForUser(String username) {
+        if (username == null) return;
+        String userKey = username.trim().toLowerCase();
+        revokedUserSessionsFallback.remove(userKey);
+    }
+
     @Scheduled(fixedDelay = 60000)
     public void cleanupExpiredTokens() {
         long now = System.currentTimeMillis();

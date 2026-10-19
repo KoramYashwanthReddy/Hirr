@@ -191,4 +191,96 @@ test('Network Discovery & Recommendations Module 12 Unit Tests', async (t) => {
         assert.equal(hasHighlights, true);
         assert.equal(profile.matchHighlights.length, 2);
     });
+
+    await t.test('networkApi.getPersonalizedPeople (Module 14) formats parameters and handles success', async () => {
+        let calledUrl = '';
+        const mockApiClient = {
+            async request(url, opts) {
+                calledUrl = url;
+                return {
+                    success: true,
+                    data: {
+                        content: [
+                            {
+                                id: 88,
+                                fullName: 'Marcus Vance',
+                                headline: 'Senior Tech Recruiter',
+                                role: 'RECRUITER',
+                                companyName: 'CloudScale Technologies',
+                                location: 'San Francisco, CA',
+                                isFollowing: false,
+                                score: 85.5,
+                                recommendationReason: 'Specializes in recruiting for Software Engineering roles',
+                                matchHighlights: ['CloudScale Technologies', 'Software Engineering']
+                            }
+                        ],
+                        page: 0,
+                        totalPages: 1,
+                        totalElements: 1,
+                        last: true
+                    }
+                };
+            }
+        };
+
+        async function getPersonalizedPeople(client, { query = '', role = '', categoryFilter = '', skill = '', industry = '', location = '', minScore = null, page = 0, size = 12 } = {}) {
+            const params = new URLSearchParams();
+            if (query && query.trim()) params.append('query', query.trim());
+            if (role && role.trim()) params.append('role', role.trim());
+            if (categoryFilter && categoryFilter.trim()) params.append('categoryFilter', categoryFilter.trim());
+            if (skill && skill.trim()) params.append('skill', skill.trim());
+            if (industry && industry.trim()) params.append('industry', industry.trim());
+            if (location && location.trim()) params.append('location', location.trim());
+            if (minScore !== null && minScore !== undefined) params.append('minScore', minScore);
+            params.append('page', page);
+            params.append('size', size);
+
+            const res = await client.request(`/api/v1/recommendations/people?${params.toString()}`, { method: 'GET' });
+            const data = res && res.data ? res.data : res;
+            const content = Array.isArray(data) ? data : (data && Array.isArray(data.content) ? data.content : []);
+            return {
+                content,
+                page: data && data.page !== undefined ? data.page : page,
+                totalPages: data && data.totalPages !== undefined ? data.totalPages : 1,
+                totalElements: data && data.totalElements !== undefined ? data.totalElements : content.length,
+                last: data && data.last !== undefined ? data.last : true
+            };
+        }
+
+        const res = await getPersonalizedPeople(mockApiClient, {
+            role: 'RECRUITER',
+            categoryFilter: 'RECRUITERS',
+            skill: 'Java',
+            size: 6
+        });
+
+        assert.ok(calledUrl.includes('/api/v1/recommendations/people'));
+        assert.ok(calledUrl.includes('role=RECRUITER'));
+        assert.ok(calledUrl.includes('categoryFilter=RECRUITERS'));
+        assert.ok(calledUrl.includes('skill=Java'));
+        assert.ok(calledUrl.includes('size=6'));
+        assert.equal(res.content.length, 1);
+        assert.equal(res.content[0].fullName, 'Marcus Vance');
+        assert.equal(res.content[0].role, 'RECRUITER');
+        assert.equal(res.content[0].companyName, 'CloudScale Technologies');
+        assert.ok(res.content[0].score > 80);
+    });
+
+    await t.test('ProfileCard role badge mapping handles RECRUITER and HIRING_MANAGER', () => {
+        function resolveBadge(profile) {
+            const isCompany = profile.targetType === 'COMPANY' || profile.profileType === 'COMPANY';
+            let badgeText = isCompany ? 'Company' : 'Professional';
+            if (!isCompany && profile.role) {
+                if (profile.role === 'RECRUITER') badgeText = 'Recruiter';
+                else if (profile.role === 'HIRING_MANAGER') badgeText = 'Hiring Manager';
+            }
+            return badgeText;
+        }
+
+        assert.equal(resolveBadge({ role: 'RECRUITER' }), 'Recruiter');
+        assert.equal(resolveBadge({ role: 'HIRING_MANAGER' }), 'Hiring Manager');
+        assert.equal(resolveBadge({ role: 'USER' }), 'Professional');
+        assert.equal(resolveBadge({ targetType: 'COMPANY' }), 'Company');
+    });
 });
+

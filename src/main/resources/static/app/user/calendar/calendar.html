@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
     <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="calendar.css">
+    <link rel="stylesheet" href="/css/calendar/shared-calendar.css">
 </head>
 
 <body class="cal-body">
@@ -75,41 +76,8 @@
             <!-- Left Main Column (Month Grid & Round Cards) -->
             <main class="cal-col-left">
 
-                <!-- Full Interactive Month View Card -->
-                <div class="cal-card cal-month-card">
-                    <div class="cal-month-header">
-                        <div class="cal-month-nav">
-                            <h2 id="cal-current-month-label">October 2025</h2>
-                            <div class="cal-nav-arrows">
-                                <button class="cal-arrow-btn" onclick="window.navigateMonth(-1)" title="Previous Month">‹</button>
-                                <button class="cal-arrow-btn" onclick="window.navigateMonth(1)" title="Next Month">›</button>
-                            </div>
-                            <button class="cal-btn-today" onclick="window.resetToToday()">Today</button>
-                        </div>
-                        <div class="cal-view-modes">
-                            <button class="cal-view-btn active" id="view-mode-month" onclick="window.switchViewMode('month', this)">Month</button>
-                            <button class="cal-view-btn" id="view-mode-week" onclick="window.switchViewMode('week', this)">Week</button>
-                            <button class="cal-view-btn" id="view-mode-day" onclick="window.switchViewMode('day', this)">Day</button>
-                            <button class="cal-view-btn" id="view-mode-agenda" onclick="window.switchViewMode('agenda', this)">Agenda</button>
-                        </div>
-                    </div>
-
-                    <!-- Month Days Grid Header -->
-                    <div class="cal-weekdays-row" id="cal-weekdays-row">
-                        <span>MON</span>
-                        <span>TUE</span>
-                        <span>WED</span>
-                        <span>THU</span>
-                        <span>FRI</span>
-                        <span>SAT</span>
-                        <span>SUN</span>
-                    </div>
-
-                    <!-- Days Cells Container -->
-                    <div class="cal-days-grid" id="cal-days-grid">
-                        <!-- Populated dynamically by JS -->
-                    </div>
-                </div>
+                <!-- Shared Enterprise Interactive Calendar Mount -->
+                <div id="user-calendar-mount" style="margin-bottom: 24px;"></div>
 
                 <!-- Upcoming Scheduled Rounds Section Header -->
                 <div class="cal-section-head">

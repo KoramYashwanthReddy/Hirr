@@ -29,6 +29,16 @@ public class TokenBlacklistService {
         return tokenBlacklistStore.isSessionRevoked(username, sessionId);
     }
 
+    public void unrevokeSession(String username, String sessionId) {
+        tokenBlacklistStore.unrevokeSession(username, sessionId);
+        log.debug("Session {} unrevoked for user {}", sessionId, username);
+    }
+
+    public void clearRevocationsForUser(String username) {
+        tokenBlacklistStore.clearRevocationsForUser(username);
+        log.info("Cleared all session revocations for user {}", username);
+    }
+
     public void revokeAllOtherSessions(String username, String currentSessionId) {
         if (username == null) return;
         String userKey = username.trim().toLowerCase();

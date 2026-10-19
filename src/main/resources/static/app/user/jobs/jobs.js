@@ -11,6 +11,7 @@ import { initOpenToWorkModal } from './open-to-work-modal/open-to-work-modal.js'
 import { initJobAlertsModal } from './job-alerts-modal/job-alerts-modal.js';
 import { initEditJobAlertModal } from './edit-job-alert-modal/edit-job-alert-modal.js';
 import { initPreferencesMatchModal } from './preferences-match-modal/preferences-match-modal.js';
+import { recommendationTracker } from '/js/components/recommendation-tracker.js';
 
 let allDbJobs = [];
 let allJobsPool = [];
@@ -20,13 +21,24 @@ let activeSelectedJobId = null;
 let currentStreamPage = 0;
 const STREAM_PAGE_SIZE = 8;
 
+function escapeHtml(str) {
+    if (!str && str !== 0) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 const activeFilters = {
     searchQuery: '',
     datePosted: 'any',
     easyApply: false,
     under10Applicants: false,
     workplace: [],
-    experienceLevel: []
+    experienceLevel: [],
+    sort: 'RELEVANCE'
 };
 
 
@@ -134,8 +146,8 @@ function revealMainView() {
 
 function normalizeDbJob(j) {
     if (!j) return null;
-    let rawId = j.id;
-    let id = String(j.id);
+    let rawId = j.jobId || j.targetId || j.id;
+    let id = String(rawId);
     let title = j.title || 'Untitled Role';
     let company = j.company || 'Enterprise Company';
     let location = j.location || 'Remote / On-site';
@@ -215,7 +227,14 @@ function normalizeDbJob(j) {
         status: j.status || 'ACTIVE',
         easyApply: true,
         earlyApplicant: (j.applicationsCount || 0) < 10,
+        matchScore: j.matchScore || null,
+        explanation: j.explanation || null,
+        matchHighlights: j.matchHighlights || [],
+        matchedSkills: j.matchedSkills || [],
+        hasApplied: j.hasApplied === true,
+        isSaved: j.isSaved === true,
         badges: [
+            ...(j.matchScore ? [{ type: 'match-score', text: `${j.matchScore}% Match` }] : []),
             { type: 'easy-apply', text: 'Easy Apply' },
             { type: 'meta', text: postedTime }
         ],
@@ -224,15 +243,64 @@ function normalizeDbJob(j) {
 }
 
 async function loadJobs(query = '', location = '') {
+    let suppressedIds = new Set();
     try {
-        const res = await jobsApi.searchJobs(query, location, 0, 50);
+        const suppRes = await jobsApi.getSuppressedRecommendations('JOBS');
+        if (suppRes && suppRes.data && Array.isArray(suppRes.data)) {
+            suppressedIds = new Set(suppRes.data.map(String));
+        }
+    } catch (e) {
+        console.debug('[Jobs] Could not load suppressed job IDs:', e);
+    }
+
+    // Module 05 / 31: Synchronize saved jobs from authoritative backend persistence
+    try {
+        const savedRes = await jobsApi.getSavedJobs(0, 100);
+        if (savedRes && savedRes.data && savedRes.data.content) {
+            const backendSavedIds = savedRes.data.content.map(j => String(j.jobId || j.id || j.targetId));
+            localStorage.setItem('hyrr_saved_job_ids', JSON.stringify(backendSavedIds));
+            const savedEl = document.getElementById('sidebar-count-saved');
+            if (savedEl) savedEl.textContent = backendSavedIds.length;
+        }
+    } catch (sErr) {
+        console.debug('[Jobs] Could not pre-fetch saved jobs from backend:', sErr);
+    }
+
+    try {
+        let res;
+        const effectiveQuery = (query || activeFilters.searchQuery || '').trim();
+        const effectiveLocation = (location || '').trim();
+
+        // Build Recommendation API parameters compliant with Module 30 & Module 31
+        const recParams = {
+            page: 0,
+            size: 50,
+            sort: activeFilters.sort || 'RELEVANCE'
+        };
+        if (effectiveQuery) recParams.query = effectiveQuery;
+        if (effectiveLocation) recParams.location = effectiveLocation;
+        if (activeFilters.workplace && activeFilters.workplace.length > 0) {
+            recParams.workArrangement = activeFilters.workplace[0];
+        }
+
+        // Primary: Personalized Recommendation Engine Feed (Modules 11, 26, 30, 31)
+        res = await jobsApi.getRecommendedJobs(recParams);
+
+        if (!res || !res.data || !res.data.content || res.data.content.length === 0) {
+            // Fallback to standard job search if recommendation feed is empty
+            res = await jobsApi.searchJobs(effectiveQuery, effectiveLocation, 0, 50);
+        }
+
         if (res && res.data && res.data.content && res.data.content.length > 0) {
-            allDbJobs = res.data.content.map(normalizeDbJob).filter(Boolean);
+            allDbJobs = res.data.content
+                .map(normalizeDbJob)
+                .filter(Boolean)
+                .filter(job => !suppressedIds.has(String(job.id)));
         } else {
             allDbJobs = [];
         }
     } catch (e) {
-        console.error('[Jobs] Error fetching jobs from database:', e);
+        console.error('[Jobs] Error fetching jobs:', e);
         allDbJobs = [];
     }
 
@@ -410,6 +478,11 @@ function renderAllJobViews() {
 
     renderSplitStream();
     renderSuggestedJobsSidebar();
+
+    // Module 07: Viewport-accurate recommendation impression observation
+    if (premiumContainer) recommendationTracker.observeElements(premiumContainer);
+    if (prefContainer) recommendationTracker.observeElements(prefContainer);
+    if (moreContainer) recommendationTracker.observeElements(moreContainer);
 }
 
 function renderJobCard(job, category = 'recommended') {
@@ -417,29 +490,84 @@ function renderJobCard(job, category = 'recommended') {
     const alumniText = job.alumniText || null;
     const companyClass = job.companyClass || 'default';
 
-    let logoContent = job.logoText || (job.company ? job.company[0] : 'H');
+    const safeTitle = escapeHtml(job.title || 'Untitled Role');
+    const safeCompany = escapeHtml(job.company || 'Enterprise Company');
+    const safeLocation = escapeHtml(job.location || 'Remote / On-site');
+    const safeExplanation = job.explanation ? escapeHtml(job.explanation) : null;
+
+    let logoContent = escapeHtml(job.logoText || (job.company ? job.company[0] : 'H'));
     if (companyClass === 'tcs') {
         logoContent = `<span class="tcs-sub">TATA CONSULTANCY SERVICES</span><span class="tcs-main">tcs</span>`;
     } else if (companyClass === 'hcltech') {
         logoContent = 'HCLTech';
     }
 
+    let savedIds = [];
+    try {
+        savedIds = JSON.parse(localStorage.getItem('hyrr_saved_job_ids') || '[]');
+    } catch (e) {
+        savedIds = [];
+    }
+    const isSaved = job.isSaved === true || savedIds.includes(String(job.id));
+
+    // Match score badge classification
+    let matchBadgeHtml = '';
+    if (job.matchScore) {
+        const scoreClass = job.matchScore >= 80 ? 'high' : 'medium';
+        matchBadgeHtml = `
+            <span class="lk-match-badge-wrap ${scoreClass}" title="Recommendation match score computed from your skills, preferences, and profile">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                ${job.matchScore}% Match
+            </span>
+        `;
+    }
+
+    // Matched skills pills
+    let skillsPillsHtml = '';
+    if (job.matchedSkills && Array.isArray(job.matchedSkills) && job.matchedSkills.length > 0) {
+        skillsPillsHtml = `
+            <div class="lk-skills-match-pills">
+                ${job.matchedSkills.slice(0, 4).map(s => `<span class="lk-skill-match-pill matched">✓ ${escapeHtml(s)}</span>`).join('')}
+            </div>
+        `;
+    }
+
     return `
-        <div class="lk-job-list-item" id="job-card-${job.id}" onclick="window.enterSplitView('${job.id}', '${category}')">
-            <button class="lk-list-dismiss-btn" onclick="event.stopPropagation(); window.dismissJob('${job.id}')" title="Dismiss">✕</button>
+        <div class="lk-job-list-item" id="job-card-${job.id}" data-rec-target-id="${job.id}" data-rec-category="JOBS" data-rec-placement="${category}" onclick="window.enterSplitView('${job.id}', '${category}')">
+            <div class="lk-card-action-bar">
+                <button class="lk-list-action-icon-btn save-btn ${isSaved ? 'saved' : ''}" data-job-id="${job.id}" onclick="event.stopPropagation(); window.saveJob(this, '${job.id}')" title="${isSaved ? 'Unsave job' : 'Save job'}" aria-label="${isSaved ? 'Unsave job' : 'Save job'}">
+                    ${isSaved ? '★' : '☆'}
+                </button>
+                <button class="lk-list-action-icon-btn feedback-btn" onclick="event.stopPropagation(); window.openFeedbackReasonModal('${job.id}')" title="Feedback / Tune recommendations" aria-label="Tune recommendations">
+                    ⋮
+                </button>
+                <button class="lk-list-action-icon-btn dismiss-btn" onclick="event.stopPropagation(); window.dismissJob('${job.id}')" title="Dismiss" aria-label="Dismiss recommendation">
+                    ✕
+                </button>
+            </div>
+
             <div class="lk-job-item-left">
                 <div class="lk-job-logo-box ${companyClass}">${logoContent}</div>
                 <div class="lk-job-item-details">
                     <div class="lk-job-item-title-row">
-                        <h3 class="lk-job-item-title" title="${job.title}">${job.title}</h3>
+                        <h3 class="lk-job-item-title" title="${safeTitle}">${safeTitle}</h3>
+                        ${matchBadgeHtml}
                         <svg class="lk-verified-badge" width="14" height="14" viewBox="0 0 24 24" fill="#0A66C2" title="Verified Posting"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
                     </div>
-                    <p class="lk-job-item-company">${job.company} • ${job.location}</p>
+                    <p class="lk-job-item-company">${safeCompany} • ${safeLocation}</p>
+                    ${safeExplanation ? `
+                        <div class="lk-job-match-explanation">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#057642" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span>${safeExplanation}</span>
+                        </div>
+                    ` : ''}
+
+                    ${skillsPillsHtml}
                     
                     ${alumniText ? `
                         <div class="lk-job-item-alumni" style="margin: 3px 0 4px 0;">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" style="flex-shrink:0;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                            <span>${alumniText}</span>
+                            <span>${escapeHtml(alumniText)}</span>
                         </div>
                     ` : (job.activelyRecruiting ? `
                         <div class="lk-job-item-alumni active-review" style="margin: 3px 0 4px 0;">
@@ -449,7 +577,7 @@ function renderJobCard(job, category = 'recommended') {
                     ` : '')}
 
                     <div class="lk-job-item-meta">
-                        <span>${job.postedTime || 'Recently'}</span>
+                        <span>${escapeHtml(job.postedTime || 'Recently')}</span>
                         <span class="lk-meta-dot">•</span>
                         ${isEarlyApplicant ? `<span class="lk-early-applicant-text">Be an early applicant</span><span class="lk-meta-dot">•</span>` : ''}
                         ${job.easyApply ? `
@@ -524,17 +652,34 @@ function updatePillUI(key) {
             }
         }
     }
+
+    if (key === 'sort' || key === 'all') {
+        const pill = document.getElementById('pill-sort');
+        const txt = document.getElementById('txt-sort');
+        if (pill && txt) {
+            const sortMode = activeFilters.sort || 'RELEVANCE';
+            if (sortMode !== 'RELEVANCE') {
+                pill.classList.add('active');
+                if (sortMode === 'MATCH_SCORE') txt.textContent = 'Sort: Match score';
+                else if (sortMode === 'RECENT') txt.textContent = 'Sort: Most recent';
+                else if (sortMode === 'SALARY_DESC') txt.textContent = 'Sort: Highest salary';
+            } else {
+                pill.classList.remove('active');
+                txt.textContent = 'Sort: Most relevant';
+            }
+        }
+    }
 }
 
 function closeAllPopovers() {
-    ['lk-date-posted-popover', 'lk-workplace-popover', 'lk-experience-popover'].forEach(id => {
+    ['lk-date-posted-popover', 'lk-workplace-popover', 'lk-experience-popover', 'lk-sort-popover'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
     });
 }
 
 function closeAllPopoversExcept(exceptId) {
-    ['lk-date-posted-popover', 'lk-workplace-popover', 'lk-experience-popover'].forEach(id => {
+    ['lk-date-posted-popover', 'lk-workplace-popover', 'lk-experience-popover', 'lk-sort-popover'].forEach(id => {
         if (id !== exceptId) {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
@@ -651,6 +796,34 @@ window.toggleSubnavFilter = function (type, btn) {
     }
 };
 
+window.toggleSortDropdown = function (event) {
+    if (event) event.stopPropagation();
+    closeAllPopoversExcept('lk-sort-popover');
+    const pop = document.getElementById('lk-sort-popover');
+    if (pop) {
+        pop.style.display = pop.style.display === 'none' ? 'block' : 'none';
+    }
+};
+
+window.resetSortOption = function (event) {
+    if (event) event.stopPropagation();
+    activeFilters.sort = 'RELEVANCE';
+    const relRadio = document.querySelector('input[name="sortOption"][value="RELEVANCE"]');
+    if (relRadio) relRadio.checked = true;
+    updatePillUI('sort');
+    loadJobs();
+    closeAllPopovers();
+};
+
+window.applySortOption = function (event) {
+    if (event) event.stopPropagation();
+    const checked = document.querySelector('input[name="sortOption"]:checked');
+    activeFilters.sort = checked ? checked.value : 'RELEVANCE';
+    updatePillUI('sort');
+    loadJobs();
+    closeAllPopovers();
+};
+
 window.resetSubnavFilters = function () {
     activeFilters.searchQuery = '';
     activeFilters.datePosted = 'any';
@@ -658,6 +831,7 @@ window.resetSubnavFilters = function () {
     activeFilters.under10Applicants = false;
     activeFilters.workplace = [];
     activeFilters.experienceLevel = [];
+    activeFilters.sort = 'RELEVANCE';
 
     const searchInput = document.getElementById('sticky-search-input');
     if (searchInput) searchInput.value = '';
@@ -666,6 +840,9 @@ window.resetSubnavFilters = function () {
 
     const anyRadio = document.querySelector('input[name="datePostedOption"][value="any"]');
     if (anyRadio) anyRadio.checked = true;
+
+    const relSortRadio = document.querySelector('input[name="sortOption"][value="RELEVANCE"]');
+    if (relSortRadio) relSortRadio.checked = true;
 
     document.querySelectorAll('input[name="workplaceOption"]').forEach(cb => cb.checked = false);
     document.querySelectorAll('input[name="experienceOption"]').forEach(cb => cb.checked = false);
@@ -679,6 +856,10 @@ window.resetSubnavFilters = function () {
 let currentActiveCategory = 'recommended';
 
 window.enterSplitView = async function (jobId, category, skipPushState = false) {
+    if (jobId) {
+        recommendationTracker.trackClick('JOBS', jobId, null, null, category || 'RECOMMENDED_FEED');
+    }
+
     document.body.classList.add('is-split-view');
     document.body.classList.remove('is-saved-view');
 
@@ -1030,6 +1211,8 @@ async function renderSplitDetail(jobId) {
         })();
     }
 
+    loadSplitViewSimilarAndAlternativeJobs(job);
+
     detailPanel.onscroll = function () {
         const stickyBar = document.getElementById('lk-sticky-detail-topbar');
         if (stickyBar) {
@@ -1040,6 +1223,81 @@ async function renderSplitDetail(jobId) {
             }
         }
     };
+}
+
+async function loadSplitViewSimilarAndAlternativeJobs(job) {
+    if (!job || !job.id) return;
+    const simContainer = document.getElementById(`lk-split-similar-jobs-${job.id}`);
+    const altContainer = document.getElementById(`lk-split-alternative-jobs-${job.id}`);
+
+    if (simContainer) {
+        try {
+            const res = await jobsApi.getSimilarJobs(job.id, 0, 4);
+            if (res && res.data && res.data.content && res.data.content.length > 0) {
+                const items = res.data.content;
+                simContainer.innerHTML = `
+                    <div class="lk-embedded-gold-card" style="margin-top: 16px; border: 1px solid #E2E8F0; background: #FFFFFF; border-radius: 8px; padding: 16px;">
+                        <div class="lk-card-insights-header" style="margin-bottom: 8px;">
+                            <div class="lk-premium-tag-small" style="background:#EFF6FF; color:#0A66C2;">
+                                <span>⚡ Similar Opportunities</span>
+                            </div>
+                        </div>
+                        <h4 style="font-size: 14px; font-weight: 700; color: #0F172A; margin: 0 0 4px 0;">Jobs similar to ${job.title}</h4>
+                        <p style="font-size: 12px; color: #64748B; margin: 0 0 12px 0;">Derived from technical skills, experience requirements, and role responsibilities</p>
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            ${items.map(s => `
+                                <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #F1F5F9; background: #F8FAFC; padding: 10px; border-radius: 6px;">
+                                    <div>
+                                        <a href="/app/user/jobs/job-detail/job-detail.html?id=${s.jobId}" style="font-size: 13px; font-weight: 600; color: #0A66C2; text-decoration: none;">${s.title}</a>
+                                        <p style="font-size: 11.5px; color: #475569; margin: 2px 0 0 0;">${s.companyName} &bull; ${s.location || 'Remote'}</p>
+                                        ${s.similarityReason ? `<p style="font-size: 11px; color: #64748B; margin: 2px 0 0 0;">${s.similarityReason}</p>` : ''}
+                                    </div>
+                                    <span style="font-size: 11.5px; font-weight: 700; background: #EFF6FF; color: #0A66C2; padding: 2px 8px; border-radius: 10px; border: 1px solid #BFDBFE;">${s.similarityScore}% match</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+        } catch (e) {
+            console.debug('[Jobs] Could not load similar jobs in split view:', e && e.message);
+        }
+    }
+
+    if (altContainer) {
+        const isClosed = job.status && job.status.toUpperCase() !== 'ACTIVE';
+        try {
+            const res = await jobsApi.getAlternativeOpportunities(job.id, isClosed ? 'CLOSED' : 'GENERAL', 0, 4);
+            if (res && res.data && res.data.content && res.data.content.length > 0) {
+                const items = res.data.content;
+                altContainer.innerHTML = `
+                    <div class="lk-embedded-gold-card" style="margin-top: 16px; border: 1px solid #E2E8F0; border-top: 3px solid #059669; background: #FFFFFF; border-radius: 8px; padding: 16px;">
+                        <div class="lk-card-insights-header" style="margin-bottom: 8px;">
+                            <div class="lk-premium-tag-small" style="background:#ECFDF5; color:#059669;">
+                                <span>💡 Alternative Opportunities</span>
+                            </div>
+                        </div>
+                        <h4 style="font-size: 14px; font-weight: 700; color: #0F172A; margin: 0 0 4px 0;">Personalized Alternatives</h4>
+                        <p style="font-size: 12px; color: #64748B; margin: 0 0 12px 0;">Context-aware positions matching your skill inventory and career preferences</p>
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            ${items.map(a => `
+                                <div style="display: flex; justify-content: space-between; align-items: center; border: 1px solid #F1F5F9; background: #F0FDF4; padding: 10px; border-radius: 6px;">
+                                    <div>
+                                        <a href="/app/user/jobs/job-detail/job-detail.html?id=${a.jobId}" style="font-size: 13px; font-weight: 600; color: #059669; text-decoration: none;">${a.title}</a>
+                                        <p style="font-size: 11.5px; color: #475569; margin: 2px 0 0 0;">${a.companyName} &bull; ${a.location || 'Remote'}</p>
+                                        ${a.explanation ? `<p style="font-size: 11px; color: #64748B; margin: 2px 0 0 0;">${a.explanation}</p>` : ''}
+                                    </div>
+                                    <span style="font-size: 11.5px; font-weight: 700; background: #ECFDF5; color: #059669; padding: 2px 8px; border-radius: 10px; border: 1px solid #A7F3D0;">${a.matchScore}% fit</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+        } catch (e) {
+            console.debug('[Jobs] Could not load alternatives in split view:', e && e.message);
+        }
+    }
 }
 
 window.triggerSplitSearch = function () {
@@ -1415,18 +1673,29 @@ window.sortSavedJobs = function (sortVal) {
     renderSavedJobsFeed();
 };
 
-function renderSavedJobsFeed() {
+async function renderSavedJobsFeed() {
     const container = document.getElementById('saved-jobs-container');
     if (!container) return;
 
-    let savedIds = [];
+    let savedJobs = [];
     try {
-        savedIds = JSON.parse(localStorage.getItem('hyrr_saved_job_ids') || '[]');
+        const res = await jobsApi.getSavedJobs(0, 50);
+        if (res && res.data && res.data.content && res.data.content.length > 0) {
+            savedJobs = res.data.content.map(normalizeDbJob).filter(Boolean);
+        }
     } catch (e) {
-        savedIds = [];
+        console.warn('[Jobs] Error fetching saved jobs from backend, using cache:', e);
     }
 
-    const savedJobs = allDbJobs.filter(j => savedIds.includes(String(j.id)));
+    if (savedJobs.length === 0) {
+        let savedIds = [];
+        try {
+            savedIds = JSON.parse(localStorage.getItem('hyrr_saved_job_ids') || '[]');
+        } catch (e) {
+            savedIds = [];
+        }
+        savedJobs = allDbJobs.filter(j => savedIds.includes(String(j.id)));
+    }
 
     const countPill = document.getElementById('saved-count-pill');
     if (countPill) countPill.textContent = `${savedJobs.length} Saved ${savedJobs.length === 1 ? 'Role' : 'Roles'}`;
@@ -1451,6 +1720,63 @@ function renderSavedJobsFeed() {
     container.innerHTML = savedJobs.map(j => renderJobCard(j, 'saved')).join('');
 }
 
+function updateSaveButtonState(jobId, isSaved, triggerBtn) {
+    if (triggerBtn) {
+        if (triggerBtn.classList.contains('lk-list-action-icon-btn')) {
+            if (isSaved) {
+                triggerBtn.classList.add('saved');
+                triggerBtn.textContent = '★';
+                triggerBtn.title = 'Saved';
+            } else {
+                triggerBtn.classList.remove('saved');
+                triggerBtn.textContent = '☆';
+                triggerBtn.title = 'Save job';
+            }
+        } else {
+            triggerBtn.textContent = isSaved ? 'Saved ✓' : 'Save';
+            triggerBtn.style.background = isSaved ? '#EFF6FF' : '#FFFFFF';
+            triggerBtn.style.color = '#0A66C2';
+            triggerBtn.style.borderColor = '#0A66C2';
+            triggerBtn.style.fontWeight = isSaved ? '600' : '500';
+        }
+    }
+
+    document.querySelectorAll(`.lk-list-action-icon-btn.save-btn[data-job-id="${jobId}"]`).forEach(btn => {
+        if (isSaved) {
+            btn.classList.add('saved');
+            btn.textContent = '★';
+            btn.title = 'Saved';
+        } else {
+            btn.classList.remove('saved');
+            btn.textContent = '☆';
+            btn.title = 'Save job';
+        }
+    });
+
+    const stickyBtn = document.getElementById(`btn-save-sticky-${jobId}`);
+    if (stickyBtn) {
+        stickyBtn.textContent = isSaved ? 'Saved ✓' : 'Save';
+        stickyBtn.style.background = isSaved ? '#EFF6FF' : '#FFFFFF';
+        stickyBtn.style.color = '#0A66C2';
+        stickyBtn.style.borderColor = '#0A66C2';
+        stickyBtn.style.fontWeight = isSaved ? '600' : '500';
+    }
+
+    const detailBtn = document.getElementById(`btn-save-detail-${jobId}`);
+    if (detailBtn) {
+        detailBtn.textContent = isSaved ? 'Saved ✓' : 'Save';
+        detailBtn.style.background = isSaved ? '#EFF6FF' : '#FFFFFF';
+        detailBtn.style.color = '#0A66C2';
+        detailBtn.style.borderColor = '#0A66C2';
+        detailBtn.style.fontWeight = isSaved ? '600' : '500';
+    }
+
+    const menuText = document.getElementById(`menu-save-text-${jobId}`);
+    if (menuText) {
+        menuText.textContent = isSaved ? 'Unsave job' : 'Save job';
+    }
+}
+
 function renderSuggestedJobsSidebar() {
     const card = document.getElementById('sidebar-suggested-card');
     const list = document.getElementById('sidebar-suggested-jobs-list');
@@ -1466,9 +1792,9 @@ function renderSuggestedJobsSidebar() {
     list.innerHTML = suggested.map(job => `
         <div class="lk-suggested-item" onclick="window.enterSplitView('${job.id}', 'suggested')">
             <div>
-                <strong>${job.title}</strong>
-                <p>${job.company} • ${job.location}</p>
-                <span class="lk-sug-salary">${job.salary}</span>
+                <strong>${escapeHtml(job.title)}</strong>
+                <p>${escapeHtml(job.company)} • ${escapeHtml(job.location)}</p>
+                <span class="lk-sug-salary">${escapeHtml(job.salary)}</span>
             </div>
             <button class="lk-btn-icon-save" onclick="event.stopPropagation(); window.saveJob(this, '${job.id}')" title="Save">Save</button>
         </div>
@@ -1496,6 +1822,7 @@ window.applyJob = async function (arg1, arg2) {
     }
 
     try {
+        recommendationTracker.trackBusinessAction('JOB_APPLIED', 'JOBS', jobId);
         await jobsApi.applyForJob(jobId);
         showJobToast('Application submitted successfully!', 'success');
     } catch (e) {
@@ -1503,7 +1830,14 @@ window.applyJob = async function (arg1, arg2) {
     }
 };
 
-window.saveJob = function (arg1, arg2) {
+window.saveJobFromMenu = function (jobId, event) {
+    if (event) event.stopPropagation();
+    const targetMenu = document.getElementById(`lk-detail-menu-${jobId}`);
+    if (targetMenu) targetMenu.classList.remove('show');
+    window.saveJob(null, jobId);
+};
+
+window.saveJob = async function (arg1, arg2) {
     if (window.event) window.event.stopPropagation();
     let btn, jobId;
     if (typeof arg1 === 'string') {
@@ -1524,26 +1858,35 @@ window.saveJob = function (arg1, arg2) {
     }
 
     const index = savedIds.indexOf(String(jobId));
-    if (index === -1) {
+    const isCurrentlySaved = index !== -1;
+
+    // Optimistic UI updates with rollback on backend failure
+    if (!isCurrentlySaved) {
         savedIds.push(String(jobId));
-        if (btn) {
-            btn.textContent = 'Saved ✓';
-            btn.style.background = '#EFF6FF';
-            btn.style.color = '#0A66C2';
-            btn.style.borderColor = '#0A66C2';
-            btn.style.fontWeight = '600';
-        }
+        recommendationTracker.trackBusinessAction('JOB_SAVED', 'JOBS', jobId);
+        updateSaveButtonState(jobId, true, btn);
         showJobToast('Job saved to your bookmarks', 'success');
+        try {
+            await jobsApi.saveJob(jobId);
+        } catch (err) {
+            console.error('[Jobs] Backend saveJob failed, rolling back:', err);
+            savedIds = savedIds.filter(id => id !== String(jobId));
+            updateSaveButtonState(jobId, false, btn);
+            showJobToast('Could not save job. Please try again.', 'error');
+        }
     } else {
         savedIds.splice(index, 1);
-        if (btn) {
-            btn.textContent = 'Save';
-            btn.style.background = '#FFFFFF';
-            btn.style.color = '#0A66C2';
-            btn.style.borderColor = '#0A66C2';
-            btn.style.fontWeight = '500';
-        }
+        recommendationTracker.trackBusinessAction('JOB_UNSAVED', 'JOBS', jobId);
+        updateSaveButtonState(jobId, false, btn);
         showJobToast('Job removed from saved bookmarks', 'info');
+        try {
+            await jobsApi.unsaveJob(jobId);
+        } catch (err) {
+            console.error('[Jobs] Backend unsaveJob failed, rolling back:', err);
+            savedIds.push(String(jobId));
+            updateSaveButtonState(jobId, true, btn);
+            showJobToast('Could not unsave job. Please try again.', 'error');
+        }
     }
 
     localStorage.setItem('hyrr_saved_job_ids', JSON.stringify(savedIds));
@@ -1552,18 +1895,228 @@ window.saveJob = function (arg1, arg2) {
     renderSavedJobsFeed();
 };
 
-window.dismissJob = function (jobId) {
+window.dismissJob = async function (jobId) {
     if (window.event) window.event.stopPropagation();
+    if (!jobId) return;
+
+    recommendationTracker.trackBusinessAction('JOB_DISMISSED', 'JOBS', jobId);
+
     const item = window.event ? window.event.target.closest('.lk-job-list-item, .lk-stream-job-card') : null;
     const target = item || document.getElementById(`job-card-${jobId}`) || document.getElementById(`stream-card-${jobId}`);
+    
+    const parent = target ? target.parentElement : null;
+    const nextSibling = target ? target.nextSibling : null;
+
     if (target) {
-        target.style.transition = 'all 0.2s ease';
+        target.style.transition = 'all 0.25s ease';
         target.style.opacity = '0';
-        target.style.transform = 'scale(0.96) translateY(-4px)';
+        target.style.transform = 'scale(0.95) translateY(-6px)';
         setTimeout(() => {
-            target.remove();
-        }, 200);
+            if (target.parentElement) target.remove();
+        }, 250);
     }
+
+    try {
+        await jobsApi.dismissRecommendation({
+            category: 'JOBS',
+            targetId: Number(jobId),
+            feedbackType: 'DISMISS'
+        });
+    } catch (err) {
+        console.warn('[Jobs] Error submitting dismissal to API:', err);
+    }
+
+    showDismissalUndoToast(jobId, parent, target, nextSibling);
+};
+
+function showDismissalUndoToast(jobId, parent, targetEl, nextSibling) {
+    let container = document.getElementById('lk-toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'lk-toast-container';
+        container.style.cssText = `
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        `;
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = 'lk-toast-item lk-dismiss-toast';
+    toast.style.cssText = `
+        background: #0F172A;
+        color: #FFFFFF;
+        padding: 12px 18px;
+        border-radius: 8px;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 13.5px;
+        font-weight: 500;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        opacity: 0;
+        transform: translateY(12px) scale(0.96);
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        pointer-events: auto;
+    `;
+
+    toast.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        <span>Job recommendation dismissed</span>
+        <button id="btn-undo-dismiss-${jobId}" style="background: transparent; border: none; color: #60A5FA; font-weight: 700; cursor: pointer; text-decoration: underline; font-size: 13.5px; padding: 2px 6px;">Undo</button>
+        <button id="btn-feedback-reason-${jobId}" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #F1F5F9; border-radius: 4px; font-weight: 500; cursor: pointer; font-size: 12.5px; padding: 3px 8px;">Tell us why</button>
+    `;
+    container.appendChild(toast);
+
+    requestAnimationFrame(() => {
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateY(0) scale(1)';
+    });
+
+    const undoBtn = toast.querySelector(`#btn-undo-dismiss-${jobId}`);
+    if (undoBtn) {
+        undoBtn.addEventListener('click', async () => {
+            toast.remove();
+            try {
+                await jobsApi.restoreRecommendationDismissal('JOBS', Number(jobId));
+                showJobToast('Recommendation restored', 'success');
+                if (parent && targetEl) {
+                    targetEl.style.opacity = '0';
+                    targetEl.style.transform = 'scale(0.95)';
+                    if (nextSibling && nextSibling.parentNode === parent) {
+                        parent.insertBefore(targetEl, nextSibling);
+                    } else {
+                        parent.appendChild(targetEl);
+                    }
+                    requestAnimationFrame(() => {
+                        targetEl.style.opacity = '1';
+                        targetEl.style.transform = 'scale(1)';
+                    });
+                } else {
+                    loadJobs();
+                }
+            } catch (err) {
+                console.error('[Jobs] Error restoring dismissal:', err);
+                showJobToast('Failed to restore recommendation', 'error');
+            }
+        });
+    }
+
+    const reasonBtn = toast.querySelector(`#btn-feedback-reason-${jobId}`);
+    if (reasonBtn) {
+        reasonBtn.addEventListener('click', () => {
+            toast.remove();
+            window.openFeedbackReasonModal(jobId);
+        });
+    }
+
+    setTimeout(() => {
+        if (toast.parentElement) {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(8px) scale(0.96)';
+            setTimeout(() => toast.remove(), 250);
+        }
+    }, 6000);
+}
+
+window.openFeedbackReasonModal = function (jobId) {
+    let existingModal = document.getElementById('lk-rec-feedback-modal');
+    if (existingModal) existingModal.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'lk-rec-feedback-modal';
+    modal.style.cssText = `
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        z-index: 100000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    `;
+
+    modal.innerHTML = `
+        <div style="background: #FFFFFF; border-radius: 12px; width: 100%; max-width: 480px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); overflow: hidden; animation: popIn 0.2s ease-out;">
+            <div style="padding: 18px 24px; border-bottom: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-between;">
+                <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #0F172A;">Tune your recommendations</h3>
+                <button id="btn-close-rec-feedback" style="background: none; border: none; font-size: 18px; color: #64748B; cursor: pointer;">✕</button>
+            </div>
+            <div style="padding: 20px 24px;">
+                <p style="margin: 0 0 16px 0; font-size: 13.5px; color: #475569;">Why did you dismiss this job recommendation?</p>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #1E293B; cursor: pointer;">
+                        <input type="radio" name="recFeedbackType" value="NOT_RELEVANT" checked style="accent-color: #0A66C2;"> Not relevant to my profile or domain
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #1E293B; cursor: pointer;">
+                        <input type="radio" name="recFeedbackType" value="ALREADY_APPLIED" style="accent-color: #0A66C2;"> I've already applied for this job
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #1E293B; cursor: pointer;">
+                        <input type="radio" name="recFeedbackType" value="NOT_INTERESTED" style="accent-color: #0A66C2;"> Not interested in this company or role
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #1E293B; cursor: pointer;">
+                        <input type="radio" name="recFeedbackType" value="WRONG_SKILLS" style="accent-color: #0A66C2;"> Requires skills I don't have or want to use
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #1E293B; cursor: pointer;">
+                        <input type="radio" name="recFeedbackType" value="WRONG_EXPERIENCE_LEVEL" style="accent-color: #0A66C2;"> Doesn't match my experience level
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #1E293B; cursor: pointer;">
+                        <input type="radio" name="recFeedbackType" value="WRONG_LOCATION" style="accent-color: #0A66C2;"> Location doesn't match my preferences
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #1E293B; cursor: pointer;">
+                        <input type="radio" name="recFeedbackType" value="DUPLICATE_RECOMMENDATION" style="accent-color: #0A66C2;"> Duplicate or already seen recommendation
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #1E293B; cursor: pointer;">
+                        <input type="radio" name="recFeedbackType" value="LOW_QUALITY" style="accent-color: #0A66C2;"> Low quality or incomplete job details
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #1E293B; cursor: pointer;">
+                        <input type="radio" name="recFeedbackType" value="OTHER" style="accent-color: #0A66C2;"> Other reason
+                    </label>
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <textarea id="txt-feedback-comment" placeholder="Optional comments or details (max 250 characters)" maxlength="250" style="width: 100%; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px 12px; font-size: 13px; font-family: inherit; resize: vertical; box-sizing: border-box; height: 60px;"></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button id="btn-cancel-rec-feedback" style="background: #F1F5F9; border: 1px solid #CBD5E1; color: #475569; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Cancel</button>
+                    <button id="btn-submit-rec-feedback" style="background: #0A66C2; border: none; color: #FFFFFF; padding: 8px 18px; border-radius: 6px; font-weight: 600; cursor: pointer;">Submit Feedback</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const closeModal = () => modal.remove();
+    modal.querySelector('#btn-close-rec-feedback')?.addEventListener('click', closeModal);
+    modal.querySelector('#btn-cancel-rec-feedback')?.addEventListener('click', closeModal);
+
+    modal.querySelector('#btn-submit-rec-feedback')?.addEventListener('click', async () => {
+        const selectedRadio = modal.querySelector('input[name="recFeedbackType"]:checked');
+        const feedbackType = selectedRadio ? selectedRadio.value : 'NOT_RELEVANT';
+        const comment = modal.querySelector('#txt-feedback-comment')?.value || '';
+
+        try {
+            await jobsApi.submitRecommendationFeedback({
+                category: 'JOBS',
+                targetId: Number(jobId),
+                feedbackType: feedbackType,
+                reason: comment
+            });
+            closeModal();
+            showJobToast('Thank you! Your feedback will tune future recommendations.', 'success');
+        } catch (err) {
+            console.error('[Jobs] Error submitting recommendation feedback:', err);
+            showJobToast('Failed to submit feedback. Please try again.', 'error');
+        }
+    });
 };
 
 window.triggerSearch = function () {

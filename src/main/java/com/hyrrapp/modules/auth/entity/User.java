@@ -122,6 +122,11 @@ public class User {
 
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private com.hyrrapp.modules.user.entity.UserProfile userProfile;
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private java.util.List<com.hyrrapp.modules.email.entity.EmailMessage> emails = new java.util.ArrayList<>();

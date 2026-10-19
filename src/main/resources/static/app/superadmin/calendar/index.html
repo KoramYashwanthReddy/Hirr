@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platform Calendar Administration — Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || 
+                        localStorage.getItem('auth_token') || 
+                        localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/css/calendar/shared-calendar.css">
+</head>
+<body class="superadmin-body">
+
+    <div class="sa-container">
+        <!-- Reusable Super Admin Sidebar -->
+        <aside class="sa-sidebar"></aside>
+
+        <div class="sa-main">
+            <!-- Reusable Super Admin Topbar -->
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content" style="padding: 24px 28px;">
+                <div id="sa-calendar-mount"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script type="module">
+        import { CalendarView } from '/js/calendar/calendar-view.js';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.SuperAdminSidebar) window.SuperAdminSidebar.render();
+            if (window.SuperAdminTopbar) window.SuperAdminTopbar.render('Search platform calendar events, logs, organizations...');
+
+            CalendarView.mount('#sa-calendar-mount', {
+                role: 'SUPER_ADMIN',
+                title: 'Platform Calendar Administration',
+                showCreate: true,
+                showSharing: true
+            });
+        });
+    </script>
+</body>
+</html>

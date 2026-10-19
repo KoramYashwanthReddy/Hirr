@@ -1047,7 +1047,13 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
             user.setName(request.getName().trim());
         }
         if (request.getEmail() != null && !request.getEmail().isBlank()) {
-            user.setEmail(request.getEmail().trim().toLowerCase());
+            String newEmail = request.getEmail().trim().toLowerCase();
+            if (!newEmail.equalsIgnoreCase(user.getEmail())) {
+                if (userRepository.existsByEmailAndIdNot(newEmail, user.getId())) {
+                    throw new com.hyrrapp.common.exception.DuplicateResourceException("User", "email", newEmail);
+                }
+                user.setEmail(newEmail);
+            }
         }
         userRepository.save(user);
 

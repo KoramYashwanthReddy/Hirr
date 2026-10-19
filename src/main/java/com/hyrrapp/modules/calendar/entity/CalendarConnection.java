@@ -70,6 +70,24 @@ public class CalendarConnection {
     @Column(name = "last_synced_at")
     private LocalDateTime lastSyncedAt;
 
+    @Column(name = "sync_enabled", nullable = false)
+    @Builder.Default
+    private Boolean syncEnabled = true;
+
+    @Column(name = "inbound_sync_enabled", nullable = false)
+    @Builder.Default
+    private Boolean inboundSyncEnabled = false;
+
+    @Column(name = "sync_interval_minutes")
+    @Builder.Default
+    private Integer syncIntervalMinutes = 30;
+
+    @Column(name = "last_sync_error", length = 1000)
+    private String lastSyncError;
+
+    @Column(name = "sync_cursor", length = 500)
+    private String syncCursor;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -88,6 +106,15 @@ public class CalendarConnection {
         this.updatedAt = LocalDateTime.now();
         if (this.status == null) {
             this.status = CalendarConnectionStatus.CONNECTED;
+        }
+        if (this.syncEnabled == null) {
+            this.syncEnabled = true;
+        }
+        if (this.inboundSyncEnabled == null) {
+            this.inboundSyncEnabled = false;
+        }
+        if (this.syncIntervalMinutes == null) {
+            this.syncIntervalMinutes = 30;
         }
     }
 

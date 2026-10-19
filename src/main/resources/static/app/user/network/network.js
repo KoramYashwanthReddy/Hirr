@@ -290,8 +290,12 @@ async function renderOverviewRecommendations() {
     `;
 
     try {
-        const res = await networkApi.getRecommendedPeople({ size: 4 });
-        const candidates = res.content || [];
+        let res = await networkApi.getPersonalizedPeople({ size: 4 });
+        let candidates = res.content || [];
+        if (candidates.length === 0) {
+            const fallbackRes = await networkApi.getRecommendedPeople({ size: 4 });
+            candidates = fallbackRes.content || [];
+        }
 
         // Exclude current authenticated user just in case
         const eligible = candidates.filter(c => Number(c.id) !== Number(currentUserId));
@@ -311,10 +315,15 @@ async function renderOverviewRecommendations() {
         `;
         const recGrid = discoveryContainer.querySelector('#net-rec-grid');
         for (const item of eligible) {
+            const normalizedItem = {
+                ...item,
+                name: item.name || item.fullName || 'Professional',
+                targetType: 'USER'
+            };
             const cardWrap = document.createElement('div');
             cardWrap.className = 'hirr-follow-list-item-wrapper';
             recGrid.appendChild(cardWrap);
-            new ProfileCard(cardWrap, item, {
+            new ProfileCard(cardWrap, normalizedItem, {
                 layout: 'card',
                 onFollowChange: async () => {
                     await loadNetworkCounts();
@@ -428,15 +437,23 @@ async function renderPeopleDiscovery(container) {
         try {
             let candidates = [];
             if (!query) {
-                const recRes = await networkApi.getRecommendedPeople({ size: 24 });
+                const recRes = await networkApi.getPersonalizedPeople({ size: 24 });
                 candidates = recRes.content || [];
+                if (candidates.length === 0) {
+                    const fallbackRes = await networkApi.getRecommendedPeople({ size: 24 });
+                    candidates = fallbackRes.content || [];
+                }
                 if (candidates.length === 0) {
                     const fallbackData = await networkApi.searchPeople('', 0, 24);
                     candidates = fallbackData.content || [];
                 }
             } else {
-                const pageData = await networkApi.searchPeople(query, 0, 24);
-                candidates = pageData.content || [];
+                const recRes = await networkApi.getPersonalizedPeople({ query, size: 24 });
+                candidates = recRes.content || [];
+                if (candidates.length === 0) {
+                    const pageData = await networkApi.searchPeople(query, 0, 24);
+                    candidates = pageData.content || [];
+                }
             }
             // Exclude self
             candidates = candidates.filter(c => Number(c.id) !== Number(currentUserId));
@@ -458,10 +475,15 @@ async function renderPeopleDiscovery(container) {
 
             gridEl.innerHTML = '';
             for (const item of candidates) {
+                const normalizedItem = {
+                    ...item,
+                    name: item.name || item.fullName || 'Professional',
+                    targetType: 'USER'
+                };
                 const cardWrap = document.createElement('div');
                 cardWrap.className = 'hirr-follow-list-item-wrapper';
                 gridEl.appendChild(cardWrap);
-                new ProfileCard(cardWrap, item, {
+                new ProfileCard(cardWrap, normalizedItem, {
                     layout: 'card',
                     onFollowChange: async () => {
                         await loadNetworkCounts();
@@ -552,8 +574,12 @@ async function renderCompanies(container) {
         try {
             let companies = [];
             if (!query) {
-                const recRes = await networkApi.getRecommendedCompanies({ size: 24 });
+                const recRes = await networkApi.getPersonalizedCompanies({ size: 24 });
                 companies = recRes.content || [];
+                if (companies.length === 0) {
+                    const fallbackRes = await networkApi.getRecommendedCompanies({ size: 24 });
+                    companies = fallbackRes.content || [];
+                }
                 if (companies.length === 0) {
                     companies = await networkApi.discoverCompanies('');
                 }
@@ -581,7 +607,21 @@ async function renderCompanies(container) {
                 const cardWrap = document.createElement('div');
                 cardWrap.className = 'hirr-follow-list-item-wrapper';
                 gridEl.appendChild(cardWrap);
-                new ProfileCard(cardWrap, comp, {
+                const normalizedComp = {
+                    id: comp.companyId || comp.id,
+                    name: comp.name,
+                    headline: comp.explanation || comp.description || comp.industry || 'Company',
+                    location: comp.location || 'Global',
+                    avatarUrl: comp.logoUrl || null,
+                    targetType: 'COMPANY',
+                    profileType: 'COMPANY',
+                    isFollowing: comp.isFollowing || false,
+                    recommendationReason: comp.explanation,
+                    matchHighlights: comp.matchHighlights,
+                    score: comp.matchScore,
+                    openRolesCount: comp.openRolesCount
+                };
+                new ProfileCard(cardWrap, normalizedComp, {
                     layout: 'card',
                     onFollowChange: async () => {
                         await loadNetworkCounts();

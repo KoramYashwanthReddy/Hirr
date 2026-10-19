@@ -1,0 +1,2583 @@
+/* ==========================================================================
+   HIRRAPP ENTERPRISE CALENDAR SYSTEM — SHARED CALENDAR STYLES
+   Module: 04 (Calendar UI, Navigation & Role-Based Integration)
+   File: static/css/calendar/shared-calendar.css
+   ========================================================================== */
+
+/* Main Container Shell */
+.hyrr-calendar-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    font-family: var(--font-family, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif);
+    color: var(--color-text-primary, #0F172A);
+    box-sizing: border-box;
+}
+
+.hyrr-calendar-wrapper * {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   1. TOPBAR & CONTEXT HEADER
+   ========================================================================== */
+.hyrr-cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px 24px;
+    background: var(--color-surface, #FFFFFF);
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-md, 10px);
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+}
+
+.hyrr-cal-header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hyrr-cal-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.hyrr-cal-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--color-text-primary, #0F172A);
+    margin: 0;
+    letter-spacing: -0.02em;
+}
+
+.hyrr-cal-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--radius-full, 9999px);
+    background: #EFF6FF;
+    color: #2563EB;
+    border: 1px solid #BFDBFE;
+}
+
+.hyrr-cal-role-badge.superadmin {
+    background: #FEF2F2;
+    color: #DC2626;
+    border-color: #FECACA;
+}
+
+.hyrr-cal-role-badge.company {
+    background: #F0FDF4;
+    color: #16A34A;
+    border-color: #BBF7D0;
+}
+
+.hyrr-cal-subtitle {
+    font-size: 0.875rem;
+    color: var(--color-text-muted, #64748B);
+    margin: 0;
+}
+
+.hyrr-cal-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Calendar Switcher Select */
+.hyrr-cal-select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.hyrr-cal-select {
+    appearance: none;
+    background: #F8FAFC;
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-sm, 6px);
+    padding: 8px 34px 8px 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-primary, #0F172A);
+    cursor: pointer;
+    outline: none;
+    transition: all 0.15s ease;
+}
+
+.hyrr-cal-select:hover {
+    border-color: #CBD5E1;
+    background: #FFFFFF;
+}
+
+.hyrr-cal-select:focus-visible {
+    border-color: var(--color-primary, #2563EB);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.hyrr-cal-select-icon {
+    position: absolute;
+    right: 10px;
+    pointer-events: none;
+    color: #64748B;
+}
+
+/* Action Buttons */
+.hyrr-cal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm, 6px);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    border: 1px solid transparent;
+    outline: none;
+}
+
+.hyrr-cal-btn:focus-visible {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+
+.hyrr-cal-btn-primary {
+    background: var(--color-primary, #2563EB);
+    color: #FFFFFF;
+}
+
+.hyrr-cal-btn-primary:hover {
+    background: var(--color-primary-hover, #1D4ED8);
+}
+
+.hyrr-cal-btn-outline {
+    background: #FFFFFF;
+    border-color: var(--color-border, #E2E8F0);
+    color: var(--color-text-primary, #0F172A);
+}
+
+.hyrr-cal-btn-outline:hover {
+    background: #F8FAFC;
+    border-color: #CBD5E1;
+}
+
+.hyrr-cal-btn-secondary {
+    background: #F1F5F9;
+    color: #334155;
+    border-color: #E2E8F0;
+}
+
+.hyrr-cal-btn-secondary:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+}
+
+/* ==========================================================================
+   2. CALENDAR CONTROLS & NAVIGATION BAR
+   ========================================================================== */
+.hyrr-cal-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 14px 20px;
+    background: var(--color-surface, #FFFFFF);
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-md, 10px);
+}
+
+.hyrr-cal-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hyrr-cal-period-label {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text-primary, #0F172A);
+    min-width: 170px;
+}
+
+.hyrr-cal-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm, 6px);
+    border: 1px solid var(--color-border, #E2E8F0);
+    background: #FFFFFF;
+    color: var(--color-text-primary, #0F172A);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.hyrr-cal-icon-btn:hover {
+    background: #F8FAFC;
+    border-color: #CBD5E1;
+}
+
+.hyrr-cal-icon-btn:focus-visible {
+    border-color: var(--color-primary, #2563EB);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* View Mode Switcher Pills */
+.hyrr-cal-view-pills {
+    display: inline-flex;
+    background: #F1F5F9;
+    border-radius: var(--radius-sm, 6px);
+    padding: 3px;
+    border: 1px solid var(--color-border, #E2E8F0);
+}
+
+/* Filters Bar */
+.hyrr-cal-filters-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 10px 18px;
+    background: #F8FAFC;
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-md, 10px);
+}
+
+.hyrr-cal-filters-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.hyrr-cal-search-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.hyrr-cal-search-input {
+    padding: 6px 12px 6px 30px;
+    font-size: 0.82rem;
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-sm, 6px);
+    background: #FFFFFF;
+    color: var(--color-text-primary, #0F172A);
+    outline: none;
+    transition: all 0.15s ease;
+    width: 200px;
+}
+
+.hyrr-cal-search-input:focus {
+    border-color: var(--color-primary, #2563EB);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    width: 230px;
+}
+
+.hyrr-cal-search-icon {
+    position: absolute;
+    left: 9px;
+    color: #94A3B8;
+    pointer-events: none;
+}
+
+.hyrr-cal-filter-select {
+    padding: 6px 28px 6px 10px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-sm, 6px);
+    background: #FFFFFF;
+    color: var(--color-text-primary, #0F172A);
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+}
+
+.hyrr-cal-filter-select:focus-visible {
+    border-color: var(--color-primary, #2563EB);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.hyrr-cal-filters-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hyrr-cal-view-pill {
+    padding: 5px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    color: var(--color-text-muted, #64748B);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.hyrr-cal-view-pill:hover {
+    color: var(--color-text-primary, #0F172A);
+}
+
+.hyrr-cal-view-pill.active {
+    background: #FFFFFF;
+    color: var(--color-primary, #2563EB);
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* ==========================================================================
+   3. CALENDAR BODY & GRIDS
+   ========================================================================== */
+.hyrr-cal-body-card {
+    background: var(--color-surface, #FFFFFF);
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-md, 10px);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+}
+
+/* Weekday Column Headers */
+.hyrr-cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--color-border, #E2E8F0);
+}
+
+.hyrr-cal-weekday {
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted, #64748B);
+}
+
+/* Month Grid */
+.hyrr-cal-grid-month {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-auto-rows: minmax(110px, 1fr);
+    border-collapse: collapse;
+}
+
+.hyrr-cal-cell {
+    position: relative;
+    border-right: 1px solid #F1F5F9;
+    border-bottom: 1px solid #F1F5F9;
+    padding: 8px;
+    background: #FFFFFF;
+    transition: background 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    min-height: 110px;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.hyrr-cal-cell:nth-child(7n) {
+    border-right: none;
+}
+
+.hyrr-cal-cell:hover {
+    background: #FAFAFA;
+}
+
+.hyrr-cal-cell.selected {
+    outline: 2px solid var(--color-primary, #2563EB);
+    outline-offset: -2px;
+    background: #F8FAFC;
+}
+
+.hyrr-cal-cell.other-month {
+    background: #FAFAFA;
+    opacity: 0.6;
+}
+
+.hyrr-cal-cell.today {
+    background: #F0F7FF;
+}
+
+.hyrr-cal-cell-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.hyrr-cal-day-num {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text-primary, #0F172A);
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.hyrr-cal-cell.today .hyrr-cal-day-num {
+    background: var(--color-primary, #2563EB);
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.hyrr-cal-event-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    max-height: 100px;
+}
+
+/* Event Chips & Pills */
+.hyrr-cal-event-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+    border-left: 3px solid #2563EB;
+    background: #EFF6FF;
+    color: #1E40AF;
+}
+
+.hyrr-cal-event-pill:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.hyrr-cal-event-pill:focus-visible {
+    outline: 2px solid #2563EB;
+}
+
+.hyrr-cal-event-pill.interview {
+    border-left-color: #2563EB;
+    background: #EFF6FF;
+    color: #1E40AF;
+}
+
+.hyrr-cal-event-pill.screening {
+    border-left-color: #059669;
+    background: #ECFDF5;
+    color: #065F46;
+}
+
+.hyrr-cal-event-pill.meeting {
+    border-left-color: #7C3AED;
+    background: #F5F3FF;
+    color: #5B21B6;
+}
+
+.hyrr-cal-event-pill.deadline {
+    border-left-color: #DC2626;
+    background: #FEF2F2;
+    color: #991B1B;
+}
+
+.hyrr-cal-event-pill.review {
+    border-left-color: #0D9488;
+    background: #F0FDFA;
+    color: #115E59;
+}
+
+.hyrr-cal-event-pill.busy {
+    border-left-color: #64748B;
+    background: #F1F5F9;
+    color: #475569;
+    font-style: italic;
+}
+
+.hyrr-cal-event-time {
+    font-size: 0.68rem;
+    opacity: 0.85;
+    flex-shrink: 0;
+}
+
+/* +N More Link & Dense Day Popover */
+.hyrr-cal-more-link {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-primary, #2563EB);
+    padding: 2px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    background: #EFF6FF;
+    border: 1px dashed #BFDBFE;
+    text-align: center;
+    transition: all 0.15s ease;
+    display: block;
+    margin-top: 2px;
+}
+
+.hyrr-cal-more-link:hover {
+    background: #DBEAFE;
+    color: #1D4ED8;
+}
+
+.hyrr-cal-day-popover-card {
+    background: #FFFFFF;
+    border-radius: var(--radius-md, 10px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    border: 1px solid var(--color-border, #E2E8F0);
+    width: 340px;
+    max-width: 90vw;
+    z-index: 1000;
+    overflow: hidden;
+    animation: hyrr-slide-up 0.15s ease-out;
+}
+
+.hyrr-cal-day-popover-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--color-border, #E2E8F0);
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--color-text-primary, #0F172A);
+}
+
+.hyrr-cal-day-popover-list {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+/* ==========================================================================
+   4. WEEK & DAY 24-HOUR TIME GRIDS
+   ========================================================================== */
+.hyrr-cal-timegrid-container {
+    display: flex;
+    flex-direction: column;
+    height: 640px;
+    overflow-y: auto;
+    position: relative;
+    background: #FFFFFF;
+}
+
+.hyrr-cal-allday-row {
+    display: flex;
+    border-bottom: 2px solid var(--color-border, #E2E8F0);
+    background: #F8FAFC;
+    min-height: 38px;
+    position: sticky;
+    top: 0;
+    z-index: 25;
+}
+
+.hyrr-cal-allday-label {
+    width: 64px;
+    min-width: 64px;
+    padding: 8px 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--color-text-muted, #64748B);
+    text-transform: uppercase;
+    text-align: right;
+    border-right: 1px solid var(--color-border, #E2E8F0);
+}
+
+.hyrr-cal-allday-content {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+}
+
+.hyrr-cal-allday-content.single-day {
+    grid-template-columns: 1fr;
+}
+
+.hyrr-cal-allday-day-slot {
+    border-right: 1px solid #F1F5F9;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.hyrr-cal-timegrid-body {
+    display: flex;
+    position: relative;
+    min-height: 1248px; /* 24 hours * 52px */
+}
+
+.hyrr-cal-time-axis {
+    width: 64px;
+    min-width: 64px;
+    border-right: 1px solid var(--color-border, #E2E8F0);
+    background: #FAFAFA;
+    user-select: none;
+}
+
+.hyrr-cal-axis-hour {
+    height: 52px;
+    box-sizing: border-box;
+    padding: 0 8px 0 0;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--color-text-muted, #64748B);
+    text-align: right;
+    transform: translateY(-50%);
+}
+
+.hyrr-cal-timegrid-cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    position: relative;
+}
+
+.hyrr-cal-timegrid-cols.single-day {
+    grid-template-columns: 1fr;
+}
+
+.hyrr-cal-timegrid-col {
+    position: relative;
+    border-right: 1px solid #F1F5F9;
+    height: 1248px;
+    background: #FFFFFF;
+}
+
+.hyrr-cal-timegrid-col:last-child {
+    border-right: none;
+}
+
+.hyrr-cal-timegrid-col.today {
+    background: rgba(239, 246, 255, 0.35);
+}
+
+.hyrr-cal-timegrid-slot {
+    height: 52px;
+    box-sizing: border-box;
+    border-bottom: 1px solid #F1F5F9;
+    cursor: pointer;
+    transition: background 0.1s ease;
+}
+
+.hyrr-cal-timegrid-slot:hover {
+    background: rgba(37, 99, 235, 0.05);
+}
+
+/* Positioned Event in Time Grid */
+.hyrr-cal-grid-event {
+    position: absolute;
+    box-sizing: border-box;
+    border-radius: 5px;
+    padding: 4px 6px;
+    font-size: 0.73rem;
+    line-height: 1.25;
+    overflow: hidden;
+    cursor: pointer;
+    z-index: 10;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, z-index 0.1s ease;
+    border-left: 3px solid #2563EB;
+    background: #EFF6FF;
+    color: #1E40AF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.hyrr-cal-grid-event:hover {
+    z-index: 20;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    transform: translateY(-1px);
+}
+
+.hyrr-cal-grid-event:focus-visible {
+    outline: 2px solid #2563EB;
+    z-index: 21;
+}
+
+.hyrr-cal-grid-event.interview {
+    border-left-color: #2563EB;
+    background: #EFF6FF;
+    color: #1E40AF;
+}
+
+.hyrr-cal-grid-event.screening {
+    border-left-color: #059669;
+    background: #ECFDF5;
+    color: #065F46;
+}
+
+.hyrr-cal-grid-event.meeting {
+    border-left-color: #7C3AED;
+    background: #F5F3FF;
+    color: #5B21B6;
+}
+
+.hyrr-cal-grid-event.deadline {
+    border-left-color: #DC2626;
+    background: #FEF2F2;
+    color: #991B1B;
+}
+
+.hyrr-cal-grid-event.review {
+    border-left-color: #0D9488;
+    background: #F0FDFA;
+    color: #115E59;
+}
+
+.hyrr-cal-grid-event.busy {
+    border-left-color: #64748B;
+    background: #F1F5F9;
+    color: #475569;
+    font-style: italic;
+}
+
+/* Live Current-Time Indicator Line */
+.hyrr-cal-now-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #EF4444;
+    z-index: 15;
+    pointer-events: none;
+}
+
+.hyrr-cal-now-bullet {
+    position: absolute;
+    left: -5px;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    background: #EF4444;
+    border-radius: 50%;
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+}
+
+.hyrr-cal-now-badge {
+    position: absolute;
+    right: 4px;
+    top: -10px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: #EF4444;
+    color: #FFFFFF;
+    padding: 1px 5px;
+    border-radius: 9999px;
+    pointer-events: none;
+}
+
+/* Week Day Header Grid */
+.hyrr-cal-week-sticky-head {
+    display: flex;
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--color-border, #E2E8F0);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+}
+
+.hyrr-cal-week-head-corner {
+    width: 64px;
+    min-width: 64px;
+    border-right: 1px solid var(--color-border, #E2E8F0);
+    background: #F8FAFC;
+}
+
+.hyrr-cal-week-head-cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+}
+
+.hyrr-cal-week-head-cols.single-day {
+    grid-template-columns: 1fr;
+}
+
+.hyrr-cal-week-head-cell {
+    text-align: center;
+    padding: 10px 4px;
+    border-right: 1px solid #F1F5F9;
+}
+
+.hyrr-cal-week-head-cell:last-child {
+    border-right: none;
+}
+
+.hyrr-cal-week-head-cell.today .hyrr-cal-week-day-num {
+    color: var(--color-primary, #2563EB);
+    background: #EFF6FF;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+}
+
+.hyrr-cal-week-day-name {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #64748B);
+}
+
+.hyrr-cal-week-day-num {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text-primary, #0F172A);
+    margin-top: 2px;
+}
+
+/* ==========================================================================
+   5. AGENDA VIEW
+   ========================================================================== */
+.hyrr-cal-agenda {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.hyrr-cal-agenda-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.hyrr-cal-agenda-date-head {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-text-secondary, #475569);
+    padding-bottom: 6px;
+    border-bottom: 1px solid #F1F5F9;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.hyrr-cal-agenda-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 18px;
+    background: #FFFFFF;
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-sm, 6px);
+    transition: all 0.15s ease;
+    gap: 16px;
+}
+
+.hyrr-cal-agenda-card:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.hyrr-cal-agenda-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.hyrr-cal-agenda-time-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 68px;
+    padding: 6px 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #334155;
+    text-align: center;
+}
+
+.hyrr-cal-agenda-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.hyrr-cal-agenda-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text-primary, #0F172A);
+}
+
+.hyrr-cal-agenda-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8rem;
+    color: var(--color-text-muted, #64748B);
+}
+
+.hyrr-cal-status-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border-radius: 9999px;
+    text-transform: uppercase;
+}
+
+.hyrr-cal-status-badge.scheduled {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+.hyrr-cal-status-badge.confirmed {
+    background: #ECFDF5;
+    color: #059669;
+}
+
+.hyrr-cal-status-badge.cancelled {
+    background: #FEF2F2;
+    color: #DC2626;
+}
+
+.hyrr-cal-status-badge.completed {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+.hyrr-cal-agenda-today-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: var(--color-primary, #2563EB);
+    border-radius: 9999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-left: 8px;
+}
+
+.hyrr-cal-agenda-card.past {
+    opacity: 0.75;
+    background: #FAFAFA;
+}
+
+.hyrr-cal-agenda-card.upcoming {
+    border-left: 4px solid var(--color-primary, #2563EB);
+}
+
+.hyrr-cal-agenda-join-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 5px;
+    background: #EFF6FF;
+    color: #2563EB;
+    border: 1px solid #BFDBFE;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.hyrr-cal-agenda-join-btn:hover {
+    background: #2563EB;
+    color: #FFFFFF;
+}
+
+/* ==========================================================================
+   6. STATES: LOADING, EMPTY, ERROR, FORBIDDEN
+   ========================================================================== */
+.hyrr-cal-state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 56px 24px;
+    text-align: center;
+    gap: 12px;
+}
+
+.hyrr-cal-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #E2E8F0;
+    border-top-color: var(--color-primary, #2563EB);
+    border-radius: 50%;
+    animation: hyrr-spin 0.8s linear infinite;
+}
+
+@keyframes hyrr-spin {
+    to { transform: rotate(360deg); }
+}
+
+.hyrr-cal-state-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text-primary, #0F172A);
+    margin: 0;
+}
+
+.hyrr-cal-state-desc {
+    font-size: 0.875rem;
+    color: var(--color-text-muted, #64748B);
+    max-width: 440px;
+    margin: 0;
+}
+
+.hyrr-cal-state-error {
+    background: #FFF5F5;
+    border: 1px solid #FECACA;
+    border-radius: var(--radius-md, 10px);
+}
+
+.hyrr-cal-state-error .hyrr-cal-state-title {
+    color: #DC2626;
+}
+
+.hyrr-cal-state-forbidden {
+    background: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    border-radius: var(--radius-md, 10px);
+}
+
+/* ==========================================================================
+   7. ACCESSIBLE MODALS (EVENT DETAIL, CREATE, PERMISSIONS)
+   ========================================================================== */
+.hyrr-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    padding: 20px;
+    animation: hyrr-fade-in 0.15s ease-out;
+}
+
+@keyframes hyrr-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.hyrr-modal-card {
+    background: #FFFFFF;
+    border-radius: var(--radius-lg, 16px);
+    box-shadow: var(--shadow-preview, 0 20px 40px rgba(0, 0, 0, 0.2));
+    width: 100%;
+    max-width: 540px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: hyrr-slide-up 0.18s ease-out;
+}
+
+@keyframes hyrr-slide-up {
+    from { transform: translateY(12px) scale(0.98); }
+    to { transform: translateY(0) scale(1); }
+}
+
+.hyrr-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--color-border, #E2E8F0);
+}
+
+.hyrr-modal-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text-primary, #0F172A);
+    margin: 0;
+}
+
+.hyrr-modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: #64748B;
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 4px 8px;
+    transition: all 0.15s ease;
+}
+
+.hyrr-modal-close:hover {
+    color: #0F172A;
+    background: #F1F5F9;
+}
+
+.hyrr-modal-body {
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.hyrr-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--color-border, #E2E8F0);
+    background: #F8FAFC;
+}
+
+/* Form inputs inside modals */
+.hyrr-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hyrr-form-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text-secondary, #475569);
+}
+
+.hyrr-form-input,
+.hyrr-form-select,
+.hyrr-form-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-sm, 6px);
+    font-size: 0.875rem;
+    font-family: inherit;
+    color: var(--color-text-primary, #0F172A);
+    background: #FFFFFF;
+    outline: none;
+    transition: all 0.15s ease;
+}
+
+.hyrr-form-input:focus,
+.hyrr-form-select:focus,
+.hyrr-form-textarea:focus {
+    border-color: var(--color-primary, #2563EB);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.hyrr-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* Event Detail Meta Rows */
+.hyrr-detail-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.hyrr-detail-icon {
+    width: 20px;
+    height: 20px;
+    color: #64748B;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.hyrr-detail-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.hyrr-detail-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-text-muted, #64748B);
+    text-transform: uppercase;
+}
+
+.hyrr-detail-value {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-text-primary, #0F172A);
+    word-break: break-word;
+}
+
+/* ==========================================================================
+   8. RESPONSIVE MEDIA QUERIES
+   ========================================================================== */
+@media (max-width: 1024px) {
+    .hyrr-cal-grid-month {
+        grid-auto-rows: minmax(90px, 1fr);
+    }
+    .hyrr-cal-cell {
+        min-height: 90px;
+        padding: 6px;
+    }
+}
+
+@media (max-width: 768px) {
+    .hyrr-cal-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .hyrr-cal-header-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .hyrr-cal-controls {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .hyrr-cal-grid-month {
+        grid-auto-rows: minmax(75px, 1fr);
+    }
+    .hyrr-cal-cell {
+        min-height: 75px;
+        padding: 4px;
+    }
+    .hyrr-cal-event-pill {
+        font-size: 0.65rem;
+        padding: 2px 4px;
+    }
+    .hyrr-cal-grid-week {
+        grid-template-columns: repeat(7, minmax(100px, 1fr));
+        overflow-x: auto;
+    }
+    .hyrr-form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .hyrr-cal-weekdays {
+        font-size: 0.65rem;
+    }
+    .hyrr-cal-cell {
+        min-height: 60px;
+    }
+    .hyrr-cal-day-num {
+        width: 20px;
+        height: 20px;
+        font-size: 0.72rem;
+    }
+}
+
+/* Module 09: Availability, Working Hours & Conflict Detection */
+.hyrr-conflict-alert {
+    background: #FEF2F2;
+    border: 1px solid #FCA5A5;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    margin-bottom: 12px;
+    font-size: 0.85rem;
+    color: #991B1B;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    animation: fadeIn 0.2s ease-in-out;
+}
+
+.hyrr-conflict-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: #EF4444;
+    color: #FFFFFF;
+    letter-spacing: 0.03em;
+    width: fit-content;
+}
+
+.hyrr-suggested-slots-wrap {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #F87171;
+}
+
+.hyrr-suggested-slots-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.hyrr-suggested-slot-pill {
+    background: #FFFFFF;
+    border: 1px solid #DC2626;
+    color: #B91C1C;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.hyrr-suggested-slot-pill:hover {
+    background: #DC2626;
+    color: #FFFFFF;
+}
+
+.hyrr-avail-tabs {
+    display: flex;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 14px;
+    gap: 8px;
+}
+
+.hyrr-avail-tab {
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #64748B;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+}
+
+.hyrr-avail-tab.active {
+    color: #2563EB;
+    border-bottom-color: #2563EB;
+}
+
+.hyrr-avail-day-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 1fr 40px;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #F1F5F9;
+    font-size: 0.85rem;
+}
+
+.hyrr-avail-day-name {
+    font-weight: 600;
+    color: #334155;
+}
+
+/* ==========================================================================
+   MODULE 10: RESCHEDULING, CANCELLATION & ATTENDANCE MANAGEMENT
+   ========================================================================== */
+
+.hyrr-att-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.hyrr-att-badge.pending {
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #CBD5E1;
+}
+
+.hyrr-att-badge.present {
+    background: #DCFCE7;
+    color: #16A34A;
+    border: 1px solid #BBF7D0;
+}
+
+.hyrr-att-badge.absent {
+    background: #FEE2E2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+}
+
+.hyrr-att-badge.late {
+    background: #FEF3C7;
+    color: #D97706;
+    border: 1px solid #FDE68A;
+}
+
+.hyrr-att-badge.excused {
+    background: #DBEAFE;
+    color: #2563EB;
+    border: 1px solid #BFDBFE;
+}
+
+.hyrr-att-badge.no_show, .hyrr-att-badge.noshow {
+    background: #F3E8FF;
+    color: #9333EA;
+    border: 1px solid #E9D5FF;
+}
+
+.hyrr-attendance-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.hyrr-att-btn {
+    padding: 2px 6px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    border-radius: 4px;
+    border: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.hyrr-att-btn:hover {
+    background: #F8FAFC;
+    border-color: #CBD5E1;
+}
+
+.hyrr-att-btn.present:hover {
+    background: #DCFCE7;
+    color: #15803D;
+    border-color: #86EFAC;
+}
+
+.hyrr-att-btn.absent:hover {
+    background: #FEE2E2;
+    color: #B91C1C;
+    border-color: #FCA5A5;
+}
+
+.hyrr-att-btn.late:hover {
+    background: #FEF3C7;
+    color: #B45309;
+    border-color: #FCD34D;
+}
+
+.hyrr-att-btn.excused:hover {
+    background: #DBEAFE;
+    color: #1D4ED8;
+    border-color: #93C5FD;
+}
+
+.hyrr-att-btn.no-show:hover {
+    background: #F3E8FF;
+    color: #7E22CE;
+    border-color: #D8B4FE;
+}
+
+.hyrr-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    margin-top: 10px;
+}
+
+.hyrr-history-table th {
+    background: #F8FAFC;
+    color: #64748B;
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.hyrr-history-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #F1F5F9;
+    color: #1E293B;
+}
+
+.hyrr-history-table tr:hover td {
+    background: #F8FAFC;
+}
+
+/* ==========================================================================
+   MODULE 11: TIME ZONES, EXTERNAL CALENDAR SYNC & PROVIDERS
+   ========================================================================== */
+
+.hyrr-provider-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.hyrr-provider-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.hyrr-provider-card:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.hyrr-provider-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.hyrr-provider-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hyrr-provider-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    background: #F1F5F9;
+}
+
+.hyrr-provider-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.hyrr-provider-status {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 9999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.hyrr-provider-status.connected {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.hyrr-provider-status.disconnected {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+.hyrr-provider-status.expired {
+    background: #FEF3C7;
+    color: #B45309;
+}
+
+.hyrr-provider-status.error {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+.hyrr-provider-body {
+    font-size: 0.82rem;
+    color: #475569;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.hyrr-provider-meta-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px dashed #F1F5F9;
+}
+
+.hyrr-provider-meta-label {
+    color: #94A3B8;
+    font-weight: 500;
+}
+
+.hyrr-provider-meta-val {
+    color: #1E293B;
+    font-weight: 600;
+}
+
+.hyrr-provider-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hyrr-tz-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+}
+
+.hyrr-tz-time-now {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0F172A;
+    font-variant-numeric: tabular-nums;
+}
+
+.hyrr-tz-dst-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: #FEF3C7;
+    color: #B45309;
+}
+
+.hyrr-tz-converter-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 16px;
+}
+
+.hyrr-tz-converter-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hyrr-tz-result-pill {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1E293B;
+}
+
+.hyrr-sync-status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.hyrr-sync-status-indicator.synced {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.hyrr-sync-status-indicator.pending {
+    background: #FEF9C3;
+    color: #854D0E;
+}
+
+.hyrr-sync-status-indicator.failed {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+/* ==========================================================================
+   MODULE 12: NOTIFICATIONS & REMINDERS STYLES
+   ========================================================================== */
+.hyrr-reminder-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 4px;
+    background: #EEF2FF;
+    color: #4F46E5;
+}
+
+.hyrr-reminder-status {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 4px;
+    text-transform: uppercase;
+}
+
+.hyrr-reminder-status.pending {
+    background: #FEF9C3;
+    color: #854D0E;
+}
+
+.hyrr-reminder-status.sent {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.hyrr-reminder-status.failed {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.hyrr-reminder-status.cancelled {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+.hyrr-reminder-status.processing {
+    background: #E0E7FF;
+    color: #3730A3;
+}
+
+.hyrr-notif-modal-container {
+    padding: 8px 0;
+}
+
+/* ==========================================================================
+   MODULE 13: VIDEO MEETINGS, LOCATIONS & MEETING LINKS STYLES
+   ========================================================================== */
+.hyrr-meeting-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.hyrr-meeting-badge.video {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+}
+
+.hyrr-meeting-badge.in_person {
+    background: #F0FDF4;
+    color: #15803D;
+    border: 1px solid #BBF7D0;
+}
+
+.hyrr-meeting-badge.phone {
+    background: #FFFBEB;
+    color: #B45309;
+    border: 1px solid #FDE68A;
+}
+
+.hyrr-meeting-badge.other {
+    background: #F8FAFC;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+}
+
+.hyrr-meeting-card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 10px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.hyrr-meeting-card.confirmed {
+    border-left: 4px solid #2563EB;
+}
+
+.hyrr-meeting-card.pending {
+    border-left: 4px solid #F59E0B;
+}
+
+.hyrr-meeting-card.failed {
+    border-left: 4px solid #EF4444;
+}
+
+.hyrr-meeting-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.hyrr-meeting-provider-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #1E293B;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hyrr-meeting-join-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #2563EB;
+    color: #FFFFFF !important;
+    font-weight: 600;
+    font-size: 0.88rem;
+    padding: 9px 18px;
+    border-radius: 6px;
+    text-decoration: none !important;
+    transition: background 0.15s ease, transform 0.1s ease;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+    width: fit-content;
+}
+
+.hyrr-meeting-join-btn:hover {
+    background: #1D4ED8;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+}
+
+.hyrr-meeting-details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    font-size: 0.8rem;
+    color: #475569;
+}
+
+.hyrr-meeting-detail-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.hyrr-meeting-detail-item strong {
+    color: #0F172A;
+    font-weight: 600;
+    margin-bottom: 2px;
+}
+
+.hyrr-meeting-error-banner {
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-radius: 6px;
+    padding: 10px 12px;
+    color: #991B1B;
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+/* =========================================================================
+   MODULE 14: ADMINISTRATION, AUDIT LOGS & ANALYTICS
+   ========================================================================= */
+
+.hyrr-admin-tabs-bar {
+    display: flex;
+    gap: 8px;
+    border-bottom: 2px solid #E2E8F0;
+    margin-bottom: 20px;
+}
+
+.hyrr-admin-tab-btn {
+    padding: 10px 18px;
+    border: none;
+    background: transparent;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #64748B;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.15s ease;
+}
+
+.hyrr-admin-tab-btn:hover {
+    color: #2563EB;
+}
+
+.hyrr-admin-tab-btn.active {
+    color: #2563EB;
+    border-bottom-color: #2563EB;
+}
+
+.hyrr-admin-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.hyrr-admin-kpi-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 16px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.hyrr-admin-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+}
+
+.hyrr-admin-kpi-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748B;
+    margin-bottom: 8px;
+}
+
+.hyrr-admin-kpi-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1;
+    margin-bottom: 8px;
+}
+
+.hyrr-admin-kpi-sub {
+    font-size: 0.78rem;
+    color: #64748B;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hyrr-admin-audit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    color: #334155;
+}
+
+.hyrr-admin-audit-table th {
+    background: #F8FAFC;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 700;
+    color: #475569;
+    border-bottom: 2px solid #E2E8F0;
+}
+
+.hyrr-admin-audit-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #F1F5F9;
+    vertical-align: middle;
+}
+
+.hyrr-admin-audit-table tr:hover {
+    background: #F8FAFC;
+}
+
+.hyrr-badge-allowed {
+    background: #DCFCE7;
+    color: #166534;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.72rem;
+}
+
+.hyrr-badge-denied {
+    background: #FEE2E2;
+    color: #991B1B;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.72rem;
+}
+
+.hyrr-badge-violation {
+    background: #7F1D1D;
+    color: #FFFFFF;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.72rem;
+}
+
+.hyrr-badge-healthy {
+    background: #DCFCE7;
+    color: #166534;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.72rem;
+}
+
+.hyrr-badge-degraded {
+    background: #FEF3C7;
+    color: #92400E;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.72rem;
+}
+
+.hyrr-badge-unconfigured {
+    background: #F1F5F9;
+    color: #64748B;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.72rem;
+}
+
+.hyrr-chart-bar-container {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 120px;
+    padding: 10px 0;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 12px;
+}
+
+.hyrr-chart-bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    justify-content: flex-end;
+}
+
+.hyrr-chart-bar {
+    width: 100%;
+    max-width: 28px;
+    background: #2563EB;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.3s ease;
+}
+
+.hyrr-chart-bar-label {
+    font-size: 0.68rem;
+    color: #64748B;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   MODULE 19: ADVANCED CALENDAR VIEWS & PERSONALIZATION STYLES
+   ========================================================================== */
+
+/* Compact Density */
+.hyrr-cal-compact .hyrr-cal-cell {
+    min-height: 68px !important;
+    padding: 2px !important;
+}
+
+.hyrr-cal-compact .hyrr-cal-event-pill {
+    padding: 1px 4px !important;
+    font-size: 0.72rem !important;
+    margin-bottom: 2px !important;
+}
+
+.hyrr-cal-compact .hyrr-cal-agenda-card {
+    padding: 8px 12px !important;
+}
+
+.hyrr-cal-compact .hyrr-cal-agenda-time-box {
+    padding: 4px 8px !important;
+}
+
+/* Active Filter Counter Badge */
+.hyrr-cal-filter-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    padding: 0 5px;
+    margin-left: 6px;
+    letter-spacing: 0;
+}
+
+/* Preferences Modal */
+.hyrr-pref-modal-card {
+    max-width: 620px;
+    width: 95%;
+}
+
+.hyrr-pref-modal-subtitle {
+    font-size: 0.85rem;
+    color: #64748B;
+    margin: 4px 0 0 0;
+}
+
+.hyrr-pref-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 14px;
+}
+
+.hyrr-pref-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.hyrr-pref-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hyrr-pref-field label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.hyrr-pref-switches {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #F8FAFC;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+}
+
+.hyrr-pref-checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.84rem;
+    color: #334155;
+}
+
+.hyrr-pref-checkbox-row input[type="checkbox"] {
+    margin-top: 3px;
+    cursor: pointer;
+    accent-color: #2563EB;
+}
+
+.hyrr-pref-feedback {
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.hyrr-pref-feedback.error {
+    background: #FEF2F2;
+    border: 1px solid #FCA5A5;
+    color: #991B1B;
+}
+
+.hyrr-pref-feedback.success {
+    background: #F0FDF4;
+    border: 1px solid #86EFAC;
+    color: #166534;
+}
+
+/* Timeline & Team Workload View */
+.hyrr-cal-timeline-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    background: #FFFFFF;
+    border-radius: 8px;
+}
+
+.hyrr-cal-timeline-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.hyrr-cal-timeline-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1E293B;
+    margin: 0;
+}
+
+.hyrr-cal-timeline-subtitle {
+    font-size: 0.85rem;
+    color: #64748B;
+    margin: 4px 0 0 0;
+}
+
+.hyrr-workload-summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.hyrr-workload-stat-chip {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    min-width: 140px;
+}
+
+.hyrr-workload-stat-chip.conflict {
+    background: #FEF2F2;
+    border-color: #FCA5A5;
+}
+
+.hyrr-workload-stat-num {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1E293B;
+}
+
+.hyrr-workload-stat-chip.conflict .hyrr-workload-stat-num {
+    color: #DC2626;
+}
+
+.hyrr-workload-stat-label {
+    font-size: 0.75rem;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.hyrr-timeline-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+}
+
+.hyrr-timeline-table {
+    min-width: 950px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.hyrr-timeline-header-row {
+    display: grid;
+    grid-template-columns: 240px repeat(7, 1fr);
+    background: #F8FAFC;
+    border-bottom: 2px solid #E2E8F0;
+}
+
+.hyrr-timeline-member-col-header {
+    padding: 12px 16px;
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.hyrr-timeline-col-header {
+    padding: 10px 8px;
+    text-align: center;
+    border-left: 1px solid #E2E8F0;
+}
+
+.hyrr-timeline-col-header.today {
+    background: #EFF6FF;
+}
+
+.hyrr-timeline-col-day {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748B;
+}
+
+.hyrr-timeline-col-date {
+    display: block;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1E293B;
+}
+
+.hyrr-timeline-row {
+    display: grid;
+    grid-template-columns: 240px repeat(7, 1fr);
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.hyrr-timeline-member-cell {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #FFFFFF;
+}
+
+.hyrr-timeline-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #E0E7FF;
+    color: #3730A3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.hyrr-timeline-member-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.hyrr-timeline-member-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1E293B;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+
+.hyrr-timeline-member-email {
+    font-size: 0.72rem;
+    color: #64748B;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+
+.hyrr-timeline-member-badge {
+    font-size: 0.7rem;
+    color: #2563EB;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.hyrr-timeline-lane-cell {
+    padding: 6px;
+    border-left: 1px solid #F1F5F9;
+    min-height: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hyrr-timeline-lane-cell.today {
+    background: #FAFCFF;
+}
+
+.hyrr-timeline-cell-empty {
+    height: 100%;
+}
+
+.hyrr-timeline-lane-card {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-left: 3px solid #2563EB;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.hyrr-timeline-lane-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+    border-color: #94A3B8;
+}
+
+.hyrr-timeline-lane-card.has-conflict {
+    border-left-color: #EF4444;
+    background: #FEF2F2;
+    border-color: #FCA5A5;
+}
+
+.hyrr-timeline-lane-time {
+    font-weight: 600;
+    color: #475569;
+    font-size: 0.72rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.hyrr-conflict-tag {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #DC2626;
+    background: #FEE2E2;
+    padding: 1px 4px;
+    border-radius: 4px;
+}
+
+.hyrr-timeline-lane-title {
+    font-weight: 600;
+    color: #1E293B;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hyrr-timeline-lane-cand {
+    color: #64748B;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Personal Timeline Grid */
+.hyrr-timeline-grid-personal {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+}
+
+.hyrr-timeline-day-col {
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    background: #FFFFFF;
+    overflow: hidden;
+}
+
+.hyrr-timeline-day-col.today {
+    border-color: #2563EB;
+}
+
+.hyrr-timeline-day-header {
+    padding: 8px 10px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.hyrr-timeline-day-name {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748B;
+}
+
+.hyrr-timeline-day-number {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1E293B;
+}
+
+.hyrr-timeline-day-body {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 120px;
+}
+
+.hyrr-timeline-event-card {
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+}
+
+.hyrr-timeline-event-card:hover {
+    filter: brightness(0.96);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.hyrr-timeline-event-time {
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.hyrr-timeline-event-title {
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.hyrr-timeline-event-round {
+    font-size: 0.68rem;
+    color: #64748B;
+}
+
+.hyrr-timeline-empty-slot {
+    font-size: 0.75rem;
+    color: #94A3B8;
+    text-align: center;
+    padding: 24px 0;
+}
+
+@media (max-width: 768px) {
+    .hyrr-pref-grid {
+        grid-template-columns: 1fr;
+    }
+    .hyrr-timeline-grid-personal {
+        grid-template-columns: 1fr;
+    }
+}
+
+

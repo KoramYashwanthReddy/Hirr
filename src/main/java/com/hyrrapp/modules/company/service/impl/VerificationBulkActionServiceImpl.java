@@ -175,7 +175,7 @@ public class VerificationBulkActionServiceImpl implements VerificationBulkAction
             }
         }
 
-        bulkItemResultRepository.saveAll(itemResults);
+        bulkItemResultRepository.saveAllAndFlush(itemResults);
 
         bulkOp.setProcessedItems(distinctCaseIds.size());
         bulkOp.setSuccessfulItems(successful);
@@ -191,8 +191,15 @@ public class VerificationBulkActionServiceImpl implements VerificationBulkAction
             bulkOp.setStatus(VerificationBulkOperationStatus.FAILED);
         }
 
-        bulkOp = bulkOperationRepository.save(bulkOp);
-        bulkOp.setItemResults(itemResults);
+        if (bulkOp.getItemResults() != null) {
+            bulkOp.getItemResults().clear();
+            bulkOp.getItemResults().addAll(itemResults);
+        }
+
+        VerificationBulkOperation saved = bulkOperationRepository.save(bulkOp);
+        if (saved != null) {
+            bulkOp = saved;
+        }
 
         log.info("Bulk operation {} ({}) finished: {} success, {} failed, {} skipped",
                 bulkOp.getOperationId(), bulkOp.getAction(), successful, failed, skipped);
@@ -443,15 +450,21 @@ public class VerificationBulkActionServiceImpl implements VerificationBulkAction
 
     private BulkOperationResponse mapToResponse(VerificationBulkOperation op, boolean includeResults) {
         List<BulkItemResultDto> itemDtos = null;
-        if (includeResults && op.getItemResults() != null) {
-            itemDtos = op.getItemResults().stream().map(item -> BulkItemResultDto.builder()
-                    .caseId(item.getCaseId())
-                    .caseNumber(item.getCaseNumber())
-                    .companyName(item.getCompanyName())
-                    .status(item.getStatus())
-                    .message(item.getMessage())
-                    .retryEligible(item.isRetryEligible())
-                    .build()).collect(Collectors.toList());
+        if (includeResults) {
+            List<VerificationBulkItemResult> items = op.getItemResults();
+            if (items == null || items.isEmpty()) {
+                items = bulkItemResultRepository.findByBulkOperationId(op.getId());
+            }
+            if (items != null) {
+                itemDtos = items.stream().map(item -> BulkItemResultDto.builder()
+                        .caseId(item.getCaseId())
+                        .caseNumber(item.getCaseNumber())
+                        .companyName(item.getCompanyName())
+                        .status(item.getStatus())
+                        .message(item.getMessage())
+                        .retryEligible(item.isRetryEligible())
+                        .build()).collect(Collectors.toList());
+            }
         }
 
         return BulkOperationResponse.builder()

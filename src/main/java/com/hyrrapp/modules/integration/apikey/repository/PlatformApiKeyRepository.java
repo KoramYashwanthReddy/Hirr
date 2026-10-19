@@ -32,7 +32,7 @@ public interface PlatformApiKeyRepository extends JpaRepository<PlatformApiKey, 
            "(:companyId IS NULL OR k.companyId = :companyId) AND " +
            "(:ownerUserId IS NULL OR k.ownerUserId = :ownerUserId) AND " +
            "(:status IS NULL OR k.status = :status) AND " +
-           "(:search IS NULL OR LOWER(k.name) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(k.keyIdentifier) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "(CAST(:search AS string) IS NULL OR LOWER(k.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(k.keyIdentifier) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))")
     Page<PlatformApiKey> searchKeys(
             @Param("scope") IntegrationScope scope,
             @Param("companyId") Long companyId,

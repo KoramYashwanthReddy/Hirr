@@ -34,6 +34,10 @@ public class NotificationPreferenceResponse {
     private boolean verificationNotificationsEnabled;
     private boolean deadlineReminderNotificationsEnabled;
 
+    private boolean calendarEventNotificationsEnabled;
+    private boolean calendarReminderNotificationsEnabled;
+    private int calendarReminderLeadTimeMinutes;
+
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
 

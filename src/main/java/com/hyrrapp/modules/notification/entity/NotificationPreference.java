@@ -74,6 +74,18 @@ public class NotificationPreference {
     @Builder.Default
     private boolean deadlineReminderNotificationsEnabled = true;
 
+    @Column(name = "calendar_event_notifications_enabled", nullable = false)
+    @Builder.Default
+    private boolean calendarEventNotificationsEnabled = true;
+
+    @Column(name = "calendar_reminder_notifications_enabled", nullable = false)
+    @Builder.Default
+    private boolean calendarReminderNotificationsEnabled = true;
+
+    @Column(name = "calendar_reminder_lead_time_minutes", nullable = false)
+    @Builder.Default
+    private int calendarReminderLeadTimeMinutes = 15;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

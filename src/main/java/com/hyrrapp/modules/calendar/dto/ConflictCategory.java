@@ -1,0 +1,12 @@
+package com.hyrrapp.modules.calendar.dto;
+
+public enum ConflictCategory {
+    EVENT_OVERLAP,
+    INTERVIEW_OVERLAP,
+    OUTSIDE_WORKING_HOURS,
+    UNAVAILABLE_EXCEPTION,
+    PARTICIPANT_UNAVAILABLE,
+    BUFFER_CONFLICT,
+    RESOURCE_UNAVAILABLE,
+    INVALID_TIME_RANGE
+}

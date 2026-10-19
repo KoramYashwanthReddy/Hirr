@@ -1,0 +1,472 @@
+/* =========================================================================
+   HIRRAPP MODULE 48: CUSTOMER BILLING CENTER & INVOICE CENTER STYLES
+   ========================================================================= */
+
+:root {
+    --bc-bg: #0f172a;
+    --bc-card-bg: #1e293b;
+    --bc-card-border: rgba(255, 255, 255, 0.08);
+    --bc-text: #f8fafc;
+    --bc-text-muted: #94a3b8;
+    --bc-primary: #3b82f6;
+    --bc-primary-hover: #2563eb;
+    --bc-success: #10b981;
+    --bc-warning: #f59e0b;
+    --bc-danger: #ef4444;
+    --bc-purple: #8b5cf6;
+}
+
+body.bc-body {
+    background-color: var(--bc-bg);
+    color: var(--bc-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+.bc-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+}
+
+/* Page Header & Account Selector */
+.bc-header-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--bc-card-border);
+}
+
+.bc-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem;
+    color: #fff;
+    letter-spacing: -0.02em;
+}
+
+.bc-subtitle {
+    font-size: 0.95rem;
+    color: var(--bc-text-muted);
+    margin: 0;
+}
+
+.bc-account-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: rgba(30, 41, 59, 0.7);
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--bc-card-border);
+}
+
+.bc-select {
+    background: #0f172a;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+}
+.bc-select:focus {
+    border-color: var(--bc-primary);
+}
+
+/* Overview Metric Cards Grid */
+.bc-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2.5rem;
+}
+
+.bc-card {
+    background: var(--bc-card-bg);
+    border: 1px solid var(--bc-card-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+.bc-card-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--bc-text-muted);
+    margin-bottom: 0.5rem;
+}
+
+.bc-card-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 0.35rem;
+}
+
+.bc-card-subtext {
+    font-size: 0.85rem;
+    color: var(--bc-text-muted);
+}
+
+/* Tabs */
+.bc-nav-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--bc-card-border);
+    padding-bottom: 0.75rem;
+    overflow-x: auto;
+}
+
+.bc-tab-btn {
+    background: transparent;
+    color: var(--bc-text-muted);
+    border: none;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.bc-tab-btn:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.bc-tab-btn.active {
+    color: #fff;
+    background: rgba(59, 130, 246, 0.15);
+    border-color: rgba(59, 130, 246, 0.3);
+}
+
+/* Filter Controls Toolbar */
+.bc-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.bc-filter-group {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.bc-search-input {
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+    padding: 0.5rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    min-width: 240px;
+}
+.bc-search-input:focus {
+    border-color: var(--bc-primary);
+    outline: none;
+}
+
+/* Tables */
+.bc-table-wrap {
+    background: var(--bc-card-bg);
+    border: 1px solid var(--bc-card-border);
+    border-radius: 12px;
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+}
+
+.bc-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.9rem;
+}
+
+.bc-table th {
+    background: rgba(15, 23, 42, 0.6);
+    color: var(--bc-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--bc-card-border);
+}
+
+.bc-table td {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    color: #e2e8f0;
+    vertical-align: middle;
+}
+
+.bc-table tr:hover td {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.bc-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85rem;
+    color: #93c5fd;
+    font-weight: 600;
+}
+
+/* Status Badges */
+.bc-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.bc-badge.green {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.bc-badge.yellow {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.bc-badge.red {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.bc-badge.purple {
+    background: rgba(139, 92, 246, 0.15);
+    color: #c084fc;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+.bc-badge.blue {
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+/* Action Buttons */
+.bc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+.bc-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+.bc-btn-primary {
+    background: var(--bc-primary);
+    border-color: var(--bc-primary);
+}
+.bc-btn-primary:hover {
+    background: var(--bc-primary-hover);
+}
+.bc-btn-sm {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.78rem;
+}
+
+/* Pagination */
+.bc-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    font-size: 0.85rem;
+    color: var(--bc-text-muted);
+}
+
+/* Modals */
+.bc-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s ease;
+}
+
+.bc-modal-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.bc-modal {
+    background: #1e293b;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    width: 90%;
+    max-width: 720px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 2rem;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    position: relative;
+}
+
+.bc-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--bc-card-border);
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.bc-modal-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0;
+}
+
+.bc-close-btn {
+    background: transparent;
+    border: none;
+    color: var(--bc-text-muted);
+    font-size: 1.4rem;
+    cursor: pointer;
+    line-height: 1;
+}
+.bc-close-btn:hover {
+    color: #fff;
+}
+
+/* Invoice Detail Presentation */
+.bc-inv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    background: rgba(15, 23, 42, 0.5);
+    padding: 1.25rem;
+    border-radius: 8px;
+    border: 1px solid var(--bc-card-border);
+}
+
+.bc-inv-entity h4 {
+    margin: 0 0 0.5rem;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: var(--bc-text-muted);
+    letter-spacing: 0.05em;
+}
+
+.bc-inv-entity p {
+    margin: 0.25rem 0;
+    font-size: 0.85rem;
+    color: #cbd5e1;
+}
+
+.bc-inv-totals-box {
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    background: rgba(15, 23, 42, 0.7);
+    border-radius: 8px;
+    border: 1px solid var(--bc-card-border);
+}
+
+.bc-inv-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    color: #94a3b8;
+}
+
+.bc-inv-row.total {
+    border-top: 1px solid var(--bc-card-border);
+    padding-top: 0.75rem;
+    margin-top: 0.75rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+.bc-hash-box {
+    margin-top: 1rem;
+    padding: 0.75rem;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: #64748b;
+    word-break: break-all;
+}
+
+/* Empty State */
+.bc-empty-state {
+    text-align: center;
+    padding: 3.5rem 1.5rem;
+    color: var(--bc-text-muted);
+}
+.bc-empty-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+.bc-empty-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .bc-header-wrap {
+        flex-direction: column;
+    }
+    .bc-account-selector {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .bc-inv-grid {
+        grid-template-columns: 1fr;
+    }
+}

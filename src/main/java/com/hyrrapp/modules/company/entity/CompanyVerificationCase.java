@@ -19,7 +19,9 @@ import java.util.List;
                 @Index(name = "idx_verif_cases_status", columnList = "status"),
                 @Index(name = "idx_verif_cases_current_stage", columnList = "current_stage"),
                 @Index(name = "idx_verif_cases_wf_ver", columnList = "workflow_version_id"),
-                @Index(name = "idx_verif_cases_comp_status", columnList = "company_id, status")
+                @Index(name = "idx_verif_cases_comp_status", columnList = "company_id, status"),
+                @Index(name = "idx_verif_cases_submitted_at", columnList = "submitted_at"),
+                @Index(name = "idx_verif_cases_reviewer", columnList = "assigned_reviewer_user_id")
         }
 )
 @Getter
@@ -109,6 +111,13 @@ public class CompanyVerificationCase {
     @Column(name = "version", nullable = false)
     @Builder.Default
     private Long version = 0L;
+
+    @Column(name = "last_synced_at")
+    private LocalDateTime lastSyncedAt;
+
+    @Column(name = "sync_status", length = 30)
+    @Builder.Default
+    private String syncStatus = "SYNCED";
 
     @OneToMany(mappedBy = "verificationCase", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sequence ASC")

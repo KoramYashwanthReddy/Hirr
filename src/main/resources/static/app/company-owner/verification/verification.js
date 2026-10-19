@@ -81,6 +81,23 @@ function bindEvents() {
     $('vp-save-stage').addEventListener('click', saveSelectedStageDraft);
     $('vp-stage-evidence-form').addEventListener('submit', uploadStageEvidence);
 
+    // Module 25: Verification Status Synchronization event binding
+    $('vp-sync-refresh-btn')?.addEventListener('click', async () => {
+        if (!state.companyId || state.busy) return;
+        const btn = $('vp-sync-refresh-btn');
+        btn.disabled = true;
+        btn.textContent = '↻ Syncing…';
+        try {
+            await verificationApi.reconcileStatus(state.companyId);
+            await loadWorkspace(state.companyId);
+        } catch (err) {
+            console.error('Reconciliation error:', err);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '↻ Sync';
+        }
+    });
+
     // Module 19: Communication Center event bindings
     $('vp-new-thread-btn')?.addEventListener('click', openNewThreadModal);
     $('vp-new-thread-close')?.addEventListener('click', closeNewThreadModal);
@@ -203,9 +220,39 @@ async function loadWorkspace(companyId) {
                 || authorizedStages.find(stage => stage.isApplicable)?.stageKey || null;
         }
         const infoData = unwrap(infoResponse);
-        renderWorkspace({ info: infoData, corrections: state.corrections, evidence: state.evidence, history: unwrap(historyResponse) || [] });
+        let syncData = null;
+        if (state.workflow?.caseId) {
+            try {
+                const syncResp = await verificationApi.getSyncStatus(state.workflow.caseId);
+                syncData = unwrap(syncResp);
+            } catch (e) {
+                // Ignore sync status fetch errors
+            }
+        }
+        try {
+            const jobResp = await verificationApi.getBackgroundJobs(companyId).catch(() => null);
+            if (jobResp) {
+                const jobPage = unwrap(jobResp);
+                const jobs = Array.isArray(jobPage?.content) ? jobPage.content : (Array.isArray(jobPage) ? jobPage : []);
+                const activeJob = jobs.find(j => j.status === 'QUEUED' || j.status === 'PROCESSING' || j.status === 'RETRY_WAIT');
+                const badge = $('vp-job-badge');
+                if (badge) {
+                    if (activeJob) {
+                        badge.hidden = false;
+                        badge.textContent = `⚙ ${activeJob.jobType} (${activeJob.status})`;
+                    } else {
+                        badge.hidden = true;
+                    }
+                }
+            }
+        } catch {
+            const badge = $('vp-job-badge');
+            if (badge) badge.hidden = true;
+        }
+        renderWorkspace({ info: infoData, corrections: state.corrections, evidence: state.evidence, history: unwrap(historyResponse) || [], sync: syncData });
         checkDuplicateSignals(infoData);
         await loadCommunicationCenter(companyId);
+        await loadAnalytics(companyId);
         $('vp-content').hidden = false;
         $('vp-state').hidden = true;
     } catch (error) {
@@ -227,6 +274,25 @@ function renderWorkspace(data) {
     text('vp-case-number', flow.caseNumber || overview.caseNumber || '');
     text('vp-status', status.replaceAll('_', ' '));
     $('vp-status').className = `vp-status ${statusClass(status)}`;
+
+    const syncBadge = $('vp-sync-badge');
+    const syncData = data?.sync;
+    if (syncBadge) {
+        if (syncData) {
+            if (syncData.inSync) {
+                syncBadge.className = 'vp-sync-badge';
+                syncBadge.textContent = `● Synced (v${syncData.aggregateVersion != null ? syncData.aggregateVersion : 0})`;
+                syncBadge.title = syncData.syncMessage || 'In complete synchronization';
+            } else {
+                syncBadge.className = 'vp-sync-badge is-drift';
+                syncBadge.textContent = '⚠️ Drift detected';
+                syncBadge.title = syncData.syncMessage || 'Status drift detected. Click Sync to reconcile.';
+            }
+        } else {
+            syncBadge.className = 'vp-sync-badge';
+            syncBadge.textContent = '● Synced';
+        }
+    }
     text('vp-status-copy', statusCopy(status, policy.summaryMessage));
     text('vp-progress-text', `${pct}%`);
     $('vp-progressbar').setAttribute('aria-valuenow', String(pct));
@@ -2677,3 +2743,105 @@ function renderDuplicateBanner(data) {
         }
     }
 }
+
+// ============================================================
+// MODULE 27: VERIFICATION REPORTING & ADVANCED ANALYTICS
+// ============================================================
+
+async function loadAnalytics(companyId) {
+    if (!companyId || String(companyId) !== String(state.companyId)) return;
+    try {
+        const res = await verificationApi.getVerificationAnalytics(companyId);
+        const data = unwrap(res);
+        renderAnalytics(data);
+    } catch (err) {
+        console.warn('Failed to load verification analytics:', err);
+    }
+}
+
+function renderAnalytics(data) {
+    if (!data) return;
+
+    const overview = data.overview;
+    if (overview) {
+        text('vp-kpi-total', overview.totalApplications || 0);
+        text('vp-kpi-backlog', `Backlog: ${overview.backlogCount || 0}`);
+        text('vp-kpi-approval-rate', `${overview.approvalRatePercent || 0}%`);
+        text('vp-kpi-rejection-rate', `Rejection rate: ${overview.rejectionRatePercent || 0}%`);
+        text('vp-kpi-turnaround', overview.averageTurnaroundHours ? `${overview.averageTurnaroundHours}h` : '—');
+        text('vp-kpi-median-turnaround', overview.medianTurnaroundHours ? `Median: ${overview.medianTurnaroundHours}h` : 'Median: —');
+    }
+
+    const sla = data.slaSummary;
+    if (sla) {
+        text('vp-kpi-sla-compliance', `${sla.slaComplianceRatePercent || 100}%`);
+        text('vp-kpi-sla-trackers', `Trackers active: ${sla.totalTrackers || 0}`);
+        text('vp-sla-ontrack', sla.onTrackCount || 0);
+        text('vp-sla-approaching', sla.approachingDeadlineCount || 0);
+        text('vp-sla-overdue', (sla.overdueCount || 0) + (sla.escalatedCount || 0));
+        text('vp-sla-completed', sla.completedCount || 0);
+    }
+
+    const doc = data.documentCompleteness;
+    if (doc) {
+        text('vp-kpi-doc-completeness', `${doc.completenessRatePercent || 0}%`);
+        text('vp-kpi-doc-approved', `Verified: ${doc.approvedDocuments || 0} / ${doc.totalDocuments || 0}`);
+    }
+
+    const distList = $('vp-status-dist-list');
+    if (distList && Array.isArray(data.statusDistribution)) {
+        distList.replaceChildren();
+        const activeDist = data.statusDistribution.filter(d => d.count > 0);
+        if (activeDist.length === 0) {
+            distList.append(empty('No status transitions recorded yet.'));
+        } else {
+            activeDist.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'vp-status-dist-row';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = item.displayName || item.status;
+
+                const barWrap = document.createElement('div');
+                barWrap.className = 'vp-status-dist-bar-wrap';
+                const bar = document.createElement('div');
+                bar.className = 'vp-status-dist-bar';
+                bar.style.width = `${Math.min(100, Math.max(5, item.percentage))}%`;
+                barWrap.append(bar);
+
+                const countSpan = document.createElement('strong');
+                countSpan.textContent = `${item.count} (${item.percentage}%)`;
+
+                row.append(nameSpan, barWrap, countSpan);
+                distList.append(row);
+            });
+        }
+    }
+}
+
+// Wire up Module 27 UI buttons
+const exportCasesBtn = $('vp-export-csv-btn');
+if (exportCasesBtn) {
+    exportCasesBtn.addEventListener('click', () => {
+        if (!state.companyId) return;
+        const url = verificationApi.exportVerificationCasesUrl(state.companyId);
+        window.location.href = url;
+    });
+}
+
+const refreshAnalyticsBtn = $('vp-refresh-analytics');
+if (refreshAnalyticsBtn) {
+    refreshAnalyticsBtn.addEventListener('click', async () => {
+        if (!state.companyId) return;
+        refreshAnalyticsBtn.disabled = true;
+        try {
+            await loadAnalytics(state.companyId);
+            showToast('Analytics refreshed.');
+        } catch (e) {
+            showToast(safeError(e));
+        } finally {
+            refreshAnalyticsBtn.disabled = false;
+        }
+    });
+}
+

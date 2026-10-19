@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hirr Premium — Upgrade Your Career | HirrApp Candidate Portal</title>
+    <title>Hirr Premium — Upgrade & Subscription Plans | HirrApp</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
     <!-- Auth Guard -->
@@ -32,6 +32,9 @@
 
     <main class="upg-main-wrapper">
 
+        <!-- Active Recovery / Interrupted Checkout Alert Banner -->
+        <div id="upg-checkout-recovery-banner" class="upg-recovery-banner" style="display: none;" role="region" aria-label="Interrupted checkout recovery"></div>
+
         <!-- Centered Hero Banner Section -->
         <section class="upg-hero-section">
             <h1 class="upg-hero-title">
@@ -39,21 +42,33 @@
             </h1>
 
             <p class="upg-hero-lead">
-                Join millions of members using Premium to get hired, stand out to recruiters, and unlock AI application insights.
+                Accelerate hiring, stand out to recruiters, unlock AI candidate analytics, and empower your entire recruiting organization.
             </p>
 
             <!-- Trust Guarantee Chips -->
             <div class="upg-trust-chips">
                 <span class="upg-trust-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> 7-day free trial</span>
                 <span class="upg-trust-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Cancel online anytime</span>
-                <span class="upg-trust-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Zero risk guarantee</span>
+                <span class="upg-trust-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Server-verified security</span>
+            </div>
+
+            <!-- Audience Switch Tabs: Individual vs Company -->
+            <div class="upg-audience-tabs" role="tablist" aria-label="Subscription plan audience">
+                <button type="button" class="upg-audience-tab active" id="tab-audience-user" role="tab" aria-selected="true" onclick="window.setPlanAudience('INDIVIDUAL_USER')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Candidates & Job Seekers</span>
+                </button>
+                <button type="button" class="upg-audience-tab" id="tab-audience-company" role="tab" aria-selected="false" onclick="window.setPlanAudience('COMPANY')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M14 8h1"/><path d="M14 12h1"/><path d="M14 16h1"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/></svg>
+                    <span>Teams & Hiring Companies</span>
+                </button>
             </div>
 
             <!-- Billing Toggle Switch Bar -->
             <div class="upg-billing-toggle-container">
-                <span class="upg-toggle-label" id="label-monthly">Monthly</span>
+                <span class="upg-toggle-label" id="label-monthly">Monthly Billed</span>
                 <label class="upg-toggle-switch">
-                    <input type="checkbox" id="upg-billing-checkbox" checked>
+                    <input type="checkbox" id="upg-billing-checkbox" checked aria-label="Toggle annual billing discount">
                     <span class="upg-slider"></span>
                 </label>
                 <span class="upg-toggle-label active" id="label-yearly">
@@ -63,150 +78,17 @@
             </div>
         </section>
 
-        <!-- 3 Pricing Cards Grid -->
-        <section class="upg-plans-grid" id="upg-plans-grid">
-            
-            <!-- Plan 1: Basic (Free) -->
-            <div class="upg-plan-card">
-                <div class="upg-plan-header">
-                    <span class="upg-plan-tag basic">CURRENT PLAN</span>
-                    <h3 class="upg-plan-name">Basic</h3>
-                    <p class="upg-plan-desc">Essential job searching and standard application submission.</p>
-                </div>
-
-                <div class="upg-plan-price-box">
-                    <div class="upg-price-val">₹0</div>
-                    <div class="upg-price-period">Free forever</div>
-                </div>
-
-                <button class="upg-plan-btn disabled" disabled>Current Active Plan</button>
-
-                <div class="upg-features-list">
-                    <div class="upg-feature-title">Includes:</div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>Apply to public job openings</span>
-                    </div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>Standard candidate profile page</span>
-                    </div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>Basic job search filtering</span>
-                    </div>
-                    <div class="upg-feature-item muted">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                        <span>Direct Hiring Manager InMail</span>
-                    </div>
-                    <div class="upg-feature-item muted">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#CBD5E1" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                        <span>See who viewed your profile</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Plan 2: Career Pro (Recommended Highlight Card) -->
-            <div class="upg-plan-card pro featured">
-                <div class="upg-featured-ribbon">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="#0A66C2" stroke="#0A66C2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    RECOMMENDED FOR YOU
-                </div>
-
-                <div class="upg-plan-header">
-                    <span class="upg-plan-tag pro">BEST VALUE</span>
-                    <h3 class="upg-plan-name">Career Pro</h3>
-                    <p class="upg-plan-desc">For active job seekers who want interview calls fast.</p>
-                </div>
-
-                <div class="upg-plan-price-box">
-                    <div class="upg-price-wrap">
-                        <span class="upg-currency">₹</span>
-                        <span class="upg-price-val highlight" id="pro-price-num">1,271</span>
-                        <span class="upg-period">/ mo</span>
-                    </div>
-                    <div class="upg-price-subtext" id="pro-billing-subtext">Billed annually at ₹15,252 (Save 20%)</div>
-                </div>
-
-                <button class="upg-plan-btn primary" id="btn-upgrade-pro" onclick="window.openCheckoutModal('pro')">
-                    Start 7-Day Free Trial
-                </button>
-
-                <div class="upg-features-list">
-                    <div class="upg-feature-title">Everything in Basic, plus:</div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>Stand out to recruiters with 2.6x profile views</span>
-                    </div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>5 Direct InMail Messages per month to hiring managers</span>
-                    </div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>See full list of who viewed your profile in 90 days</span>
-                    </div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>AI Resume ATS Keyword Match & Optimization</span>
-                    </div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>Featured Applicant Priority Badge on job applications</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Plan 3: Executive Pro -->
-            <div class="upg-plan-card executive">
-                <div class="upg-plan-header">
-                    <span class="upg-plan-tag exec">EXECUTIVE CAREER</span>
-                    <h3 class="upg-plan-name">Executive Pro</h3>
-                    <p class="upg-plan-desc">For senior leads, managers & executives seeking 1-on-1 coaching.</p>
-                </div>
-
-                <div class="upg-plan-price-box">
-                    <div class="upg-price-wrap">
-                        <span class="upg-currency">₹</span>
-                        <span class="upg-price-val" id="exec-price-num">3,199</span>
-                        <span class="upg-period">/ mo</span>
-                    </div>
-                    <div class="upg-price-subtext" id="exec-billing-subtext">Billed annually at ₹38,388</div>
-                </div>
-
-                <button class="upg-plan-btn outline" onclick="window.openCheckoutModal('executive')">
-                    Upgrade to Executive
-                </button>
-
-                <div class="upg-features-list">
-                    <div class="upg-feature-title">Everything in Career Pro, plus:</div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>15 Direct InMail Messages to recruiters per month</span>
-                    </div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0A66C2" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>1-on-1 Mock Tech Interview Session with Staff Lead</span>
-                    </div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>Dedicated Career Advisor & Executive Profile Branding</span>
-                    </div>
-                    <div class="upg-feature-item">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                        <span>Top 1% Verified Applicant Distinction Badge</span>
-                    </div>
-                </div>
-            </div>
-
+        <!-- Dynamic Pricing Cards Grid -->
+        <section class="upg-plans-grid" id="upg-plans-grid" aria-live="polite">
+            <div class="upg-loading-placeholder">Loading available subscription plans...</div>
         </section>
 
-        <!-- Social Proof Stats & Testimonials Card Banner -->
+        <!-- Social Proof Stats & Metrics Banner -->
         <section class="upg-social-proof-banner">
             <div class="upg-section-header">
-                <span class="upg-mini-tag">MEMBER SUCCESS STORIES</span>
-                <h2 class="upg-section-title">Members get hired faster with Premium</h2>
-                <p class="upg-section-subtitle">Over 90% of members report accelerated interview invitations after upgrading.</p>
+                <span class="upg-mini-tag">PROVEN IMPACT</span>
+                <h2 class="upg-section-title">Members & Teams get results faster</h2>
+                <p class="upg-section-subtitle">Over 90% of members report accelerated outcomes after upgrading.</p>
             </div>
 
             <!-- 4 Metrics Row -->
@@ -228,56 +110,14 @@
                     <div class="upg-metric-desc">Member satisfaction rating</div>
                 </div>
             </div>
-
-            <!-- Testimonial Cards Grid (3 Columns) -->
-            <div class="upg-testimonials-grid">
-                <div class="upg-testimonial-card">
-                    <div class="upg-testi-user">
-                        <div class="upg-testi-avatar" style="background:#0A66C2;">RS</div>
-                        <div class="upg-testi-info">
-                            <div class="upg-testi-name">Rahul Sharma</div>
-                            <div class="upg-testi-role">Senior Java Developer at Google</div>
-                        </div>
-                    </div>
-                    <p class="upg-testi-quote">
-                        "The Featured Applicant badge and direct InMail messaging made all the difference. I got 4 interview calls within 10 days of starting my trial!"
-                    </p>
-                </div>
-
-                <div class="upg-testimonial-card">
-                    <div class="upg-testi-user">
-                        <div class="upg-testi-avatar" style="background:#059669;">PN</div>
-                        <div class="upg-testi-info">
-                            <div class="upg-testi-name">Pooja Nair</div>
-                            <div class="upg-testi-role">Product Manager at Microsoft</div>
-                        </div>
-                    </div>
-                    <p class="upg-testi-quote">
-                        "AI Resume Matcher highlighted missing keywords in my resume. Once I updated it, recruiters started reaching out to me directly."
-                    </p>
-                </div>
-
-                <div class="upg-testimonial-card">
-                    <div class="upg-testi-user">
-                        <div class="upg-testi-avatar" style="background:#7C3AED;">AK</div>
-                        <div class="upg-testi-info">
-                            <div class="upg-testi-name">Anand Kulkarni</div>
-                            <div class="upg-testi-role">Frontend Lead at Swiggy</div>
-                        </div>
-                    </div>
-                    <p class="upg-testi-quote">
-                        "Seeing full salary insights allowed me to negotiate a 35% higher offer. Premium pays for itself multiple times over!"
-                    </p>
-                </div>
-            </div>
         </section>
 
         <!-- Detailed Feature Comparison Matrix -->
         <section class="upg-comparison-section">
             <div class="upg-section-header">
-                <span class="upg-mini-tag">COMPARE ALL FEATURES</span>
-                <h2 class="upg-section-title">Find the plan that fits your career goals</h2>
-                <p class="upg-section-subtitle">Side-by-side capability breakdown across all HirrApp membership tiers.</p>
+                <span class="upg-mini-tag">COMPARE ALL CAPABILITIES</span>
+                <h2 class="upg-section-title">Transparent feature comparison</h2>
+                <p class="upg-section-subtitle">Side-by-side capability breakdown across Hirr membership tiers.</p>
             </div>
 
             <div class="upg-table-wrapper">
@@ -285,9 +125,9 @@
                     <thead>
                         <tr>
                             <th class="feature-col">FEATURE CAPABILITIES</th>
-                            <th class="plan-col">BASIC</th>
-                            <th class="plan-col pro-col">CAREER PRO</th>
-                            <th class="plan-col">EXECUTIVE</th>
+                            <th class="plan-col">BASIC (FREE)</th>
+                            <th class="plan-col pro-col">CAREER PRO / TEAM</th>
+                            <th class="plan-col">EXECUTIVE / ENTERPRISE</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -301,13 +141,13 @@
                             <td><span class="table-badge gold">5x Top Priority</span></td>
                         </tr>
                         <tr>
-                            <td class="feature-col">Direct InMail Messages to Hiring Managers</td>
+                            <td class="feature-col">Direct InMail Messages</td>
                             <td><span class="table-cross">&times;</span></td>
                             <td class="pro-col"><span>5 / month</span></td>
                             <td><span>15 / month</span></td>
                         </tr>
                         <tr>
-                            <td class="feature-col">See Who Viewed Your Profile</td>
+                            <td class="feature-col">Profile Views History</td>
                             <td>Past 5 views</td>
                             <td class="pro-col"><span class="table-check">&check; Full 90 Days</span></td>
                             <td><span class="table-check">&check; Full 90 Days</span></td>
@@ -330,7 +170,7 @@
                         </tr>
 
                         <tr class="table-group-header">
-                            <td colspan="4">SALARY & INSIGHTS</td>
+                            <td colspan="4">SALARY & TEAM INSIGHTS</td>
                         </tr>
                         <tr>
                             <td class="feature-col">Salary Benchmarks & Compensation Insights</td>
@@ -339,7 +179,7 @@
                             <td><span class="table-check">&check; Full Analytics</span></td>
                         </tr>
                         <tr>
-                            <td class="feature-col">1-on-1 Mock Tech Interview Session</td>
+                            <td class="feature-col">1-on-1 Coaching / Dedicated Support</td>
                             <td><span class="table-cross">&times;</span></td>
                             <td class="pro-col"><span class="table-cross">&times;</span></td>
                             <td><span class="table-check">&check; 1 Session / mo</span></td>
@@ -366,8 +206,8 @@
         <section class="upg-faq-section">
             <div class="upg-section-header">
                 <span class="upg-mini-tag">FREQUENTLY ASKED QUESTIONS</span>
-                <h2 class="upg-section-title">Questions about Hirr Premium?</h2>
-                <p class="upg-section-subtitle">Everything you need to know about trial, billing, and cancellation.</p>
+                <h2 class="upg-section-title">Questions about Hirr Premium & Checkout?</h2>
+                <p class="upg-section-subtitle">Everything you need to know about trials, billing accounts, promotions, and cancellation.</p>
             </div>
 
             <div class="upg-faq-accordion">
@@ -377,7 +217,27 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="upg-faq-answer">
-                        <p>You get instant 100% full access to all Hirr Career Pro features for 7 days without paying a single rupee upfront. If you choose to continue after 7 days, your selected billing plan will activate automatically. You can cancel anytime before the trial ends with zero charges.</p>
+                        <p>You get instant full access to all plan capabilities for 7 days without paying upfront. If you choose to continue after 7 days, your selected billing plan will activate automatically. You can cancel anytime before the trial ends with zero charges.</p>
+                    </div>
+                </div>
+
+                <div class="upg-faq-item">
+                    <button class="upg-faq-question" onclick="window.toggleFaqItem(this)">
+                        <span>Can I bill to my company or organization?</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="upg-faq-answer">
+                        <p>Yes! During checkout you can select between your Personal Account and any Company billing account where you have Owner or Administrator privileges. Tax invoices with your company GSTIN/VAT details will be generated automatically.</p>
+                    </div>
+                </div>
+
+                <div class="upg-faq-item">
+                    <button class="upg-faq-question" onclick="window.toggleFaqItem(this)">
+                        <span>How are promotional coupons applied?</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="upg-faq-answer">
+                        <p>Enter any valid coupon code in the Order Summary during checkout. The server authoritatively validates eligibility, adjusts the discount line item, recalculates applicable taxes, and updates the payable amount in real-time.</p>
                     </div>
                 </div>
 
@@ -387,27 +247,7 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div class="upg-faq-answer">
-                        <p>Yes! There are no long-term contracts or lock-ins. You can downgrade, upgrade, or cancel your subscription anytime with 1-click directly from your Account Settings.</p>
-                    </div>
-                </div>
-
-                <div class="upg-faq-item">
-                    <button class="upg-faq-question" onclick="window.toggleFaqItem(this)">
-                        <span>What payment methods are supported?</span>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
-                    <div class="upg-faq-answer">
-                        <p>We accept all major payment options including UPI (Google Pay, PhonePe, Paytm), Credit Cards (Visa, MasterCard, Amex), Debit Cards, and Netbanking.</p>
-                    </div>
-                </div>
-
-                <div class="upg-faq-item">
-                    <button class="upg-faq-question" onclick="window.toggleFaqItem(this)">
-                        <span>How does the 2.6x Recruiter Visibility boost work?</span>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
-                    <div class="upg-faq-answer">
-                        <p>When recruiters search for candidates by skill or title on HirrApp Recruiter Search, Pro members are automatically featured at the top of search results with a gold Pro badge, leading to 2.6x higher profile views and direct recruiter messages.</p>
+                        <p>Yes. There are no lock-ins. You can upgrade, downgrade, or cancel your subscription anytime with 1-click directly from Account Settings.</p>
                     </div>
                 </div>
             </div>
@@ -415,80 +255,215 @@
 
     </main>
 
-    <!-- Interactive Checkout & Subscription Modal -->
-    <div class="upg-modal-overlay" id="upg-checkout-modal" style="display: none;">
+    <!-- ===================================================================== -->
+    <!-- UNIFIED SUBSCRIPTION CHECKOUT MODAL (STAGES 1, 2, 3) -->
+    <!-- ===================================================================== -->
+    <div class="upg-modal-overlay" id="upg-checkout-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-plan-title">
         <div class="upg-modal-box">
+
+            <!-- MODAL HEADER -->
             <div class="upg-modal-header">
                 <div class="upg-modal-title-row">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2" stroke="#0A66C2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    <h3 id="modal-plan-title">Subscribe to Hirr Pro</h3>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="#0A66C2" stroke="#0A66C2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <h3 id="modal-plan-title">Subscription Checkout</h3>
                 </div>
-                <button class="upg-modal-close-btn" onclick="window.closeCheckoutModal()">&times;</button>
+                <button type="button" class="upg-modal-close-btn" onclick="window.closeCheckoutModal()" aria-label="Close checkout">&times;</button>
             </div>
 
-            <div class="upg-modal-body">
-                <!-- Summary Card -->
-                <div class="upg-summary-card">
-                    <div class="upg-summary-row">
-                        <span class="upg-summary-label">Selected Membership</span>
-                        <span class="upg-summary-val" id="modal-plan-name">Career Pro (Annual Billed)</span>
+            <!-- ============================================================= -->
+            <!-- STAGE 1: CHECKOUT REVIEW & SUMMARY -->
+            <!-- ============================================================= -->
+            <div id="upg-stage-review" class="upg-checkout-stage">
+                <div class="upg-modal-body">
+                    
+                    <!-- Billing Account Selector -->
+                    <div class="upg-form-section">
+                        <label class="upg-form-label" for="upg-account-select">Billing Account</label>
+                        <select id="upg-account-select" class="upg-select-control" onchange="window.onBillingAccountChange()">
+                            <option value="">Loading eligible billing accounts...</option>
+                        </select>
+                        <div class="upg-form-hint" id="upg-account-hint">Invoices will be issued to this billing account.</div>
                     </div>
-                    <div class="upg-summary-row">
-                        <span class="upg-summary-label">7-Day Free Trial</span>
-                        <span class="upg-summary-val free">₹0.00 Today</span>
+
+                    <!-- Company Seats Stepper (Visible for Company audience) -->
+                    <div class="upg-form-section" id="upg-seats-section" style="display: none;">
+                        <label class="upg-form-label">Team Seats Allocation</label>
+                        <div class="upg-seats-stepper">
+                            <button type="button" class="upg-seat-btn" onclick="window.adjustSeats(-1)" aria-label="Decrease seats">&minus;</button>
+                            <input type="number" id="upg-seat-input" class="upg-seat-input" value="1" min="1" max="100" onchange="window.onSeatQuantityChange()">
+                            <button type="button" class="upg-seat-btn" onclick="window.adjustSeats(1)" aria-label="Increase seats">&plus;</button>
+                            <span class="upg-seat-unit-label" id="upg-seat-summary">1 seat included</span>
+                        </div>
                     </div>
-                    <div class="upg-summary-row">
-                        <span class="upg-summary-label">Billing Amount (after 7 days)</span>
-                        <span class="upg-summary-val price" id="modal-plan-price">₹15,252 / year (₹1,271/mo)</span>
+
+                    <!-- Authoritative Breakdown Card -->
+                    <div class="upg-summary-card">
+                        <div class="upg-summary-header">
+                            <div>
+                                <span class="upg-badge-pill" id="modal-plan-badge">PLAN</span>
+                                <strong id="modal-plan-name" style="font-size: 1rem; color: #0F172A; display: block; margin-top: 4px;">Selected Plan</strong>
+                            </div>
+                            <span class="upg-interval-badge" id="modal-interval-pill">Monthly</span>
+                        </div>
+
+                        <div class="upg-breakdown-table">
+                            <div class="upg-breakdown-row">
+                                <span class="label">Base Plan Subtotal</span>
+                                <span class="val" id="modal-base-amount">₹0.00</span>
+                            </div>
+                            <div class="upg-breakdown-row" id="row-seat-addon" style="display: none;">
+                                <span class="label" id="label-seat-addon">Additional Team Seats</span>
+                                <span class="val" id="modal-seat-amount">₹0.00</span>
+                            </div>
+                            <div class="upg-breakdown-row discount" id="row-discount" style="display: none;">
+                                <span class="label" id="label-discount">Promotional Discount</span>
+                                <span class="val" id="modal-discount-amount">-₹0.00</span>
+                            </div>
+                            <div class="upg-breakdown-row">
+                                <span class="label" id="label-tax">Estimated Taxes (GST 18%)</span>
+                                <span class="val" id="modal-tax-amount">₹0.00</span>
+                            </div>
+                            <div class="upg-breakdown-divider"></div>
+                            <div class="upg-breakdown-row total">
+                                <span class="label">Total Payable Today</span>
+                                <span class="val highlight" id="modal-total-amount">₹0.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Renewal / Trial Policy Note -->
+                        <div class="upg-policy-note" id="modal-policy-note">
+                            Includes 7-day free trial. Then renews automatically. Cancel online anytime.
+                        </div>
                     </div>
+
+                    <!-- Promo Code Entry Form -->
+                    <div class="upg-promo-box">
+                        <label class="upg-form-label" for="upg-promo-input">Have a Promotional Code?</label>
+                        <div class="upg-promo-row">
+                            <input type="text" id="upg-promo-input" class="upg-promo-input" placeholder="Enter coupon (e.g. PRO20, WELCOME50)" autocomplete="off">
+                            <button type="button" class="upg-promo-btn" id="btn-apply-promo" onclick="window.applyPromoCode()">Apply Code</button>
+                        </div>
+                        <div id="upg-promo-msg" class="upg-promo-feedback" style="display:none;" role="status"></div>
+                    </div>
+
+                    <!-- Payment Method Selector -->
+                    <div class="upg-form-section">
+                        <label class="upg-form-label">Payment Gateway</label>
+                        <div class="upg-payment-methods">
+                            <label class="upg-method-item selected">
+                                <input type="radio" name="payProvider" value="RAZORPAY" checked>
+                                <span class="upg-radio"></span>
+                                <span class="upg-method-name">Razorpay (Cards, UPI, Netbanking, Auto-Debit)</span>
+                            </label>
+                            <label class="upg-method-item">
+                                <input type="radio" name="payProvider" value="STRIPE">
+                                <span class="upg-radio"></span>
+                                <span class="upg-method-name">Stripe (International Cards & Wire)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Terms Acknowledgement Checkbox -->
+                    <div class="upg-terms-row">
+                        <label class="upg-checkbox-label">
+                            <input type="checkbox" id="upg-terms-checkbox" checked>
+                            <span>I agree to the <a href="/terms" target="_blank">Terms of Service</a>, recurring renewal terms, and understand I can cancel anytime.</span>
+                        </label>
+                    </div>
+
                 </div>
 
-                <!-- Payment Options Form -->
-                <div class="upg-payment-form">
-                    <label class="upg-form-label">Select Payment Method</label>
-                    <div class="upg-payment-methods">
-                        <label class="upg-method-item selected">
-                            <input type="radio" name="payMethod" value="upi" checked>
-                            <span class="upg-radio"></span>
-                            <span class="upg-method-name">UPI / GPay / PhonePe</span>
-                        </label>
-                        <label class="upg-method-item">
-                            <input type="radio" name="payMethod" value="card">
-                            <span class="upg-radio"></span>
-                            <span class="upg-method-name">Credit / Debit Card</span>
-                        </label>
-                        <label class="upg-method-item">
-                            <input type="radio" name="payMethod" value="netbanking">
-                            <span class="upg-radio"></span>
-                            <span class="upg-method-name">Netbanking</span>
-                        </label>
-                    </div>
-
-                    <!-- Promo Code Row -->
-                    <div class="upg-promo-row">
-                        <input type="text" id="upg-promo-input" class="upg-promo-input" placeholder="Promo code (e.g. PRO20)">
-                        <button type="button" class="upg-promo-btn" onclick="window.applyPromoCode()">Apply</button>
-                    </div>
-                    <div id="upg-promo-msg" style="font-size:0.75rem; margin-top:4px; display:none;"></div>
+                <!-- Stage 1 Footer -->
+                <div class="upg-modal-footer">
+                    <button type="button" class="upg-btn-cancel" onclick="window.closeCheckoutModal()">Cancel</button>
+                    <button type="button" class="upg-btn-subscribe" id="btn-confirm-subscribe" onclick="window.processUnifiedCheckout()">
+                        Proceed to Payment
+                    </button>
                 </div>
             </div>
 
-            <div class="upg-modal-footer">
-                <button type="button" class="upg-btn-cancel" onclick="window.closeCheckoutModal()">Cancel</button>
-                <button type="button" class="upg-btn-subscribe" id="btn-confirm-subscribe" onclick="window.processSubscription()">
-                    Start 7-Day Free Trial
-                </button>
+            <!-- ============================================================= -->
+            <!-- STAGE 2: PAYMENT PROCESSING & VERIFICATION -->
+            <!-- ============================================================= -->
+            <div id="upg-stage-processing" class="upg-checkout-stage" style="display: none;">
+                <div class="upg-modal-body text-center">
+                    <div class="upg-spinner-wrap">
+                        <div class="upg-spinner"></div>
+                    </div>
+                    <h4 class="upg-proc-title" id="proc-title">Processing Checkout...</h4>
+                    <p class="upg-proc-desc" id="proc-desc">Contacting secure payment orchestration engine and verifying credentials.</p>
+                    
+                    <div class="upg-proc-steps">
+                        <div class="proc-step active" id="pstep-1">1. Authoritative Pricing Snapshot</div>
+                        <div class="proc-step" id="pstep-2">2. Gateway Order Coordination</div>
+                        <div class="proc-step" id="pstep-3">3. Cryptographic Proof Verification</div>
+                    </div>
+
+                    <div id="upg-proc-error" class="upg-alert-error" style="display: none;"></div>
+                </div>
+
+                <div class="upg-modal-footer">
+                    <button type="button" class="upg-btn-cancel" id="btn-cancel-proc" onclick="window.cancelOngoingCheckout()">Cancel Transaction</button>
+                    <button type="button" class="upg-btn-subscribe" id="btn-retry-proc" style="display: none;" onclick="window.processUnifiedCheckout()">Retry Payment</button>
+                </div>
             </div>
+
+            <!-- ============================================================= -->
+            <!-- STAGE 3: SUBSCRIPTION CONFIRMATION -->
+            <!-- ============================================================= -->
+            <div id="upg-stage-confirmation" class="upg-checkout-stage" style="display: none;">
+                <div class="upg-modal-body text-center">
+                    <div class="upg-success-icon-wrap">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/></svg>
+                    </div>
+
+                    <h4 class="upg-success-title">Subscription Activated!</h4>
+                    <p class="upg-success-subtitle">Welcome to your new membership tier. All capabilities and entitlements have been provisioned immediately.</p>
+
+                    <div class="upg-receipt-box">
+                        <div class="receipt-row">
+                            <span class="label">Plan Activated:</span>
+                            <strong class="val" id="receipt-plan-name">Career Pro</strong>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">Subscription Reference:</span>
+                            <span class="val mono" id="receipt-sub-ref">SUB-2026-X01</span>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">Transaction Number:</span>
+                            <span class="val mono" id="receipt-tx-no">TX-8001</span>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">Amount Paid:</span>
+                            <span class="val" id="receipt-amount-paid">₹15,252.00</span>
+                        </div>
+                        <div class="receipt-row">
+                            <span class="label">Next Billing Date:</span>
+                            <span class="val" id="receipt-next-date">2027-10-18</span>
+                        </div>
+                        <div class="receipt-row" id="row-receipt-invoice">
+                            <span class="label">Tax Invoice:</span>
+                            <a href="#" target="_blank" class="val link" id="receipt-invoice-link">Download Invoice PDF</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="upg-modal-footer">
+                    <button type="button" class="upg-btn-cancel" onclick="window.location.href='/app/user/dashboard/'">Go to Dashboard</button>
+                    <button type="button" class="upg-btn-subscribe" onclick="window.location.reload()">Manage Subscription</button>
+                </div>
+            </div>
+
         </div>
     </div>
 
     <!-- Toast Notification -->
-    <div id="upg-toast-msg" class="upg-toast-notification" style="display: none;"></div>
+    <div id="upg-toast-msg" class="upg-toast-notification" style="display: none;" role="alert"></div>
 
     <!-- Footer Container Component -->
     <div id="user-footer"></div>
 
-    <!-- Inline Script Module with Immediate & DOMContentLoaded Fail-Safe Execution -->
+    <!-- Scripts -->
     <script type="module">
         import { initTopbar } from '/app/user/layout/topbar/topbar.js';
         import { initFooter } from '/app/user/layout/footer/footer.js';

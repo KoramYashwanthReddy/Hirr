@@ -67,6 +67,13 @@ public class SubscriptionPlanEntity {
     @Column(name = "effective_date")
     private LocalDateTime effectiveDate;
 
+    @Column(name = "current_version_number")
+    @Builder.Default
+    private Integer currentVersionNumber = 1;
+
+    @Column(name = "active_version_id")
+    private Long activeVersionId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

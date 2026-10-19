@@ -40,4 +40,70 @@ async function loadCandidateProfile(id) {
             </div>
         `).join('');
     }
+
+    await loadSimilarCandidates(id);
 }
+
+async function loadSimilarCandidates(id) {
+    const listEl = document.getElementById('cp-similar-list');
+    if (!listEl) return;
+
+    try {
+        const res = await candidateProfileApi.getSimilarCandidates(id);
+        const candidates = (res && res.content) ? res.content : [];
+
+        if (candidates.length === 0) {
+            listEl.innerHTML = `
+                <div style="color:#64748B; font-size:0.85rem; padding:12px; text-align:center; background:#F8FAFC; border-radius:8px;">
+                    No similar eligible professionals found for this candidate yet.
+                </div>
+            `;
+            return;
+        }
+
+        listEl.innerHTML = candidates.map(c => {
+            const initials = c.fullName ? c.fullName.split(' ').map(n=>n[0]).join('').substring(0, 2) : 'C';
+            const badgeClass = c.similarityScore >= 80 ? 'rc-sim-badge-high' : (c.similarityScore >= 65 ? 'rc-sim-badge-mod' : 'rc-sim-badge-low');
+            const skillsHtml = (c.sharedSkills && c.sharedSkills.length > 0)
+                ? c.sharedSkills.slice(0, 4).map(s => `<span class="rc-sim-skill-chip">${escapeHtml(s)}</span>`).join('')
+                : '<span style="font-size:0.72rem; color:#94A3B8;">Adjacent domain profile</span>';
+
+            return `
+                <div class="rc-sim-item">
+                    <div class="rc-sim-meta">
+                        <div class="rc-sim-avatar">${escapeHtml(initials)}</div>
+                        <div>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <h4 class="rc-sim-name">${escapeHtml(c.fullName)}</h4>
+                                <span class="rc-sim-badge ${badgeClass}">${Math.round(c.similarityScore)}% Similarity</span>
+                            </div>
+                            <div class="rc-sim-sub">${escapeHtml(c.headline || 'Software Professional')} • ${c.yearsOfExperience || 0} yrs exp • ${escapeHtml(c.location || 'Flexible')}</div>
+                            <div class="rc-sim-shared-skills">${skillsHtml}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <a href="/app/recruiter/candidate-profile/candidate-profile.html?id=${c.candidateId}" class="rc-btn-sm rc-btn-secondary" style="text-decoration:none;">View Profile</a>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        console.error('Failed loading similar professionals:', err);
+        listEl.innerHTML = `
+            <div style="color:#EF4444; font-size:0.85rem; padding:12px; text-align:center; background:#FEF2F2; border-radius:8px;">
+                Unable to load similar candidates at this moment.
+            </div>
+        `;
+    }
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+

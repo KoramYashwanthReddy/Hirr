@@ -1,0 +1,578 @@
+/* ==========================================================================
+   Career Growth & Skills Gap Styling (Module 15)
+   Consistent with HirrApp User Portal & LinkedIn-style design system
+   ========================================================================== */
+
+.cg-body {
+    background-color: #F3F4F6;
+    color: #1E293B;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.cg-container {
+    max-width: 1180px;
+    margin: 24px auto 48px;
+    padding: 0 16px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* --- Header Banner --- */
+.cg-header-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.cg-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.cg-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.cg-back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid #CBD5E1;
+    color: #475569;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.cg-back-btn:hover {
+    background: #F1F5F9;
+    color: #0A66C2;
+    border-color: #94A3B8;
+}
+
+.cg-page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.cg-page-subtitle {
+    font-size: 13.5px;
+    color: #64748B;
+    margin: 4px 0 0;
+}
+
+/* Target Career Selector Section */
+.cg-role-selector-wrap {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #F1F5F9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.cg-role-selector-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.cg-role-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.cg-role-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cg-role-chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: 500;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.cg-role-chip:hover {
+    border-color: #0A66C2;
+    color: #0A66C2;
+}
+
+.cg-role-chip.active {
+    background: #0A66C2;
+    border-color: #0A66C2;
+    color: #FFFFFF;
+    box-shadow: 0 2px 4px rgba(10, 102, 194, 0.2);
+}
+
+.cg-custom-role-input-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cg-custom-role-input {
+    padding: 7px 12px;
+    font-size: 13px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    outline: none;
+    width: 200px;
+}
+
+.cg-custom-role-input:focus {
+    border-color: #0A66C2;
+}
+
+.cg-btn-apply {
+    padding: 7px 14px;
+    background: #0A66C2;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* --- Section 2: Career Readiness Card --- */
+.cg-readiness-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.cg-readiness-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 28px;
+    align-items: center;
+}
+
+.cg-score-circle-box {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    border-right: 1px solid #F1F5F9;
+}
+
+.cg-score-value {
+    font-size: 48px;
+    font-weight: 800;
+    color: #0A66C2;
+    line-height: 1;
+}
+
+.cg-score-max {
+    font-size: 14px;
+    font-weight: 500;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+.cg-readiness-badge {
+    margin-top: 10px;
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+.cg-readiness-badge.ready {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.cg-readiness-badge.moderate {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.cg-readiness-badge.developing {
+    background: #F1F5F9;
+    color: #475569;
+}
+
+.cg-readiness-details {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cg-readiness-explanation {
+    font-size: 14px;
+    color: #334155;
+    line-height: 1.5;
+    margin: 0;
+    background: #F8FAFC;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border-left: 3px solid #0A66C2;
+}
+
+.cg-dimension-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cg-dim-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12.5px;
+}
+
+.cg-dim-name {
+    width: 170px;
+    color: #475569;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cg-dim-track {
+    flex: 1;
+    height: 8px;
+    background: #E2E8F0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.cg-dim-fill {
+    height: 100%;
+    background: #0A66C2;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+}
+
+.cg-dim-score {
+    width: 45px;
+    text-align: right;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+/* --- Section 3: Skill Gap Analysis Table --- */
+.cg-section-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.cg-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.cg-section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cg-table-wrapper {
+    overflow-x: auto;
+}
+
+.cg-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+}
+
+.cg-table th {
+    background: #F8FAFC;
+    color: #475569;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.cg-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #F1F5F9;
+    color: #1E293B;
+}
+
+.cg-table tr:hover td {
+    background: #F8FAFC;
+}
+
+.cg-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.cg-badge-req { background: #EEF2FF; color: #3730A3; }
+.cg-badge-pref { background: #F1F5F9; color: #475569; }
+
+.cg-badge-strong { background: #DCFCE7; color: #166534; }
+.cg-badge-partial { background: #FEF3C7; color: #92400E; }
+.cg-badge-related { background: #E0E7FF; color: #3730A3; }
+.cg-badge-missing { background: #FEE2E2; color: #991B1B; }
+.cg-badge-optional { background: #F3F4F6; color: #64748B; }
+
+.cg-badge-critical { background: #EF4444; color: #FFFFFF; }
+.cg-badge-high { background: #F97316; color: #FFFFFF; }
+.cg-badge-medium { background: #FBBF24; color: #78350F; }
+.cg-badge-low { background: #94A3B8; color: #FFFFFF; }
+
+.cg-btn-plan {
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid #0A66C2;
+    background: #FFFFFF;
+    color: #0A66C2;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cg-btn-plan:hover {
+    background: #0A66C2;
+    color: #FFFFFF;
+}
+
+/* --- Section 4: Recommended Skills Grid --- */
+.cg-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+}
+
+.cg-rec-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cg-rec-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    border-color: #CBD5E1;
+}
+
+.cg-rec-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+
+.cg-rec-skill-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.cg-rec-demand {
+    font-size: 11px;
+    font-weight: 600;
+    color: #0A66C2;
+    background: rgba(10, 102, 194, 0.08);
+    padding: 3px 8px;
+    border-radius: 12px;
+}
+
+.cg-rec-desc {
+    font-size: 12.5px;
+    color: #475569;
+    margin: 4px 0 10px;
+    line-height: 1.4;
+}
+
+.cg-rec-paths {
+    margin: 8px 0;
+    padding-left: 18px;
+    font-size: 11.5px;
+    color: #334155;
+}
+
+.cg-rec-paths li {
+    margin-bottom: 4px;
+}
+
+.cg-rec-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #F1F5F9;
+}
+
+/* --- Section 5: Learning Objectives / Goals --- */
+.cg-obj-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cg-obj-item {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.cg-obj-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.cg-obj-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.cg-obj-meta {
+    font-size: 12px;
+    color: #64748B;
+}
+
+.cg-obj-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cg-obj-status-select {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+    cursor: pointer;
+}
+
+.cg-btn-delete {
+    background: none;
+    border: none;
+    color: #94A3B8;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+}
+
+.cg-btn-delete:hover {
+    color: #EF4444;
+    background: #FEE2E2;
+}
+
+/* Progress Stats Bar */
+.cg-progress-bar-box {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #F8FAFC;
+    padding: 14px 20px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.cg-stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.cg-stat-num {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.cg-stat-label {
+    font-size: 11.5px;
+    color: #64748B;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+/* Responsive Rules */
+@media (max-width: 768px) {
+    .cg-readiness-layout {
+        grid-template-columns: 1fr;
+    }
+    .cg-score-circle-box {
+        border-right: none;
+        border-bottom: 1px solid #F1F5F9;
+        padding-bottom: 20px;
+    }
+    .cg-role-selector-wrap {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .cg-dim-name {
+        width: 130px;
+    }
+}

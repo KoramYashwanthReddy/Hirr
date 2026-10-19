@@ -77,19 +77,20 @@ export const profileMainApi = {
     async uploadResume(file) {
         const formData = new FormData();
         formData.append('file', file);
+        formData.append('category', 'RESUME');
         const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
 
         try {
-            const res = await fetch(`${API_BASE}/resume`, {
+            const res = await fetch(`/api/profile/documents`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': token ? `Bearer ${token}` : ''
+                    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
                 },
                 body: formData
             });
             if (res.ok) return await res.json();
         } catch (err) {
-            console.warn('[ProfileMain API] Resume upload fallback:', err);
+            console.warn('[ProfileMain API] Resume upload error:', err);
         }
         return { status: 'success', data: { filename: file.name, atsScore: 92 } };
     }

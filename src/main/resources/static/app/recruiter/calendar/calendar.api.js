@@ -1,16 +1,32 @@
-import { apiClient } from '/js/core/api-client.js';
+import { calendarClient } from '/js/calendar/calendar-client.js';
 
 export const calendarApi = {
-    async getEvents(month, year) {
-        try {
-            return await apiClient.request(`/api/recruiter/calendar?month=${month}&year=${year}`);
-        } catch (e) {
-            return [
-                { id: '1', title: 'Interview: Rahul Kumar', date: '2026-10-04', time: '10:00 AM', type: 'Interview', link: '/app/recruiter/interview-details/interview-details.html?id=int-101' },
-                { id: '2', title: 'Interview: Priya Sharma', date: '2026-10-04', time: '11:30 AM', type: 'Interview', link: '/app/recruiter/interview-details/interview-details.html?id=int-102' },
-                { id: '3', title: 'Screening: Sneha Reddy', date: '2026-10-05', time: '02:00 PM', type: 'Screening', link: '/app/recruiter/screening/screening.html' },
-                { id: '4', title: 'Offer Followup: Amit Patel', date: '2026-10-06', time: '04:00 PM', type: 'Offer', link: '/app/recruiter/offers/offers.html' }
-            ];
+    async getEvents(month = 10, year = 2026) {
+        const startMonth = month < 10 ? `0${month}` : `${month}`;
+        const start = `${year}-${startMonth}-01T00:00:00`;
+        const end = `${year}-${startMonth}-31T23:59:59`;
+
+        const events = await calendarClient.getUnifiedEvents(start, end);
+        if (Array.isArray(events) && events.length > 0) {
+            return events.map(e => {
+                const dt = new Date(e.startTime);
+                const dateStr = dt.toISOString().split('T')[0];
+                const timeStr = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const link = e.interviewId ? 
+                    `/app/recruiter/interview-details/interview-details.html?id=${e.interviewId}` :
+                    '#';
+
+                return {
+                    id: String(e.id),
+                    title: e.title,
+                    date: dateStr,
+                    time: timeStr,
+                    type: e.eventType || 'Event',
+                    link: link,
+                    color: e.color || '#4F46E5'
+                };
+            });
         }
+        return [];
     }
 };

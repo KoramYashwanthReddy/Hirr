@@ -4,17 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Feature Audit &amp; Security — HirrApp Super Admin</title>
-    <link rel="stylesheet" href="/app/superadmin/components/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/superadmin/style.css">
     <link rel="stylesheet" href="audit.css">
 </head>
-<body>
-    <div class="sa-app-layout">
+<body class="superadmin-body">
+    <div class="sa-container">
         <!-- Shared Super Admin Sidebar -->
-        <aside class="sa-sidebar-container" id="sidebar-container"></aside>
+        <aside class="sa-sidebar"></aside>
 
         <!-- Main Content Area -->
-        <main class="sa-main-content">
-            <div class="audit-container">
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content" style="padding: 24px;">
+                <div class="audit-container">
                 <!-- Page Header -->
                 <header class="audit-header">
                     <div class="header-title-section">
@@ -295,8 +298,15 @@
         </div>
     </div>
 
+                </div>
+            </main>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
     <script src="audit.api.js"></script>
     <script src="audit.js"></script>
 </body>

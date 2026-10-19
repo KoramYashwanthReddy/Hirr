@@ -44,7 +44,7 @@ hyrrapp:
     from: "test-noreply@hyrrapp.com"
     from-name: "HyrrApp Test"
   calendar:
-    enabled: false
+    enabled: true
     google:
       enabled: false
       client-id: "test-google-client-id"
@@ -53,6 +53,17 @@ hyrrapp:
       enabled: false
       client-id: "test-ms-client-id"
       client-secret: "test-ms-client-secret"
+
+management:
+  health:
+    redis:
+      enabled: false
+    mail:
+      enabled: false
+  endpoint:
+    health:
+      probes:
+        enabled: true
   automation:
     enabled: true
     poll-interval-ms: 60000

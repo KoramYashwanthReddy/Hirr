@@ -1,0 +1,44 @@
+package com.hyrrapp.modules.recommendation.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Enriched job recommendation response DTO for candidate feeds.
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder
+@EqualsAndHashCode(callSuper = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class JobRecommendationDto extends BaseRecommendationDto {
+
+    private Long jobId;
+    private String title;
+    private Long companyId;
+    private String companyName;
+    private String companyLogoUrl;
+    private String location;
+    private String workMode;
+    private String employmentType;
+    private String department;
+    private String experienceLevel;
+    private String salaryRange;
+
+    @Builder.Default
+    private List<String> requiredSkills = new ArrayList<>();
+
+    @Builder.Default
+    private List<String> matchedSkills = new ArrayList<>();
+
+    private Boolean isSaved;
+    private Boolean hasApplied;
+    private Integer openingsCount;
+    private String applicationDeadline;
+}

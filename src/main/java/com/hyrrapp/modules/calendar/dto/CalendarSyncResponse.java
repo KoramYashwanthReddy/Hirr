@@ -22,9 +22,15 @@ public class CalendarSyncResponse {
 
     private Long interviewId;
 
+    private Long eventId;
+
     private CalendarProvider provider;
 
     private String externalEventId;
+
+    private String etag;
+
+    private String syncDirection;
 
     private CalendarSyncStatus syncStatus;
 

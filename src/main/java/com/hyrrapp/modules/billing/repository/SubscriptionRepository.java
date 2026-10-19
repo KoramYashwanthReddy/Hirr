@@ -3,8 +3,11 @@ package com.hyrrapp.modules.billing.repository;
 import com.hyrrapp.modules.billing.entity.PlanAudience;
 import com.hyrrapp.modules.billing.entity.SubscriptionEntity;
 import com.hyrrapp.modules.billing.entity.SubscriptionStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
@@ -13,17 +16,49 @@ import java.util.Optional;
 
 @Repository
 public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.id = :id")
+    Optional<SubscriptionEntity> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.companyId = :companyId AND s.status = 'ACTIVE'")
+    Optional<SubscriptionEntity> findActiveByCompanyIdForUpdate(@Param("companyId") Long companyId);
+
     List<SubscriptionEntity> findBySubscriberType(PlanAudience subscriberType);
     List<SubscriptionEntity> findByStatus(SubscriptionStatus status);
+    List<SubscriptionEntity> findByStatusIn(List<SubscriptionStatus> statuses);
     List<SubscriptionEntity> findByCompanyId(Long companyId);
     List<SubscriptionEntity> findByUserId(Long userId);
+    List<SubscriptionEntity> findByBillingAccountId(Long billingAccountId);
+    long countByBillingAccountId(Long billingAccountId);
+
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.billingAccountId = :billingAccountId AND s.status = 'ACTIVE' ORDER BY s.id DESC")
+    Optional<SubscriptionEntity> findActiveByBillingAccountId(@org.springframework.data.repository.query.Param("billingAccountId") Long billingAccountId);
+
     Optional<SubscriptionEntity> findByCompanyIdAndStatus(Long companyId, SubscriptionStatus status);
     Optional<SubscriptionEntity> findByUserIdAndStatus(Long userId, SubscriptionStatus status);
     long countByStatus(SubscriptionStatus status);
 
     List<SubscriptionEntity> findByNextBillingDateBeforeAndStatusIn(java.time.LocalDateTime cutoff, List<SubscriptionStatus> statuses);
 
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.status IN :statuses AND s.nextBillingDate <= :cutoff AND s.autoRenew = true ORDER BY s.nextBillingDate ASC")
+    org.springframework.data.domain.Page<SubscriptionEntity> findDueRenewals(
+            @org.springframework.data.repository.query.Param("cutoff") java.time.LocalDateTime cutoff,
+            @org.springframework.data.repository.query.Param("statuses") List<SubscriptionStatus> statuses,
+            org.springframework.data.domain.Pageable pageable
+    );
+
     long countByNextBillingDateBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.status = 'CANCEL_SCHEDULED' AND ((s.scheduledCancellationAt IS NOT NULL AND s.scheduledCancellationAt <= :now) OR (s.currentPeriodEnd IS NOT NULL AND s.currentPeriodEnd <= :now) OR (s.nextBillingDate IS NOT NULL AND s.nextBillingDate <= :now))")
+    List<SubscriptionEntity> findDueScheduledCancellations(@org.springframework.data.repository.query.Param("now") java.time.LocalDateTime now);
+
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.status IN ('IN_GRACE_PERIOD', 'PAST_DUE') AND s.gracePeriodEndDate IS NOT NULL AND s.gracePeriodEndDate <= :now")
+    List<SubscriptionEntity> findDueGracePeriodExpirations(@org.springframework.data.repository.query.Param("now") java.time.LocalDateTime now);
+
+    @Query("SELECT s FROM SubscriptionEntity s WHERE s.status = 'ACTIVE' AND s.autoRenew = false AND ((s.currentPeriodEnd IS NOT NULL AND s.currentPeriodEnd <= :now) OR (s.nextBillingDate IS NOT NULL AND s.nextBillingDate <= :now))")
+    List<SubscriptionEntity> findDueNonRenewingExpirations(@org.springframework.data.repository.query.Param("now") java.time.LocalDateTime now);
 
     @Query("SELECT COUNT(s) FROM SubscriptionEntity s WHERE s.createdAt BETWEEN :startDate AND :endDate")
     long countNewSubscriptionsBetween(@org.springframework.data.repository.query.Param("startDate") java.time.LocalDateTime startDate, @org.springframework.data.repository.query.Param("endDate") java.time.LocalDateTime endDate);
@@ -47,6 +82,21 @@ public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity
             @org.springframework.data.repository.query.Param("subscriberType") PlanAudience subscriberType
     );
 
+    @Query("SELECT s FROM SubscriptionEntity s WHERE " +
+           "(:status IS NULL OR s.status = :status) AND " +
+           "(:search IS NULL OR CAST(s.id AS string) LIKE %:search% OR CAST(s.companyId AS string) LIKE %:search% OR CAST(s.userId AS string) LIKE %:search%)")
+    org.springframework.data.domain.Page<SubscriptionEntity> searchSubscriptions(
+            @org.springframework.data.repository.query.Param("status") SubscriptionStatus status,
+            @org.springframework.data.repository.query.Param("search") String search,
+            org.springframework.data.domain.Pageable pageable
+    );
+
     @Query("SELECT COALESCE(SUM(s.currentPrice), 0) FROM SubscriptionEntity s WHERE s.status = 'ACTIVE'")
     BigDecimal calculateMRR();
+
+    @Query("SELECT COUNT(s) FROM SubscriptionEntity s WHERE s.planId = :planId AND s.status IN ('ACTIVE', 'TRIALING', 'IN_GRACE_PERIOD', 'PAST_DUE')")
+    long countActiveOrTrialingSubscriptionsByPlanId(@org.springframework.data.repository.query.Param("planId") Long planId);
+
+    @Query("SELECT COUNT(s) FROM SubscriptionEntity s WHERE s.planVersionId = :planVersionId AND s.status IN ('ACTIVE', 'TRIALING', 'IN_GRACE_PERIOD', 'PAST_DUE')")
+    long countActiveOrTrialingSubscriptionsByPlanVersionId(@org.springframework.data.repository.query.Param("planVersionId") Long planVersionId);
 }

@@ -1,27 +1,89 @@
 import { initTopbar } from '../layout/topbar/topbar.js';
 import { initFooter } from '../layout/footer/footer.js';
+import { calendarClient } from '/js/calendar/calendar-client.js';
+import { CalendarView } from '/js/calendar/calendar-view.js';
 
-let currentYear = 2025;
+let currentYear = 2026;
 let currentMonth = 9; // 0-indexed: 9 = October
 let currentViewMode = 'month';
+let loadedEventsMap = {};
+let isLoading = false;
+let loadError = null;
 
 const MONTH_NAMES = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
 ];
 
-const INITIAL_EVENTS = {
-    '2025-10-07': [{ text: 'Atlassian R1 ✓', style: 'light', targetId: 'round-google' }],
-    '2025-10-10': [{ text: 'Uber Screen ✓', style: 'light', targetId: 'round-google' }],
-    '2025-10-14': [{ text: 'Google Cloud...', style: 'blue', targetId: 'round-google' }],
-    '2025-10-16': [{ text: 'Stripe Design...', style: 'blue', targetId: 'round-stripe' }],
-    '2025-10-21': [{ text: 'Azure Bar...', style: 'blue', targetId: 'round-microsoft' }]
-};
-
-function initCalendarPage() {
+async function initCalendarPage() {
     initTopbar();
     initFooter();
-    renderCalendarGrid();
+
+    // Mount shared enterprise calendar
+    CalendarView.mount('#user-calendar-mount', {
+        role: 'USER',
+        title: 'Interview Calendar & Schedules',
+        showCreate: true,
+        showSharing: true
+    });
+
+    await loadCalendarData();
+}
+
+async function loadCalendarData() {
+    const gridEl = document.getElementById('cal-days-grid');
+    isLoading = true;
+    loadError = null;
+    
+    if (gridEl) {
+        gridEl.innerHTML = `
+            <div style="grid-column:1/-1; padding:48px 24px; text-align:center; color:#64748B;">
+                <div style="display:inline-block; width:32px; height:32px; border:3px solid #E2E8F0; border-top-color:#4F46E5; border-radius:50%; animation:cal-spin 0.8s linear infinite; margin-bottom:12px;"></div>
+                <div style="font-weight:600; font-size:0.95rem; color:#1E293B;">Loading calendar events...</div>
+                <div style="font-size:0.82rem; color:#64748B;">Connecting to HirrApp Calendar Domain</div>
+            </div>
+        `;
+    }
+
+    try {
+        const [overview, events] = await Promise.allSettled([
+            calendarClient.getOverview(),
+            calendarClient.getUnifiedEvents()
+        ]);
+
+        loadedEventsMap = {};
+
+        if (overview.status === 'fulfilled' && overview.value) {
+            const data = overview.value;
+            const badgeEl = document.getElementById('cal-total-upcoming');
+            if (badgeEl && data.upcomingEventCount !== undefined) {
+                badgeEl.textContent = `${data.upcomingEventCount} Scheduled Events`;
+            }
+        }
+
+        if (events.status === 'fulfilled' && Array.isArray(events.value)) {
+            events.value.forEach(e => {
+                if (!e.startTime) return;
+                const dateKey = e.startTime.split('T')[0];
+                if (!loadedEventsMap[dateKey]) {
+                    loadedEventsMap[dateKey] = [];
+                }
+                loadedEventsMap[dateKey].push({
+                    id: e.id,
+                    text: e.title,
+                    style: e.eventType === 'INTERVIEW' ? 'blue' : 'light',
+                    targetId: e.interviewId ? `round-${e.interviewId}` : 'round-google',
+                    raw: e
+                });
+            });
+        }
+    } catch (err) {
+        console.warn('Failed to load events from calendar API, will provide retry option:', err);
+        loadError = err;
+    } finally {
+        isLoading = false;
+        renderCalendarGrid();
+    }
 }
 
 // Toast helper notification
@@ -48,32 +110,49 @@ function renderCalendarGrid() {
 
     monthLabel.textContent = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
 
-    if (currentViewMode === 'agenda') {
+    if (loadError) {
         if (weekdaysRow) weekdaysRow.style.display = 'none';
         gridEl.style.display = 'block';
         gridEl.innerHTML = `
+            <div style="padding:40px 20px; text-align:center; background:#FFF5F5; border:1px solid #FED7D7; border-radius:12px; margin:20px 0;">
+                <div style="font-size:1.5rem; margin-bottom:8px;">⚠️</div>
+                <div style="font-weight:700; color:#C53030; font-size:1rem; margin-bottom:6px;">Unable to load calendar events</div>
+                <div style="font-size:0.875rem; color:#742A2A; margin-bottom:16px;">We encountered an issue synchronizing your calendar data.</div>
+                <button onclick="window.retryLoadCalendar()" style="padding:8px 16px; background:#4F46E5; color:#fff; border:none; border-radius:6px; font-weight:600; cursor:pointer;">
+                    Retry Connection
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    if (currentViewMode === 'agenda') {
+        if (weekdaysRow) weekdaysRow.style.display = 'none';
+        gridEl.style.display = 'block';
+
+        const allLoaded = Object.entries(loadedEventsMap).flatMap(([date, evts]) => evts.map(e => ({ date, ...e })));
+        if (allLoaded.length === 0) {
+            gridEl.innerHTML = `
+                <div style="padding:48px 24px; text-align:center; color:#64748B;">
+                    <div style="font-size:2rem; margin-bottom:8px;">📅</div>
+                    <div style="font-weight:600; font-size:1rem; color:#1E293B;">No upcoming events</div>
+                    <div style="font-size:0.85rem; color:#64748B;">Your calendar has no scheduled interviews or events for this period.</div>
+                </div>
+            `;
+            return;
+        }
+
+        gridEl.innerHTML = `
             <div class="cal-agenda-list">
-                <div class="cal-agenda-item">
-                    <div>
-                        <span class="cal-agenda-date">Oct 14, 2025 • 4:00 PM IST</span>
-                        <div class="cal-agenda-title">Google Cloud • Distributed Systems & Concurrency Architecture</div>
+                ${allLoaded.map(item => `
+                    <div class="cal-agenda-item">
+                        <div>
+                            <span class="cal-agenda-date">${item.date}</span>
+                            <div class="cal-agenda-title">${item.text}</div>
+                        </div>
+                        <button class="cal-btn-outline" onclick="window.scrollToRound('${item.targetId}')">View Details</button>
                     </div>
-                    <button class="cal-btn-outline" onclick="window.scrollToRound('round-google')">View Details</button>
-                </div>
-                <div class="cal-agenda-item">
-                    <div>
-                        <span class="cal-agenda-date">Oct 16, 2025 • 6:30 PM IST</span>
-                        <div class="cal-agenda-title">Stripe • Global Payments Platform & Frontend Scalability</div>
-                    </div>
-                    <button class="cal-btn-outline" onclick="window.scrollToRound('round-stripe')">View Details</button>
-                </div>
-                <div class="cal-agenda-item">
-                    <div>
-                        <span class="cal-agenda-date">Oct 21, 2025 • 3:00 PM IST</span>
-                        <div class="cal-agenda-title">Microsoft • Leadership Principles & Azure Infrastructure Architecture</div>
-                    </div>
-                    <button class="cal-btn-outline" onclick="window.scrollToRound('round-microsoft')">View Details</button>
-                </div>
+                `).join('')}
             </div>
         `;
         return;
@@ -85,19 +164,18 @@ function renderCalendarGrid() {
     let html = '';
 
     if (currentViewMode === 'week') {
-        // Render 7-day week view for Oct 13 - Oct 19
         const weekDays = [
-            { num: 13, label: 'Mon Oct 13', key: '2025-10-13', isToday: true },
-            { num: 14, label: 'Tue Oct 14', key: '2025-10-14' },
-            { num: 15, label: 'Wed Oct 15', key: '2025-10-15' },
-            { num: 16, label: 'Thu Oct 16', key: '2025-10-16' },
-            { num: 17, label: 'Fri Oct 17', key: '2025-10-17' },
-            { num: 18, label: 'Sat Oct 18', key: '2025-10-18' },
-            { num: 19, label: 'Sun Oct 19', key: '2025-10-19' }
+            { num: 13, label: 'Mon Oct 13', key: '2026-10-13', isToday: true },
+            { num: 14, label: 'Tue Oct 14', key: '2026-10-14' },
+            { num: 15, label: 'Wed Oct 15', key: '2026-10-15' },
+            { num: 16, label: 'Thu Oct 16', key: '2026-10-16' },
+            { num: 17, label: 'Fri Oct 17', key: '2026-10-17' },
+            { num: 18, label: 'Sat Oct 18', key: '2026-10-18' },
+            { num: 19, label: 'Sun Oct 19', key: '2026-10-19' }
         ];
 
         weekDays.forEach(day => {
-            const events = INITIAL_EVENTS[day.key] || [];
+            const events = loadedEventsMap[day.key] || [];
             let eventsHtml = events.map(ev => `
                 <div class="cal-event-pill ${ev.style}" onclick="window.scrollToRound('${ev.targetId}')">
                     ${ev.text}
@@ -114,67 +192,68 @@ function renderCalendarGrid() {
             `;
         });
     } else if (currentViewMode === 'day') {
-        // Render single day timetable view for Oct 14
+        const todayKey = '2026-10-14';
+        const todayEvents = loadedEventsMap[todayKey] || [];
         html = `
             <div style="grid-column: span 7; padding: 12px; background: #FFFFFF;">
                 <div style="font-size: 13px; font-weight: 600; color: #0F172A; margin-bottom: 10px;">
-                    Tuesday, October 14, 2025 (Day Schedule)
+                    Tuesday, October 14, 2026 (Day Schedule)
                 </div>
-                <div class="cal-agenda-item" style="margin-bottom: 8px;">
-                    <span style="font-weight: 600; color: #0A66C2;">4:00 PM – 5:15 PM IST</span>
-                    <span>Google Cloud • Distributed Systems & Concurrency Architecture (Round 2 of 4)</span>
-                    <button class="cal-btn-outline" onclick="window.scrollToRound('round-google')">View Card</button>
-                </div>
-                <div style="font-size: 12px; color: #64748B;">No other overlapping rounds scheduled for this day.</div>
+                ${todayEvents.length > 0 ? todayEvents.map(ev => `
+                    <div class="cal-agenda-item" style="margin-bottom: 8px;">
+                        <span style="font-weight: 600; color: #0A66C2;">Scheduled</span>
+                        <span>${ev.text}</span>
+                        <button class="cal-btn-outline" onclick="window.scrollToRound('${ev.targetId}')">View Card</button>
+                    </div>
+                `).join('') : '<div style="font-size: 12px; color: #64748B;">No events scheduled for this day.</div>'}
             </div>
         `;
     } else {
-        // Standard Month Grid (October 2025)
         const days = [
-            { num: 29, isCurrentMonth: false, key: '2025-09-29' },
-            { num: 30, isCurrentMonth: false, key: '2025-09-30' },
-            { num: 1, isCurrentMonth: true, key: '2025-10-01' },
-            { num: 2, isCurrentMonth: true, key: '2025-10-02' },
-            { num: 3, isCurrentMonth: true, key: '2025-10-03' },
-            { num: 4, isCurrentMonth: true, key: '2025-10-04' },
-            { num: 5, isCurrentMonth: true, key: '2025-10-05' },
+            { num: 29, isCurrentMonth: false, key: '2026-09-29' },
+            { num: 30, isCurrentMonth: false, key: '2026-09-30' },
+            { num: 1, isCurrentMonth: true, key: '2026-10-01' },
+            { num: 2, isCurrentMonth: true, key: '2026-10-02' },
+            { num: 3, isCurrentMonth: true, key: '2026-10-03' },
+            { num: 4, isCurrentMonth: true, key: '2026-10-04' },
+            { num: 5, isCurrentMonth: true, key: '2026-10-05' },
 
-            { num: 6, isCurrentMonth: true, key: '2025-10-06' },
-            { num: 7, isCurrentMonth: true, key: '2025-10-07' },
-            { num: 8, isCurrentMonth: true, key: '2025-10-08' },
-            { num: 9, isCurrentMonth: true, key: '2025-10-09' },
-            { num: 10, isCurrentMonth: true, key: '2025-10-10' },
-            { num: 11, isCurrentMonth: true, key: '2025-10-11' },
-            { num: 12, isCurrentMonth: true, key: '2025-10-12' },
+            { num: 6, isCurrentMonth: true, key: '2026-10-06' },
+            { num: 7, isCurrentMonth: true, key: '2026-10-07' },
+            { num: 8, isCurrentMonth: true, key: '2026-10-08' },
+            { num: 9, isCurrentMonth: true, key: '2026-10-09' },
+            { num: 10, isCurrentMonth: true, key: '2026-10-10' },
+            { num: 11, isCurrentMonth: true, key: '2026-10-11' },
+            { num: 12, isCurrentMonth: true, key: '2026-10-12' },
 
-            { num: 13, isCurrentMonth: true, key: '2025-10-13', isToday: true },
-            { num: 14, isCurrentMonth: true, key: '2025-10-14' },
-            { num: 15, isCurrentMonth: true, key: '2025-10-15' },
-            { num: 16, isCurrentMonth: true, key: '2025-10-16' },
-            { num: 17, isCurrentMonth: true, key: '2025-10-17' },
-            { num: 18, isCurrentMonth: true, key: '2025-10-18' },
-            { num: 19, isCurrentMonth: true, key: '2025-10-19' },
+            { num: 13, isCurrentMonth: true, key: '2026-10-13', isToday: true },
+            { num: 14, isCurrentMonth: true, key: '2026-10-14' },
+            { num: 15, isCurrentMonth: true, key: '2026-10-15' },
+            { num: 16, isCurrentMonth: true, key: '2026-10-16' },
+            { num: 17, isCurrentMonth: true, key: '2026-10-17' },
+            { num: 18, isCurrentMonth: true, key: '2026-10-18' },
+            { num: 19, isCurrentMonth: true, key: '2026-10-19' },
 
-            { num: 20, isCurrentMonth: true, key: '2025-10-20' },
-            { num: 21, isCurrentMonth: true, key: '2025-10-21' },
-            { num: 22, isCurrentMonth: true, key: '2025-10-22' },
-            { num: 23, isCurrentMonth: true, key: '2025-10-23' },
-            { num: 24, isCurrentMonth: true, key: '2025-10-24' },
-            { num: 25, isCurrentMonth: true, key: '2025-10-25' },
-            { num: 26, isCurrentMonth: true, key: '2025-10-26' },
+            { num: 20, isCurrentMonth: true, key: '2026-10-20' },
+            { num: 21, isCurrentMonth: true, key: '2026-10-21' },
+            { num: 22, isCurrentMonth: true, key: '2026-10-22' },
+            { num: 23, isCurrentMonth: true, key: '2026-10-23' },
+            { num: 24, isCurrentMonth: true, key: '2026-10-24' },
+            { num: 25, isCurrentMonth: true, key: '2026-10-25' },
+            { num: 26, isCurrentMonth: true, key: '2026-10-26' },
 
-            { num: 27, isCurrentMonth: true, key: '2025-10-27' },
-            { num: 28, isCurrentMonth: true, key: '2025-10-28' },
-            { num: 29, isCurrentMonth: true, key: '2025-10-29' },
-            { num: 30, isCurrentMonth: true, key: '2025-10-30' },
-            { num: 31, isCurrentMonth: true, key: '2025-10-31' },
-            { num: 1, isCurrentMonth: false, label: 'Nov 1', key: '2025-11-01' },
-            { num: 2, isCurrentMonth: false, label: 'Nov 2', key: '2025-11-02' }
+            { num: 27, isCurrentMonth: true, key: '2026-10-27' },
+            { num: 28, isCurrentMonth: true, key: '2026-10-28' },
+            { num: 29, isCurrentMonth: true, key: '2026-10-29' },
+            { num: 30, isCurrentMonth: true, key: '2026-10-30' },
+            { num: 31, isCurrentMonth: true, key: '2026-10-31' },
+            { num: 1, isCurrentMonth: false, label: 'Nov 1', key: '2026-11-01' },
+            { num: 2, isCurrentMonth: false, label: 'Nov 2', key: '2026-11-02' }
         ];
 
         days.forEach(day => {
             const cellClass = day.isCurrentMonth ? 'cal-day-cell' : 'cal-day-cell other-month';
-            const events = INITIAL_EVENTS[day.key] || [];
+            const events = loadedEventsMap[day.key] || [];
 
             let numContent = day.isToday
                 ? `<span class="cal-day-num today-badge">13 TODAY</span>`
@@ -197,6 +276,10 @@ function renderCalendarGrid() {
 
     gridEl.innerHTML = html;
 }
+
+window.retryLoadCalendar = async function() {
+    await loadCalendarData();
+};
 
 // Global UI interaction handlers
 window.navigateMonth = function (delta) {

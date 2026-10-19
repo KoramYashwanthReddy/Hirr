@@ -18,7 +18,7 @@ public interface EmailTemplateRepository extends JpaRepository<EmailTemplate, Lo
 
     @Query("SELECT e FROM EmailTemplate e WHERE " +
            "(:category IS NULL OR :category = '' OR :category = 'all' OR LOWER(e.category) = LOWER(:category)) AND " +
-           "(:search IS NULL OR :search = '' OR LOWER(e.name) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(e.description) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(e.subject) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "(CAST(:search AS string) IS NULL OR :search = '' OR LOWER(e.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(e.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(e.subject) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) " +
            "ORDER BY e.updatedAt DESC")
     List<EmailTemplate> filterTemplates(@Param("search") String search, @Param("category") String category);
 }

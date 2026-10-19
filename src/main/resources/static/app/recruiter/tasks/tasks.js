@@ -35,8 +35,9 @@ function renderTasks() {
                     <p style="font-size:0.78rem; color:#64748B; margin-top:2px;">Candidate: <strong>${t.candidate || 'N/A'}</strong> • Due: ${t.dueDate}</p>
                 </div>
             </div>
-            <div>
-                <span class="rc-status-pill ${t.priority === 'High' ? 'amber' : 'blue'}">${t.priority} Priority</span>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span class="rc-status-pill ${t.priority === 'Critical' ? 'red' : (t.priority === 'High' ? 'amber' : 'blue')}">${t.priority} Priority</span>
+                ${t.actionUrl ? `<a href="${t.actionUrl}" class="rc-btn-sm rc-btn-secondary" style="padding:4px 10px; font-size:0.75rem; text-decoration:none;">Open →</a>` : ''}
             </div>
         </div>
     `).join('');

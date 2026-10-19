@@ -31,10 +31,10 @@ public interface FeatureFlagRolloutRepository extends JpaRepository<FeatureFlagR
             "(:environmentId IS NULL OR r.environment.id = :environmentId) AND " +
             "(:status IS NULL OR r.status = :status) AND " +
             "(:rolloutUnit IS NULL OR r.rolloutUnit = :rolloutUnit) AND " +
-            "(:search IS NULL OR LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(r.featureFlag.name) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(r.featureFlag.flagKey) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "(CAST(:search AS string) IS NULL OR LOWER(r.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+            "OR LOWER(r.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+            "OR LOWER(r.featureFlag.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+            "OR LOWER(r.featureFlag.flagKey) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))")
     Page<FeatureFlagRollout> searchRollouts(
             @Param("featureFlagId") Long featureFlagId,
             @Param("environmentId") Long environmentId,

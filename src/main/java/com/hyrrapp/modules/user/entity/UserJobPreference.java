@@ -81,6 +81,47 @@ public class UserJobPreference {
     @Builder.Default
     private String visibility = "everyone";
 
+    @Column(name = "career_objective", length = 500)
+    private String careerObjective;
+
+    @Column(name = "target_industry", length = 100)
+    private String targetIndustry;
+
+    @Column(name = "preferred_seniority", length = 50)
+    private String preferredSeniority;
+
+    @Column(name = "willing_to_relocate", nullable = false)
+    @Builder.Default
+    private Boolean willingToRelocate = false;
+
+    @Column(name = "work_authorization", length = 100)
+    private String workAuthorization;
+
+    @Column(name = "compensation_period", length = 20)
+    @Builder.Default
+    private String compensationPeriod = "ANNUAL";
+
+    @Column(name = "recruiter_availability", length = 50)
+    @Builder.Default
+    private String recruiterAvailability = "OPEN";
+
+    @Column(name = "preferred_contact_method", length = 50)
+    @Builder.Default
+    private String preferredContactMethod = "EMAIL";
+
+    @Column(name = "available_time_window", length = 100)
+    private String availableTimeWindow;
+
+    @Column(name = "time_zone", length = 50)
+    @Builder.Default
+    private String timeZone = "Asia/Kolkata";
+
+    @Column(name = "contact_phone", length = 50)
+    private String contactPhone;
+
+    @Column(name = "availability_notes", length = 500)
+    private String availabilityNotes;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

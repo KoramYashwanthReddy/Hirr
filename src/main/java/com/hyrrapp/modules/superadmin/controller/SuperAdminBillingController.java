@@ -11,6 +11,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 
+import com.hyrrapp.modules.billing.dto.*;
+import com.hyrrapp.modules.billing.entity.CouponStatus;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
@@ -28,6 +31,30 @@ public class SuperAdminBillingController {
     private final com.hyrrapp.modules.billing.service.BillingNotificationService billingNotificationService;
     private final com.hyrrapp.modules.billing.service.BillingAnalyticsService billingAnalyticsService;
     private final com.hyrrapp.modules.billing.service.BillingSecurityAuditService securityAuditService;
+    private final com.hyrrapp.modules.billing.service.SubscriptionArchitectureService architectureService;
+    private final com.hyrrapp.modules.billing.service.SubscriptionLifecycleService lifecycleService;
+    private final com.hyrrapp.modules.billing.service.PlanCatalogService planCatalogService;
+    private final com.hyrrapp.modules.billing.service.PricingEngineService pricingEngineService;
+    private final com.hyrrapp.modules.billing.service.BillingAccountService billingAccountService;
+    private final com.hyrrapp.modules.billing.service.SubscriptionScheduleService scheduleService;
+    private final com.hyrrapp.modules.billing.service.SubscriptionTrialService trialService;
+    private final com.hyrrapp.modules.billing.service.SubscriptionPlanChangeService planChangeService;
+    private final com.hyrrapp.modules.billing.service.CouponService couponService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.invoice.service.InvoiceOrchestrationService invoiceOrchestrationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.audit.AuditIntegrityService auditIntegrityService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.audit.BillingAuditTrailService billingAuditTrailService;
+
+    // 0. Architecture & Reconciliation Status (Module 01)
+    @GetMapping("/architecture-status")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.SubscriptionArchitectureStatusDto>> getArchitectureStatus() {
+        return ResponseEntity.ok(ApiResponse.success("Subscription architecture status retrieved", architectureService.getArchitectureStatus()));
+    }
 
     // 1. Overview Dashboard
     @GetMapping("/overview")
@@ -73,6 +100,181 @@ public class SuperAdminBillingController {
         return ResponseEntity.ok(ApiResponse.success("Plan status updated", billingService.updatePlanStatus(id, status, actor)));
     }
 
+    // 2.1 Plan Versioning & Catalog Management (Module 04)
+    @GetMapping("/plans/catalog")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.billing.dto.PlanDefinitionDto>>> getPlanCatalogWithVersions() {
+        return ResponseEntity.ok(ApiResponse.success("Plan catalog with versioning tree retrieved", planCatalogService.getAllPlans(true)));
+    }
+
+    @GetMapping("/plans/{id}/definition")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanDefinitionDto>> getPlanDefinition(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Plan definition retrieved", planCatalogService.getPlan(id)));
+    }
+
+    @GetMapping("/plans/{id}/versions")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.billing.dto.PlanVersionDto>>> getPlanVersions(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Plan versions retrieved", planCatalogService.getPlanVersions(id)));
+    }
+
+    @GetMapping("/plans/versions/{versionId}")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanVersionDto>> getPlanVersion(@PathVariable Long versionId) {
+        return ResponseEntity.ok(ApiResponse.success("Plan version retrieved", planCatalogService.getPlanVersion(versionId)));
+    }
+
+    @PostMapping("/plans/{id}/versions")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanVersionDto>> createDraftPlanVersion(
+            @PathVariable Long id,
+            @RequestBody com.hyrrapp.modules.billing.dto.CreatePlanVersionRequest request,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Draft plan version created", planCatalogService.createDraftVersion(id, request, actor)));
+    }
+
+    @PostMapping("/plans/versions/{versionId}/clone")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanVersionDto>> clonePlanVersion(
+            @PathVariable Long versionId,
+            @RequestBody(required = false) Map<String, String> body,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        String summary = body != null ? body.get("changeSummary") : "Cloned from version " + versionId;
+        return ResponseEntity.ok(ApiResponse.success("Plan version cloned into new draft", planCatalogService.cloneVersionAsDraft(versionId, summary, actor)));
+    }
+
+    @PutMapping("/plans/versions/{versionId}")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanVersionDto>> updateDraftPlanVersion(
+            @PathVariable Long versionId,
+            @RequestBody com.hyrrapp.modules.billing.dto.UpdatePlanVersionRequest request,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Draft plan version updated", planCatalogService.updateDraftVersion(versionId, request, actor)));
+    }
+
+    @PostMapping("/plans/versions/{versionId}/publish")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanVersionDto>> publishPlanVersion(
+            @PathVariable Long versionId,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Plan version published successfully", planCatalogService.publishVersion(versionId, actor)));
+    }
+
+    @PostMapping("/plans/versions/{versionId}/retire")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanVersionDto>> retirePlanVersion(
+            @PathVariable Long versionId,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Plan version retired", planCatalogService.retireVersion(versionId, actor)));
+    }
+
+    @PostMapping("/plans/versions/{versionId}/archive")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanVersionDto>> archivePlanVersion(
+            @PathVariable Long versionId,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Plan version archived", planCatalogService.archiveVersion(versionId, actor)));
+    }
+
+    // 2.2 Advanced Pricing & Price History (Module 05)
+    @GetMapping("/plans/{id}/prices/history")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.billing.dto.PriceHistoryDto>>> getPlanPriceHistory(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Plan price history retrieved", pricingEngineService.getPriceHistory(id)));
+    }
+
+    @GetMapping("/plans/{id}/prices/resolve")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.domain.model.PlanPriceSnapshot>> resolvePlanPrice(
+            @PathVariable Long id,
+            @RequestParam(required = false) String effectiveAt,
+            @RequestParam(required = false) String currency,
+            @RequestParam(required = false) String interval) {
+        java.time.LocalDateTime evalTime = (effectiveAt != null && !effectiveAt.isBlank())
+                ? java.time.LocalDateTime.parse(effectiveAt)
+                : java.time.LocalDateTime.now();
+        com.hyrrapp.modules.billing.entity.BillingInterval billingInterval = (interval != null && !interval.isBlank())
+                ? com.hyrrapp.modules.billing.entity.BillingInterval.valueOf(interval.trim().toUpperCase())
+                : null;
+        return ResponseEntity.ok(ApiResponse.success("Authoritative plan price resolved",
+                pricingEngineService.resolvePrice(id, evalTime, currency, billingInterval)));
+    }
+
+    @PostMapping("/plans/{id}/prices/change")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PriceHistoryDto>> submitPriceChange(
+            @PathVariable Long id,
+            @RequestBody com.hyrrapp.modules.billing.dto.PriceChangeRequest request,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Price change submitted successfully",
+                pricingEngineService.recordPriceChange(id, request, actor)));
+    }
+
+    @PostMapping("/plans/prices/{priceId}/cancel")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PriceHistoryDto>> cancelScheduledPrice(
+            @PathVariable Long priceId,
+            @RequestBody(required = false) Map<String, String> body,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        String reason = body != null ? body.get("reason") : "Scheduled price change cancelled by administrative action";
+        return ResponseEntity.ok(ApiResponse.success("Scheduled price change cancelled",
+                pricingEngineService.cancelScheduledPriceChange(priceId, reason, actor)));
+    }
+
+    // 2.3 Multi-Tenant Billing Accounts & Customer Ownership (Module 06)
+    @GetMapping("/accounts")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.billing.dto.BillingAccountDto>>> getBillingAccounts(
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String search) {
+        com.hyrrapp.modules.billing.entity.BillingAccountType accountType = (type != null && !type.isBlank())
+                ? com.hyrrapp.modules.billing.entity.BillingAccountType.valueOf(type.trim().toUpperCase())
+                : null;
+        com.hyrrapp.modules.billing.entity.BillingAccountStatus accountStatus = (status != null && !status.isBlank())
+                ? com.hyrrapp.modules.billing.entity.BillingAccountStatus.valueOf(status.trim().toUpperCase())
+                : null;
+        return ResponseEntity.ok(ApiResponse.success("Billing accounts retrieved",
+                billingAccountService.getAllBillingAccounts(accountType, accountStatus, search)));
+    }
+
+    @GetMapping("/accounts/{id}")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.BillingAccountDto>> getBillingAccountById(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Billing account details retrieved",
+                billingAccountService.getBillingAccountById(id)));
+    }
+
+    @PostMapping("/accounts/reconcile")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.ReconciliationReportDto>> reconcileBillingOwnership(Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Legacy billing ownership reconciliation executed",
+                billingAccountService.reconcileLegacyOwnership(actor)));
+    }
+
+    // 2.4 Flexible Billing Intervals & Subscription Schedules (Module 07)
+    @GetMapping("/schedules/due")
+    public ResponseEntity<ApiResponse<org.springframework.data.domain.Page<com.hyrrapp.modules.billing.dto.SubscriptionScheduleDto>>> getDueRenewals(
+            @RequestParam(required = false) String cutoff,
+            org.springframework.data.domain.Pageable pageable) {
+        java.time.LocalDateTime cutoffTime = (cutoff != null && !cutoff.isBlank())
+                ? java.time.LocalDateTime.parse(cutoff)
+                : java.time.LocalDateTime.now();
+        return ResponseEntity.ok(ApiResponse.success("Due renewals retrieved",
+                scheduleService.findDueRenewals(cutoffTime, pageable)));
+    }
+
+    @GetMapping("/subscriptions/{id}/schedule")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.SubscriptionScheduleDto>> getAdminSubscriptionSchedule(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Subscription schedule retrieved",
+                scheduleService.getSubscriptionSchedule(id)));
+    }
+
+    // 2.5 Subscription Trials, Eligibility & Expiration Engine (Module 08)
+    @PostMapping("/trials/process-expirations")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> processTrialExpirations(Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        int expiredCount = trialService.processExpiredTrials();
+        return ResponseEntity.ok(ApiResponse.success("Trial expirations processed successfully", Map.of(
+                "expiredCount", expiredCount,
+                "executedBy", actor,
+                "timestamp", java.time.LocalDateTime.now()
+        )));
+    }
+
     // 3. Add-on Products
     @GetMapping("/addons")
     public ResponseEntity<ApiResponse<List<AddonProductEntity>>> getAddons() {
@@ -98,14 +300,46 @@ public class SuperAdminBillingController {
         return ResponseEntity.ok(ApiResponse.success("Individual user subscriptions retrieved", billingService.getIndividualSubscriptions()));
     }
 
+    @GetMapping("/subscriptions/{id}/lifecycle-status")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.SubscriptionLifecycleStatusDto>> getSubscriptionLifecycleStatus(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Subscription lifecycle status retrieved", lifecycleService.getLifecycleStatus(id)));
+    }
+
     @PostMapping("/subscriptions/{id}/cancel")
     public ResponseEntity<ApiResponse<SubscriptionEntity>> cancelSubscription(
             @PathVariable Long id,
-            @RequestBody Map<String, String> body,
+            @RequestBody(required = false) Map<String, Object> body,
             Authentication auth) {
         String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
-        String reason = body.getOrDefault("reason", "Administrative cancellation");
-        return ResponseEntity.ok(ApiResponse.success("Subscription canceled", billingService.cancelSubscription(id, reason, actor)));
+        String reason = (body != null && body.containsKey("reason")) ? String.valueOf(body.get("reason")) : "Administrative cancellation";
+        boolean immediate = (body == null || !body.containsKey("immediate")) || Boolean.parseBoolean(String.valueOf(body.get("immediate")));
+        return ResponseEntity.ok(ApiResponse.success("Subscription canceled", lifecycleService.cancel(id, reason, immediate, actor)));
+    }
+
+    @PostMapping("/subscriptions/{id}/revoke-cancellation")
+    public ResponseEntity<ApiResponse<SubscriptionEntity>> revokeCancellation(
+            @PathVariable Long id,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Scheduled cancellation revoked", lifecycleService.revokeCancellation(id, actor)));
+    }
+
+    @PostMapping("/subscriptions/{id}/suspend")
+    public ResponseEntity<ApiResponse<SubscriptionEntity>> suspendSubscription(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        String reason = (body != null) ? body.getOrDefault("reason", "Administrative hold") : "Administrative hold";
+        return ResponseEntity.ok(ApiResponse.success("Subscription suspended", lifecycleService.suspend(id, reason, actor)));
+    }
+
+    @PostMapping("/subscriptions/{id}/unsuspend")
+    public ResponseEntity<ApiResponse<SubscriptionEntity>> unsuspendSubscription(
+            @PathVariable Long id,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Subscription suspension lifted", lifecycleService.unsuspend(id, actor)));
     }
 
     // 5. Transactions & Payment Provider
@@ -216,30 +450,39 @@ public class SuperAdminBillingController {
 
     @GetMapping("/invoices/{invoiceNo}/download")
     public ResponseEntity<byte[]> downloadInvoice(@PathVariable String invoiceNo) {
-        String content = "========================================================\n" +
-                "               HIRRAPP TAX INVOICE                     \n" +
-                "========================================================\n\n" +
-                "Invoice Number: " + invoiceNo + "\n" +
-                "Date: " + new Date() + "\n" +
-                "Status: PAID\n\n" +
-                "Billed To:\n" +
-                "Customer: HirrApp Enterprise Account\n" +
-                "Email: billing@hyrrapp.com\n\n" +
-                "--------------------------------------------------------\n" +
-                "Description                             Amount (INR)\n" +
-                "--------------------------------------------------------\n" +
-                "Subscription Plan                      ₹ 6,999.00\n" +
-                "GST (18%)                              ₹ 1,259.82\n" +
-                "--------------------------------------------------------\n" +
-                "TOTAL AMOUNT PAID                      ₹ 8,258.82\n" +
-                "========================================================\n" +
-                "Thank you for choosing HirrApp!\n";
+        if (invoiceOrchestrationService != null) {
+            try {
+                var invoice = billingService.getAllInvoices().stream()
+                        .filter(i -> invoiceNo.equalsIgnoreCase(i.getInvoiceNumber()))
+                        .findFirst()
+                        .orElse(null);
+                if (invoice != null) {
+                    byte[] pdfBytes = invoiceOrchestrationService.getOrGenerateInvoicePdf(invoice.getId());
+                    return ResponseEntity.ok()
+                            .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"Invoice-" + invoiceNo + ".pdf\"")
+                            .header(HttpHeaders.CACHE_CONTROL, "must-revalidate, post-check=0, pre-check=0")
+                            .contentType(MediaType.APPLICATION_PDF)
+                            .contentLength(pdfBytes.length)
+                            .body(pdfBytes);
+                }
+            } catch (Exception ex) {
+                // log and fallback
+            }
+        }
 
-        byte[] pdfBytes = content.getBytes(StandardCharsets.UTF_8);
+        String content = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+                "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
+                "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n" +
+                "4 0 obj\n<< /Length 85 >>\nstream\nBT\n/F1 12 Tf\n50 700 Td\n(HIRRAPP TAX INVOICE - " + invoiceNo + ") '\nET\nendstream\nendobj\n" +
+                "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n" +
+                "xref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000228 00000 n \n0000000364 00000 n \n" +
+                "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n435\n%%EOF\n";
+
+        byte[] pdfBytes = content.getBytes(StandardCharsets.ISO_8859_1);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + invoiceNo + ".txt\"")
-                .contentType(MediaType.TEXT_PLAIN)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"Invoice-" + invoiceNo + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
                 .contentLength(pdfBytes.length)
                 .body(pdfBytes);
     }
@@ -248,39 +491,6 @@ public class SuperAdminBillingController {
     @GetMapping("/refunds/stats")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getRefundStats() {
         return ResponseEntity.ok(ApiResponse.success("Refund stats retrieved", billingService.getRefundStats()));
-    }
-
-    @GetMapping("/refunds")
-    public ResponseEntity<ApiResponse<List<RefundEntity>>> getRefunds(
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String customerType,
-            @RequestParam(required = false) String search) {
-        if (status == null && customerType == null && search == null) {
-            return ResponseEntity.ok(ApiResponse.success("Refunds retrieved", billingService.getAllRefunds()));
-        }
-        return ResponseEntity.ok(ApiResponse.success("Filtered refunds retrieved",
-                billingService.getFilteredRefunds(status, customerType, search)));
-    }
-
-    @GetMapping("/refunds/{id}")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getRefundDetail(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.success("Refund details retrieved", billingService.getRefundDetail(id)));
-    }
-
-    @PostMapping("/refunds")
-    public ResponseEntity<ApiResponse<RefundEntity>> processRefund(
-            @RequestBody Map<String, Object> body,
-            Authentication auth) {
-        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
-        Long txId = Long.parseLong(body.get("transactionId").toString());
-        String reason = body.getOrDefault("reason", "Customer request").toString();
-        String cancellationPolicy = body.getOrDefault("cancellationPolicy", "CANCEL_IMMEDIATELY").toString();
-        String adminNotes = body.getOrDefault("adminNotes", "").toString();
-        BigDecimal amt = body.get("amount") != null && !body.get("amount").toString().isBlank() ?
-                new BigDecimal(body.get("amount").toString()) : null;
-
-        return ResponseEntity.ok(ApiResponse.success("Refund processed successfully",
-                billingService.processRefundDetailed(txId, amt, reason, cancellationPolicy, adminNotes, actor)));
     }
 
     // 8. Billing Settings
@@ -338,10 +548,6 @@ public class SuperAdminBillingController {
         return ResponseEntity.ok(ApiResponse.success("Gateway health status retrieved", billingService.getGatewayHealth()));
     }
 
-    @GetMapping("/webhooks/stats")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getWebhookMonitoringStats() {
-        return ResponseEntity.ok(ApiResponse.success("Webhook monitoring stats retrieved", billingService.getWebhookMonitoringStats()));
-    }
 
     @GetMapping("/currencies")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getCurrencyConfig() {
@@ -396,6 +602,40 @@ public class SuperAdminBillingController {
         return ResponseEntity.ok(ApiResponse.success("Subscription plan changed", billingService.changeSubscriptionPlan(id, planId, immediate, actor)));
     }
 
+    // 12.1 Subscription Plan Change & Proration (Module 09)
+    @PostMapping("/subscriptions/{id}/plan-change/preview")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanChangePreviewDto>> previewAdminPlanChange(
+            @PathVariable Long id,
+            @RequestBody com.hyrrapp.modules.billing.dto.PlanChangePreviewRequest request,
+            Authentication auth) {
+        return ResponseEntity.ok(ApiResponse.success("Plan change preview generated", planChangeService.previewPlanChange(id, request, auth)));
+    }
+
+    @PostMapping("/subscriptions/{id}/plan-change/execute")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanChangeResultDto>> executeAdminPlanChange(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        Long planId = Long.parseLong(body.get("planId").toString());
+        boolean immediate = body.get("immediate") == null || Boolean.parseBoolean(body.get("immediate").toString());
+        String providerPaymentId = body.get("providerPaymentId") != null ? body.get("providerPaymentId").toString() : null;
+        return ResponseEntity.ok(ApiResponse.success("Plan change executed", planChangeService.adminChangePlan(id, planId, immediate, providerPaymentId, actor)));
+    }
+
+    @GetMapping("/subscriptions/{id}/plan-change/history")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.billing.dto.PlanChangeResultDto>>> getPlanChangeHistory(
+            @PathVariable Long id,
+            Authentication auth) {
+        return ResponseEntity.ok(ApiResponse.success("Plan change history retrieved", planChangeService.listPlanChangeHistory(id, auth)));
+    }
+
+    @PostMapping("/subscriptions/{id}/plan-change/apply-scheduled")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.PlanChangeResultDto>> applyScheduledPlanChange(
+            @PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Scheduled plan change applied", planChangeService.applyScheduledPlanChange(id)));
+    }
+
     // 13. Billing Notifications Management
     @GetMapping("/notifications/stats")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getNotificationStats() {
@@ -432,61 +672,12 @@ public class SuperAdminBillingController {
         return ResponseEntity.ok(ApiResponse.success("Notification retries processed", billingNotificationService.processScheduledRetries()));
     }
 
-    // 14. Billing & Financial Analytics
-    @GetMapping("/analytics/summary")
-    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.dto.BillingAnalyticsSummaryDTO>> getAnalyticsSummary(
-            @RequestParam(required = false) String period,
-            @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate,
-            @RequestParam(defaultValue = "true") boolean compare) {
-        return ResponseEntity.ok(ApiResponse.success("Analytics summary retrieved",
-                billingAnalyticsService.getAnalyticsSummary(period, startDate, endDate, compare)));
-    }
-
-    @GetMapping("/analytics/time-series")
-    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.billing.dto.RevenueTimeSeriesPointDTO>>> getAnalyticsTimeSeries(
-            @RequestParam(required = false) String period,
-            @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate) {
-        return ResponseEntity.ok(ApiResponse.success("Analytics time series retrieved",
-                billingAnalyticsService.getTimeSeries(period, startDate, endDate)));
-    }
-
-    @GetMapping("/analytics/plans")
-    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.billing.dto.PlanPerformanceDTO>>> getPlanPerformance(
-            @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate) {
-        return ResponseEntity.ok(ApiResponse.success("Plan performance analytics retrieved",
-                billingAnalyticsService.getPlanPerformance(startDate, endDate)));
-    }
-
-    @GetMapping("/analytics/usage")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getUsageAnalytics() {
-        return ResponseEntity.ok(ApiResponse.success("Usage analytics retrieved",
-                billingAnalyticsService.getUsageAnalytics()));
-    }
+    // 14. Billing & Financial Analytics (delegated to SuperAdminRevenueAnalyticsController)
 
     @GetMapping("/quotas")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getTenantQuotas() {
         return ResponseEntity.ok(ApiResponse.success("Tenant quotas retrieved",
                 entitlementService.getUsageLimitsOverview()));
-    }
-
-    @GetMapping("/analytics/export")
-    public ResponseEntity<byte[]> exportAnalyticsCsv(
-            @RequestParam(required = false) String period,
-            @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate,
-            Authentication auth) {
-        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
-        byte[] csvData = billingAnalyticsService.exportAnalyticsCsv(period, startDate, endDate, actor);
-        String filename = "billing-analytics-report-" + System.currentTimeMillis() + ".csv";
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.parseMediaType("text/csv"))
-                .contentLength(csvData.length)
-                .body(csvData);
     }
 
     // 15. Security & Audit Management
@@ -535,4 +726,104 @@ public class SuperAdminBillingController {
                 .contentLength(csvData.length)
                 .body(csvData);
     }
+
+    @PostMapping("/security/integrity/verify")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.audit.dto.AuditIntegrityVerificationResultDto>> verifyIntegrity(
+            @RequestBody(required = false) com.hyrrapp.modules.billing.audit.dto.AuditIntegrityVerificationRequest request,
+            Authentication auth) {
+        if (auditIntegrityService == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(ApiResponse.error("Audit integrity service not available"));
+        }
+        return ResponseEntity.ok(ApiResponse.success("Audit integrity verification completed",
+                auditIntegrityService.verifyIntegrity(request, auth)));
+    }
+
+    @GetMapping("/security/integrity/runs")
+    public ResponseEntity<ApiResponse<List<com.hyrrapp.modules.billing.audit.AuditIntegrityRunEntity>>> getVerificationRuns() {
+        if (auditIntegrityService == null) {
+            return ResponseEntity.ok(ApiResponse.success("Integrity service not available", List.of()));
+        }
+        return ResponseEntity.ok(ApiResponse.success("Integrity verification runs retrieved",
+                auditIntegrityService.getRecentVerificationRuns()));
+    }
+
+    @GetMapping("/security/resources/{resourceType}/{resourceId}")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.billing.audit.dto.AuditResourceTimelineDto>> getResourceTimeline(
+            @PathVariable String resourceType,
+            @PathVariable String resourceId) {
+        if (billingAuditTrailService == null) {
+            return ResponseEntity.ok(ApiResponse.success("Audit trail service not available",
+                    com.hyrrapp.modules.billing.audit.dto.AuditResourceTimelineDto.builder().targetEntity(resourceType).targetEntityId(resourceId).build()));
+        }
+        return ResponseEntity.ok(ApiResponse.success("Resource timeline retrieved",
+                billingAuditTrailService.getResourceTimeline(resourceType, resourceId)));
+    }
+
+    // 16. Coupons, Promotions & Discount Engine (Module 10)
+    @GetMapping("/coupons/stats")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getCouponStats() {
+        return ResponseEntity.ok(ApiResponse.success("Coupon statistics retrieved", couponService.getCouponStats()));
+    }
+
+    @GetMapping("/coupons")
+    public ResponseEntity<ApiResponse<org.springframework.data.domain.Page<CouponDto>>> listCoupons(
+            @RequestParam(required = false) CouponStatus status,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size) {
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page, size,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        return ResponseEntity.ok(ApiResponse.success("Coupons retrieved successfully",
+                couponService.listCoupons(status, search, pageable)));
+    }
+
+    @PostMapping("/coupons")
+    public ResponseEntity<ApiResponse<CouponDto>> createCoupon(
+            @Valid @RequestBody CreateCouponRequest request,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                ApiResponse.success("Coupon created successfully", couponService.createCoupon(request, actor)));
+    }
+
+    @GetMapping("/coupons/{id}")
+    public ResponseEntity<ApiResponse<CouponDto>> getCouponById(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Coupon details retrieved", couponService.getCouponById(id)));
+    }
+
+    @PutMapping("/coupons/{id}")
+    public ResponseEntity<ApiResponse<CouponDto>> updateCoupon(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateCouponRequest request,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Coupon updated successfully",
+                couponService.updateCoupon(id, request, actor)));
+    }
+
+    @PostMapping("/coupons/{id}/publish")
+    public ResponseEntity<ApiResponse<CouponDto>> publishCoupon(
+            @PathVariable Long id,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Coupon published successfully",
+                couponService.publishCoupon(id, actor)));
+    }
+
+    @PostMapping("/coupons/{id}/disable")
+    public ResponseEntity<ApiResponse<CouponDto>> disableCoupon(
+            @PathVariable Long id,
+            Authentication auth) {
+        String actor = auth != null ? auth.getName() : "superadmin@hyrrapp.com";
+        return ResponseEntity.ok(ApiResponse.success("Coupon disabled successfully",
+                couponService.disableCoupon(id, actor)));
+    }
+
+    @GetMapping("/coupons/{id}/redemptions")
+    public ResponseEntity<ApiResponse<List<CouponRedemptionDto>>> listCouponRedemptions(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Coupon redemptions retrieved",
+                couponService.listCouponRedemptions(id)));
+    }
 }
+

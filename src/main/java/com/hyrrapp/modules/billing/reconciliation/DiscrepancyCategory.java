@@ -1,0 +1,15 @@
+package com.hyrrapp.modules.billing.reconciliation;
+
+public enum DiscrepancyCategory {
+    PAYMENT_PROVIDER,
+    SUBSCRIPTION_LIFECYCLE,
+    RENEWAL_OCCURRENCE,
+    INVOICE_BILLING,
+    FINANCIAL_LEDGER,
+    ENTITLEMENT_CACHE,
+    RECOVERY_DUNNING,
+    WEBHOOK_EVENT,
+    TAX_CALCULATION,
+    USAGE_OVERAGE,
+    REVENUE_ANALYTICS
+}

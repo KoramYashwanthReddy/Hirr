@@ -160,3 +160,226 @@ body.co-body {
 .co-btn-xs:hover {
     background: #DBEAFE;
 }
+
+.co-btn-xs.refund {
+    background: #FEF3C7;
+    color: #D97706;
+    border-color: #FDE68A;
+}
+
+.co-btn-xs.refund:hover {
+    background: #FDE68A;
+}
+
+.co-btn-secondary {
+    background: #F1F5F9;
+    color: #334155;
+    border: 1px solid #CBD5E1;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.co-btn-secondary:hover {
+    background: #E2E8F0;
+}
+
+.co-btn-primary {
+    background: #2563EB;
+    color: #FFFFFF;
+    border: 1px solid #1D4ED8;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.co-btn-primary:hover {
+    background: #1D4ED8;
+}
+
+.co-subnav-tabs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.co-subnav-btn {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 6px 12px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #64748B;
+    cursor: pointer;
+}
+
+.co-subnav-btn.active {
+    color: #2563EB;
+    border-bottom-color: #2563EB;
+}
+
+.co-badge-status {
+    display: inline-block;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    text-transform: uppercase;
+}
+
+.co-badge-status.yellow {
+    background: #FEF3C7;
+    color: #D97706;
+}
+
+.co-badge-status.blue {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+.co-badge-status.purple {
+    background: #F3E8FF;
+    color: #7E22CE;
+}
+
+.co-badge-status.red {
+    background: #FEE2E2;
+    color: #DC2626;
+}
+
+.co-badge-status.gray {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+/* Modal styling */
+.co-modal-backdrop {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+
+.co-modal-backdrop.open {
+    display: flex;
+}
+
+.co-modal-card {
+    background: #FFFFFF;
+    border-radius: 14px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    width: 100%;
+    max-width: 540px;
+    padding: 28px;
+    box-sizing: border-box;
+    border: 1px solid #E2E8F0;
+    position: relative;
+}
+
+.co-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #F1F5F9;
+    padding-bottom: 12px;
+}
+
+.co-modal-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.co-modal-subtitle {
+    font-size: 0.8125rem;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+.co-modal-close {
+    background: none;
+    border: none;
+    font-size: 1.25rem;
+    color: #94A3B8;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.co-form-group {
+    margin-bottom: 16px;
+}
+
+.co-form-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+
+.co-form-input, .co-form-select, .co-form-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    color: #0F172A;
+    background: #FFFFFF;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.co-form-input:focus, .co-form-select:focus, .co-form-textarea:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.co-info-banner {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    font-size: 0.8125rem;
+}
+
+.co-info-banner.warning {
+    background: #FFFBEB;
+    border-color: #FDE68A;
+    color: #92400E;
+}
+
+.co-info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+}
+
+.co-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+    border-top: 1px solid #F1F5F9;
+    padding-top: 16px;
+}
+

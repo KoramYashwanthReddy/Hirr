@@ -50,6 +50,10 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     Page<JobApplication> findByJobTitleIgnoreCase(String jobTitle, Pageable pageable);
 
+    long countByJobTitleIgnoreCase(String jobTitle);
+
+    long countByJobTitleIgnoreCaseAndCompanyNameIgnoreCase(String jobTitle, String companyName);
+
     @org.springframework.data.jpa.repository.Query("SELECT j.status AS status, COUNT(j) AS count FROM JobApplication j WHERE j.user.id = :userId GROUP BY j.status")
     java.util.List<com.hyrrapp.modules.dashboard.projection.ApplicationStatusCountProjection> countApplicationsByStatusGrouped(@org.springframework.data.repository.query.Param("userId") Long userId);
 
@@ -58,5 +62,10 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     @org.springframework.data.jpa.repository.Query("SELECT j.jobTitle AS role, COUNT(j) AS count FROM JobApplication j GROUP BY j.jobTitle ORDER BY COUNT(j) DESC")
     java.util.List<Object[]> countByJobTitleGrouped();
+
+    long countByCreatedAtBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM JobApplication a WHERE a.user.id IN :userIds ORDER BY a.createdAt DESC")
+    java.util.List<JobApplication> findByUserIdIn(@org.springframework.data.repository.query.Param("userIds") java.util.Collection<Long> userIds);
 }
 

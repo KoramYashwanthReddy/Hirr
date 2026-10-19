@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HirrApp — Recommendation Engine Configuration</title>
+    <link rel="stylesheet" href="/app/admin/style.css">
+    <link rel="stylesheet" href="/app/admin/recommendations/recommendation-config.css">
+</head>
+<body class="rec-config-body">
+    <header class="rec-header">
+        <div class="rec-header-content">
+            <div class="rec-brand">
+                <span class="rec-logo">HIRR</span>
+                <span class="rec-badge">Recommendation Console</span>
+            </div>
+            <nav class="rec-nav">
+                <a href="/app/admin/" class="rec-back-link">&larr; Back to Admin Dashboard</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="rec-main-container">
+        <!-- Status Toast Banner -->
+        <div id="rec-status-toast" class="rec-toast" style="display: none;"></div>
+
+        <!-- Header Hero -->
+        <section class="rec-hero-card">
+            <div class="rec-hero-info">
+                <h1>Recommendation Engine & Feature Flag Configuration</h1>
+                <p>Manage global platform parameters, category enablement switches, scoring thresholds, and tenant-level overrides.</p>
+            </div>
+            <div class="rec-hero-actions">
+                <div class="rec-tenant-selector-group">
+                    <label for="rec-company-id-input">Company ID (Tenant Override):</label>
+                    <div class="rec-input-group">
+                        <input type="number" id="rec-company-id-input" placeholder="Leave empty for Global" min="1">
+                        <button type="button" id="btn-load-config" class="btn btn-secondary">Load</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Master Switch & Engine Status -->
+        <section class="rec-card rec-master-card">
+            <div class="rec-master-toggle-wrap">
+                <div class="rec-toggle-label">
+                    <h3>Master Recommendation Engine</h3>
+                    <p>When disabled, all recommendation feeds across HirrApp return empty or fallback sets.</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="toggle-engine-enabled" checked>
+                    <span class="slider round"></span>
+                </label>
+            </div>
+            <div id="rec-scope-indicator" class="rec-scope-pill">Global Configuration</div>
+        </section>
+
+        <!-- Category Feature Toggles Grid -->
+        <section class="rec-card">
+            <h2>Category Feed Enablement</h2>
+            <p class="rec-section-subtitle">Toggle specific recommendation pipelines across candidate and company workspaces.</p>
+            
+            <div class="rec-grid">
+                <div class="rec-toggle-item">
+                    <div class="rec-toggle-info">
+                        <strong>Personalized Jobs (JOBS)</strong>
+                        <span>Candidate job matching based on skills & preferences</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-cat-jobs" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="rec-toggle-item">
+                    <div class="rec-toggle-info">
+                        <strong>Similar Jobs (SIMILAR_JOBS)</strong>
+                        <span>Related job suggestions on job detail cards</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-cat-similar-jobs" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="rec-toggle-item">
+                    <div class="rec-toggle-info">
+                        <strong>Company Discovery (COMPANIES)</strong>
+                        <span>Hiring organizations matching user domain</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-cat-companies" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="rec-toggle-item">
+                    <div class="rec-toggle-info">
+                        <strong>People & Peers (PEOPLE)</strong>
+                        <span>Professional networking and shared connections</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-cat-people" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="rec-toggle-item">
+                    <div class="rec-toggle-info">
+                        <strong>Candidate Sourcing (CANDIDATES)</strong>
+                        <span>Recruiter talent pool ranking and requisition match</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-cat-candidates" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="rec-toggle-item">
+                    <div class="rec-toggle-info">
+                        <strong>Skill Gaps (SKILLS)</strong>
+                        <span>Candidate upskilling and market demand suggestions</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-cat-skills" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="rec-toggle-item">
+                    <div class="rec-toggle-info">
+                        <strong>Career Growth (CAREER_GROWTH)</strong>
+                        <span>Role readiness pathways and transition milestones</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-cat-career-growth" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="rec-toggle-item">
+                    <div class="rec-toggle-info">
+                        <strong>Hiring Actions (HIRING_ACTIONS)</strong>
+                        <span>Pipeline nudges and candidate review priorities</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-cat-hiring-actions" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="rec-toggle-item">
+                    <div class="rec-toggle-info">
+                        <strong>Interview Preparation (INTERVIEW_PREPARATION)</strong>
+                        <span>Targeted questions, focus topics, and candidate prep tips</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-cat-interview-prep" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- Numeric Parameters & Performance Bounds -->
+        <section class="rec-card">
+            <h2>Operational Thresholds & Performance Bounds</h2>
+            <div class="rec-form-grid">
+                <div class="rec-form-field">
+                    <label for="input-default-page-size">Default Page Size</label>
+                    <input type="number" id="input-default-page-size" min="1" max="50" value="20">
+                    <span class="rec-help-text">Standard number of recommendations per page (1 - 50)</span>
+                </div>
+
+                <div class="rec-form-field">
+                    <label for="input-max-page-size">Max Page Size Limit</label>
+                    <input type="number" id="input-max-page-size" min="1" max="100" value="50">
+                    <span class="rec-help-text">Hard ceiling on client-requested page size (1 - 100)</span>
+                </div>
+
+                <div class="rec-form-field">
+                    <label for="input-min-match-score">Minimum Match Score Threshold</label>
+                    <input type="number" id="input-min-match-score" min="0" max="100" value="0">
+                    <span class="rec-help-text">Candidates/jobs below this score are filtered out (0 - 100)</span>
+                </div>
+
+                <div class="rec-form-field">
+                    <label for="input-cache-ttl">Cache TTL (Minutes)</label>
+                    <input type="number" id="input-cache-ttl" min="1" max="1440" value="60">
+                    <span class="rec-help-text">Redis recommendation cache retention window</span>
+                </div>
+
+                <div class="rec-form-field">
+                    <label for="input-refresh-interval">Periodic Refresh Interval (Hours)</label>
+                    <input type="number" id="input-refresh-interval" min="1" max="168" value="24">
+                    <span class="rec-help-text">Background recommendation pipeline recomputation frequency</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Change Metadata & Save Controls -->
+        <footer class="rec-footer-card">
+            <div class="rec-meta-info" id="rec-meta-text">
+                Last modified: Never (Using System Defaults)
+            </div>
+            <div class="rec-footer-buttons">
+                <button type="button" id="btn-revert-config" class="btn btn-secondary">Revert Changes</button>
+                <button type="button" id="btn-save-config" class="btn btn-primary">Save Configuration</button>
+            </div>
+        </footer>
+    </main>
+
+    <script src="/app/admin/recommendations/recommendation-config.js"></script>
+</body>
+</html>

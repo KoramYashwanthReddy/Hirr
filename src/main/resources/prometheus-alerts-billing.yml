@@ -1,0 +1,78 @@
+# ==============================================================================
+# Prometheus Alertmanager Rules — Subscription & Billing Observability (Module 59)
+# ==============================================================================
+groups:
+  - name: hyrrapp_billing_alerts
+    rules:
+      - alert: BillingPaymentVerificationFailureSpike
+        expr: increase(hirr_billing_payment_verification_failures_total[5m]) > 5
+        labels:
+          severity: critical
+          subsystem: security
+        annotations:
+          summary: "Cryptographic payment verification failure surge detected"
+          description: "Over 5 payment verification failures occurred in the last 5 minutes (current value: {{ $value }})."
+          runbook: "Investigate possible payment tampering, webhook secret rotation desynchronization, or replay attempts."
+
+      - alert: BillingWebhookSignatureFailureSurge
+        expr: increase(hirr_billing_webhook_signature_failures_total[5m]) > 10
+        labels:
+          severity: critical
+          subsystem: webhook
+        annotations:
+          summary: "High volume of webhook signature verification rejections"
+          description: "Over 10 incoming webhooks failed HMAC-SHA256 signature verification in the last 5 minutes."
+          runbook: "Check provider secret settings in billing_settings table and verify provider webhook configuration."
+
+      - alert: BillingWebhookProcessingBacklogCritical
+        expr: hirr_billing_webhook_pending_count > 500
+        for: 5m
+        labels:
+          severity: critical
+          subsystem: webhook
+        annotations:
+          summary: "Webhook processing queue backlog is critically elevated (>500)"
+          description: "Pending webhook events have remained above 500 for over 5 minutes."
+          runbook: "Check WebhookEventProcessingServiceImpl worker status, database lock contention, or thread starvation."
+
+      - alert: BillingSubscriptionRenewalFailureRateHigh
+        expr: (increase(hirr_billing_subscription_renewals_total{status="FAILED"}[15m]) / (increase(hirr_billing_subscription_renewals_total[15m]) + 0.001)) > 0.30
+        for: 5m
+        labels:
+          severity: high
+          subsystem: renewal
+        annotations:
+          summary: "Recurring subscription renewal failure rate exceeds 30%"
+          description: "Over 30% of automated subscription renewals failed over the last 15 minutes."
+          runbook: "Check recurring payment gateway connectivity, expired card rates, or customer payment recovery cases."
+
+      - alert: BillingRefundProcessingFailureElevated
+        expr: increase(hirr_billing_refund_failures_total[15m]) > 5
+        labels:
+          severity: warning
+          subsystem: refund
+        annotations:
+          summary: "Elevated refund processing failure rate"
+          description: "Over 5 customer refund operations failed in the last 15 minutes."
+          runbook: "Inspect provider refund API error responses, available balance in payment gateway, and approval queues."
+
+      - alert: BillingRedisFallbackDegraded
+        expr: hirr_billing_redis_fallback_active == 1
+        for: 3m
+        labels:
+          severity: warning
+          subsystem: cache
+        annotations:
+          summary: "Billing cache running in local in-memory fallback mode"
+          description: "Redis is unavailable for billing operations; in-memory fallback is active."
+          runbook: "Inspect Redis cluster health, connectivity, network timeouts, and memory pressure."
+
+      - alert: BillingUnknownPaymentOutcomeAccumulation
+        expr: increase(hirr_billing_payment_unknown_outcomes_total[10m]) > 3
+        labels:
+          severity: warning
+          subsystem: payment
+        annotations:
+          summary: "Payment operations resulting in timeout / unknown outcome"
+          description: "Multiple payment requests resulted in unknown provider outcome without definitive confirmation."
+          runbook: "Trigger subscription reconciliation service to resolve pending outcomes before initiating retries."

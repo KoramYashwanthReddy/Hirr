@@ -21,6 +21,9 @@ public final class NotificationPreferenceMapper {
                     .inAppNotificationsEnabled(true)
                     .verificationNotificationsEnabled(true)
                     .deadlineReminderNotificationsEnabled(true)
+                    .calendarEventNotificationsEnabled(true)
+                    .calendarReminderNotificationsEnabled(true)
+                    .calendarReminderLeadTimeMinutes(15)
                     .build();
         }
 
@@ -35,6 +38,9 @@ public final class NotificationPreferenceMapper {
                 .inAppNotificationsEnabled(preference.isInAppNotificationsEnabled())
                 .verificationNotificationsEnabled(preference.isVerificationNotificationsEnabled())
                 .deadlineReminderNotificationsEnabled(preference.isDeadlineReminderNotificationsEnabled())
+                .calendarEventNotificationsEnabled(preference.isCalendarEventNotificationsEnabled())
+                .calendarReminderNotificationsEnabled(preference.isCalendarReminderNotificationsEnabled())
+                .calendarReminderLeadTimeMinutes(preference.getCalendarReminderLeadTimeMinutes())
                 .createdAt(preference.getCreatedAt())
                 .updatedAt(preference.getUpdatedAt())
                 .build();

@@ -28,9 +28,9 @@ public interface FeatureFlagTargetingRuleRepository extends JpaRepository<Featur
             "(:status IS NULL OR r.status = :status) AND " +
             "(:effect IS NULL OR r.effect = :effect) AND " +
             "(:subjectType IS NULL OR r.subjectType = :subjectType) AND " +
-            "(:search IS NULL OR LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(r.subjectReference) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "(CAST(:search AS string) IS NULL OR LOWER(r.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+            "OR LOWER(r.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+            "OR LOWER(r.subjectReference) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))")
     Page<FeatureFlagTargetingRule> searchRules(
             @Param("featureFlagId") Long featureFlagId,
             @Param("environmentId") Long environmentId,

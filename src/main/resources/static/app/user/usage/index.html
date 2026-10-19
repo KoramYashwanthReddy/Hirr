@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Usage, Entitlements &amp; Quotas | HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
+    <link rel="stylesheet" href="usage.css">
+</head>
+<body class="ud-body">
+
+    <!-- Header Navigation -->
+    <div id="user-topbar"></div>
+
+    <main class="ud-container" id="ud-main-container">
+
+        <!-- Breadcrumbs Navigation -->
+        <nav class="ud-breadcrumbs" aria-label="Breadcrumb">
+            <a href="/app/user/dashboard/dashboard.html">Home</a>
+            <span>/</span>
+            <a href="/app/user/settings/settings.html">Settings</a>
+            <span>/</span>
+            <a href="/app/user/subscription/">Subscription</a>
+            <span>/</span>
+            <span class="active">Usage &amp; Quotas</span>
+        </nav>
+
+        <!-- Page Header & Account Selector -->
+        <header class="ud-header-wrap">
+            <div>
+                <h1 class="ud-title">Subscription Usage, Entitlements &amp; Quotas</h1>
+                <p class="ud-subtitle">Monitor metered resource consumption, plan capabilities, reset schedules, and seat allocations in real time.</p>
+            </div>
+
+            <div class="ud-account-selector" id="ud-account-selector-box" style="display: none;">
+                <label for="ud-account-dropdown" class="ud-metric-label" style="margin: 0;">Account:</label>
+                <select id="ud-account-dropdown" class="ud-select" aria-label="Select billing account">
+                    <option value="personal">Personal Account</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Dynamic Actionable Alerts Stack -->
+        <div id="ud-alert-stack" class="ud-alert-stack" style="display: none;"></div>
+
+        <!-- Loading State -->
+        <div id="ud-loading-state" class="ud-metric-card" style="text-align: center; padding: 3rem;">
+            <div class="ud-spinner" style="margin-bottom: 1rem;"></div>
+            <p style="color: var(--ud-text-muted); margin: 0;">Loading subscription usage, entitlements, and quota metrics...</p>
+        </div>
+
+        <!-- Dashboard Content -->
+        <div id="ud-content-container" style="display: none;">
+
+            <!-- Key Metrics Overview Row -->
+            <section class="ud-metrics-row" aria-label="Subscription and Quota Overview">
+                <div class="ud-metric-card">
+                    <div class="ud-metric-label">Current Subscription Plan</div>
+                    <div class="ud-metric-value" id="metric-plan-name">--</div>
+                    <div class="ud-metric-subtext" id="metric-plan-status">Status: Active</div>
+                </div>
+
+                <div class="ud-metric-card">
+                    <div class="ud-metric-label">Next Usage Reset</div>
+                    <div class="ud-metric-value" id="metric-reset-date">--</div>
+                    <div class="ud-metric-subtext" id="metric-reset-countdown">Scheduled automatic rollover</div>
+                </div>
+
+                <div class="ud-metric-card">
+                    <div class="ud-metric-label">Metered Resources Monitored</div>
+                    <div class="ud-metric-value" id="metric-quota-summary">--</div>
+                    <div class="ud-metric-subtext" id="metric-quota-subtext">Operating within safe limits</div>
+                </div>
+
+                <div class="ud-metric-card" id="metric-seats-card" style="display: none;">
+                    <div class="ud-metric-label">Team Seats Utilization</div>
+                    <div class="ud-metric-value" id="metric-seats-value">--</div>
+                    <div class="ud-metric-subtext" id="metric-seats-subtext">Capacity allocated</div>
+                </div>
+            </section>
+
+            <!-- Section 1: Metered Quotas & Consumption Cards -->
+            <section class="ud-section" aria-labelledby="quotas-heading">
+                <div class="ud-section-header">
+                    <h2 class="ud-section-title" id="quotas-heading">Resource Quotas &amp; Consumption</h2>
+                    <span style="font-size: 0.85rem; color: var(--ud-text-muted);">Authoritative current-period figures</span>
+                </div>
+
+                <div class="ud-quota-grid" id="ud-quota-cards-grid">
+                    <!-- Dynamic Quota Cards Populated by JS -->
+                </div>
+            </section>
+
+            <!-- Section 2: Usage Trends & Historical Analysis -->
+            <section class="ud-section" aria-labelledby="trends-heading">
+                <div class="ud-trends-card">
+                    <div class="ud-trends-toolbar">
+                        <div>
+                            <h2 class="ud-section-title" id="trends-heading" style="font-size: 1.15rem; margin-bottom: 0.25rem;">Usage Trends Over Time</h2>
+                            <span style="font-size: 0.825rem; color: var(--ud-text-muted);">Daily aggregated resource consumption</span>
+                        </div>
+
+                        <div class="ud-btn-group" role="group" aria-label="Time range selector">
+                            <button type="button" class="ud-btn-tab" data-range="7d">Last 7 Days</button>
+                            <button type="button" class="ud-btn-tab active" data-range="30d">Last 30 Days</button>
+                            <button type="button" class="ud-btn-tab" data-range="90d">Last 90 Days</button>
+                        </div>
+                    </div>
+
+                    <!-- Visual SVG Chart -->
+                    <div class="ud-chart-container" id="ud-chart-container">
+                        <svg class="ud-chart-svg" id="ud-trends-svg" preserveAspectRatio="none" viewBox="0 0 800 240"></svg>
+                    </div>
+
+                    <div style="display: flex; gap: 1.5rem; justify-content: center; margin-top: 1rem; font-size: 0.8rem;" id="ud-chart-legend">
+                        <span style="display: flex; align-items: center; gap: 0.4rem; color: #3b82f6;">
+                            <span style="width: 10px; height: 10px; background: #3b82f6; border-radius: 2px;"></span> Job Postings
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 0.4rem; color: #10b981;">
+                            <span style="width: 10px; height: 10px; background: #10b981; border-radius: 2px;"></span> Candidate Searches
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 0.4rem; color: #8b5cf6;">
+                            <span style="width: 10px; height: 10px; background: #8b5cf6; border-radius: 2px;"></span> AI Resume Parsing
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Feature Capabilities & Entitlement Access Matrix -->
+            <section class="ud-section" aria-labelledby="features-heading">
+                <div class="ud-table-card">
+                    <div class="ud-table-toolbar">
+                        <h2 class="ud-section-title" id="features-heading" style="font-size: 1.15rem;">Plan Feature Entitlements &amp; Access States</h2>
+                        <div class="ud-btn-group" id="ud-feature-filter-group">
+                            <button type="button" class="ud-btn-tab active" data-filter="ALL">All Features</button>
+                            <button type="button" class="ud-btn-tab" data-filter="AVAILABLE">Available</button>
+                            <button type="button" class="ud-btn-tab" data-filter="LIMITED">Quota Managed</button>
+                            <button type="button" class="ud-btn-tab" data-filter="RESTRICTED">Restricted</button>
+                        </div>
+                    </div>
+
+                    <div style="overflow-x: auto;">
+                        <table class="ud-table" aria-label="Feature Entitlements Table">
+                            <thead>
+                                <tr>
+                                    <th>Feature Capability</th>
+                                    <th>Category</th>
+                                    <th>Entitlement Status</th>
+                                    <th>Allowance / Usage</th>
+                                    <th>Access Explanation</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ud-features-tbody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: Secondary Information Panels (Seats + Period/Overage) -->
+            <section class="ud-section">
+                <div class="ud-split-grid">
+
+                    <!-- Panel A: Period Schedule, Rollovers & Overages -->
+                    <div class="ud-panel-card">
+                        <div class="ud-section-title" style="font-size: 1.1rem; margin-bottom: 1rem;">Usage Schedule &amp; Overages</div>
+                        
+                        <div class="ud-panel-item">
+                            <span class="ud-panel-label">Current Period Start</span>
+                            <span class="ud-panel-val" id="panel-period-start">--</span>
+                        </div>
+                        <div class="ud-panel-item">
+                            <span class="ud-panel-label">Current Period End</span>
+                            <span class="ud-panel-val" id="panel-period-end">--</span>
+                        </div>
+                        <div class="ud-panel-item">
+                            <span class="ud-panel-label">Rollover Balances</span>
+                            <span class="ud-panel-val" id="panel-rollovers">No active rollover</span>
+                        </div>
+                        <div class="ud-panel-item">
+                            <span class="ud-panel-label">Overage Policy</span>
+                            <span class="ud-panel-val" id="panel-overages">Standard Plan Limits</span>
+                        </div>
+                        <div class="ud-panel-item">
+                            <span class="ud-panel-label">Estimated Additional Charges</span>
+                            <span class="ud-panel-val" id="panel-overage-charge" style="color: var(--ud-success);">₹0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Panel B: Company Seats Management Widget (when company account) -->
+                    <div class="ud-panel-card" id="ud-seats-panel">
+                        <div class="ud-section-title" style="font-size: 1.1rem; margin-bottom: 1rem;">Team Seats Allocation</div>
+                        
+                        <div class="ud-panel-item">
+                            <span class="ud-panel-label">Total Licensed Seats</span>
+                            <span class="ud-panel-val" id="panel-seat-total">--</span>
+                        </div>
+                        <div class="ud-panel-item">
+                            <span class="ud-panel-label">Allocated to Active Members</span>
+                            <span class="ud-panel-val" id="panel-seat-allocated">--</span>
+                        </div>
+                        <div class="ud-panel-item">
+                            <span class="ud-panel-label">Available for New Members</span>
+                            <span class="ud-panel-val" id="panel-seat-available" style="color: var(--ud-success);">--</span>
+                        </div>
+                        <div class="ud-panel-item">
+                            <span class="ud-panel-label">Seat Utilization Rate</span>
+                            <span class="ud-panel-val" id="panel-seat-utilization">--%</span>
+                        </div>
+                        
+                        <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem;">
+                            <a href="/app/user/subscription/index.html" class="ud-btn primary" style="font-size: 0.8rem;">Add / Manage Seats</a>
+                            <a href="/app/user/settings/settings.html" class="ud-btn secondary" style="font-size: 0.8rem;">Team Directory</a>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="usage.api.js"></script>
+    <script src="usage.js"></script>
+</body>
+</html>

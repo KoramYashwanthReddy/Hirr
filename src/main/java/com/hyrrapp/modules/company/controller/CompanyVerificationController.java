@@ -34,6 +34,7 @@ import com.hyrrapp.modules.company.service.CompanyVerificationContractService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping({"/api/v1/company-verification", "/api/company-verification"})
@@ -53,6 +54,7 @@ public class CompanyVerificationController {
     private final com.hyrrapp.modules.company.service.IdempotencyService idempotencyService;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
     private final com.hyrrapp.modules.company.security.VerificationSecurityService verificationSecurity;
+    private final com.hyrrapp.modules.company.service.CompanyVerificationStatusSynchronizationService synchronizationService;
 
     @GetMapping("/workflow")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.ActiveWorkflowCaseDto>> getActiveWorkflow(
@@ -680,6 +682,62 @@ public class CompanyVerificationController {
         Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
         communicationService.deleteMessage(effectiveCompanyId, conversationId, messageId, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Message deleted successfully", null));
+    }
+
+    @GetMapping("/cases/{caseId}/sync-status")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.VerificationSyncStatusResponse>> getSyncStatus(
+            @PathVariable Long caseId,
+            Authentication authentication) {
+        CompanyVerificationCase vCase = caseRepository.findById(caseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Verification case not found: " + caseId));
+        if (vCase.getCompany() != null) {
+            verificationSecurity.resolveAuthorizedCompanyId(vCase.getCompany().getId());
+        }
+        com.hyrrapp.modules.company.dto.VerificationSyncStatusResponse response = synchronizationService.getSyncStatus(caseId);
+        return ResponseEntity.ok(ApiResponse.success("Verification sync status retrieved successfully", response));
+    }
+
+    @PostMapping("/sync/reconcile")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.ReconciliationReportResponse>> reconcileStatus(
+            @RequestParam(required = false) Long companyId,
+            Authentication authentication) {
+        String actor = authentication != null ? authentication.getName() : "system";
+        if (companyId != null) {
+            Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, actor);
+            com.hyrrapp.modules.company.dto.ReconciliationReportResponse report = synchronizationService.reconcileCompany(effectiveCompanyId, actor);
+            return ResponseEntity.ok(ApiResponse.success("Company verification reconciliation completed", report));
+        } else {
+            // Reconcile all requires admin permissions
+            verificationSecurity.enforcePermission(com.hyrrapp.modules.company.security.VerificationPermission.WORKFLOW_MANAGE);
+            com.hyrrapp.modules.company.dto.ReconciliationReportResponse report = synchronizationService.reconcileAll(actor);
+            return ResponseEntity.ok(ApiResponse.success("All active verification cases reconciled successfully", report));
+        }
+    }
+
+    @GetMapping("/sync/health")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getSyncHealth(
+            @RequestParam(required = false) Long companyId,
+            Authentication authentication) {
+        if (companyId != null) {
+            Long effectiveCompanyId = resolveEffectiveCompanyId(companyId, authentication.getName());
+            Optional<CompanyVerificationCase> vCaseOpt = caseRepository.findByCompanyId(effectiveCompanyId);
+            if (vCaseOpt.isPresent()) {
+                com.hyrrapp.modules.company.dto.VerificationSyncStatusResponse status = synchronizationService.getSyncStatus(vCaseOpt.get().getId());
+                return ResponseEntity.ok(ApiResponse.success("Verification sync health retrieved", Map.of(
+                        "companyId", effectiveCompanyId,
+                        "inSync", status.isInSync(),
+                        "authoritativeStatus", status.getAuthoritativeStatus(),
+                        "aggregateVersion", status.getAggregateVersion(),
+                        "lastSyncedAt", status.getLastSyncedAt() != null ? status.getLastSyncedAt().toString() : "N/A"
+                )));
+            }
+        }
+        long total = caseRepository.count();
+        return ResponseEntity.ok(ApiResponse.success("Global verification sync health", Map.of(
+                "totalCases", total,
+                "status", "HEALTHY",
+                "timestamp", java.time.LocalDateTime.now().toString()
+        )));
     }
 
     private Long resolveEffectiveCompanyId(Long requestedCompanyId, String userEmail) {

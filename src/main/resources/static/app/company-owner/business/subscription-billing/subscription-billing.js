@@ -121,9 +121,9 @@ function renderPlansGrid(container, plans) {
         if (isCurrent) {
             buttonHtml = '<button class="co-btn-disabled" disabled>Active</button>';
         } else if (String(plan.price).toLowerCase().includes('custom')) {
-            buttonHtml = `<button class="co-btn-primary" onclick="window.handleSelectTier('${plan.name}')">Contact Sales</button>`;
+            buttonHtml = `<button class="co-btn-primary" onclick="window.handleSelectTier('${plan.id}', '${plan.name}')">Contact Sales</button>`;
         } else {
-            buttonHtml = `<button class="co-btn-outline" onclick="window.handleSelectTier('${plan.name}')">Switch to ${plan.name}</button>`;
+            buttonHtml = `<button class="co-btn-outline" onclick="window.handleSelectTier('${plan.id}', '${plan.name}')">Switch to ${plan.name}</button>`;
         }
 
         const featuresHtml = features.map(f => `<li>✓ ${f}</li>`).join('');
@@ -143,8 +143,28 @@ function renderPlansGrid(container, plans) {
     }).join('');
 }
 
-window.handleSelectTier = function(planName) {
-    if (confirm(`Do you want to switch your organization plan to ${planName}?`)) {
-        alert(`Plan switch request for "${planName}" submitted successfully! Your account administrator will be notified.`);
+window.handleSelectTier = async function(planId, planName) {
+    if (!currentActiveSubscription || !currentActiveSubscription.subscriptionId) {
+        window.location.href = '/app/user/upgrade/upgrade.html';
+        return;
+    }
+
+    if (!confirm(`Do you want to switch your organization plan to "${planName}"?`)) {
+        return;
+    }
+
+    try {
+        const previewRes = await subscriptionBillingApi.previewPlanChange(currentActiveSubscription.subscriptionId, planId, 'IMMEDIATE');
+        const preview = previewRes?.preview || previewRes?.data?.preview || previewRes;
+        const netDue = preview?.netAmountDue != null ? ` Net amount due: ₹${Number(preview.netAmountDue).toFixed(2)}.` : '';
+
+        if (confirm(`Proration preview confirmed.${netDue} Confirm plan switch?`)) {
+            await subscriptionBillingApi.confirmPlanChange(currentActiveSubscription.subscriptionId, planId, 'IMMEDIATE');
+            alert(`Organization plan switch to "${planName}" completed successfully!`);
+            await loadSubscriptionData();
+            await loadAvailablePlans();
+        }
+    } catch (err) {
+        alert(`Plan switch failed: ${err.message || 'Please contact billing support.'}`);
     }
 };

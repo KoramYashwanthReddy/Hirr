@@ -10,7 +10,11 @@ import java.time.LocalDateTime;
         @Index(name = "idx_refund_no", columnList = "refund_no", unique = true),
         @Index(name = "idx_refund_tx_id", columnList = "transaction_id"),
         @Index(name = "idx_refund_status", columnList = "status"),
-        @Index(name = "idx_refund_customer", columnList = "customer_id, customer_type")
+        @Index(name = "idx_refund_customer", columnList = "customer_id, customer_type"),
+        @Index(name = "idx_refund_account", columnList = "billing_account_id"),
+        @Index(name = "idx_refund_idempotency", columnList = "idempotency_key"),
+        @Index(name = "idx_refund_sub_id", columnList = "subscription_id"),
+        @Index(name = "idx_refund_approval", columnList = "approval_status, status")
 })
 @Getter
 @Setter
@@ -31,6 +35,15 @@ public class RefundEntity {
 
     @Column(name = "transaction_no", length = 100)
     private String transactionNo;
+
+    @Column(name = "billing_account_id")
+    private Long billingAccountId;
+
+    @Column(name = "subscription_id")
+    private Long subscriptionId;
+
+    @Column(name = "invoice_id")
+    private Long invoiceId;
 
     @Column(name = "customer_id", nullable = false)
     private Long customerId;
@@ -61,13 +74,16 @@ public class RefundEntity {
     @Column(name = "provider_refund_id", length = 100)
     private String providerRefundId;
 
+    @Column(name = "provider_reference", length = 150)
+    private String providerReference;
+
     @Column(nullable = false, length = 500)
     private String reason;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     @Builder.Default
-    private RefundStatus status = RefundStatus.PROCESSING;
+    private RefundStatus status = RefundStatus.REQUESTED;
 
     @Column(name = "cancellation_policy", length = 50)
     @Builder.Default
@@ -78,6 +94,38 @@ public class RefundEntity {
 
     @Column(name = "failure_reason", length = 500)
     private String failureReason;
+
+    @Column(name = "failure_category", length = 64)
+    private String failureCategory;
+
+    @Column(name = "idempotency_key", length = 128)
+    private String idempotencyKey;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "approval_status", length = 32)
+    @Builder.Default
+    private RefundApprovalStatus approvalStatus = RefundApprovalStatus.NOT_REQUIRED;
+
+    @Column(name = "approved_by", length = 128)
+    private String approvedBy;
+
+    @Column(name = "approved_at")
+    private LocalDateTime approvedAt;
+
+    @Column(name = "rejected_by", length = 128)
+    private String rejectedBy;
+
+    @Column(name = "rejected_at")
+    private LocalDateTime rejectedAt;
+
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
+
+    @Column(name = "reconciliation_status", length = 32)
+    private String reconciliationStatus;
+
+    @Column(name = "reconciliation_notes", columnDefinition = "TEXT")
+    private String reconciliationNotes;
 
     @Column(name = "requested_by_user_id")
     private Long requestedByUserId;
@@ -96,6 +144,11 @@ public class RefundEntity {
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
+
+    @Version
+    @Column(nullable = false)
+    @Builder.Default
+    private Long version = 0L;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

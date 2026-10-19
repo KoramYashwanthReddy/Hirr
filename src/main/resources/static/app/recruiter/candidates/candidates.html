@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Candidates — Recruiter Workspace</title>
+    <title>Candidate Discovery — Recruiter Workspace | HirrApp</title>
     <link rel="icon" type="image/png" href="/assets/favicon.png">
 
     <script>
@@ -33,53 +33,269 @@
         <div class="rc-main-wrapper">
             <div id="rc-topbar"></div>
 
-            <main class="rc-content">
-                <div class="rc-candidates-header">
-                    <div>
-                        <h1 class="rc-page-title">Candidates</h1>
-                        <p class="rc-page-subtitle">Candidate pool, profiles, resumes, and interview history.</p>
+            <main class="rc-content" id="rc-main-content">
+                <!-- Header -->
+                <header class="rc-candidates-header">
+                    <div class="rc-header-title-area">
+                        <div class="rc-title-row">
+                            <h1 class="rc-page-title" style="margin:0;">Candidate Discovery</h1>
+                            <span class="rc-company-badge" id="rc-company-badge" style="display:none;" aria-label="Recruiter Organization">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 21h18M3 7v14M21 7v14M6 3h12a2 2 0 0 1 2 2v2H4V5a2 2 0 0 1 2-2z"/></svg>
+                                <span id="rc-company-name">Organization</span>
+                            </span>
+                            <span class="rc-count-badge" id="rc-candidate-count" aria-live="polite">0 candidates</span>
+                        </div>
+                        <p class="rc-page-subtitle">Personalized candidate recommendations powered by multi-factor compatibility evaluation, verified skills alignment, and explainable match intelligence.</p>
                     </div>
-                </div>
 
-                <!-- Filters -->
-                <div class="rc-filter-bar">
-                    <input type="text" class="rc-text-input" id="cands-search-input" placeholder="Search candidate by name, skills..." style="width:300px;">
-                    <div style="display:flex; gap:10px;">
-                        <select class="rc-select-input" id="cands-loc-filter">
+                    <!-- Header Actions & Controls -->
+                    <div class="rc-header-controls">
+                        <!-- Mode Tabs (Requisitions vs Saved vs Talent Pools) -->
+                        <div class="rc-mode-toggle" role="tablist" aria-label="Discovery View Modes">
+                            <button type="button" class="rc-btn-sm rc-btn-primary" id="mode-req-btn" role="tab" aria-selected="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                Recommendations
+                            </button>
+                            <button type="button" class="rc-btn-sm rc-mode-btn-inactive" id="mode-saved-btn" role="tab" aria-selected="false">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                Saved (<span id="rc-saved-count-pill">0</span>)
+                            </button>
+                            <button type="button" class="rc-btn-sm rc-mode-btn-inactive" id="mode-pool-btn" role="tab" aria-selected="false">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
+                                Talent Pools
+                            </button>
+                        </div>
+
+                        <!-- Target Requisition Dropdown -->
+                        <div class="rc-job-selector-box" id="rc-job-selector-box">
+                            <label for="rc-job-selector" class="rc-job-selector-label">Target Requisition:</label>
+                            <select id="rc-job-selector" class="rc-job-select" aria-label="Select Target Job Requisition">
+                                <option value="">General Talent Discovery</option>
+                            </select>
+                        </div>
+
+                        <!-- Refresh Action Button -->
+                        <button type="button" class="rc-refresh-btn" id="rc-refresh-btn" title="Refresh recommendations" aria-label="Refresh recommendations">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" id="rc-refresh-icon">
+                                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                            </svg>
+                            <span>Refresh</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Active Requisition Hiring Context Banner (When job is selected) -->
+                <section class="rc-requisition-context-banner" id="rc-requisition-banner" style="display:none;" aria-label="Selected Requisition Context">
+                    <div class="rc-req-banner-main">
+                        <div class="rc-req-icon-badge">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                        </div>
+                        <div class="rc-req-details">
+                            <div class="rc-req-title-row">
+                                <h2 class="rc-req-title" id="rc-banner-job-title">Job Requisition</h2>
+                                <span class="rc-status-pill active" id="rc-banner-job-status">Active</span>
+                                <span class="rc-info-chip" id="rc-banner-job-dept">Department</span>
+                                <span class="rc-info-chip" id="rc-banner-job-loc">Location</span>
+                                <span class="rc-info-chip" id="rc-banner-job-type">Full-time</span>
+                            </div>
+                            <div class="rc-req-skills-row" id="rc-banner-skills-row">
+                                <span style="font-size:0.75rem; font-weight:600; color:#475569;">Key Requirements:</span>
+                                <div class="rc-req-skills-chips" id="rc-banner-skills-chips"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="rc-req-clear-btn" id="rc-clear-req-btn" title="Switch to general talent discovery">
+                        ✕ Clear Requisition
+                    </button>
+                </section>
+
+                <!-- Talent Pool Archetypes Bar (Module 18) -->
+                <section id="rc-talent-pools-container" style="display:none;" class="rc-talent-pools-panel" aria-label="Dynamic Talent Pools">
+                    <div class="rc-pools-header">
+                        <div>
+                            <strong style="font-size:0.92rem; color:#0F172A;">Dynamic Technical Talent Pools</strong>
+                            <span style="font-size:0.78rem; color:#64748B; margin-left:8px;">Live cohorts categorized by technical archetype and verified skill signatures</span>
+                        </div>
+                        <span class="rc-count-badge" id="rc-pool-total-badge" style="background:#EFF6FF; color:#2563EB;">6 Archetypes</span>
+                    </div>
+                    <div id="rc-talent-pools-chips" class="rc-pools-chips-container">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </section>
+
+                <!-- Discovery Toolbar & Multi-Factor Filters -->
+                <section class="rc-discovery-toolbar" aria-label="Search and Filters">
+                    <div class="rc-filter-row-primary">
+                        <div class="rc-search-wrapper">
+                            <span class="rc-search-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                            </span>
+                            <input type="text" class="rc-search-input" id="cands-search-input" placeholder="Search by name, professional title, verified skills, or location..." aria-label="Search candidates">
+                            <button type="button" class="rc-search-clear-btn" id="cands-search-clear-btn" style="display:none;" title="Clear search" aria-label="Clear search">✕</button>
+                        </div>
+
+                        <select class="rc-filter-select" id="cands-loc-filter" aria-label="Filter by Location">
                             <option value="">All Locations</option>
                             <option value="Hyderabad">Hyderabad</option>
                             <option value="Bangalore">Bangalore</option>
                             <option value="Mumbai">Mumbai</option>
-                            <option value="Delhi">Delhi</option>
+                            <option value="Delhi">Delhi / NCR</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Chennai">Chennai</option>
+                            <option value="Remote">Remote</option>
+                        </select>
+
+                        <select class="rc-filter-select" id="cands-workmode-filter" aria-label="Filter by Work Arrangement">
+                            <option value="">All Arrangements</option>
+                            <option value="Remote">Remote</option>
+                            <option value="Hybrid">Hybrid</option>
+                            <option value="Onsite">On-site</option>
+                        </select>
+
+                        <select class="rc-filter-select" id="cands-exp-filter" aria-label="Filter by Experience Range">
+                            <option value="">All Experience</option>
+                            <option value="0-2">0–2 Years (Entry)</option>
+                            <option value="2-5">2–5 Years (Mid-level)</option>
+                            <option value="5-8">5–8 Years (Senior)</option>
+                            <option value="8-100">8+ Years (Lead / Principal)</option>
                         </select>
                     </div>
-                </div>
 
-                <!-- Table -->
-                <div class="rc-card">
-                    <table class="rc-table">
+                    <div class="rc-filter-row-secondary">
+                        <select class="rc-filter-select" id="cands-score-filter" aria-label="Filter by Minimum Compatibility">
+                            <option value="">Any Match Score</option>
+                            <option value="85">85%+ Excellent Fit</option>
+                            <option value="70">70%+ Strong Fit</option>
+                            <option value="55">55%+ Moderate Fit</option>
+                        </select>
+
+                        <select class="rc-filter-select" id="cands-applied-filter" aria-label="Filter by Sourcing Status">
+                            <option value="">All Candidates</option>
+                            <option value="true">Applied to Role</option>
+                            <option value="false">Discovered Talent</option>
+                        </select>
+
+                        <div class="rc-sort-wrapper">
+                            <label for="cands-sort-filter" class="rc-sort-label">Sort by:</label>
+                            <select class="rc-filter-select rc-sort-select" id="cands-sort-filter" aria-label="Sort Candidates">
+                                <option value="COMPATIBILITY:DESC">Best Compatibility</option>
+                                <option value="EXPERIENCE:DESC">Most Experience</option>
+                                <option value="RECENT:DESC">Recently Active</option>
+                                <option value="NAME:ASC">Alphabetical (A–Z)</option>
+                            </select>
+                        </div>
+
+                        <button type="button" class="rc-filter-reset-btn" id="cands-reset-filters-btn" title="Reset all search filters">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                            Reset Filters
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Candidate Results Container -->
+                <div class="rc-card" style="padding:0; overflow:hidden;" id="rc-results-container">
+                    <table class="rc-table" style="margin:0;" aria-label="Candidate Recommendations">
                         <thead>
                             <tr>
-                                <th>Candidate</th>
-                                <th>Current Position</th>
-                                <th>Experience</th>
-                                <th>Location</th>
-                                <th>Current Stage</th>
-                                <th>Last Activity</th>
-                                <th>Recruiter</th>
-                                <th>Status</th>
-                                <th>Actions</th>
+                                <th scope="col" style="min-width:240px;">Candidate & Identity</th>
+                                <th scope="col" style="min-width:110px;">Experience</th>
+                                <th scope="col" style="min-width:260px;">Skills & Explainability</th>
+                                <th scope="col" style="min-width:140px;">Compatibility</th>
+                                <th scope="col" style="min-width:100px;">Status</th>
+                                <th scope="col" style="text-align:right; min-width:180px;">Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="cands-table-body">
-                            <!-- Loaded dynamically -->
+                        <tbody id="cands-table-body" aria-live="polite">
+                            <!-- Dynamic Candidate Rows or Skeleton / State Cards -->
                         </tbody>
                     </table>
+
+                    <!-- Pagination Controls -->
+                    <nav class="rc-pagination-bar" id="cands-pagination-bar" style="display:none;" aria-label="Candidate Pagination">
+                        <span class="rc-pagination-info" id="cands-pagination-info">Showing 0 of 0 candidates</span>
+                        <div class="rc-pagination-controls">
+                            <button type="button" class="rc-page-btn" id="cands-prev-btn" disabled aria-label="Previous Page">
+                                ← Previous
+                            </button>
+                            <span class="rc-page-indicator" id="cands-page-indicator">Page 1 of 1</span>
+                            <button type="button" class="rc-page-btn" id="cands-next-btn" disabled aria-label="Next Page">
+                                Next →
+                            </button>
+                        </div>
+                    </nav>
                 </div>
 
             </main>
         </div>
     </div>
+
+    <!-- Recommendation Feedback Modal -->
+    <div class="rc-modal-backdrop" id="rc-feedback-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="rc-feedback-modal-title">
+        <div class="rc-modal-dialog">
+            <div class="rc-modal-header">
+                <div>
+                    <h3 class="rc-modal-title" id="rc-feedback-modal-title">Recommendation Feedback</h3>
+                    <p class="rc-modal-subtitle" id="rc-feedback-modal-sub">Help tune candidate discovery intelligence for this requisition.</p>
+                </div>
+                <button type="button" class="rc-modal-close-btn" id="rc-feedback-close-btn" aria-label="Close modal">✕</button>
+            </div>
+            <div class="rc-modal-body">
+                <div class="rc-modal-candidate-pill">
+                    <span id="rc-modal-cand-name" style="font-weight:700; color:#0F172A;">Candidate</span>
+                    <span id="rc-modal-cand-headline" style="font-size:0.75rem; color:#64748B;">Headline</span>
+                </div>
+
+                <label class="rc-form-label" style="margin-top:14px;">Assessment:</label>
+                <div class="rc-feedback-sentiment-group">
+                    <label class="rc-sentiment-radio">
+                        <input type="radio" name="feedbackSentiment" value="RELEVANT" checked>
+                        <span class="rc-sentiment-box positive">
+                            <span style="font-size:1.1rem;">👍</span>
+                            <strong>Highly Relevant</strong>
+                            <small>Good technical and tenure fit</small>
+                        </span>
+                    </label>
+                    <label class="rc-sentiment-radio">
+                        <input type="radio" name="feedbackSentiment" value="NOT_RELEVANT">
+                        <span class="rc-sentiment-box negative">
+                            <span style="font-size:1.1rem;">👎</span>
+                            <strong>Not Relevant</strong>
+                            <small>Skills or seniority mismatch</small>
+                        </span>
+                    </label>
+                    <label class="rc-sentiment-radio">
+                        <input type="radio" name="feedbackSentiment" value="NOT_INTERESTED">
+                        <span class="rc-sentiment-box neutral">
+                            <span style="font-size:1.1rem;">🚫</span>
+                            <strong>Disinterest</strong>
+                            <small>Do not recommend profile</small>
+                        </span>
+                    </label>
+                </div>
+
+                <label for="rc-feedback-reason-select" class="rc-form-label" style="margin-top:14px;">Specific Reason (Optional):</label>
+                <select id="rc-feedback-reason-select" class="rc-form-select">
+                    <option value="">Select a reason...</option>
+                    <option value="MISMATCHED_SKILLS">Core technical skills mismatch</option>
+                    <option value="EXPERIENCE_GAP">Experience level too junior / senior</option>
+                    <option value="LOCATION_MISALIGNMENT">Location / arrangement incompatible</option>
+                    <option value="COMPENSATION_EXPECTATION">Compensation misalignment</option>
+                    <option value="STRONG_PORTFOLIO">Outstanding verified portfolio & background</option>
+                    <option value="OTHER">Other feedback</option>
+                </select>
+
+                <label for="rc-feedback-notes" class="rc-form-label" style="margin-top:12px;">Notes for Intelligence Engine (Optional):</label>
+                <textarea id="rc-feedback-notes" class="rc-form-textarea" rows="3" placeholder="Provide specific feedback to improve algorithmic matching..."></textarea>
+            </div>
+            <div class="rc-modal-footer">
+                <button type="button" class="rc-btn-sm rc-btn-secondary" id="rc-feedback-cancel-btn">Cancel</button>
+                <button type="button" class="rc-btn-sm rc-btn-primary" id="rc-feedback-submit-btn">Submit Feedback</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast Container -->
+    <div class="rc-toast-container" id="rc-toast-container" aria-live="assertive"></div>
 
     <script type="module" src="candidates.js"></script>
 </body>

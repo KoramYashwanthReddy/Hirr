@@ -1,23 +1,33 @@
 import { apiClient } from '/js/core/api-client.js';
 import { storage } from '/js/core/storage.js';
 
-
-
 export const hiringManagerApi = {
+    /**
+     * Retrieves genuine hiring manager dashboard overview metrics and pipeline stage distribution.
+     */
     async getDashboard() {
         return await apiClient.request('/api/hiring-manager/dashboard', { method: 'GET' });
     },
 
+    /**
+     * Retrieves active job openings authorized for the hiring manager.
+     */
     async getPositions(page = 0, size = 10) {
         return await apiClient.request(`/api/hiring-manager/positions?page=${page}&size=${size}`, { method: 'GET' });
     },
 
+    /**
+     * Retrieves candidate applications, optionally filtered by application status.
+     */
     async getApplications(page = 0, size = 10, status = '') {
         let url = `/api/hiring-manager/applications?page=${page}&size=${size}`;
         if (status) url += `&status=${encodeURIComponent(status)}`;
         return await apiClient.request(url, { method: 'GET' });
     },
 
+    /**
+     * Submits an executive hiring decision (OFFER, SHORTLISTED, REJECTED, HIRED) with feedback notes.
+     */
     async submitDecision(applicationId, status, feedback) {
         return await apiClient.request(`/api/hiring-manager/applications/${applicationId}/decision`, {
             method: 'PUT',
@@ -25,8 +35,100 @@ export const hiringManagerApi = {
         });
     },
 
+    /**
+     * Retrieves completed interview scorecards and panel evaluations for an application.
+     */
     async getEvaluations(applicationId) {
         return await apiClient.request(`/api/hiring-manager/applications/${applicationId}/evaluations`, { method: 'GET' });
+    },
+
+    /**
+     * Module 19: Retrieves productivity overview and operational bottleneck counts.
+     */
+    async getHiringActionsOverview() {
+        return await apiClient.request('/api/v1/recommendations/hiring-actions/overview', { method: 'GET' });
+    },
+
+    /**
+     * Module 19: Retrieves prioritized hiring action recommendations.
+     */
+    async getHiringActions(params = {}) {
+        const cleanParams = {};
+        for (const [key, value] of Object.entries(params)) {
+            if (value !== undefined && value !== null && value !== '') {
+                cleanParams[key] = value;
+            }
+        }
+        const query = new URLSearchParams(cleanParams).toString();
+        return await apiClient.request(`/api/v1/recommendations/hiring-actions${query ? '?' + query : ''}`, { method: 'GET' });
+    },
+
+    /**
+     * Module 19: Dismisses a recommended hiring action.
+     */
+    async dismissHiringAction(actionId, reason = 'Dismissed by Hiring Manager') {
+        const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+        return await apiClient.request(`/api/v1/recommendations/hiring-actions/${actionId}/dismiss${query}`, { method: 'POST' });
+    },
+
+    /**
+     * Module 19: Marks a hiring action as in progress.
+     */
+    async startHiringAction(actionId) {
+        return await apiClient.request(`/api/v1/recommendations/hiring-actions/${actionId}/start`, { method: 'POST' });
+    },
+
+    /**
+     * Module 20: Retrieves pending hiring manager decisions.
+     */
+    async getHiringManagerDecisions(page = 0, size = 10) {
+        return await apiClient.request(`/api/v1/recommendations/interview-prep/hiring-manager?page=${page}&size=${size}`, { method: 'GET' });
+    },
+
+    /**
+     * Module 17/30: Discovers candidates matching requirements or specific job.
+     */
+    async getCandidateRecommendations(params = {}) {
+        const cleanParams = {};
+        for (const [key, value] of Object.entries(params)) {
+            if (value !== undefined && value !== null && value !== '') {
+                cleanParams[key] = value;
+            }
+        }
+        const query = new URLSearchParams(cleanParams).toString();
+        return await apiClient.request(`/api/v1/recommendations/candidates${query ? '?' + query : ''}`, { method: 'GET' });
+    },
+
+    /**
+     * Module 16: Evaluates candidate pool compatibility for a specific job requisition.
+     */
+    async getJobCompatibleCandidates(jobId, page = 0, size = 10) {
+        return await apiClient.request(`/api/v1/recommendations/match/jobs/${jobId}/candidates?page=${page}&size=${size}`, { method: 'GET' });
+    },
+
+    /**
+     * Module 32: Bookmarks/saves a candidate recommendation.
+     */
+    async saveCandidate(candidateId, jobId = null) {
+        const query = jobId ? `?jobId=${jobId}` : '';
+        return await apiClient.request(`/api/v1/recommendations/candidates/${candidateId}/save${query}`, { method: 'POST' });
+    },
+
+    /**
+     * Module 32: Un-saves candidate recommendation.
+     */
+    async unsaveCandidate(candidateId) {
+        return await apiClient.request(`/api/v1/recommendations/candidates/${candidateId}/save`, { method: 'DELETE' });
+    },
+
+    /**
+     * Module 32: Dismisses candidate recommendation.
+     */
+    async dismissCandidate(candidateId, body = {}) {
+        return await apiClient.request(`/api/v1/recommendations/candidates/${candidateId}/dismiss`, {
+            method: 'POST',
+            body
+        });
     }
 };
 

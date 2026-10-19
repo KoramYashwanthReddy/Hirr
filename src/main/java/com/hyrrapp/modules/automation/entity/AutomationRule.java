@@ -103,6 +103,9 @@ public class AutomationRule {
     @Column(name = "owner_user_id")
     private Long ownerUserId;
 
+    @Column(name = "company_id")
+    private Long companyId;
+
     @Column(name = "workflow_version", nullable = false)
     @Builder.Default
     private Integer workflowVersion = 1;

@@ -15,10 +15,12 @@ function renderSidebar() {
     const user = sidebarApi.getUserFromStorage();
     const path = window.location.pathname;
     const isDashboard = path === '/app/company-admin/' || path === '/app/company-admin/index.html' || path.endsWith('/company-admin') || path.includes('/company-admin/dashboard');
+    const isIntelligence = path.includes('/company-admin/intelligence');
     const isTeam = path.includes('/company-admin/team');
     const isJobs = path.includes('/company-admin/jobs');
     const isApps = path.includes('/company-admin/applications');
     const isInterviews = path.includes('/company-admin/interviews');
+    const isCalendar = path.includes('/company-admin/calendar');
     const isPipeline = path.includes('/company-admin/pipeline');
     const isProfile = path.includes('/company-admin/profile');
     const isReports = path.includes('/company-admin/reports');
@@ -56,6 +58,15 @@ function renderSidebar() {
                                 <span class="ca-nav-label">Dashboard</span>
                             </a>
                         </li>
+                        <li class="ca-nav-item ${isIntelligence ? 'active' : ''}" data-path="/intelligence">
+                            <a href="/app/company-admin/intelligence/" class="ca-nav-link">
+                                <span class="ca-nav-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                </span>
+                                <span class="ca-nav-label">Hiring Intelligence</span>
+                                <span style="background:var(--ca-blue-primary, #2563EB);color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;margin-left:auto;">AI</span>
+                            </a>
+                        </li>
                         <li class="ca-nav-item ${isTeam ? 'active' : ''}" data-path="/team">
                             <a href="/app/company-admin/team/" class="ca-nav-link">
                                 <span class="ca-nav-icon">
@@ -86,6 +97,14 @@ function renderSidebar() {
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                                 </span>
                                 <span class="ca-nav-label">Interviews</span>
+                            </a>
+                        </li>
+                        <li class="ca-nav-item ${isCalendar ? 'active' : ''}" data-path="/calendar">
+                            <a href="/app/company-admin/calendar/" class="ca-nav-link">
+                                <span class="ca-nav-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </span>
+                                <span class="ca-nav-label">Calendar</span>
                             </a>
                         </li>
                         <li class="ca-nav-item ${isPipeline ? 'active' : ''}" data-path="/pipeline">

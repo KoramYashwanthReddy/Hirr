@@ -15,43 +15,34 @@ function getAuthHeaders() {
 
 export const experienceModalApi = {
     async addExperience(data) {
-        try {
-            const res = await fetch(API_BASE, {
-                method: 'POST',
-                headers: getAuthHeaders(),
-                body: JSON.stringify(data)
-            });
-            if (res.ok) return await res.json();
-        } catch (err) {
-            console.warn('[Experience API] Save fallback:', err);
-        }
-        return { status: 'success', data };
+        const res = await fetch(API_BASE, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(data)
+        });
+        if (res.ok) return await res.json();
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.message || 'Failed to save experience');
     },
 
     async updateExperience(id, data) {
-        try {
-            const res = await fetch(`${API_BASE}/${id}`, {
-                method: 'PUT',
-                headers: getAuthHeaders(),
-                body: JSON.stringify(data)
-            });
-            if (res.ok) return await res.json();
-        } catch (err) {
-            console.warn('[Experience API] Update fallback:', err);
-        }
-        return { status: 'success', data: { id, ...data } };
+        const res = await fetch(`${API_BASE}/${id}`, {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify(data)
+        });
+        if (res.ok) return await res.json();
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.message || 'Failed to update experience');
     },
 
     async deleteExperience(id) {
-        try {
-            const res = await fetch(`${API_BASE}/${id}`, {
-                method: 'DELETE',
-                headers: getAuthHeaders()
-            });
-            if (res.ok) return await res.json();
-        } catch (err) {
-            console.warn('[Experience API] Delete fallback:', err);
-        }
-        return { status: 'success', id };
+        const res = await fetch(`${API_BASE}/${id}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        if (res.ok) return await res.json();
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.message || 'Failed to delete experience');
     }
 };

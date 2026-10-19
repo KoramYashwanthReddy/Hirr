@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revenue Metrics, MRR, ARR &amp; Subscription Analytics — Super Admin | HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="analytics.css">
+</head>
+<body class="rev-body">
+
+    <div class="rev-container">
+        <!-- Breadcrumbs Navigation -->
+        <nav class="rev-breadcrumbs" aria-label="Breadcrumb">
+            <a href="/app/superadmin/dashboard/">Super Admin</a>
+            <span>/</span>
+            <a href="/app/superadmin/billing/">Billing &amp; Subscriptions</a>
+            <span>/</span>
+            <span class="active">Revenue Metrics &amp; MRR Analytics (Module 53)</span>
+        </nav>
+
+        <!-- Page Header -->
+        <header class="rev-header">
+            <div class="rev-header-title">
+                <h1>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    Revenue Metrics, MRR &amp; Subscription Analytics
+                </h1>
+                <p>Enterprise recurring revenue calculation engine (MRR, ARR, Net New, Expansion, Churn, ARPA) derived from authoritative subscription commitments.</p>
+            </div>
+            <div class="rev-header-actions">
+                <button class="rev-btn rev-btn-secondary" id="btn-export-csv">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Export CSV
+                </button>
+                <a href="/app/superadmin/billing/publishing/" class="rev-btn rev-btn-secondary" style="text-decoration:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                    Publishing Console
+                </a>
+                <a href="/app/superadmin/billing/operations/" class="rev-btn rev-btn-primary" style="text-decoration:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                    Operations Console
+                </a>
+            </div>
+        </header>
+
+        <!-- Filter Bar -->
+        <div class="rev-filter-bar">
+            <div class="rev-filter-group">
+                <span class="rev-filter-label">Period:</span>
+                <select id="filter-period" class="rev-select">
+                    <option value="current_month" selected>Current Month</option>
+                    <option value="last_month">Last Month</option>
+                    <option value="last_30_days">Last 30 Days</option>
+                    <option value="last_7_days">Last 7 Days</option>
+                    <option value="today">Today</option>
+                </select>
+            </div>
+
+            <div class="rev-filter-group">
+                <span class="rev-filter-label">Currency:</span>
+                <select id="filter-currency" class="rev-select">
+                    <option value="INR" selected>INR (₹)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                </select>
+            </div>
+
+            <div class="rev-filter-group">
+                <button class="rev-btn rev-btn-sm rev-btn-secondary" id="btn-refresh-metrics">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    Refresh Metrics
+                </button>
+            </div>
+        </div>
+
+        <!-- Financial Definition Notice -->
+        <div style="background: rgba(139, 92, 246, 0.12); border: 1px solid var(--rev-primary); border-radius: var(--rev-radius); padding: 14px 18px; margin-bottom: 24px; color: #DDD6FE; font-size: 0.875rem;">
+            <strong>Module 53 SaaS Financial Governance Note:</strong>
+            MRR &amp; ARR represent normalized recurring contract commitments. 
+            Monthly subscriptions contribute 100%, quarterly subscriptions contribute 1/3, and annual subscriptions contribute 1/12. 
+            Cash collected from invoices is reported separately from run-rate metrics. Currency isolation is strictly enforced.
+        </div>
+
+        <!-- 10 Executive Metrics Cards -->
+        <div class="rev-metrics-grid">
+            <div class="rev-card" id="card-mrr">
+                <div class="rev-card-title">
+                    <span>Monthly Recurring Revenue (MRR)</span>
+                    <span class="rev-card-badge rev-card-badge-pos">+4.2%</span>
+                </div>
+                <div class="rev-card-value" id="val-mrr">-</div>
+                <div class="rev-card-subtitle" id="sub-mrr">Normalized monthly commitment</div>
+            </div>
+
+            <div class="rev-card" id="card-arr">
+                <div class="rev-card-title">
+                    <span>Annual Recurring Revenue (ARR)</span>
+                    <span class="rev-card-badge rev-card-badge-pos">MRR &times; 12</span>
+                </div>
+                <div class="rev-card-value" style="color: #A78BFA;" id="val-arr">-</div>
+                <div class="rev-card-subtitle">Annualized run-rate</div>
+            </div>
+
+            <div class="rev-card" id="card-net-new">
+                <div class="rev-card-title">
+                    <span>Net New MRR</span>
+                </div>
+                <div class="rev-card-value" style="color: var(--rev-success);" id="val-net-new">-</div>
+                <div class="rev-card-subtitle">New + Expansion - Contraction - Churn</div>
+            </div>
+
+            <div class="rev-card">
+                <div class="rev-card-title">
+                    <span>New MRR</span>
+                </div>
+                <div class="rev-card-value" style="color: #60A5FA;" id="val-new-mrr">-</div>
+                <div class="rev-card-subtitle">From newly acquired subscriptions</div>
+            </div>
+
+            <div class="rev-card">
+                <div class="rev-card-title">
+                    <span>Expansion MRR</span>
+                </div>
+                <div class="rev-card-value" style="color: #34D399;" id="val-expansion-mrr">-</div>
+                <div class="rev-card-subtitle">From upgrades &amp; add-ons</div>
+            </div>
+
+            <div class="rev-card">
+                <div class="rev-card-title">
+                    <span>Contraction MRR</span>
+                </div>
+                <div class="rev-card-value" style="color: var(--rev-warning);" id="val-contraction-mrr">-</div>
+                <div class="rev-card-subtitle">From tier downgrades</div>
+            </div>
+
+            <div class="rev-card">
+                <div class="rev-card-title">
+                    <span>Churned MRR</span>
+                </div>
+                <div class="rev-card-value" style="color: var(--rev-danger);" id="val-churned-mrr">-</div>
+                <div class="rev-card-subtitle">From cancelled/expired subs</div>
+            </div>
+
+            <div class="rev-card" id="card-active-subs">
+                <div class="rev-card-title">
+                    <span>Active Paying Subs</span>
+                    <span class="rev-card-badge rev-card-badge-pos">+5.0%</span>
+                </div>
+                <div class="rev-card-value" id="val-active-subs">-</div>
+                <div class="rev-card-subtitle">Click to drill down</div>
+            </div>
+
+            <div class="rev-card">
+                <div class="rev-card-title">
+                    <span>Active Billing Accounts</span>
+                </div>
+                <div class="rev-card-value" id="val-active-accounts">-</div>
+                <div class="rev-card-subtitle">Distinct customer entities</div>
+            </div>
+
+            <div class="rev-card">
+                <div class="rev-card-title">
+                    <span>ARPA</span>
+                </div>
+                <div class="rev-card-value" id="val-arpa">-</div>
+                <div class="rev-card-subtitle">Avg. Revenue Per Account</div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="rev-two-col">
+            <div class="rev-panel">
+                <div class="rev-panel-header">
+                    <h2 class="rev-panel-title">Monthly Recurring Revenue Run-Rate Trend</h2>
+                    <span id="chart-currency-tag" style="font-size:0.8125rem; color:var(--rev-text-muted);">Currency: INR</span>
+                </div>
+                <div class="rev-chart-wrap" id="chart-mrr-container">
+                    <!-- Dynamic SVG chart generated by analytics.js -->
+                </div>
+            </div>
+
+            <div class="rev-panel">
+                <div class="rev-panel-header">
+                    <h2 class="rev-panel-title">Revenue by Customer Segment</h2>
+                </div>
+                <div class="rev-table-wrap">
+                    <table class="rev-table" id="table-segment-breakdown">
+                        <thead>
+                            <tr>
+                                <th>Segment</th>
+                                <th>Subscribers</th>
+                                <th>MRR</th>
+                                <th>Share</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-segment-breakdown">
+                            <tr><td colspan="4" style="text-align:center; color:var(--rev-text-muted);">Loading segment data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Breakdown Tables -->
+        <div class="rev-two-col">
+            <div class="rev-panel">
+                <div class="rev-panel-header">
+                    <h2 class="rev-panel-title">Recurring Revenue by Plan</h2>
+                </div>
+                <div class="rev-table-wrap">
+                    <table class="rev-table" id="table-plan-breakdown">
+                        <thead>
+                            <tr>
+                                <th>Plan Code</th>
+                                <th>Name</th>
+                                <th>Interval</th>
+                                <th>Subscribers</th>
+                                <th>Total MRR</th>
+                                <th>Share</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-plan-breakdown">
+                            <tr><td colspan="6" style="text-align:center; color:var(--rev-text-muted);">Loading plan breakdown...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="rev-panel">
+                <div class="rev-panel-header">
+                    <h2 class="rev-panel-title">Revenue by Billing Interval</h2>
+                </div>
+                <div class="rev-table-wrap">
+                    <table class="rev-table" id="table-interval-breakdown">
+                        <thead>
+                            <tr>
+                                <th>Interval</th>
+                                <th>Subscribers</th>
+                                <th>Total MRR</th>
+                                <th>Share</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-interval-breakdown">
+                            <tr><td colspan="4" style="text-align:center; color:var(--rev-text-muted);">Loading interval breakdown...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historical Metric Snapshots Panel -->
+        <div class="rev-panel">
+            <div class="rev-panel-header">
+                <h2 class="rev-panel-title">Historical Revenue Metric Snapshots</h2>
+                <button class="rev-btn rev-btn-sm rev-btn-primary" id="btn-generate-snapshot">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+                    Generate Snapshot Now
+                </button>
+            </div>
+            <div class="rev-table-wrap">
+                <table class="rev-table" id="table-snapshots">
+                    <thead>
+                        <tr>
+                            <th>Snapshot Date</th>
+                            <th>Period</th>
+                            <th>Currency</th>
+                            <th>MRR</th>
+                            <th>ARR</th>
+                            <th>Net New MRR</th>
+                            <th>Active Subs</th>
+                            <th>ARPA</th>
+                            <th>Completeness</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-snapshots">
+                        <tr><td colspan="9" style="text-align:center; color:var(--rev-text-muted);">No snapshots generated yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONTRIBUTING SUBSCRIPTIONS DRILL-DOWN -->
+    <div id="modal-drilldown" class="rev-modal-backdrop">
+        <div class="rev-modal">
+            <div class="rev-modal-header">
+                <h3>Contributing Subscriptions Drill-Down</h3>
+                <button class="rev-modal-close" id="btn-close-drilldown">&times;</button>
+            </div>
+            <div class="rev-modal-body">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <span style="font-size:0.875rem; color:var(--rev-text-muted);">
+                        Auditing active subscriptions contributing to normalized recurring revenue.
+                    </span>
+                    <div style="display:flex; gap:10px;">
+                        <select id="drilldown-filter-status" class="rev-select">
+                            <option value="">All Statuses</option>
+                            <option value="ACTIVE" selected>ACTIVE</option>
+                            <option value="CANCEL_SCHEDULED">CANCEL_SCHEDULED</option>
+                            <option value="IN_GRACE_PERIOD">IN_GRACE_PERIOD</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="rev-table-wrap">
+                    <table class="rev-table" id="table-drilldown">
+                        <thead>
+                            <tr>
+                                <th>Sub ID</th>
+                                <th>Account</th>
+                                <th>Plan</th>
+                                <th>Audience</th>
+                                <th>Contract Price</th>
+                                <th>Interval</th>
+                                <th>Normalized MRR</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-drilldown">
+                            <tr><td colspan="8" style="text-align:center; color:var(--rev-text-muted);">Loading contributing subscriptions...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Controls -->
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:12px; border-top:1px solid var(--rev-border);">
+                    <span id="drilldown-page-info" style="font-size:0.8125rem; color:var(--rev-text-muted);">Page 1</span>
+                    <div style="display:flex; gap:8px;">
+                        <button class="rev-btn rev-btn-sm rev-btn-secondary" id="btn-drilldown-prev" disabled>Previous</button>
+                        <button class="rev-btn rev-btn-sm rev-btn-secondary" id="btn-drilldown-next" disabled>Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="rev-toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="analytics.api.js"></script>
+    <script src="analytics.js"></script>
+</body>
+</html>

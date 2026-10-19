@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Churn, Retention, Renewal &amp; Cohort Analytics — Super Admin | HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrrapp_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="retention.css">
+</head>
+<body class="ret-body">
+
+    <div class="ret-container">
+        <!-- Breadcrumbs Navigation -->
+        <nav class="ret-breadcrumbs" aria-label="Breadcrumb">
+            <a href="/app/superadmin/dashboard/">Super Admin</a>
+            <span>/</span>
+            <a href="/app/superadmin/billing/">Billing &amp; Subscriptions</a>
+            <span>/</span>
+            <span class="active">Churn, Retention &amp; Cohort Analytics (Module 54)</span>
+        </nav>
+
+        <!-- Page Header -->
+        <header class="ret-header">
+            <div class="ret-header-title">
+                <h1>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+                        <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+                    </svg>
+                    Churn, Retention, Renewal &amp; Cohort Analytics
+                </h1>
+                <p>Enterprise subscription lifecycle intelligence platform measuring customer retention, multi-subscription churn separation, renewal outcomes, trial conversions, and monthly acquisition cohorts.</p>
+            </div>
+            <div class="ret-header-actions">
+                <button class="ret-btn ret-btn-secondary" id="btn-export-csv">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Export CSV
+                </button>
+                <a href="/app/superadmin/billing/analytics/" class="ret-btn ret-btn-secondary" style="text-decoration:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    Revenue Analytics (MRR)
+                </a>
+                <a href="/app/superadmin/billing/operations/" class="ret-btn ret-btn-primary" style="text-decoration:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                    Operations Console
+                </a>
+            </div>
+        </header>
+
+        <!-- Filter Bar -->
+        <div class="ret-filter-bar">
+            <div class="ret-filter-group">
+                <span class="ret-filter-label">Period:</span>
+                <select id="filter-period" class="ret-select">
+                    <option value="current_month" selected>Current Month</option>
+                    <option value="last_month">Last Month</option>
+                    <option value="last_30_days">Last 30 Days</option>
+                    <option value="last_7_days">Last 7 Days</option>
+                    <option value="today">Today</option>
+                </select>
+            </div>
+
+            <div class="ret-filter-group">
+                <span class="ret-filter-label">Currency:</span>
+                <select id="filter-currency" class="ret-select">
+                    <option value="INR" selected>INR (₹)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                </select>
+            </div>
+
+            <div class="ret-filter-group">
+                <button class="ret-btn ret-btn-sm ret-btn-secondary" id="btn-refresh-metrics">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    Refresh Metrics
+                </button>
+            </div>
+        </div>
+
+        <!-- SaaS Governance Notice -->
+        <div style="background: rgba(59, 130, 246, 0.12); border: 1px solid var(--ret-primary); border-radius: var(--ret-radius); padding: 14px 18px; margin-bottom: 24px; color: #BFDBFE; font-size: 0.875rem;">
+            <strong>Module 54 SaaS Governance Note:</strong>
+            Customer churn and subscription churn are calculated independently. A customer with multiple subscriptions is not classified as churned while another qualifying subscription remains active on their billing account.
+            Future unobserved cohort periods are represented as non-observable rather than 0% retention.
+        </div>
+
+        <!-- 10 Executive Metric Cards -->
+        <div class="ret-metrics-grid">
+            <div class="ret-card" id="card-cust-retention">
+                <div class="ret-card-title">
+                    <span>Customer Retention Rate</span>
+                    <span class="ret-card-badge ret-card-badge-pos" id="badge-cust-retention">Retained</span>
+                </div>
+                <div class="ret-card-value" style="color: var(--ret-success);" id="val-cust-retention">-</div>
+                <div class="ret-card-subtitle" id="sub-cust-retention">Active customer accounts retained</div>
+            </div>
+
+            <div class="ret-card" id="card-cust-churn">
+                <div class="ret-card-title">
+                    <span>Customer Churn Rate</span>
+                    <span class="ret-card-badge ret-card-badge-neg" id="badge-cust-churn">Lost</span>
+                </div>
+                <div class="ret-card-value" style="color: var(--ret-danger);" id="val-cust-churn">-</div>
+                <div class="ret-card-subtitle">Accounts with zero active subs</div>
+            </div>
+
+            <div class="ret-card" id="card-sub-retention">
+                <div class="ret-card-title">
+                    <span>Subscription Retention Rate</span>
+                </div>
+                <div class="ret-card-value" style="color: #60A5FA;" id="val-sub-retention">-</div>
+                <div class="ret-card-subtitle">Active subscription lines retained</div>
+            </div>
+
+            <div class="ret-card" id="card-sub-churn">
+                <div class="ret-card-title">
+                    <span>Subscription Churn Rate</span>
+                </div>
+                <div class="ret-card-value" style="color: var(--ret-warning);" id="val-sub-churn">-</div>
+                <div class="ret-card-subtitle">Click to drill down into cancellations</div>
+            </div>
+
+            <div class="ret-card" id="card-renewal-success">
+                <div class="ret-card-title">
+                    <span>Renewal Success Rate</span>
+                    <span class="ret-card-badge ret-card-badge-pos" id="badge-renewal-success">Passed</span>
+                </div>
+                <div class="ret-card-value" style="color: #34D399;" id="val-renewal-success">-</div>
+                <div class="ret-card-subtitle">Finalized renewals succeeded</div>
+            </div>
+
+            <div class="ret-card" id="card-renewal-failure">
+                <div class="ret-card-title">
+                    <span>Renewal Failure Rate</span>
+                </div>
+                <div class="ret-card-value" style="color: var(--ret-danger);" id="val-renewal-failure">-</div>
+                <div class="ret-card-subtitle">Recurring billing payments failed</div>
+            </div>
+
+            <div class="ret-card">
+                <div class="ret-card-title">
+                    <span>Trial Conversion Rate</span>
+                </div>
+                <div class="ret-card-value" style="color: #A78BFA;" id="val-trial-conv">-</div>
+                <div class="ret-card-subtitle" id="sub-trial-conv">Converted to paid commitment</div>
+            </div>
+
+            <div class="ret-card">
+                <div class="ret-card-title">
+                    <span>Reactivation Rate</span>
+                </div>
+                <div class="ret-card-value" style="color: #F472B6;" id="val-reactivation">-</div>
+                <div class="ret-card-subtitle">Reacquired churned customers</div>
+            </div>
+
+            <div class="ret-card">
+                <div class="ret-card-title">
+                    <span>Gross Revenue Churn</span>
+                </div>
+                <div class="ret-card-value" style="color: var(--ret-warning);" id="val-gross-rev-churn">-</div>
+                <div class="ret-card-subtitle" id="sub-gross-rev-churn">Churned MRR / Starting MRR</div>
+            </div>
+
+            <div class="ret-card">
+                <div class="ret-card-title">
+                    <span>Net Revenue Retention (NRR)</span>
+                </div>
+                <div class="ret-card-value" style="color: #38BDF8;" id="val-nrr">-</div>
+                <div class="ret-card-subtitle">Revenue retained from starting base</div>
+            </div>
+        </div>
+
+        <!-- Cohort Retention Heatmap Matrix Panel -->
+        <div class="ret-panel">
+            <div class="ret-panel-header">
+                <div>
+                    <h2 class="ret-panel-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                        Customer Acquisition Cohort Retention Heatmap
+                    </h2>
+                    <span style="font-size:0.8125rem; color:var(--ret-text-muted);">
+                        Cohort Month 0 is baseline (100%). Month 1 through Month 6 show subsequent retention percentages.
+                    </span>
+                </div>
+                <div style="display:flex; gap:12px;">
+                    <select id="cohort-filter-type" class="ret-select">
+                        <option value="FIRST_PAID" selected>First Paid Activation</option>
+                        <option value="TRIAL_CONVERTED">Trial Conversion</option>
+                    </select>
+                    <select id="cohort-filter-lookback" class="ret-select">
+                        <option value="6" selected>6 Months Lookback</option>
+                        <option value="12">12 Months Lookback</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="ret-table-wrap">
+                <table class="ret-table" id="table-cohort-matrix">
+                    <thead>
+                        <tr>
+                            <th>Cohort Month</th>
+                            <th>Cohort Size</th>
+                            <th>Starting MRR</th>
+                            <th style="text-align:center;">M0</th>
+                            <th style="text-align:center;">M1</th>
+                            <th style="text-align:center;">M2</th>
+                            <th style="text-align:center;">M3</th>
+                            <th style="text-align:center;">M4</th>
+                            <th style="text-align:center;">M5</th>
+                            <th style="text-align:center;">M6</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-cohort-matrix">
+                        <tr><td colspan="10" style="text-align:center; color:var(--ret-text-muted);">Loading cohort retention matrix...</td></tr>
+                    </tbody>
+                    <tfoot id="tfoot-cohort-matrix" style="border-top:2px solid var(--ret-border); font-weight:700;">
+                        <!-- Generated by retention.js -->
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Renewal Performance Panel -->
+        <div class="ret-panel">
+            <div class="ret-panel-header">
+                <h2 class="ret-panel-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                    Recurring Renewal &amp; Recovery Performance
+                </h2>
+                <span id="tag-renewal-period" style="font-size:0.8125rem; color:var(--ret-text-muted);">Period: Current Month</span>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:20px;">
+                <div style="background:var(--ret-surface-card); padding:12px 16px; border-radius:8px; border:1px solid var(--ret-border);">
+                    <div style="font-size:0.75rem; color:var(--ret-text-muted);">Renewals Due</div>
+                    <div style="font-size:1.375rem; font-weight:700;" id="val-renewals-due">-</div>
+                </div>
+                <div style="background:var(--ret-surface-card); padding:12px 16px; border-radius:8px; border:1px solid var(--ret-border);">
+                    <div style="font-size:0.75rem; color:var(--ret-text-muted);">Succeeded Renewals</div>
+                    <div style="font-size:1.375rem; font-weight:700; color:var(--ret-success);" id="val-renewals-succeeded">-</div>
+                </div>
+                <div style="background:var(--ret-surface-card); padding:12px 16px; border-radius:8px; border:1px solid var(--ret-border);">
+                    <div style="font-size:0.75rem; color:var(--ret-text-muted);">Failed Renewals</div>
+                    <div style="font-size:1.375rem; font-weight:700; color:var(--ret-danger);" id="val-renewals-failed">-</div>
+                </div>
+                <div style="background:var(--ret-surface-card); padding:12px 16px; border-radius:8px; border:1px solid var(--ret-border);">
+                    <div style="font-size:0.75rem; color:var(--ret-text-muted);">In Grace Period</div>
+                    <div style="font-size:1.375rem; font-weight:700; color:var(--ret-warning);" id="val-renewals-grace">-</div>
+                </div>
+                <div style="background:var(--ret-surface-card); padding:12px 16px; border-radius:8px; border:1px solid var(--ret-border);">
+                    <div style="font-size:0.75rem; color:var(--ret-text-muted);">Recovery Rate</div>
+                    <div style="font-size:1.375rem; font-weight:700; color:#60A5FA;" id="val-renewals-recovery">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Churn Breakdown Tables -->
+        <div class="ret-two-col">
+            <div class="ret-panel">
+                <div class="ret-panel-header">
+                    <h2 class="ret-panel-title">Churn by Subscription Plan</h2>
+                </div>
+                <div class="ret-table-wrap">
+                    <table class="ret-table" id="table-plan-churn">
+                        <thead>
+                            <tr>
+                                <th>Plan</th>
+                                <th>Interval</th>
+                                <th>Active</th>
+                                <th>Churned</th>
+                                <th>Churn Rate</th>
+                                <th>Churned MRR</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-plan-churn">
+                            <tr><td colspan="6" style="text-align:center; color:var(--ret-text-muted);">Loading plan churn...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="ret-panel">
+                <div class="ret-panel-header">
+                    <h2 class="ret-panel-title">Churn by Customer Segment</h2>
+                </div>
+                <div class="ret-table-wrap">
+                    <table class="ret-table" id="table-segment-churn">
+                        <thead>
+                            <tr>
+                                <th>Segment</th>
+                                <th>Active</th>
+                                <th>Churned</th>
+                                <th>Churn Rate</th>
+                                <th>Churned MRR</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-segment-churn">
+                            <tr><td colspan="5" style="text-align:center; color:var(--ret-text-muted);">Loading segment churn...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historical Retention Metric Snapshots Panel -->
+        <div class="ret-panel">
+            <div class="ret-panel-header">
+                <h2 class="ret-panel-title">Historical Retention Metric Snapshots</h2>
+                <button class="ret-btn ret-btn-sm ret-btn-primary" id="btn-generate-snapshot">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+                    Generate Snapshot Now
+                </button>
+            </div>
+            <div class="ret-table-wrap">
+                <table class="ret-table" id="table-snapshots">
+                    <thead>
+                        <tr>
+                            <th>Snapshot Date</th>
+                            <th>Period</th>
+                            <th>Cohort Type</th>
+                            <th>Cust. Churn</th>
+                            <th>Sub. Churn</th>
+                            <th>Cust. Retention</th>
+                            <th>Renewal Success</th>
+                            <th>NRR</th>
+                            <th>Completeness</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-snapshots">
+                        <tr><td colspan="9" style="text-align:center; color:var(--ret-text-muted);">No snapshots generated yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CHURNED SUBSCRIPTIONS DRILL-DOWN -->
+    <div id="modal-drilldown" class="ret-modal-backdrop">
+        <div class="ret-modal">
+            <div class="ret-modal-header">
+                <h3>Churned &amp; Cancelled Subscriptions Drill-Down</h3>
+                <button class="ret-modal-close" id="btn-close-drilldown">&times;</button>
+            </div>
+            <div class="ret-modal-body">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <span style="font-size:0.875rem; color:var(--ret-text-muted);">
+                        Auditing subscriptions that have reached terminated or cancellation-scheduled states.
+                    </span>
+                    <div style="display:flex; gap:10px;">
+                        <select id="drilldown-filter-status" class="ret-select">
+                            <option value="">All Churned States</option>
+                            <option value="CANCELED" selected>CANCELED</option>
+                            <option value="EXPIRED">EXPIRED</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ret-table-wrap">
+                    <table class="ret-table" id="table-drilldown">
+                        <thead>
+                            <tr>
+                                <th>Sub ID</th>
+                                <th>Account ID</th>
+                                <th>Plan</th>
+                                <th>Interval</th>
+                                <th>Audience</th>
+                                <th>Normalized MRR</th>
+                                <th>Reason</th>
+                                <th>Canceled Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-drilldown">
+                            <tr><td colspan="8" style="text-align:center; color:var(--ret-text-muted);">Loading drilldown data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Controls -->
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:12px; border-top:1px solid var(--ret-border);">
+                    <span id="drilldown-page-info" style="font-size:0.8125rem; color:var(--ret-text-muted);">Page 1</span>
+                    <div style="display:flex; gap:8px;">
+                        <button class="ret-btn ret-btn-sm ret-btn-secondary" id="btn-drilldown-prev" disabled>Previous</button>
+                        <button class="ret-btn ret-btn-sm ret-btn-secondary" id="btn-drilldown-next" disabled>Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="ret-toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="retention.api.js"></script>
+    <script src="retention.js"></script>
+</body>
+</html>

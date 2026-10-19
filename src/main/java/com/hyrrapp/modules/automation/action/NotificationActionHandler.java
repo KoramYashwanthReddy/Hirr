@@ -41,20 +41,34 @@ public class NotificationActionHandler implements AutomationActionHandler {
             case INTERVIEW_CANCELLED -> NotificationType.INTERVIEW_CANCELLED;
             case INTERVIEW_COMPLETED -> NotificationType.INTERVIEW_COMPLETED;
             case INTERVIEW_NO_SHOW -> NotificationType.INTERVIEW_NO_SHOW;
-            case INTERVIEW_REMINDER_DUE -> NotificationType.INTERVIEW_REMINDER;
+            case INTERVIEW_REMINDER_DUE, INTERVIEW_FEEDBACK_OVERDUE, INTERVIEW_FOLLOWUP_REQUIRED -> NotificationType.INTERVIEW_REMINDER;
+            case CALENDAR_EVENT_CREATED -> NotificationType.CALENDAR_EVENT_CREATED;
+            case CALENDAR_EVENT_UPDATED -> NotificationType.CALENDAR_EVENT_UPDATED;
+            case CALENDAR_EVENT_RESCHEDULED -> NotificationType.CALENDAR_EVENT_RESCHEDULED;
+            case CALENDAR_EVENT_CANCELLED, CALENDAR_EVENT_DELETED -> NotificationType.CALENDAR_EVENT_CANCELLED;
+            case CALENDAR_REMINDER_DUE, CALENDAR_FOLLOWUP_DUE -> NotificationType.CALENDAR_EVENT_REMINDER;
+            case CALENDAR_PARTICIPANT_ADDED -> NotificationType.CALENDAR_PARTICIPANT_INVITED;
+            case CALENDAR_INVITATION_ACCEPTED -> NotificationType.CALENDAR_INVITATION_ACCEPTED;
+            case CALENDAR_INVITATION_DECLINED -> NotificationType.CALENDAR_INVITATION_DECLINED;
             default -> NotificationType.GENERAL;
         };
 
-        RelatedResourceType resourceType = "INTERVIEW".equalsIgnoreCase(event.getAggregateType())
-                ? RelatedResourceType.INTERVIEW
-                : RelatedResourceType.APPLICATION;
+        RelatedResourceType resourceType = "CALENDAR_EVENT".equalsIgnoreCase(event.getAggregateType())
+                ? RelatedResourceType.CALENDAR_EVENT
+                : ("INTERVIEW".equalsIgnoreCase(event.getAggregateType())
+                    ? RelatedResourceType.INTERVIEW
+                    : RelatedResourceType.APPLICATION);
 
         String company = (String) payload.getOrDefault("company", "Company");
         String jobTitle = (String) payload.getOrDefault("jobTitle", "Position");
+        String eventTitle = (String) payload.getOrDefault("title", jobTitle);
 
-        String title = String.format("HYRRAPP Update: %s (%s)", company, notifType.name().replace('_', ' '));
-        String message = String.format("Notification for %s (%s) - Status: %s",
-                company, jobTitle, payload.getOrDefault("status", "UPDATED"));
+        String title = "CALENDAR_EVENT".equalsIgnoreCase(event.getAggregateType())
+                ? String.format("Calendar Update: %s", eventTitle)
+                : String.format("HYRRAPP Update: %s (%s)", company, notifType.name().replace('_', ' '));
+        String message = "CALENDAR_EVENT".equalsIgnoreCase(event.getAggregateType())
+                ? String.format("Calendar event '%s' notification (%s).", eventTitle, notifType.name().replace('_', ' '))
+                : String.format("Notification for %s (%s) - Status: %s", company, jobTitle, payload.getOrDefault("status", "UPDATED"));
 
         CreateNotificationCommand command = CreateNotificationCommand.builder()
                 .userId(event.getUserId())

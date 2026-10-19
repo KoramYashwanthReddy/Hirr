@@ -58,4 +58,14 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
     java.util.List<String> findTopCompaniesGrouped();
 
     long countByCompanyIgnoreCase(String company);
+
+    @Query("SELECT j FROM JobPosting j WHERE j.companyId IN :companyIds AND (j.status IS NULL OR UPPER(j.status) = 'ACTIVE')")
+    java.util.List<JobPosting> findActiveJobsByCompanyIds(@Param("companyIds") java.util.Collection<Long> companyIds);
+
+    @Query("SELECT j FROM JobPosting j WHERE (j.status IS NULL OR UPPER(j.status) = 'ACTIVE') AND j.skills IS NOT NULL AND TRIM(j.skills) != ''")
+    java.util.List<JobPosting> findActiveJobsWithSkills();
+
+    @Query("SELECT j FROM JobPosting j WHERE (j.status IS NULL OR UPPER(j.status) = 'ACTIVE')")
+    java.util.List<JobPosting> findActiveJobs();
 }
+

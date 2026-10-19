@@ -31,6 +31,24 @@ public class InterviewUpdateRequest {
     @Size(max = 1000, message = "Meeting link cannot exceed 1000 characters")
     private String meetingLink;
 
+    private com.hyrrapp.modules.calendar.entity.MeetingMode meetingMode;
+
+    private com.hyrrapp.modules.calendar.entity.MeetingProvider meetingProvider;
+
+    @Size(max = 255, message = "Conference ID cannot exceed 255 characters")
+    private String conferenceId;
+
+    @Size(max = 100, message = "Dial-in number cannot exceed 100 characters")
+    private String dialInNumber;
+
+    @Size(max = 50, message = "Dial-in PIN cannot exceed 50 characters")
+    private String dialInPin;
+
+    @Size(max = 1000, message = "Meeting instructions cannot exceed 1000 characters")
+    private String meetingInstructions;
+
+    private Boolean regenerateMeetingLink;
+
     @Size(max = 150, message = "Interviewer name cannot exceed 150 characters")
     private String interviewerName;
 

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Reconciliation &amp; Exception Queue — Super Admin | HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrrapp_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="reconciliation.css">
+</head>
+<body class="rec-body">
+
+    <div class="rec-container">
+        <!-- Breadcrumbs Navigation -->
+        <nav class="rec-breadcrumbs" aria-label="Breadcrumb">
+            <a href="/app/superadmin/dashboard/">Super Admin</a>
+            <span>/</span>
+            <a href="/app/superadmin/billing/">Billing &amp; Subscriptions</a>
+            <span>/</span>
+            <span class="active">Financial Reconciliation &amp; Exception Queue (Module 55)</span>
+        </nav>
+
+        <!-- Page Header -->
+        <header class="rec-header">
+            <div class="rec-header-title">
+                <h1>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <polyline points="9 11 12 14 22 4"></polyline>
+                    </svg>
+                    Financial Reconciliation &amp; Exception Queue
+                </h1>
+                <p>Enterprise financial integrity and audit console detecting, classifying, investigating, and safely remediating discrepancies across payments, subscriptions, renewals, invoices, refunds, ledger, tax, usage, and webhooks.</p>
+            </div>
+            <div class="rec-header-actions">
+                <button class="rec-btn rec-btn-secondary" id="btn-export-csv">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Export CSV
+                </button>
+                <button class="rec-btn rec-btn-primary" id="btn-new-run">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    Trigger Reconciliation Run
+                </button>
+                <a href="/app/superadmin/billing/operations/" class="rec-btn rec-btn-secondary" style="text-decoration:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                    Operations Console
+                </a>
+            </div>
+        </header>
+
+        <!-- Governance & Financial Safety Banner -->
+        <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: var(--rec-radius); padding: 14px 18px; margin-bottom: 24px; font-size: 0.875rem; color: #BFDBFE;">
+            <strong>Enterprise Financial Guardrails Active:</strong>
+            Reconciliation operates on immutable financial snapshots and provider authoritative verification. Remediation operations are <em>dry-run first</em>, strictly idempotent, and enforce <em>Separation of Duties</em>. No arbitrary balance mutations or duplicate charges are permitted.
+        </div>
+
+        <!-- KPI Summary Cards Grid -->
+        <div class="rec-kpi-grid">
+            <div class="rec-kpi-card rec-kpi-alert">
+                <div class="rec-kpi-title">Open Exceptions</div>
+                <div class="rec-kpi-value" id="kpi-open-exceptions">0</div>
+                <div class="rec-kpi-meta">Requires investigation</div>
+            </div>
+
+            <div class="rec-kpi-card rec-kpi-alert">
+                <div class="rec-kpi-title">Critical (P1)</div>
+                <div class="rec-kpi-value" id="kpi-critical" style="color: #F87171;">0</div>
+                <div class="rec-kpi-meta">Immediate triage SLA (4h)</div>
+            </div>
+
+            <div class="rec-kpi-card rec-kpi-warning">
+                <div class="rec-kpi-title">SLA Breaches</div>
+                <div class="rec-kpi-value" id="kpi-sla-breaches" style="color: #F59E0B;">0</div>
+                <div class="rec-kpi-meta">Exceeded target threshold</div>
+            </div>
+
+            <div class="rec-kpi-card">
+                <div class="rec-kpi-title">Unresolved Payments</div>
+                <div class="rec-kpi-value" id="kpi-unresolved-payments">0</div>
+                <div class="rec-kpi-meta">Pending provider inquiry</div>
+            </div>
+
+            <div class="rec-kpi-card rec-kpi-purple">
+                <div class="rec-kpi-title">Latest Run Status</div>
+                <div class="rec-kpi-value" id="kpi-last-run-status" style="font-size: 1.25rem;">IDLE</div>
+                <div class="rec-kpi-meta">Automated hourly scheduler</div>
+            </div>
+
+            <div class="rec-kpi-card rec-kpi-success">
+                <div class="rec-kpi-title">Provider Gateway</div>
+                <div class="rec-kpi-value" id="kpi-provider-status" style="font-size: 1.25rem; color: #10B981;">CONNECTED</div>
+                <div class="rec-kpi-meta">Authoritative webhook sync</div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="rec-tabs">
+            <button class="rec-tab active" id="tab-overview">
+                Overview &amp; Health
+            </button>
+            <button class="rec-tab" id="tab-queue">
+                Exception Queue
+                <span class="rec-badge-count danger" id="badge-open-queue">0</span>
+            </button>
+            <button class="rec-tab" id="tab-runs">
+                Reconciliation Runs
+            </button>
+            <button class="rec-tab" id="tab-reports">
+                Aging &amp; SLA Reports
+                <span class="rec-badge-count warning" id="badge-sla-breaches">0</span>
+            </button>
+        </div>
+
+        <!-- TAB PANE 1: OVERVIEW -->
+        <div class="rec-pane active" id="pane-overview">
+            <div class="rec-table-card">
+                <div style="padding: 16px 20px; border-bottom: 1px solid var(--rec-border); display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 600;">Discrepancy Breakdown by Financial Category</h3>
+                    <span style="font-size: 0.8125rem; color: var(--rec-text-muted);">Real-time aggregated breakdown across active subscriptions &amp; transactions</span>
+                </div>
+                <div class="rec-table-responsive">
+                    <table class="rec-table">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Active Discrepancies</th>
+                                <th style="width: 140px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="overview-category-body">
+                            <tr>
+                                <td colspan="3" style="text-align: center; color: var(--rec-text-dim); padding: 24px;">Loading category statistics...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB PANE 2: EXCEPTION QUEUE -->
+        <div class="rec-pane" id="pane-queue">
+            <!-- Filter Bar -->
+            <div class="rec-filter-bar">
+                <div class="rec-filter-group">
+                    <span class="rec-filter-label">Category:</span>
+                    <select id="filter-category" class="rec-select">
+                        <option value="">All Categories</option>
+                        <option value="PAYMENT_PROVIDER">PAYMENT_PROVIDER</option>
+                        <option value="SUBSCRIPTION_LIFECYCLE">SUBSCRIPTION_LIFECYCLE</option>
+                        <option value="RENEWAL_CADENCE">RENEWAL_CADENCE</option>
+                        <option value="INVOICE_BILLING">INVOICE_BILLING</option>
+                        <option value="REFUND_REVERSAL">REFUND_REVERSAL</option>
+                        <option value="FINANCIAL_LEDGER">FINANCIAL_LEDGER</option>
+                        <option value="TAX_CALCULATION">TAX_CALCULATION</option>
+                        <option value="USAGE_OVERAGE">USAGE_OVERAGE</option>
+                        <option value="WEBHOOK_EVENT">WEBHOOK_EVENT</option>
+                        <option value="REVENUE_ANALYTICS">REVENUE_ANALYTICS</option>
+                    </select>
+                </div>
+
+                <div class="rec-filter-group">
+                    <span class="rec-filter-label">Severity:</span>
+                    <select id="filter-severity" class="rec-select">
+                        <option value="">All Severities</option>
+                        <option value="CRITICAL">CRITICAL</option>
+                        <option value="HIGH">HIGH</option>
+                        <option value="MEDIUM">MEDIUM</option>
+                        <option value="LOW">LOW</option>
+                    </select>
+                </div>
+
+                <div class="rec-filter-group">
+                    <span class="rec-filter-label">Status:</span>
+                    <select id="filter-status" class="rec-select">
+                        <option value="">Active Exceptions (Open, Triaged, Awaiting)</option>
+                        <option value="OPEN">OPEN</option>
+                        <option value="TRIAGED">TRIAGED</option>
+                        <option value="IN_PROGRESS">IN_PROGRESS</option>
+                        <option value="AWAITING_APPROVAL">AWAITING_APPROVAL</option>
+                        <option value="AWAITING_PROVIDER">AWAITING_PROVIDER</option>
+                        <option value="RESOLVED">RESOLVED</option>
+                        <option value="SUPPRESSED">SUPPRESSED</option>
+                    </select>
+                </div>
+
+                <div class="rec-filter-group">
+                    <button class="rec-btn rec-btn-sm rec-btn-primary" id="btn-apply-filters">Apply</button>
+                    <button class="rec-btn rec-btn-sm rec-btn-secondary" id="btn-reset-filters">Reset</button>
+                </div>
+            </div>
+
+            <!-- Queue Table -->
+            <div class="rec-table-card">
+                <div class="rec-table-responsive">
+                    <table class="rec-table">
+                        <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Severity</th>
+                                <th>Category</th>
+                                <th>Discrepancy Summary</th>
+                                <th>Discrepancy Amount</th>
+                                <th>Hits</th>
+                                <th>SLA Target</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queue-table-body">
+                            <tr>
+                                <td colspan="9" style="text-align: center; color: var(--rec-text-muted); padding: 24px;">Loading exceptions...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination -->
+                <div class="rec-pagination">
+                    <span id="queue-pagination-text">Showing 0 exceptions</span>
+                    <div class="rec-pagination-controls">
+                        <button class="rec-btn rec-btn-sm rec-btn-secondary" id="btn-queue-prev" disabled>Previous</button>
+                        <button class="rec-btn rec-btn-sm rec-btn-secondary" id="btn-queue-next" disabled>Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB PANE 3: RECONCILIATION RUNS -->
+        <div class="rec-pane" id="pane-runs">
+            <div class="rec-table-card">
+                <div class="rec-table-responsive">
+                    <table class="rec-table">
+                        <thead>
+                            <tr>
+                                <th>Run Number</th>
+                                <th>Type / Scope</th>
+                                <th>Status</th>
+                                <th>Inspected</th>
+                                <th>Discrepancies</th>
+                                <th>Started At</th>
+                                <th>Provider State</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="runs-table-body">
+                            <tr>
+                                <td colspan="8" style="text-align: center; color: var(--rec-text-muted); padding: 24px;">Loading runs...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination -->
+                <div class="rec-pagination">
+                    <span id="runs-pagination-text">Page 1 of 1</span>
+                    <div class="rec-pagination-controls">
+                        <button class="rec-btn rec-btn-sm rec-btn-secondary" id="btn-runs-prev" disabled>Previous</button>
+                        <button class="rec-btn rec-btn-sm rec-btn-secondary" id="btn-runs-next" disabled>Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB PANE 4: OPERATIONAL REPORTS & AGING -->
+        <div class="rec-pane" id="pane-reports">
+            <div class="rec-kpi-grid">
+                <div class="rec-kpi-card">
+                    <div class="rec-kpi-title">&lt; 24 Hours</div>
+                    <div class="rec-kpi-value" id="report-under-24h">0</div>
+                    <div class="rec-kpi-meta">Fresh detections</div>
+                </div>
+
+                <div class="rec-kpi-card">
+                    <div class="rec-kpi-title">24 to 48 Hours</div>
+                    <div class="rec-kpi-value" id="report-24-to-48h">0</div>
+                    <div class="rec-kpi-meta">Investigation in progress</div>
+                </div>
+
+                <div class="rec-kpi-card rec-kpi-warning">
+                    <div class="rec-kpi-title">48 to 72 Hours</div>
+                    <div class="rec-kpi-value" id="report-48-to-72h">0</div>
+                    <div class="rec-kpi-meta">Escalation warning</div>
+                </div>
+
+                <div class="rec-kpi-card rec-kpi-alert">
+                    <div class="rec-kpi-title">&gt; 72 Hours (Overdue)</div>
+                    <div class="rec-kpi-value" id="report-over-72h" style="color: #F87171;">0</div>
+                    <div class="rec-kpi-meta">Critical resolution required</div>
+                </div>
+
+                <div class="rec-kpi-card rec-kpi-purple">
+                    <div class="rec-kpi-title">Total Active Aging</div>
+                    <div class="rec-kpi-value" id="report-total-aging">0</div>
+                    <div class="rec-kpi-meta">Open + In-Progress</div>
+                </div>
+
+                <div class="rec-kpi-card rec-kpi-alert">
+                    <div class="rec-kpi-title">SLA Breached Total</div>
+                    <div class="rec-kpi-value" id="report-sla-breached" style="color: #EF4444;">0</div>
+                    <div class="rec-kpi-meta">Exceeded SLA window</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL 1: TRIGGER NEW RECONCILIATION RUN -->
+    <div class="rec-modal-overlay" id="modal-new-run">
+        <div class="rec-modal">
+            <div class="rec-modal-header">
+                <h3>Dispatch Reconciliation Run</h3>
+                <button class="rec-modal-close">&times;</button>
+            </div>
+            <form id="form-new-run">
+                <div class="rec-modal-body">
+                    <div style="margin-bottom: 16px;">
+                        <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Run Type</label>
+                        <select id="select-run-type" class="rec-select" style="width: 100%;">
+                            <option value="FULL_BILLING" selected>FULL_BILLING — Comprehensive End-to-End Audit</option>
+                            <option value="PAYMENT_AUDIT">PAYMENT_AUDIT — Gateway &amp; Transaction Parity</option>
+                            <option value="ANALYTICS_AUDIT">ANALYTICS_AUDIT — MRR &amp; Retention Snapshot Check</option>
+                            <option value="PERIODIC_SWEEP">PERIODIC_SWEEP — Standard Operational Sweep</option>
+                            <option value="TARGETED_REPAIR">TARGETED_REPAIR — Targeted Verification</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-bottom: 16px;">
+                        <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Inspection Scope</label>
+                        <select id="select-run-scope" class="rec-select" style="width: 100%;">
+                            <option value="GLOBAL" selected>GLOBAL — All Supported Subsystems</option>
+                            <option value="PAYMENT">PAYMENT — Transactions &amp; Orders Only</option>
+                            <option value="SUBSCRIPTION">SUBSCRIPTION — Lifecycle &amp; Entitlements</option>
+                            <option value="RENEWAL">RENEWAL — Recurring Renewals &amp; Dunning</option>
+                            <option value="INVOICE">INVOICE — Immutable Snapshot Totals</option>
+                            <option value="USAGE">USAGE — Seats &amp; Usage Quota Allocations</option>
+                            <option value="WEBHOOK">WEBHOOK — Webhook &amp; Outbox Deliveries</option>
+                            <option value="ANALYTICS">ANALYTICS — Revenue &amp; Churn Metrics</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-bottom: 16px; background: #0B1120; padding: 12px; border-radius: var(--rec-radius-sm); border: 1px solid #1E293B;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; cursor: pointer;">
+                            <input type="checkbox" id="check-dry-run">
+                            <strong>Dry Run Only</strong> (Evaluate rules &amp; log discrepancies without modifying records)
+                        </label>
+                    </div>
+                </div>
+                <div class="rec-modal-footer">
+                    <button type="button" class="rec-btn rec-btn-secondary rec-modal-close">Cancel</button>
+                    <button type="submit" class="rec-btn rec-btn-primary">Start Reconciliation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: EXCEPTION DETAILS DRAWER -->
+    <div class="rec-modal-overlay" id="modal-details">
+        <div class="rec-modal modal-large">
+            <div class="rec-modal-header">
+                <div>
+                    <h3 id="details-ref">DISC-XXXXXX</h3>
+                    <div style="margin-top: 4px; display: flex; gap: 6px;">
+                        <span id="details-badge-severity" class="rec-badge rec-badge-critical">CRITICAL</span>
+                        <span id="details-badge-category" class="rec-badge rec-badge-medium">CATEGORY</span>
+                        <span id="details-badge-status" class="rec-badge rec-badge-open">OPEN</span>
+                    </div>
+                </div>
+                <button class="rec-modal-close">&times;</button>
+            </div>
+            <div class="rec-modal-body">
+                <!-- Summary & Rule -->
+                <div style="margin-bottom: 18px;">
+                    <div style="font-size: 1rem; font-weight: 600; margin-bottom: 4px;" id="details-summary">Discrepancy Summary</div>
+                    <div style="font-size: 0.8125rem; color: var(--rec-text-muted);">
+                        Rule: <span id="details-detection-rule" style="font-family: monospace; color: #93C5FD;">RULE_NAME</span>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--rec-text-dim); margin-top: 2px;">
+                        Fingerprint: <span id="details-fingerprint" style="font-family: monospace;">FP-XXXX</span>
+                    </div>
+                </div>
+
+                <!-- Metadata Grid -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; background: #0B1120; padding: 14px; border-radius: var(--rec-radius); border: 1px solid #1E293B; margin-bottom: 20px;">
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--rec-text-dim); display: block;">Affected Entity</span>
+                        <strong id="details-entity" style="font-size: 0.8125rem;">—</strong>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--rec-text-dim); display: block;">Discrepancy Amount</span>
+                        <strong id="details-amount" style="font-size: 0.8125rem;">—</strong>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--rec-text-dim); display: block;">Occurrences</span>
+                        <strong id="details-occurrences" style="font-size: 0.8125rem;">1x</strong>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--rec-text-dim); display: block;">SLA Target</span>
+                        <strong id="details-sla" style="font-size: 0.8125rem;">—</strong>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--rec-text-dim); display: block;">First / Last Seen</span>
+                        <span id="details-first-seen" style="font-size: 0.75rem;">—</span> / <span id="details-last-seen" style="font-size: 0.75rem;">—</span>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--rec-text-dim); display: block;">Current Assignee</span>
+                        <strong id="details-assignee" style="font-size: 0.8125rem;">Unassigned</strong>
+                    </div>
+                </div>
+
+                <!-- Recommended Remediation -->
+                <div style="margin-bottom: 20px; background: rgba(59, 130, 246, 0.08); border-left: 4px solid var(--rec-primary); padding: 12px 16px; border-radius: 4px;">
+                    <div style="font-size: 0.8125rem; font-weight: 600; color: #93C5FD; margin-bottom: 2px;">Recommended Authoritative Action:</div>
+                    <div style="font-size: 0.875rem;" id="details-recommended-action">Action</div>
+                </div>
+
+                <!-- Raw Evidence JSON -->
+                <div style="margin-bottom: 20px;">
+                    <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Authoritative Evidence &amp; Payload Snapshots</label>
+                    <pre class="rec-code-block" id="details-raw-json">{}</pre>
+                </div>
+
+                <!-- Investigation Notes Thread -->
+                <div style="margin-bottom: 20px;">
+                    <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Operator Investigation Notes Thread</label>
+                    <div class="rec-notes-thread" id="notes-thread">
+                        <div style="font-size: 0.8125rem; color: var(--rec-text-dim);">No notes recorded yet.</div>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="input-new-note" class="rec-input" placeholder="Record investigation observation or audit reason..." style="flex: 1;">
+                        <button class="rec-btn rec-btn-sm rec-btn-secondary" id="btn-add-note">Add Note</button>
+                    </div>
+                </div>
+            </div>
+            <div class="rec-modal-footer">
+                <button type="button" class="rec-btn rec-btn-secondary" id="btn-action-triage">Triage &amp; Assign</button>
+                <button type="button" class="rec-btn rec-btn-secondary" id="btn-action-suppress">Suppress</button>
+                <button type="button" class="rec-btn rec-btn-primary" id="btn-action-remediate">Preview Remediation 🛡️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: REMEDIATION PREVIEW & SEPARATION OF DUTIES APPROVAL -->
+    <div class="rec-modal-overlay" id="modal-preview">
+        <div class="rec-modal modal-large">
+            <div class="rec-modal-header">
+                <h3>Remediation Dry-Run Preview &amp; Dual-Control Approval</h3>
+                <button class="rec-modal-close">&times;</button>
+            </div>
+            <div class="rec-modal-body">
+                <div class="rec-preview-card">
+                    <div class="rec-preview-row">
+                        <span class="rec-preview-label">Discrepancy</span>
+                        <span class="rec-preview-val" id="preview-ref">DISC-XXXX</span>
+                    </div>
+                    <div class="rec-preview-row">
+                        <span class="rec-preview-label">Authoritative Operation</span>
+                        <span class="rec-preview-val" id="preview-operation" style="color: #60A5FA;">—</span>
+                    </div>
+                    <div class="rec-preview-row">
+                        <span class="rec-preview-label">Target Entity</span>
+                        <span class="rec-preview-val" id="preview-target">—</span>
+                    </div>
+                    <div class="rec-preview-row">
+                        <span class="rec-preview-label">Expected Effect</span>
+                        <span class="rec-preview-val" id="preview-effect">—</span>
+                    </div>
+                    <div class="rec-preview-row">
+                        <span class="rec-preview-label">Risks &amp; Consequences</span>
+                        <span class="rec-preview-val" id="preview-risks" style="color: #F87171;">—</span>
+                    </div>
+                    <div class="rec-preview-row">
+                        <span class="rec-preview-label">Required Security Permission</span>
+                        <span class="rec-preview-val" id="preview-permission" style="font-family: monospace;">—</span>
+                    </div>
+                    <div class="rec-preview-row">
+                        <span class="rec-preview-label">Deterministic Idempotency Key</span>
+                        <span class="rec-preview-val" id="preview-idempotency" style="font-family: monospace; font-size: 0.75rem;">—</span>
+                    </div>
+                    <div class="rec-preview-row">
+                        <span class="rec-preview-label">External Provider Gateway</span>
+                        <span class="rec-preview-val" id="preview-provider-contact">—</span>
+                    </div>
+                    <div class="rec-preview-row">
+                        <span class="rec-preview-label">Approval Policy</span>
+                        <span class="rec-preview-val" id="preview-approval-needed">—</span>
+                    </div>
+                </div>
+
+                <!-- Separation of Duties Warning Box -->
+                <div id="preview-warning-box" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid var(--rec-danger); border-radius: var(--rec-radius); padding: 12px 16px; margin-bottom: 16px; color: #FCA5A5; font-size: 0.8125rem;">
+                    <strong>Enterprise Separation of Duties Policy Violation:</strong>
+                    <div id="preview-warning-text" style="margin-top: 4px;">You cannot approve a remediation assigned to yourself.</div>
+                </div>
+
+                <!-- Simulated Dry Run JSON -->
+                <div style="margin-bottom: 16px;">
+                    <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Dry-Run State Changes (No actual mutations)</label>
+                    <pre class="rec-code-block" id="preview-diff-json">{}</pre>
+                </div>
+            </div>
+            <div class="rec-modal-footer">
+                <button type="button" class="rec-btn rec-btn-secondary rec-modal-close">Close</button>
+                <button type="button" class="rec-btn rec-btn-primary" id="btn-approve-remediation">Approve Remediation</button>
+                <button type="button" class="rec-btn rec-btn-success" id="btn-execute-remediation">Execute Authoritative Remediation</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: TRIAGE & ASSIGN -->
+    <div class="rec-modal-overlay" id="modal-triage">
+        <div class="rec-modal">
+            <div class="rec-modal-header">
+                <h3>Triage Exception: <span id="triage-ref">DISC-XXXX</span></h3>
+                <button class="rec-modal-close">&times;</button>
+            </div>
+            <div class="rec-modal-body">
+                <div style="margin-bottom: 16px;">
+                    <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">New Status</label>
+                    <select id="select-triage-status" class="rec-select" style="width: 100%;">
+                        <option value="OPEN">OPEN</option>
+                        <option value="TRIAGED">TRIAGED</option>
+                        <option value="IN_PROGRESS">IN_PROGRESS</option>
+                        <option value="AWAITING_PROVIDER">AWAITING_PROVIDER</option>
+                        <option value="AWAITING_APPROVAL">AWAITING_APPROVAL</option>
+                        <option value="RESOLVED">RESOLVED</option>
+                        <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Priority</label>
+                    <select id="select-triage-priority" class="rec-select" style="width: 100%;">
+                        <option value="P1_CRITICAL">P1_CRITICAL (4h SLA)</option>
+                        <option value="P2_HIGH">P2_HIGH (12h SLA)</option>
+                        <option value="P3_MEDIUM">P3_MEDIUM (48h SLA)</option>
+                        <option value="P4_LOW">P4_LOW (120h SLA)</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Assign To (Operator Email / Username)</label>
+                    <input type="text" id="input-triage-assignee" class="rec-input" style="width: 100%;" placeholder="e.g. operator@hyrrapp.internal">
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Triage Note</label>
+                    <textarea id="input-triage-note" class="rec-input" style="width: 100%; height: 70px; resize: vertical;" placeholder="Triage rationale..."></textarea>
+                </div>
+            </div>
+            <div class="rec-modal-footer">
+                <button type="button" class="rec-btn rec-btn-secondary rec-modal-close">Cancel</button>
+                <button type="button" class="rec-btn rec-btn-primary" id="btn-submit-triage">Save Triage</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: SUPPRESS EXCEPTION -->
+    <div class="rec-modal-overlay" id="modal-suppress">
+        <div class="rec-modal">
+            <div class="rec-modal-header">
+                <h3>Suppress Recurring Exception: <span id="suppress-ref">DISC-XXXX</span></h3>
+                <button class="rec-modal-close">&times;</button>
+            </div>
+            <div class="rec-modal-body">
+                <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid var(--rec-warning); border-radius: var(--rec-radius-sm); padding: 12px; margin-bottom: 16px; font-size: 0.8125rem; color: #FCD34D;">
+                    Suppression hides the discrepancy from open queue counts until the expiration date. A formal audit justification is required.
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Suppression Justification Reason *</label>
+                    <textarea id="input-suppress-reason" class="rec-input" style="width: 100%; height: 80px; resize: vertical;" placeholder="Document technical reason, Jira ticket, or verified upstream provider maintenance..."></textarea>
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label class="rec-filter-label" style="display: block; margin-bottom: 6px;">Suppressed Until (Review Expiry)</label>
+                    <input type="datetime-local" id="input-suppress-until" class="rec-input" style="width: 100%;">
+                </div>
+            </div>
+            <div class="rec-modal-footer">
+                <button type="button" class="rec-btn rec-btn-secondary rec-modal-close">Cancel</button>
+                <button type="button" class="rec-btn rec-btn-warning" id="btn-submit-suppress">Confirm Suppression</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="rec-toast-container" id="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="reconciliation.api.js"></script>
+    <script src="reconciliation.js"></script>
+</body>
+</html>

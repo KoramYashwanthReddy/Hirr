@@ -25,6 +25,7 @@ public class InterviewResponse {
 
     private Long id;
     private Long applicationId;
+    private Long calendarEventId;
     private InterviewRound round;
     private InterviewType interviewType;
     private InterviewStatus status;
@@ -32,6 +33,14 @@ public class InterviewResponse {
     private Integer durationMinutes;
     private String location;
     private String meetingLink;
+    private com.hyrrapp.modules.calendar.entity.MeetingMode meetingMode;
+    private com.hyrrapp.modules.calendar.entity.MeetingProvider meetingProvider;
+    private com.hyrrapp.modules.calendar.entity.MeetingStatus meetingStatus;
+    private String conferenceId;
+    private String dialInNumber;
+    private String dialInPin;
+    private String meetingInstructions;
+    private String providerError;
     private String interviewerName;
     private String interviewerEmail;
     private String notes;
@@ -234,6 +243,14 @@ public class InterviewResponse {
                 .durationMinutes(interview.getDurationMinutes())
                 .location(interview.getLocation())
                 .meetingLink(interview.getMeetingLink())
+                .meetingMode(interview.getMeetingMode())
+                .meetingProvider(interview.getMeetingProvider())
+                .meetingStatus(interview.getMeetingStatus())
+                .conferenceId(interview.getConferenceId())
+                .dialInNumber(interview.getDialInNumber())
+                .dialInPin(interview.getDialInPin())
+                .meetingInstructions(interview.getMeetingInstructions())
+                .providerError(interview.getProviderError())
                 .interviewerName(interview.getInterviewerName())
                 .interviewerEmail(interview.getInterviewerEmail())
                 .notes(interview.getNotes())
@@ -287,5 +304,9 @@ public class InterviewResponse {
         int hash = Math.abs(name.hashCode());
         String[] colors = new String[]{"#2563EB", "#059669", "#D97706", "#DC2626", "#7C3AED", "#DB2777"};
         return colors[hash % colors.length];
+    }
+
+    public String getMeetingUrl() {
+        return meetingLink;
     }
 }

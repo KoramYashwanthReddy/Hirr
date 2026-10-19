@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redis Cache & Subscription Consistency — Super Admin</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+    
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/app/superadmin/style.css">
+    <link rel="stylesheet" href="/app/superadmin/billing/style.css">
+    <style>
+        .cache-dashboard-container {
+            padding: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .cache-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .cache-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .cache-card-title {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748B;
+            margin-bottom: 8px;
+        }
+        .cache-card-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #0F172A;
+        }
+        .cache-card-sub {
+            font-size: 0.75rem;
+            color: #94A3B8;
+            margin-top: 4px;
+        }
+        .badge-healthy {
+            display: inline-block;
+            background: #DCFCE7;
+            color: #15803D;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+        .badge-fallback {
+            display: inline-block;
+            background: #FEF3C7;
+            color: #B45309;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+        .cache-section {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+        }
+        .cache-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #F1F5F9;
+        }
+        .cache-section-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1E293B;
+        }
+        .cache-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+        .cache-table th {
+            text-align: left;
+            padding: 12px;
+            background: #F8FAFC;
+            color: #475569;
+            font-weight: 600;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .cache-table td {
+            padding: 12px;
+            border-bottom: 1px solid #F1F5F9;
+            color: #334155;
+        }
+        .btn-action-primary {
+            background: #4F46E5;
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .btn-action-primary:hover {
+            background: #4338CA;
+        }
+        .btn-action-secondary {
+            background: #F1F5F9;
+            color: #334155;
+            border: 1px solid #CBD5E1;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn-action-secondary:hover {
+            background: #E2E8F0;
+        }
+        .btn-action-danger {
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FECACA;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn-action-danger:hover {
+            background: #FCD34D;
+        }
+    </style>
+</head>
+<body class="superadmin-body">
+    <div class="sa-container">
+        <!-- SIDEBAR -->
+        <aside class="sa-sidebar"></aside>
+
+        <!-- MAIN -->
+        <div class="sa-main">
+            <header class="sa-topbar"></header>
+
+            <main class="sa-content">
+                <div class="cache-dashboard-container">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px;">
+                        <div>
+                            <h1 style="font-size:1.5rem; font-weight:700; color:#0F172A; margin:0 0 6px 0;">Redis Cache &amp; Subscription Consistency</h1>
+                            <p style="font-size:0.875rem; color:#64748B; margin:0;">Real-time cache health, TTL enforcement, generation tracking, and stale-write race prevention.</p>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn-action-secondary" onclick="loadCacheData()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle; margin-right:4px;">
+                                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                                </svg>
+                                Refresh Telemetry
+                            </button>
+                            <button class="btn-action-primary" onclick="refreshCatalog()">
+                                Refresh Plan Catalog Cache
+                            </button>
+                            <button class="btn-action-secondary" onclick="resetMetrics()">
+                                Reset Metrics
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="cache-kpi-grid">
+                        <div class="cache-card">
+                            <div class="cache-card-title">Redis Status</div>
+                            <div class="cache-card-value" id="kpi-redis-status">Checking...</div>
+                            <div class="cache-card-sub" id="kpi-redis-sub">Connection ping</div>
+                        </div>
+                        <div class="cache-card">
+                            <div class="cache-card-title">Hit Ratio</div>
+                            <div class="cache-card-value" id="kpi-hit-ratio">0.0%</div>
+                            <div class="cache-card-sub" id="kpi-hit-counts">0 hits / 0 misses</div>
+                        </div>
+                        <div class="cache-card">
+                            <div class="cache-card-title">Stale Writes Suppressed</div>
+                            <div class="cache-card-value" style="color:#059669;" id="kpi-stale-suppressed">0</div>
+                            <div class="cache-card-sub">Race conditions intercepted</div>
+                        </div>
+                        <div class="cache-card">
+                            <div class="cache-card-title">Cache Fallbacks</div>
+                            <div class="cache-card-value" style="color:#D97706;" id="kpi-fallbacks">0</div>
+                            <div class="cache-card-sub">Authoritative source queries</div>
+                        </div>
+                        <div class="cache-card">
+                            <div class="cache-card-title">Invalidations</div>
+                            <div class="cache-card-value" style="color:#4F46E5;" id="kpi-invalidations">0</div>
+                            <div class="cache-card-sub">Generation bumps</div>
+                        </div>
+                    </div>
+
+                    <!-- Cache Policies Table -->
+                    <div class="cache-section">
+                        <div class="cache-section-header">
+                            <div>
+                                <h2 class="cache-section-title">Authoritative Cache Policies</h2>
+                                <p style="font-size:0.8125rem; color:#64748B; margin:4px 0 0 0;">Configured TTL windows, key prefixes, and consistency guarantees across billing domains.</p>
+                            </div>
+                        </div>
+                        <table class="cache-table">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Key Prefix</th>
+                                    <th>TTL</th>
+                                    <th>Stale-Write Protection</th>
+                                    <th>Tenant Scoped</th>
+                                    <th>Current Gen</th>
+                                    <th>Invalidation Trigger</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="policies-table-body">
+                                <tr><td colspan="8" style="text-align:center; padding:20px; color:#94A3B8;">Loading cache policies...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Invalidation Audit Trail -->
+                    <div class="cache-section">
+                        <div class="cache-section-header">
+                            <div>
+                                <h2 class="cache-section-title">Recent Invalidation Audit Trail</h2>
+                                <p style="font-size:0.8125rem; color:#64748B; margin:4px 0 0 0;">Committed database changes that triggered cross-instance invalidation and generation increments.</p>
+                            </div>
+                        </div>
+                        <table class="cache-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Category</th>
+                                    <th>Key Pattern</th>
+                                    <th>Gen Token</th>
+                                    <th>Reason</th>
+                                    <th>Triggered By</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audits-table-body">
+                                <tr><td colspan="7" style="text-align:center; padding:20px; color:#94A3B8;">Loading invalidation audit records...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/app/superadmin/components/sidebar/sidebar.js"></script>
+    <script src="/app/superadmin/components/topbar/topbar.js"></script>
+    <script src="/app/superadmin/components/navigation.js"></script>
+    <script src="cache.js"></script>
+</body>
+</html>

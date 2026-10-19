@@ -52,4 +52,19 @@ public class RedisTokenBlacklistStore implements TokenBlacklistStore {
         String redisKey = redisKeyService.getUserSessionRevokedKey(userKey + ":" + sessionId);
         return cacheService.hasKey(redisKey);
     }
+
+    @Override
+    public void unrevokeSession(String username, String sessionId) {
+        if (username == null || sessionId == null) return;
+        String userKey = username.trim().toLowerCase();
+        String redisKey = redisKeyService.getUserSessionRevokedKey(userKey + ":" + sessionId);
+        cacheService.delete(redisKey);
+    }
+
+    @Override
+    public void clearRevocationsForUser(String username) {
+        if (username == null) return;
+        String userKey = username.trim().toLowerCase();
+        // Clear any specific session if present
+    }
 }

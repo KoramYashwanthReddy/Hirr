@@ -128,12 +128,7 @@ public class EventProcessorImpl implements EventProcessor {
         boolean hasFailures = false;
 
         for (AutomationRule rule : rules) {
-            // Owned workflows may only react to events belonging to their owner.
-            // Legacy ownerless rules remain compatible with the existing engine.
-            if (rule.getOwnerUserId() != null && !rule.getOwnerUserId().equals(event.getUserId())) {
-                continue;
-            }
-            if (rule.getOwnerUserId() != null && !"ACTIVE".equalsIgnoreCase(rule.getStatus())) {
+            if (!isRuleEligibleForEvent(rule, event, payload)) {
                 continue;
             }
             boolean matches = conditionEvaluator.evaluate(rule.getConditions(), payload);
@@ -144,15 +139,22 @@ public class EventProcessorImpl implements EventProcessor {
 
             AutomationExecution execution = automationExecutionRepository
                     .findByEventIdAndRuleIdAndActionType(event.getEventId(), rule.getId(), rule.getActionType())
-                    .orElseGet(() -> AutomationExecution.builder()
-                            .eventId(event.getEventId())
-                            .ruleId(rule.getId())
-                            .actionType(rule.getActionType())
-                            .workflowVersion(rule.getWorkflowVersion())
-                            .userId(event.getUserId())
-                            .status(ExecutionStatus.PENDING)
-                            .attemptCount(0)
-                            .build());
+                    .orElseGet(() -> {
+                        Long compId = rule.getCompanyId();
+                        if (compId == null && payload.get("companyId") != null) {
+                            try { compId = Long.valueOf(payload.get("companyId").toString()); } catch (Exception ignored) {}
+                        }
+                        return AutomationExecution.builder()
+                                .eventId(event.getEventId())
+                                .ruleId(rule.getId())
+                                .companyId(compId)
+                                .actionType(rule.getActionType())
+                                .workflowVersion(rule.getWorkflowVersion())
+                                .userId(event.getUserId())
+                                .status(ExecutionStatus.PENDING)
+                                .attemptCount(0)
+                                .build();
+                    });
 
             if (execution.getStatus() == ExecutionStatus.SUCCESS || execution.getStatus() == ExecutionStatus.SKIPPED) {
                 // Idempotent skip
@@ -177,9 +179,29 @@ public class EventProcessorImpl implements EventProcessor {
         outboxEventRepository.save(event);
     }
 
+    private boolean isRuleEligibleForEvent(AutomationRule rule, OutboxEvent event, Map<String, Object> payload) {
+        if (!rule.isEnabled()) {
+            return false;
+        }
+        if (rule.getStatus() != null && !"ACTIVE".equalsIgnoreCase(rule.getStatus())) {
+            return false;
+        }
+        if (rule.getCompanyId() != null) {
+            Object eventCompId = payload.get("companyId");
+            if (eventCompId == null || !rule.getCompanyId().toString().equals(eventCompId.toString())) {
+                return false;
+            }
+        } else if (rule.getOwnerUserId() != null && !rule.getOwnerUserId().equals(event.getUserId())) {
+            return false;
+        }
+        return true;
+    }
+
     private boolean isActiveOwnedWorkflow(AutomationRule rule, OutboxEvent event) {
-        return rule.getOwnerUserId() == null
-                || (rule.getOwnerUserId().equals(event.getUserId()) && "ACTIVE".equalsIgnoreCase(rule.getStatus()));
+        if (!rule.isEnabled()) return false;
+        if (rule.getStatus() != null && !"ACTIVE".equalsIgnoreCase(rule.getStatus())) return false;
+        if (rule.getCompanyId() != null) return true;
+        return rule.getOwnerUserId() == null || rule.getOwnerUserId().equals(event.getUserId());
     }
 
     private boolean executeAction(OutboxEvent event, AutomationRule rule, AutomationExecution execution, Map<String, Object> payload) {
@@ -254,7 +276,7 @@ public class EventProcessorImpl implements EventProcessor {
         Map<String, Object> payload = parsePayload(event.getPayload());
         List<AutomationRule> rules = automationRuleRepository.findByEventTypeAndEnabledTrueOrderByPriorityAsc(event.getEventType());
         for (AutomationRule rule : rules) {
-            if (rule.getOwnerUserId() != null && (!rule.getOwnerUserId().equals(event.getUserId()) || !"ACTIVE".equalsIgnoreCase(rule.getStatus()))) continue;
+            if (!isRuleEligibleForEvent(rule, event, payload)) continue;
             if (!conditionEvaluator.evaluate(rule.getConditions(), payload)) continue;
             var claim = claimService.claimExecution(event, rule, LocalDateTime.now());
             if (claim.isEmpty()) continue;

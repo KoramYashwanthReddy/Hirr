@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -56,6 +57,9 @@ public class RecruiterController {
     private final CompanyMemberRepository companyMemberRepository;
     private final CompanyAccessPolicyService companyAccessPolicyService;
     private final com.hyrrapp.config.redis.CacheInvalidationService cacheInvalidationService;
+    private final com.hyrrapp.modules.calendar.repository.CalendarRepository calendarRepository;
+    private final com.hyrrapp.modules.calendar.repository.CalendarEventRepository calendarEventRepository;
+    private final com.hyrrapp.modules.recommendation.service.HiringActionRecommendationService actionService;
 
     private Long resolveUserCompanyId(UserPrincipal userPrincipal, Long explicitCompanyId) {
         if (userPrincipal == null) {
@@ -352,7 +356,60 @@ public class RecruiterController {
             jobApplicationRepository.save(app);
         }
 
-        return ResponseEntity.ok(ApiResponse.success("Interview scheduled successfully", InterviewResponse.fromEntity(saved)));
+        InterviewResponse response = InterviewResponse.fromEntity(saved);
+
+        if (calendarRepository != null && calendarEventRepository != null) {
+            try {
+                User recruiterUser = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
+                if (recruiterUser != null) {
+                    com.hyrrapp.modules.calendar.entity.Calendar calendar = calendarRepository.findByOwnerUserIdAndIsPrimaryTrue(recruiterUser.getId())
+                            .orElseGet(() -> {
+                                List<com.hyrrapp.modules.calendar.entity.Calendar> cals = calendarRepository.findByOwnerUserId(recruiterUser.getId());
+                                return !cals.isEmpty() ? cals.get(0) : null;
+                            });
+                    if (calendar != null) {
+                        String candName = app.getUser() != null ? app.getUser().getName() : "Candidate";
+                        String title = "Interview: " + candName + " - " + app.getJobTitle() + " (" + saved.getRound() + ")";
+                        com.hyrrapp.modules.calendar.entity.CalendarEvent event = com.hyrrapp.modules.calendar.entity.CalendarEvent.builder()
+                                .calendar(calendar)
+                                .title(title)
+                                .description(saved.getNotes())
+                                .eventType(com.hyrrapp.modules.calendar.entity.CalendarEventType.INTERVIEW)
+                                .startTime(saved.getScheduledAt())
+                                .endTime(saved.getScheduledAt().plusMinutes(saved.getDurationMinutes()))
+                                .isAllDay(false)
+                                .timezone(calendar.getTimezone() != null ? calendar.getTimezone() : "UTC")
+                                .status(com.hyrrapp.modules.calendar.entity.CalendarEventStatus.SCHEDULED)
+                                .createdBy(recruiterUser)
+                                .interview(saved)
+                                .location(saved.getLocation())
+                                .meetingLink(saved.getMeetingLink())
+                                .color("#4F46E5")
+                                .build();
+                        com.hyrrapp.modules.calendar.entity.CalendarEvent savedEvent = calendarEventRepository.save(event);
+                        response.setCalendarEventId(savedEvent.getId());
+                        if (app.getUser() != null) {
+                            com.hyrrapp.modules.calendar.entity.CalendarParticipant candPart = com.hyrrapp.modules.calendar.entity.CalendarParticipant.builder()
+                                    .event(savedEvent)
+                                    .user(app.getUser())
+                                    .email(app.getUser().getEmail())
+                                    .name(candName)
+                                    .role(com.hyrrapp.modules.calendar.entity.CalendarParticipantRole.ATTENDEE)
+                                    .status(com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus.NEEDS_ACTION)
+                                    .invitedAt(LocalDateTime.now())
+                                    .build();
+                            savedEvent.getParticipants().add(candPart);
+                            calendarEventRepository.save(savedEvent);
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                org.slf4j.LoggerFactory.getLogger(RecruiterController.class)
+                        .warn("Failed to create calendar event for recruiter interview {}: {}", saved.getId(), ex.getMessage());
+            }
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Interview scheduled successfully", response));
     }
 
     private InterviewRound parseInterviewRound(String val) {
@@ -408,5 +465,105 @@ public class RecruiterController {
         } catch (Exception e) {
             return InterviewType.VIDEO;
         }
+    }
+
+    @GetMapping("/sidebar-stats")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getSidebarStats(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+        Long companyId = null;
+        String compName = null;
+        try {
+            companyId = resolveUserCompanyId(userPrincipal, null);
+            Company comp = companyRepository.findById(companyId).orElse(null);
+            if (comp != null) compName = comp.getName();
+        } catch (Exception ignored) {}
+
+        long openJobs = (companyId != null) ? jobPostingRepository.countByCompanyIdAndStatus(companyId, "ACTIVE") : jobPostingRepository.countByStatus("ACTIVE");
+        long pendingApps = (compName != null) ? jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.APPLIED) : jobApplicationRepository.countByStatus(ApplicationStatus.APPLIED);
+        long pendingOffers = (compName != null) ? jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.OFFER) : jobApplicationRepository.countByStatus(ApplicationStatus.OFFER);
+
+        LocalDateTime startOfDay = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS);
+        LocalDateTime endOfDay = startOfDay.plusDays(1);
+        long interviewsToday = 0;
+        if (compName != null) {
+            interviewsToday = interviewRepository.findByApplicationCompanyNameIgnoreCase(compName, Pageable.unpaged()).stream()
+                    .filter(i -> i.getScheduledAt() != null && !i.getScheduledAt().isBefore(startOfDay) && i.getScheduledAt().isBefore(endOfDay))
+                    .count();
+        }
+
+        com.hyrrapp.modules.recommendation.dto.HiringActionOverviewDto overview = null;
+        try {
+            overview = actionService.getHiringActionOverview(userPrincipal);
+        } catch (Exception ignored) {}
+
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("openJobs", openJobs);
+        stats.put("pendingApps", pendingApps);
+        stats.put("interviewsToday", interviewsToday);
+        stats.put("pendingOffers", pendingOffers);
+        stats.put("overdueTasks", overview != null ? overview.getCriticalCount() : 0);
+        stats.put("pendingFeedback", overview != null ? overview.getPendingFeedbackCount() : 0);
+        stats.put("totalPendingActions", overview != null ? overview.getTotalPending() : 0);
+
+        return ResponseEntity.ok(ApiResponse.success("Sidebar stats retrieved successfully", stats));
+    }
+
+    @GetMapping("/tasks")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getRecruiterTasksEndpoint(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+        List<com.hyrrapp.modules.recommendation.dto.HiringActionRecommendationDto> actions = actionService.getRecruiterTasks(userPrincipal);
+        List<Map<String, Object>> response = actions.stream().map(a -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", a.getId());
+            m.put("title", a.getTitle());
+            m.put("candidate", a.getCandidateName());
+            m.put("job", a.getRequisitionTitle());
+            m.put("dueDate", a.getDeadline() != null ? a.getDeadline().format(java.time.format.DateTimeFormatter.ofPattern("MMM dd")) : "Pending");
+            m.put("priority", a.getPriority() != null ? a.getPriority().getDisplayName() : "Medium");
+            m.put("status", a.getStatus() == com.hyrrapp.modules.recommendation.enums.HiringActionStatus.COMPLETED ? "Completed" : "In Progress");
+            m.put("actionUrl", a.getDeepLinkUrl());
+            m.put("actionCategory", a.getActionCategory() != null ? a.getActionCategory().name() : null);
+            return m;
+        }).toList();
+
+        return ResponseEntity.ok(ApiResponse.success("Recruiter tasks retrieved successfully", response));
+    }
+
+    @PostMapping("/tasks")
+    @Transactional
+    public ResponseEntity<ApiResponse<Map<String, Object>>> createRecruiterTaskEndpoint(
+            @RequestBody com.hyrrapp.modules.recommendation.dto.request.CreateRecruiterTaskRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        com.hyrrapp.modules.recommendation.entity.RecruiterTask task = actionService.createRecruiterTask(userPrincipal, request);
+        Map<String, Object> m = new HashMap<>();
+        m.put("id", "task:" + task.getId());
+        m.put("title", task.getTitle());
+        m.put("candidate", task.getCandidateName());
+        m.put("priority", task.getPriority() != null ? task.getPriority().getDisplayName() : "Medium");
+        m.put("status", "Todo");
+        m.put("dueDate", task.getDueDate() != null ? task.getDueDate().toString() : "Today");
+        return ResponseEntity.ok(ApiResponse.success("Recruiter task created successfully", m));
+    }
+
+    @PatchMapping("/tasks/{taskId}/complete")
+    @Transactional
+    public ResponseEntity<ApiResponse<Map<String, Object>>> completeRecruiterTaskEndpoint(
+            @PathVariable String taskId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        Long numericId;
+        if (taskId.startsWith("task:")) {
+            numericId = Long.parseLong(taskId.substring(5));
+        } else if (taskId.startsWith("t-")) {
+            return ResponseEntity.ok(ApiResponse.success("Mock task completed", Map.of("success", true, "taskId", taskId)));
+        } else {
+            try {
+                numericId = Long.parseLong(taskId);
+            } catch (Exception e) {
+                actionService.dismissHiringAction(userPrincipal, taskId, "Completed by recruiter");
+                return ResponseEntity.ok(ApiResponse.success("Action completed", Map.of("success", true, "taskId", taskId)));
+            }
+        }
+        com.hyrrapp.modules.recommendation.entity.RecruiterTask task = actionService.toggleTaskComplete(userPrincipal, numericId);
+        return ResponseEntity.ok(ApiResponse.success("Task toggled successfully", Map.of("success", true, "taskId", taskId, "status", task.getStatus().name())));
     }
 }

@@ -1,0 +1,90 @@
+# ==============================================================================
+# Prometheus Alertmanager Rules — Recommendation Engine Observability (Module 39)
+# ==============================================================================
+groups:
+  - name: hyrrapp_recommendation_alerts
+    rules:
+      - alert: RecommendationHighErrorRate
+        expr: (rate(recommendation_errors_total[5m]) / rate(recommendation_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          subsystem: recommendation-engine
+        annotations:
+          summary: "Recommendation API technical failure rate exceeds 5%"
+          description: "Technical errors relative to requests have exceeded 5% over the last 5 minutes."
+          runbook: "Inspect structured logs with error_type and correlationId via /actuator/loggers or SRE logs."
+
+      - alert: RecommendationP95LatencyDegraded
+        expr: recommendation_computation_duration_seconds{quantile="0.95"} > 1.5
+        for: 5m
+        labels:
+          severity: warning
+          subsystem: recommendation-engine
+        annotations:
+          summary: "Recommendation computation 95th percentile latency exceeds 1500ms"
+          description: "Candidate or job recommendation calculation p95 latency is {{ $value }}s, exceeding SLA."
+          runbook: "Verify database query execution plans, vector/text indexing, or check cache hit ratio degradation."
+
+      - alert: RecommendationCircuitBreakerTripped
+        expr: recommendation_circuit_breaker_state == 2
+        for: 1m
+        labels:
+          severity: critical
+          subsystem: recommendation-engine
+        annotations:
+          summary: "Recommendation Engine Circuit Breaker is OPEN (Degraded Fallback Active)"
+          description: "A recommendation subsystem tripped into OPEN state due to consecutive upstream failures."
+          runbook: "Check downstream service health, verify Redis/DB connectivity, or review /api/v1/recommendations/observability/health."
+
+      - alert: RecommendationBackgroundTaskBacklog
+        expr: recommendation_tasks_pending_current > 500
+        for: 5m
+        labels:
+          severity: warning
+          subsystem: recommendation-engine
+        annotations:
+          summary: "Background recommendation processing backlog exceeds 500 tasks"
+          description: "Pending asynchronous task count is {{ $value }}, indicating ingestion outpacing worker throughput."
+          runbook: "Inspect thread pool executor saturation, database write locks, or scale asynchronous task workers."
+
+      - alert: RecommendationTaskFailureSpike
+        expr: increase(recommendation_tasks_failed_total[15m]) > 10
+        labels:
+          severity: warning
+          subsystem: recommendation-engine
+        annotations:
+          summary: "Spike in failed recommendation background tasks"
+          description: "Over 10 background tasks permanently failed or exhausted retries in the last 15 minutes."
+          runbook: "Check task payload validation, database constraint violations, or expired candidate references."
+
+      - alert: RecommendationCacheFallbackSurge
+        expr: increase(recommendation_fallback_invocations_total[5m]) > 50
+        labels:
+          severity: warning
+          subsystem: recommendation-engine
+        annotations:
+          summary: "High volume of in-memory or degraded fallbacks triggered"
+          description: "Fallback handler was invoked {{ $value }} times in 5m due to cache or timeout failures."
+          runbook: "Check Redis cluster availability, network timeouts, or memory pressure."
+
+      - alert: RecommendationRedisCommandFailures
+        expr: increase(recommendation_redis_command_failures_total[5m]) > 20
+        labels:
+          severity: warning
+          subsystem: recommendation-engine
+        annotations:
+          summary: "Elevated Redis command execution failure rate"
+          description: "Detected {{ $value }} Redis command failures (e.g. timeout, connection reset) in 5 minutes."
+          runbook: "Verify Redis server health, client connection pool limits, and network latency."
+
+      - alert: RecommendationDatabasePoolNearSaturation
+        expr: (hikaricp_connections_active{pool="HikariPool-1"} / hikaricp_connections_max{pool="HikariPool-1"}) > 0.90
+        for: 2m
+        labels:
+          severity: critical
+          subsystem: persistence
+        annotations:
+          summary: "HikariCP database connection pool near saturation (>90%)"
+          description: "Active connections exceed 90% of maximum pool capacity during recommendation workloads."
+          runbook: "Examine slow recommendation queries, connection leak detection logs, or increase pool capacity."

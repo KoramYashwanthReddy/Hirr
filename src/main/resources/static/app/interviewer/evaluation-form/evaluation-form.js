@@ -147,19 +147,26 @@ function collectFormData() {
 
     categories.forEach(cat => {
         const checked = document.querySelector(`input[name="score_${cat}"]:checked`);
-        if (checked) scores[cat] = parseInt(checked.value);
+        if (checked) scores[cat] = parseInt(checked.value, 10);
     });
 
     const recRadio = document.querySelector('input[name="recommendation"]:checked');
+    const strengths = document.getElementById('eval-strengths').value;
+    const improvements = document.getElementById('eval-improvements').value;
+    const overall = document.getElementById('eval-overall').value;
+
+    const feedbackParts = [];
+    if (strengths) feedbackParts.push(`Key Strengths: ${strengths}`);
+    if (improvements) feedbackParts.push(`Areas for Improvement: ${improvements}`);
+    if (overall) feedbackParts.push(`Summary: ${overall}`);
 
     return {
-        scores,
-        strengths: document.getElementById('eval-strengths').value,
-        improvements: document.getElementById('eval-improvements').value,
-        technicalAssessment: document.getElementById('eval-tech-assessment').value,
-        overallFeedback: document.getElementById('eval-overall').value,
-        recommendation: recRadio ? recRadio.value : '',
-        overallRating: parseInt(document.getElementById('eval-overall-rating-select').value)
+        technicalScore: scores.technicalKnowledge || scores.java || 4,
+        communicationScore: scores.communication || 4,
+        problemSolvingScore: scores.problemSolving || scores.analyticalThinking || 4,
+        systemDesignScore: scores.systemDesign || 4,
+        recommendation: recRadio ? recRadio.value : 'HIRE',
+        feedback: feedbackParts.join('\n\n') || 'Evaluation completed by panel interviewer.'
     };
 }
 

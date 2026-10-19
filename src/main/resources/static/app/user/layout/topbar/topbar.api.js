@@ -30,6 +30,17 @@ export const topbarApi = {
         } catch {
             return 0;
         }
+    },
+    async getUpcomingInterviewsCount() {
+        try {
+            const res = await apiClient.request('/api/dashboard/summary', { method: 'GET' });
+            if (res && res.data && typeof res.data.upcomingInterviews === 'number') {
+                return res.data.upcomingInterviews;
+            }
+            return 0;
+        } catch {
+            return 0;
+        }
     }
 };
 

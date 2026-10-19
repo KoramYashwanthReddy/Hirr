@@ -17,6 +17,12 @@ public interface UserSkillRepository extends JpaRepository<UserSkill, Long> {
     boolean existsByUserIdAndSkillId(Long userId, Long skillId);
     void deleteByUserId(Long userId);
 
+    Optional<UserSkill> findByIdAndUserId(Long id, Long userId);
+    void deleteByIdAndUserId(Long id, Long userId);
+
     @Query("SELECT us FROM UserSkill us JOIN FETCH us.skill WHERE us.user.id = :userId")
     List<UserSkill> findByUserIdWithSkill(@Param("userId") Long userId);
+
+    @Query("SELECT us FROM UserSkill us JOIN FETCH us.skill WHERE us.user.id IN :userIds")
+    List<UserSkill> findByUserIdInWithSkill(@Param("userIds") java.util.Collection<Long> userIds);
 }

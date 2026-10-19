@@ -16,5 +16,23 @@ export const jobDetailApi = {
             console.warn('[JobDetailAPI] Error fetching job detail:', err);
             return null;
         }
+    },
+
+    async getJobCompatibility(jobId) {
+        try {
+            const token = storage.getToken();
+            const response = await fetch(`/api/v1/recommendations/match/jobs/${jobId}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            if (!response.ok) return null;
+            const res = await response.json();
+            return res.data || res;
+        } catch (err) {
+            console.warn('[JobDetailAPI] Error fetching job compatibility:', err);
+            return null;
+        }
     }
 };

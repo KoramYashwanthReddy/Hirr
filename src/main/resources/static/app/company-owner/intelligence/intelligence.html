@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Hiring Intelligence — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Immediate Synchronous Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || 
+                        localStorage.getItem('auth_token') || 
+                        localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="intelligence.css">
+</head>
+<body class="co-body">
+
+    <div class="co-app-layout">
+        <!-- Reusable Left Sidebar Component Mount -->
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <!-- Main Content Area -->
+        <div class="co-main-wrapper">
+            <!-- Reusable Topbar Header Mount -->
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <!-- Intelligence Page Body -->
+            <main class="co-content-body">
+                <div class="co-intel-container co-anim-fade-in">
+                    
+                    <!-- ========================================================
+                         SECTION 1: DASHBOARD HEADER
+                         ======================================================== -->
+                    <div class="co-intel-header">
+                        <div class="co-intel-header-left">
+                            <div class="co-intel-title-row">
+                                <h1 class="co-intel-title">Company Hiring Intelligence</h1>
+                                <span class="co-intel-role-badge owner" id="co-intel-role-badge">Company Owner Oversight</span>
+                            </div>
+                            <p class="co-intel-subtitle" id="co-intel-role-desc">
+                                Real-time talent telemetry, candidate compatibility scoring, and recruitment pipeline intelligence across <strong id="co-intel-company-name">Your Company</strong>.
+                            </p>
+                        </div>
+
+                        <div class="co-intel-header-controls">
+                            <!-- Requisition Anchored Selector -->
+                            <div class="co-intel-select-wrap">
+                                <select class="co-intel-select" id="co-intel-req-selector" aria-label="Filter by Job Requisition">
+                                    <option value="">All Requisitions (Company-Wide Pool)</option>
+                                </select>
+                                <svg class="co-intel-select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+
+                            <!-- Time Window Filter -->
+                            <div class="co-intel-select-wrap">
+                                <select class="co-intel-select" id="co-intel-time-selector" aria-label="Reporting Time Window">
+                                    <option value="LAST_7_DAYS">Last 7 Days</option>
+                                    <option value="LAST_30_DAYS" selected>Last 30 Days</option>
+                                    <option value="LAST_90_DAYS">Last 90 Days</option>
+                                    <option value="LAST_12_MONTHS">Last 12 Months</option>
+                                </select>
+                                <svg class="co-intel-select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+
+                            <!-- Refresh Action -->
+                            <button type="button" class="co-intel-btn co-intel-btn-outline" id="co-intel-btn-refresh" title="Refresh Live Telemetry">
+                                <svg id="co-intel-refresh-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                                <span>Refresh</span>
+                            </button>
+
+                            <!-- Navigation CTAs -->
+                            <div class="co-intel-nav-links" id="co-owner-specific-actions" style="display: flex; gap: 8px;">
+                                <a href="/app/company-owner/recruitment/jobs/" class="co-intel-btn co-intel-btn-primary">Manage Jobs</a>
+                                <a href="/app/company-owner/recruitment/candidates/" class="co-intel-btn co-intel-btn-outline">Talent Pool</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================
+                         SECTION 2: REQUISITION CONTEXT BANNER (DYNAMIC)
+                         ======================================================== -->
+                    <div class="co-intel-context-banner" id="co-intel-context-banner" style="display: none;">
+                        <div class="co-intel-banner-content">
+                            <div class="co-intel-banner-icon">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="co-intel-banner-title" id="co-banner-job-title">Senior Platform Engineer</h3>
+                                <div class="co-intel-banner-meta">
+                                    <span>Department: <strong id="co-banner-dept">Engineering</strong></span>
+                                    <span>Location: <strong id="co-banner-loc">San Francisco (Hybrid)</strong></span>
+                                    <div class="co-intel-banner-chips" id="co-banner-skills-chips">
+                                        <!-- Skill chips -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="co-intel-btn co-intel-btn-outline" id="co-banner-clear-req-btn" style="background:#fff;">
+                            ✕ Clear Requisition Filter
+                        </button>
+                    </div>
+
+                    <!-- ========================================================
+                         SECTION 3: 5 TOP KPI METRIC CARDS
+                         ======================================================== -->
+                    <div class="co-intel-kpi-grid">
+                        <!-- Active Jobs -->
+                        <div class="co-intel-kpi-card">
+                            <div class="co-intel-kpi-top">
+                                <div class="co-intel-kpi-icon blue">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                </div>
+                                <span class="co-intel-kpi-trend positive">Active</span>
+                            </div>
+                            <div class="co-intel-kpi-label">Active Openings</div>
+                            <div class="co-intel-kpi-val" id="kpi-active-jobs">--</div>
+                            <div class="co-intel-kpi-footer">Requisitions in recruitment</div>
+                        </div>
+
+                        <!-- Total Applications -->
+                        <div class="co-intel-kpi-card">
+                            <div class="co-intel-kpi-top">
+                                <div class="co-intel-kpi-icon purple">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                </div>
+                                <span class="co-intel-kpi-trend positive">Total</span>
+                            </div>
+                            <div class="co-intel-kpi-label">Applications Received</div>
+                            <div class="co-intel-kpi-val" id="kpi-total-apps">--</div>
+                            <div class="co-intel-kpi-footer">Candidates in company pool</div>
+                        </div>
+
+                        <!-- Candidates in Review -->
+                        <div class="co-intel-kpi-card">
+                            <div class="co-intel-kpi-top">
+                                <div class="co-intel-kpi-icon amber">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                </div>
+                                <span class="co-intel-kpi-trend neutral">Pipeline</span>
+                            </div>
+                            <div class="co-intel-kpi-label">Candidates Under Review</div>
+                            <div class="co-intel-kpi-val" id="kpi-in-review">--</div>
+                            <div class="co-intel-kpi-footer">Screening &amp; evaluation queue</div>
+                        </div>
+
+                        <!-- Scheduled Interviews -->
+                        <div class="co-intel-kpi-card">
+                            <div class="co-intel-kpi-top">
+                                <div class="co-intel-kpi-icon cyan">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                </div>
+                                <span class="co-intel-kpi-trend positive">Live</span>
+                            </div>
+                            <div class="co-intel-kpi-label">Scheduled Interviews</div>
+                            <div class="co-intel-kpi-val" id="kpi-interviews">--</div>
+                            <div class="co-intel-kpi-footer">Evaluation rounds active</div>
+                        </div>
+
+                        <!-- Average Compatibility Score -->
+                        <div class="co-intel-kpi-card">
+                            <div class="co-intel-kpi-top">
+                                <div class="co-intel-kpi-icon green">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                </div>
+                                <span class="co-intel-kpi-trend positive">AI Quality</span>
+                            </div>
+                            <div class="co-intel-kpi-label">Avg Match Score</div>
+                            <div class="co-intel-kpi-val" id="kpi-avg-score">--</div>
+                            <div class="co-intel-kpi-footer">Top candidate compatibility</div>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================
+                         SECTION 4: RECOMMENDATION PERFORMANCE TELEMETRY BAR
+                         ======================================================== -->
+                    <div class="co-intel-telemetry-bar">
+                        <div class="co-intel-telemetry-item">
+                            <span class="co-intel-telemetry-label">Job Impressions</span>
+                            <span class="co-intel-telemetry-val" id="tel-impressions">--</span>
+                        </div>
+                        <div class="co-intel-telemetry-item">
+                            <span class="co-intel-telemetry-label">Click-Through Rate (CTR)</span>
+                            <span class="co-intel-telemetry-val" id="tel-ctr">--</span>
+                        </div>
+                        <div class="co-intel-telemetry-item">
+                            <span class="co-intel-telemetry-label">Applications Attributed</span>
+                            <span class="co-intel-telemetry-val" id="tel-attrib-apps">--</span>
+                        </div>
+                        <div class="co-intel-telemetry-item">
+                            <span class="co-intel-telemetry-label">Catalog Coverage</span>
+                            <span class="co-intel-telemetry-val" id="tel-coverage">--</span>
+                        </div>
+                        <div class="co-intel-telemetry-item">
+                            <span class="co-intel-telemetry-label">Engine Freshness</span>
+                            <span class="co-intel-freshness-pill" id="tel-freshness"><span class="dot"></span> LIVE (BALANCED)</span>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================
+                         SECTION 5: PIPELINE DISTRIBUTION & BOTTLENECK RADAR
+                         ======================================================== -->
+                    <div class="co-intel-middle-grid">
+                        <!-- Left: Pipeline Stage Distribution Health -->
+                        <div class="co-intel-card">
+                            <div class="co-intel-card-header">
+                                <div>
+                                    <h3 class="co-intel-card-title">Hiring Pipeline Stage Health</h3>
+                                    <p class="co-intel-card-desc">Candidate volume distribution across recruitment lifecycle</p>
+                                </div>
+                                <a href="/app/company-owner/recruitment/applications/" class="co-bottleneck-action-link">View Pipeline Slate &rarr;</a>
+                            </div>
+                            <div class="co-intel-card-body">
+                                <div class="co-pipeline-progress-bar" id="co-pipeline-progress-bar">
+                                    <!-- Dynamic Progress segments -->
+                                </div>
+                                <div class="co-pipeline-stages-grid" id="co-pipeline-stages-grid">
+                                    <!-- Interactive stage cards -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Operational Bottlenecks Radar -->
+                        <div class="co-intel-card">
+                            <div class="co-intel-card-header">
+                                <div>
+                                    <h3 class="co-intel-card-title">Operational Bottlenecks Radar</h3>
+                                    <p class="co-intel-card-desc">Detected pipeline slowdowns requiring management attention</p>
+                                </div>
+                            </div>
+                            <div class="co-intel-card-body">
+                                <div class="co-bottlenecks-list" id="co-bottlenecks-list">
+                                    <!-- Dynamic bottlenecks list -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================
+                         SECTION 6: PRIORITIZED HIRING ACTIONS (MODULE 19)
+                         ======================================================== -->
+                    <div class="co-intel-actions-section">
+                        <div class="co-intel-card">
+                            <div class="co-intel-card-header">
+                                <div>
+                                    <h3 class="co-intel-card-title">Prioritized Recruitment Actions &amp; Recommendations</h3>
+                                    <p class="co-intel-card-desc">AI-suggested next tasks to unblock hiring stages and meet SLA targets</p>
+                                </div>
+                            </div>
+                            <div class="co-intel-card-body">
+                                <div class="co-intel-actions-grid" id="co-intel-actions-grid">
+                                    <!-- Action cards populated dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================
+                         SECTION 7: CANDIDATE RECOMMENDATIONS FEED (MODULE 17 & 30)
+                         ======================================================== -->
+                    <div class="co-candidates-section">
+                        <div class="co-intel-card">
+                            <div class="co-intel-card-header">
+                                <div>
+                                    <h3 class="co-intel-card-title">Personalized Candidate Recommendations</h3>
+                                    <p class="co-intel-card-desc">Algorithmic talent discovery aligned with company requisition requirements</p>
+                                </div>
+                            </div>
+
+                            <div class="co-intel-card-body" style="padding-bottom: 0;">
+                                <!-- Module 30 Filters & Search Toolbar -->
+                                <div class="co-candidates-filter-toolbar">
+                                    <div class="co-candidates-search-wrap">
+                                        <svg class="co-candidates-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                        <input type="text" class="co-candidates-search-input" id="co-intel-cand-search" placeholder="Search by name, skills, title, or keywords...">
+                                    </div>
+
+                                    <div class="co-candidates-filter-controls">
+                                        <select class="co-intel-select" id="co-intel-score-filter" aria-label="Min Compatibility Filter">
+                                            <option value="0">All Match Scores</option>
+                                            <option value="80">★ 80%+ Excellent Match</option>
+                                            <option value="65">★ 65%+ Strong Match</option>
+                                            <option value="50">★ 50%+ Moderate Fit</option>
+                                        </select>
+
+                                        <select class="co-intel-select" id="co-intel-sort-selector" aria-label="Sort Candidates">
+                                            <option value="COMPATIBILITY">Sort: Compatibility (Highest)</option>
+                                            <option value="EXPERIENCE">Sort: Experience (Years)</option>
+                                            <option value="RECENT">Sort: Recent Applicants</option>
+                                            <option value="NAME">Sort: Candidate Name</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Candidate Slate Table -->
+                                <div class="co-candidates-table-wrap">
+                                    <table class="co-candidates-table">
+                                        <thead>
+                                            <tr>
+                                                <th>CANDIDATE PROFILE</th>
+                                                <th>COMPATIBILITY</th>
+                                                <th>SKILLS ALIGNMENT</th>
+                                                <th>MATCH EXPLANATION</th>
+                                                <th style="text-align: right;">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="co-candidates-tbody">
+                                            <!-- Dynamically populated candidate rows -->
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Pagination Bar -->
+                                <div class="co-pagination-bar">
+                                    <span id="co-intel-page-info">Page 1 of 1</span>
+                                    <div class="co-pagination-buttons">
+                                        <button type="button" class="co-intel-btn co-intel-btn-outline" id="co-intel-page-prev" disabled>&larr; Previous</button>
+                                        <button type="button" class="co-intel-btn co-intel-btn-outline" id="co-intel-page-next" disabled>Next &rarr;</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ========================================================
+                         SECTION 8: JOB COMPARISON MATRIX
+                         ======================================================== -->
+                    <div class="co-intel-card" style="margin-bottom: 24px;">
+                        <div class="co-intel-card-header">
+                            <div>
+                                <h3 class="co-intel-card-title">Requisition Health &amp; Pipeline Comparison</h3>
+                                <p class="co-intel-card-desc">Comparative breakdown across all open positions and sourcing health</p>
+                            </div>
+                            <a href="/app/company-owner/recruitment/jobs/" class="co-bottleneck-action-link">Manage Requisitions &rarr;</a>
+                        </div>
+                        <div class="co-intel-card-body no-padding">
+                            <div class="co-jobs-matrix-wrap" style="box-shadow: none; border: none; margin: 0;">
+                                <table class="co-jobs-table">
+                                    <thead>
+                                        <tr>
+                                            <th>JOB TITLE &amp; DEPARTMENT</th>
+                                            <th>PIPELINE HEALTH</th>
+                                            <th>APPLICATIONS</th>
+                                            <th>IN REVIEW</th>
+                                            <th>INTERVIEWS</th>
+                                            <th>AI MATCHES</th>
+                                            <th>PRIMARY BOTTLENECK</th>
+                                            <th>ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="co-jobs-matrix-tbody">
+                                        <!-- Dynamically populated jobs comparison rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Reusable Component Overlays -->
+    <div id="co-notifications-mount"></div>
+    <div id="co-profile-menu-mount"></div>
+
+    <!-- Reusable Component Scripts & Page Logic -->
+    <script type="module" src="/app/company-owner/layout/sidebar/sidebar.js"></script>
+    <script type="module" src="/app/company-owner/layout/topbar/topbar.js"></script>
+    <script type="module" src="/app/company-owner/layout/notifications/notifications.js"></script>
+    <script type="module" src="/app/company-owner/layout/profile-menu/profile-menu.js"></script>
+    <script type="module" src="intelligence.js"></script>
+</body>
+</html>

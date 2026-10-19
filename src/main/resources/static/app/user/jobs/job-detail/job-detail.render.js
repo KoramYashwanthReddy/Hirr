@@ -372,6 +372,12 @@ export function renderJobDetailHTML(job) {
                 </div>
             </div>
 
+            <!-- 6. Module 12: Real Similar Opportunities Section -->
+            <div id="lk-split-similar-jobs-${job.id}"></div>
+
+            <!-- 7. Module 12: Real Alternative Opportunities Section -->
+            <div id="lk-split-alternative-jobs-${job.id}"></div>
+
         </div>
     `;
 }

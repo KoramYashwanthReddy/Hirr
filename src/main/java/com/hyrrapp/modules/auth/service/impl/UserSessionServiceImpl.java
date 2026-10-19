@@ -94,7 +94,9 @@ public class UserSessionServiceImpl implements UserSessionService {
 
     @Override
     public void registerSession(String username, HttpServletRequest request) {
-        getActiveSessions(username, request);
+        if (username != null && request != null) {
+            getActiveSessions(username, request);
+        }
     }
 
     @Override
@@ -110,7 +112,10 @@ public class UserSessionServiceImpl implements UserSessionService {
 
         if (request != null) {
             UserSessionDto currentSession = extractCurrentSession(request);
-            revokeSession(userKey, currentSession.getId());
+            Map<String, UserSessionDto> userSessions = userSessionsMap.get(userKey);
+            if (userSessions != null) {
+                userSessions.remove(currentSession.getId());
+            }
         }
 
         log.info("Logout completed & token blacklisted for user {}", userKey);

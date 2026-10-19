@@ -21,6 +21,7 @@ import { initPasskeysForm } from './forms/passkeys/passkeys.js';
 import { initActiveSessionsForm } from './forms/active-sessions/active-sessions.js';
 import { initRememberedDevicesForm } from './forms/remembered-devices/remembered-devices.js';
 import { initTwoFactorForm } from './forms/two-factor/two-factor.js';
+import { initRecommendationPreferencesForm } from './forms/recommendation-preferences/recommendation-preferences.js';
 
 let currentActiveTabId = 'sec-account';
 
@@ -31,6 +32,10 @@ function initSettingsPage() {
     setupTabNavigation();
     setupSettingRowInteractions();
     setupFormSubViews();
+
+    if (window.location.hash === '#recommendation-preferences') {
+        showSubView('subview-recommendation-preferences');
+    }
 }
 
 function populateUserSettings() {
@@ -138,6 +143,7 @@ function setupFormSubViews() {
     initActiveSessionsForm(() => restoreMainAccountSection());
     initRememberedDevicesForm(() => restoreMainAccountSection());
     initTwoFactorForm(() => restoreMainAccountSection());
+    initRecommendationPreferencesForm(() => restoreMainAccountSection());
 }
 
 function setupSettingRowInteractions() {
@@ -206,6 +212,11 @@ function setupSettingRowInteractions() {
 
             if (action === 'unfollowed-people') {
                 showSubView('subview-people-unfollowed');
+                return;
+            }
+
+            if (action === 'recommendation-preferences') {
+                showSubView('subview-recommendation-preferences');
                 return;
             }
 

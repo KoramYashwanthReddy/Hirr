@@ -31,9 +31,9 @@ public interface FeatureFlagEnvironmentConfigRepository extends JpaRepository<Fe
     void deleteByFeatureFlagId(Long featureFlagId);
 
     @Query("SELECT c FROM FeatureFlagEnvironmentConfig c WHERE c.environment.id = :environmentId AND " +
-            "(:search IS NULL OR LOWER(c.featureFlag.name) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(c.featureFlag.flagKey) LIKE LOWER(CONCAT('%', :search, '%')) " +
-            "OR LOWER(c.featureFlag.description) LIKE LOWER(CONCAT('%', :search, '%')))")
+            "(CAST(:search AS string) IS NULL OR LOWER(c.featureFlag.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+            "OR LOWER(c.featureFlag.flagKey) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) " +
+            "OR LOWER(c.featureFlag.description) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))")
     Page<FeatureFlagEnvironmentConfig> searchByEnvironment(
             @Param("environmentId") Long environmentId,
             @Param("search") String search,

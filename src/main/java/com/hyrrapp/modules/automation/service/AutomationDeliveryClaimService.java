@@ -45,7 +45,7 @@ public class AutomationDeliveryClaimService {
     public Optional<ExecutionClaim> claimExecution(OutboxEvent event, AutomationRule rule, LocalDateTime now) {
         Optional<AutomationExecution> existing = executionRepository.findWithLockByEventIdAndRuleIdAndActionType(event.getEventId(), rule.getId(), rule.getActionType());
         AutomationExecution execution = existing.orElseGet(() -> AutomationExecution.builder()
-                .eventId(event.getEventId()).ruleId(rule.getId()).actionType(rule.getActionType()).userId(event.getUserId())
+                .eventId(event.getEventId()).ruleId(rule.getId()).companyId(rule.getCompanyId()).actionType(rule.getActionType()).userId(event.getUserId())
                 .workflowVersion(rule.getWorkflowVersion()).status(ExecutionStatus.PENDING).attemptCount(0).build());
         if (execution.getStatus() == ExecutionStatus.SUCCESS || execution.getStatus() == ExecutionStatus.SKIPPED || execution.getStatus() == ExecutionStatus.FAILED) return Optional.empty();
         if (execution.getClaimUntil() != null && execution.getClaimUntil().isAfter(now)) return Optional.empty();

@@ -72,4 +72,7 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     Optional<Company> findFirstByTaxIdEinIgnoreCaseAndDeletedFalse(String taxIdEin);
 
     Optional<Company> findFirstByDomainIgnoreCaseAndDeletedFalse(String domain);
+
+    @Query("SELECT c FROM Company c WHERE (c.deleted IS NULL OR c.deleted = false) AND (c.status IS NULL OR c.status = 'ACTIVE') AND (c.verification IS NULL OR c.verification = 'VERIFIED')")
+    List<Company> findEligibleRecommendationCompanies();
 }

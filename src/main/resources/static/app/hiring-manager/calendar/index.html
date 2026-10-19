@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiring Calendar — HirrApp Hiring Manager</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || 
+                        localStorage.getItem('auth_token') || 
+                        localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/app/hiring-manager/style.css">
+    <link rel="stylesheet" href="/css/calendar/shared-calendar.css">
+</head>
+<body>
+
+    <div class="app-container-root">
+        <!-- Top Header Navbar -->
+        <header class="hm-header">
+            <div class="hm-brand">
+                <a href="/app/hiring-manager/dashboard/" class="hm-logo-title">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <span>HirrApp</span>
+                </a>
+                <span class="hm-logo-badge">HIRING MANAGER SUITE</span>
+            </div>
+
+            <div class="hm-header-center">
+                <div class="search-box">
+                    <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" class="search-input" placeholder="Search candidate interviews, panels, requisitions...">
+                    <span class="search-kbd">Ctrl + K</span>
+                </div>
+            </div>
+
+            <div class="hm-header-right">
+                <a href="/app/hiring-manager/notifications/" class="header-icon-btn" title="Notifications">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    <span class="icon-badge">3</span>
+                </a>
+                <a href="/app/hiring-manager/support/" class="header-icon-btn" title="Help & Support">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                </a>
+            </div>
+        </header>
+
+        <!-- Body Wrapper -->
+        <div class="app-body-wrapper">
+            <!-- Sidebar Navigation -->
+            <aside class="app-sidebar">
+                <div>
+                    <div class="nav-section">
+                        <div class="nav-section-title">Talent Operations</div>
+                        <ul class="nav-list">
+                            <li>
+                                <a href="/app/hiring-manager/dashboard/" class="nav-item-link">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                                        <span>Dashboard</span>
+                                    </div>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/jobs/" class="nav-item-link">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                                        <span>My Jobs</span>
+                                    </div>
+                                    <span class="nav-badge">8</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/candidates/" class="nav-item-link">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                        <span>Candidates</span>
+                                    </div>
+                                    <span class="nav-badge">64</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/interviews/" class="nav-item-link">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                        <span>Interviews</span>
+                                    </div>
+                                    <span class="nav-badge blue">5 Today</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/calendar/" class="nav-item-link active">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                        <span>Calendar</span>
+                                    </div>
+                                    <span class="nav-active-dot"></span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/decisions/" class="nav-item-link">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                                        <span>Hiring Decisions</span>
+                                    </div>
+                                    <span class="nav-badge red">4 Due</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/app/hiring-manager/reports/" class="nav-item-link">
+                                    <div class="nav-link-left">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                                        <span>Reports & Analytics</span>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <div class="app-content-scrollable" style="padding: 24px 32px;">
+                <div id="hm-calendar-mount"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        import { CalendarView } from '/js/calendar/calendar-view.js';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            CalendarView.mount('#hm-calendar-mount', {
+                role: 'HIRING_MANAGER',
+                title: 'Hiring & Interview Calendar',
+                showCreate: true,
+                showSharing: false
+            });
+        });
+    </script>
+</body>
+</html>

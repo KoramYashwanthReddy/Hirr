@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Calendar Event Invitation</title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+    <div style="background-color: #2563eb; color: #ffffff; padding: 20px; text-align: center; border-radius: 8px 8px 0 0;">
+        <h1 style="margin: 0; font-size: 24px;">You're Invited to an Event</h1>
+    </div>
+    <div style="border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 8px 8px; background-color: #ffffff;">
+        <p>Hi <strong>{{name}}</strong>,</p>
+        <p>You have been invited to participate in a calendar event:</p>
+        <div style="background-color: #f3f4f6; padding: 16px; border-radius: 6px; margin: 20px 0;">
+            <p style="margin: 4px 0;"><strong>Title:</strong> {{eventTitle}}</p>
+            <p style="margin: 4px 0;"><strong>Time:</strong> {{startTime}}</p>
+            <p style="margin: 4px 0;"><strong>Time Zone:</strong> {{timeZone}}</p>
+            <p style="margin: 4px 0;"><strong>Organizer:</strong> {{organizerName}}</p>
+            <p style="margin: 4px 0;"><strong>Location:</strong> {{location}}</p>
+            <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
+                {{htmlMessage}}
+            </div>
+        </div>
+        <p>Please log in to your HirrApp calendar to respond to this invitation.</p>
+        <p style="margin-top: 24px;">Best regards,<br>The Hyrr Calendar Team</p>
+    </div>
+</body>
+</html>

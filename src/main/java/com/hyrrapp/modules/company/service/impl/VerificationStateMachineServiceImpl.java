@@ -53,6 +53,7 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
     private final WorkflowApplicabilityEvaluator applicabilityEvaluator;
     private final NotificationService notificationService;
     private final com.hyrrapp.modules.company.service.CompanyVerificationNotificationService verificationNotificationService;
+    private final com.hyrrapp.modules.company.service.CompanyVerificationStatusSynchronizationService synchronizationService;
 
     @Override
     @Transactional
@@ -398,17 +399,8 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
             stage.setReviewNotes(decision.getReason());
             stageRepository.save(stage);
 
-            vCase.setStatus(VerificationCaseStatus.REJECTED);
-            vCase.setRejectionReason(decision.getReason());
-            vCase.setDecisionReason(decision.getReason());
-            vCase.setFinalDecisionAt(LocalDateTime.now());
-            vCase.setCompletedAt(LocalDateTime.now());
-            caseRepository.save(vCase);
-
-            Company company = vCase.getCompany();
-            company.setStatus("REJECTED");
-            company.setVerificationStatus(VerificationCaseStatus.REJECTED.name());
-            companyRepository.save(company);
+            vCase = synchronizationService.synchronizeStatus(vCase, VerificationCaseStatus.REJECTED,
+                    reviewer.getEmail(), decision.getReason(), null);
 
             logReviewAction(vCase, stage, reviewer, "STAGE_REJECTED", "REJECT_STAGE", stage.getStageType(), stageKey, decision.getNotes(), decision.getReason(), decision.getReason());
             VerificationAuditEvent event = logAuditEvent(vCase, stage, reviewer.getEmail(), reviewer.getId(), "REVIEWER", "STAGE_REJECTED", stageKey, "UNDER_REVIEW", "REJECTED", decision.getReason(), "Rejected stage: " + stageKey + ". Reason: " + decision.getReason());
@@ -447,17 +439,17 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
             stage.setUpdatedAt(LocalDateTime.now());
             stageRepository.save(stage);
 
-            vCase.setStatus(VerificationCaseStatus.UNDER_REVIEW);
             vCase.setCurrentStage(stage.getStageType());
             vCase.setNotes("[STAGE REOPENED]: " + request.getReason());
-            caseRepository.save(vCase);
+            vCase = synchronizationService.synchronizeStatus(vCase, VerificationCaseStatus.UNDER_REVIEW,
+                    reviewerEmail, "Stage reopened: " + request.getStageKey() + ". Justification: " + request.getReason(), null);
 
             logAuditEvent(vCase, stage, reviewerEmail, reviewer.getId(), "SUPER_ADMIN", "STAGE_REOPENED", request.getStageKey(), "COMPLETED", "IN_PROGRESS", request.getReason(), "Reopened stage: " + request.getStageKey() + ". Justification: " + request.getReason());
         } else {
-            vCase.setStatus(VerificationCaseStatus.UNDER_REVIEW);
             vCase.setCompletedAt(null);
             vCase.setNotes("[CASE REOPENED]: " + request.getReason());
-            caseRepository.save(vCase);
+            vCase = synchronizationService.synchronizeStatus(vCase, VerificationCaseStatus.UNDER_REVIEW,
+                    reviewerEmail, "Workflow case reopened. Justification: " + request.getReason(), null);
 
             logAuditEvent(vCase, null, reviewerEmail, reviewer.getId(), "SUPER_ADMIN", "CASE_REOPENED", vCase.getCurrentStage().name(), "COMPLETED", "UNDER_REVIEW", request.getReason(), "Workflow case reopened. Justification: " + request.getReason());
         }
@@ -616,14 +608,19 @@ public class VerificationStateMachineServiceImpl implements VerificationStateMac
                 .anyMatch(s -> s.getStatus() == VerificationStageStatus.ACTION_REQUIRED
                         || s.getStatus() == VerificationStageStatus.CHANGES_REQUESTED);
 
+        VerificationCaseStatus target = null;
         if (hasActionRequired) {
-            vCase.setStatus(VerificationCaseStatus.ACTION_REQUIRED);
+            target = VerificationCaseStatus.ACTION_REQUIRED;
         } else if (vCase.getStatus() == VerificationCaseStatus.DRAFT
                 || vCase.getStatus() == VerificationCaseStatus.NOT_STARTED
                 || vCase.getStatus() == VerificationCaseStatus.ACTION_REQUIRED) {
-            vCase.setStatus(VerificationCaseStatus.UNDER_REVIEW);
+            target = VerificationCaseStatus.UNDER_REVIEW;
         }
-        caseRepository.save(vCase);
+        if (target != null && target != vCase.getStatus()) {
+            synchronizationService.synchronizeStatus(vCase, target, "system", "Stage progress updated case status", null);
+        } else {
+            caseRepository.save(vCase);
+        }
     }
 
     private CompanyVerificationCase getOrCreateCaseForCompany(Long companyId, User user) {

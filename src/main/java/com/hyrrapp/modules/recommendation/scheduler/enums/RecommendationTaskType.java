@@ -1,0 +1,18 @@
+package com.hyrrapp.modules.recommendation.scheduler.enums;
+
+/**
+ * Supported recommendation background task types.
+ */
+public enum RecommendationTaskType {
+    REFRESH_USER_RECOMMENDATIONS,
+    REFRESH_CANDIDATE_MATCHES,
+    REFRESH_INTEREST_PROFILE,
+    BATCH_CANDIDATE_MATCHING,
+    PURGE_DISMISSED_RECOMMENDATIONS,
+    PURGE_STALE_MATCHES,
+    PERIODIC_STALE_REFRESH,
+    SCHEDULED_STALE_REFRESH,
+    REBUILD_RECOMMENDATION_INDEX,
+    WARM_RECOMMENDATION_CACHE,
+    MAINTENANCE_PRUNE
+}

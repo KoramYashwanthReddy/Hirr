@@ -42,6 +42,7 @@ public class SecurityConfig {
     private final com.hyrrapp.modules.integration.apikey.security.ApiKeyAuthenticationFilter apiKeyAuthenticationFilter;
     private final CorrelationFilter correlationFilter;
     private final RateLimitingFilter rateLimitingFilter;
+    private final com.hyrrapp.modules.billing.security.protection.SafeHttpLoggingFilter safeHttpLoggingFilter;
 
     @Value("${hyrrapp.security.cors.allowed-origins:}")
     private String allowedOriginsConfig;
@@ -102,6 +103,9 @@ public class SecurityConfig {
                                 "/api/company/invitations/verify",
                                 "/api/invitations/**",
                                 "/api/calendar/*/callback",
+                                "/api/v1/calendar/*/callback",
+                                "/api/calendar/webhooks/**",
+                                "/api/v1/calendar/webhooks/**",
                                 "/api/v1/integrations/oauth/callback",
                                 "/api/v1/integrations/oauth/callback/**",
                                 "/api/v1/integrations/docs/**",
@@ -127,6 +131,8 @@ public class SecurityConfig {
                                 "/api/follows/counts/**"
                         ).permitAll()
                         .requestMatchers("/api/admin/verifications/**", "/api/super-admin/verifications/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "MODERATOR")
+                        .requestMatchers("/api/v1/verification/security/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/v1/verification/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/super-admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
@@ -147,6 +153,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/notifications/**").authenticated()
                         .requestMatchers("/api/emails/**").authenticated()
                         .requestMatchers("/api/calendar/**").authenticated()
+                        .requestMatchers("/api/v1/calendars/**").authenticated()
+                        .requestMatchers("/api/v1/calendar-events/**").authenticated()
                         .requestMatchers("/api/preferences/**").authenticated()
                         .requestMatchers("/api/analytics/**").authenticated()
                         .requestMatchers("/api/reports/**").authenticated()
@@ -154,8 +162,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/identity/**").authenticated()
                         .anyRequest().authenticated()
                 )
+                .addFilterBefore(safeHttpLoggingFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(correlationFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(rateLimitingFilter, CorrelationFilter.class)
+                .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(apiKeyAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
@@ -186,8 +195,8 @@ public class SecurityConfig {
         }
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "X-Request-ID"));
-        configuration.setExposedHeaders(List.of("Authorization", "X-Request-ID"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin", "X-Request-ID", "X-Correlation-ID"));
+        configuration.setExposedHeaders(List.of("Authorization", "X-Request-ID", "X-Correlation-ID"));
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

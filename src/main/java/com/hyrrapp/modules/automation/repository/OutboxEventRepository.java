@@ -51,4 +51,21 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
     java.util.List<OutboxEvent> findByUserIdAndCreatedAtBetween(Long userId, LocalDateTime from, LocalDateTime to);
 
     java.util.List<OutboxEvent> findByUserIdAndEventTypeAndCreatedAtBetween(Long userId, EventType eventType, LocalDateTime from, LocalDateTime to);
+
+    // Module 38 — Transactional Outbox & Reliable Publishing Engine
+    Page<OutboxEvent> findByTenantIdOrderByCreatedAtDesc(String tenantId, Pageable pageable);
+
+    Page<OutboxEvent> findByTenantIdAndStatusOrderByCreatedAtDesc(String tenantId, OutboxStatus status, Pageable pageable);
+
+    Page<OutboxEvent> findByTenantIdAndEventTypeOrderByCreatedAtDesc(String tenantId, EventType eventType, Pageable pageable);
+
+    long countByStatus(OutboxStatus status);
+
+    long countByTenantIdAndStatus(String tenantId, OutboxStatus status);
+
+    Optional<OutboxEvent> findFirstByStatusOrderByCreatedAtAsc(OutboxStatus status);
+
+    List<OutboxEvent> findByStatusAndAvailableAtBeforeAndClaimUntilIsNullOrderByAvailableAtAsc(OutboxStatus status, LocalDateTime availableAt, Pageable pageable);
+
+    List<OutboxEvent> findByStatusAndAvailableAtBeforeAndClaimUntilBeforeOrderByAvailableAtAsc(OutboxStatus status, LocalDateTime availableAt, LocalDateTime claimUntil, Pageable pageable);
 }

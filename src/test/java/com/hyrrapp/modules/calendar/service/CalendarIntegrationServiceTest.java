@@ -73,6 +73,18 @@ class CalendarIntegrationServiceTest {
     @Mock
     private CalendarProviderService googleProviderService;
 
+    @Mock
+    private com.hyrrapp.modules.calendar.repository.CalendarSyncHistoryRepository calendarSyncHistoryRepository;
+
+    @Mock
+    private com.hyrrapp.modules.calendar.repository.CalendarEventRepository calendarEventRepository;
+
+    @Mock
+    private com.hyrrapp.modules.calendar.repository.CalendarRepository calendarRepository;
+
+    @Mock
+    private com.hyrrapp.modules.calendar.service.CalendarAuthorizationService calendarAuthorizationService;
+
     @InjectMocks
     private CalendarIntegrationServiceImpl calendarIntegrationService;
 

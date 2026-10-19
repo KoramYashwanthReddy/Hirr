@@ -9,4 +9,8 @@ public interface TokenBlacklistStore {
     void revokeSession(String username, String sessionId);
 
     boolean isSessionRevoked(String username, String sessionId);
+
+    void unrevokeSession(String username, String sessionId);
+
+    void clearRevocationsForUser(String username);
 }

@@ -3,20 +3,28 @@
 // Location: company-owner/business/subscription-billing/subscription-billing.api.js
 // ==================================================
 
-import { apiClient } from '/js/core/api-client.js';
+import { apiClient } from '/js/core/api.js';
 
 export const subscriptionBillingApi = {
     /**
-     * Get current active subscription details & plan tiers
+     * Get current active subscription details & plan tiers from authoritative lifecycle API
      */
     async getSubscription(companyId) {
         try {
-            return await apiClient.request(`/api/company/${companyId}/subscription`, { method: 'GET' });
+            const url = companyId
+                ? `/api/v1/billing/subscriptions/lifecycle/current?companyId=${encodeURIComponent(companyId)}`
+                : `/api/v1/billing/subscriptions/lifecycle/current`;
+            const res = await apiClient.get(url);
+            return res?.data || res;
         } catch (e) {
-            return {
-                success: true,
-                data: null
-            };
+            try {
+                return await apiClient.get(`/api/company/${companyId}/subscription`);
+            } catch (err) {
+                return {
+                    success: true,
+                    data: null
+                };
+            }
         }
     },
 
@@ -33,15 +41,16 @@ export const subscriptionBillingApi = {
                 }
             }
         } catch (e) {
-            console.warn('[SubscriptionBillingApi] Failed to fetch plans from backend, checking cache:', e);
+            console.warn('[SubscriptionBillingApi] Failed to fetch plans from backend, checking fallback:', e);
         }
 
         try {
-            const cached = localStorage.getItem('hyrr_subscription_plans');
-            if (cached) {
-                const parsed = JSON.parse(cached);
-                const compPlans = parsed.filter(p => (p.audience === 'COMPANY' || p.planType === 'company'));
-                if (compPlans.length > 0) return compPlans;
+            const res2 = await fetch('/api/v1/billing/plans/available?audience=COMPANY');
+            if (res2.ok) {
+                const json2 = await res2.json();
+                if (json2.data && json2.data.length > 0) {
+                    return json2.data;
+                }
             }
         } catch (e) {}
 
@@ -49,12 +58,24 @@ export const subscriptionBillingApi = {
     },
 
     /**
-     * Upgrade or change organization subscription tier
+     * Preview organization plan change
      */
-    async upgradePlan(companyId, planId) {
-        return await apiClient.request(`/api/company/${companyId}/subscription/upgrade`, {
-            method: 'POST',
-            body: { planId }
+    async previewPlanChange(subscriptionId, targetPlanId, timing = 'IMMEDIATE') {
+        return apiClient.post(`/api/v1/billing/subscriptions/${subscriptionId}/plan-change/preview`, {
+            targetPlanId,
+            timing
+        });
+    },
+
+    /**
+     * Confirm organization plan change
+     */
+    async confirmPlanChange(subscriptionId, targetPlanId, timing = 'IMMEDIATE') {
+        const idempotencyKey = 'co-plan-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8);
+        return apiClient.post(`/api/v1/billing/subscriptions/${subscriptionId}/plan-change/confirm`, {
+            targetPlanId,
+            timing,
+            idempotencyKey
         });
     }
 };

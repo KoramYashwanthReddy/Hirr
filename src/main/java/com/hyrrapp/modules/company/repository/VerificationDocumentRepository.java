@@ -3,7 +3,12 @@ package com.hyrrapp.modules.company.repository;
 import com.hyrrapp.modules.company.entity.VerificationDocument;
 import com.hyrrapp.modules.company.entity.VerificationDocumentType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,4 +37,10 @@ public interface VerificationDocumentRepository extends JpaRepository<Verificati
     Optional<VerificationDocument> findFirstByChecksumAndVerificationCaseCompanyIdNot(String checksum, Long companyId);
 
     List<VerificationDocument> findByChecksumInAndVerificationCaseCompanyIdNot(List<String> checksums, Long companyId);
+
+    @Modifying
+    @Query("UPDATE VerificationDocument d SET d.fileData = null, d.validationStatus = 'SCRUBBED' " +
+           "WHERE (d.validationStatus = 'INFECTED' OR d.validationStatus = 'QUARANTINED') " +
+           "AND d.uploadedAt < :cutoff AND d.fileData IS NOT NULL")
+    int scrubQuarantinedDocumentData(@Param("cutoff") LocalDateTime cutoff);
 }

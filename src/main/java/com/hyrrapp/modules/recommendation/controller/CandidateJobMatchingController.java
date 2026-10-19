@@ -1,0 +1,89 @@
+package com.hyrrapp.modules.recommendation.controller;
+
+import com.hyrrapp.common.api.ApiResponse;
+import com.hyrrapp.common.api.PageResponse;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.recommendation.dto.CandidateRecommendationDto;
+import com.hyrrapp.modules.recommendation.dto.response.JobCompatibilityResponseDto;
+import com.hyrrapp.modules.recommendation.service.CandidateJobMatchingService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * REST Controller exposing Candidate-to-Job Matching & Compatibility Scoring endpoints (Module 16).
+ * Supports both candidate self-assessment for job postings and authorized recruiter candidate discovery.
+ */
+@RestController
+@RequestMapping("/api/v1/recommendations")
+@RequiredArgsConstructor
+@Slf4j
+public class CandidateJobMatchingController {
+
+    private final CandidateJobMatchingService matchingService;
+
+    /**
+     * Evaluates compatibility of the authenticated candidate against a target job posting.
+     */
+    @GetMapping("/match/jobs/{jobId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<JobCompatibilityResponseDto>> evaluateJobCompatibility(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long jobId
+    ) {
+        JobCompatibilityResponseDto response = matchingService.evaluateJobCompatibility(principal, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Job compatibility evaluation retrieved successfully", response));
+    }
+
+    /**
+     * Retrieves active job opportunities ranked by compatibility score for the authenticated candidate.
+     */
+    @GetMapping("/match/jobs")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<PageResponse<JobCompatibilityResponseDto>>> getCompatibleJobs(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        int clampedSize = Math.min(Math.max(1, size), 50);
+        Pageable pageable = PageRequest.of(Math.max(0, page), clampedSize);
+        PageResponse<JobCompatibilityResponseDto> response = matchingService.getCompatibleJobsForCandidate(principal, pageable);
+        return ResponseEntity.ok(ApiResponse.success("Compatible job recommendations retrieved successfully", response));
+    }
+
+    /**
+     * Retrieves ranked, compatible candidate talent pool for a specific requisition (Authorized Recruiters/Hiring Managers).
+     */
+    @GetMapping("/match/jobs/{jobId}/candidates")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<PageResponse<CandidateRecommendationDto>>> getCompatibleCandidatesForJob(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long jobId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        int clampedSize = Math.min(Math.max(1, size), 50);
+        Pageable pageable = PageRequest.of(Math.max(0, page), clampedSize);
+        PageResponse<CandidateRecommendationDto> response = matchingService.getCompatibleCandidatesForJob(principal, jobId, pageable);
+        return ResponseEntity.ok(ApiResponse.success("Requisition candidate recommendations retrieved successfully", response));
+    }
+
+    /**
+     * Evaluates a specific candidate's compatibility for a requisition (Authorized Recruiters/Hiring Managers).
+     */
+    @GetMapping("/match/jobs/{jobId}/candidates/{candidateId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CandidateRecommendationDto>> evaluateCandidateForJob(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long jobId,
+            @PathVariable Long candidateId
+    ) {
+        CandidateRecommendationDto response = matchingService.evaluateCandidateForJob(principal, jobId, candidateId);
+        return ResponseEntity.ok(ApiResponse.success("Candidate compatibility analysis retrieved successfully", response));
+    }
+}

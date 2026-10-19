@@ -15,12 +15,22 @@ import java.util.Optional;
 public interface InvoiceRepository extends JpaRepository<InvoiceEntity, Long> {
     Optional<InvoiceEntity> findByInvoiceNumber(String invoiceNumber);
     Optional<InvoiceEntity> findByTransactionId(Long transactionId);
+    List<InvoiceEntity> findByBillingAccountId(Long billingAccountId);
+    List<InvoiceEntity> findByCompanyId(Long companyId);
+    List<InvoiceEntity> findByUserId(Long userId);
     List<InvoiceEntity> findByStatus(InvoiceStatus status);
     List<InvoiceEntity> findByPaymentStatus(String paymentStatus);
     List<InvoiceEntity> findTop10ByOrderByCreatedAtDesc();
 
+    Optional<InvoiceEntity> findByBillingEventTypeAndBusinessEventId(String billingEventType, String businessEventId);
+    Optional<InvoiceEntity> findByIdempotencyKey(String idempotencyKey);
+    List<InvoiceEntity> findByBillingAccountIdOrderByCreatedAtDesc(Long billingAccountId);
+    List<InvoiceEntity> findByCompanyIdOrderByCreatedAtDesc(Long companyId);
+    List<InvoiceEntity> findByUserIdOrderByCreatedAtDesc(Long userId);
+
     long countByStatus(InvoiceStatus status);
     long countByPaymentStatus(String paymentStatus);
+    long countByDocumentStatus(com.hyrrapp.modules.billing.entity.InvoiceDocumentStatus documentStatus);
 
     @Query("SELECT COALESCE(SUM(i.totalAmount), 0) FROM InvoiceEntity i WHERE i.status <> 'VOID'")
     BigDecimal calculateTotalInvoicedAmount();
@@ -34,10 +44,10 @@ public interface InvoiceRepository extends JpaRepository<InvoiceEntity, Long> {
     @Query("SELECT i FROM InvoiceEntity i WHERE " +
            "(:status IS NULL OR i.status = :status) AND " +
            "(:paymentStatus IS NULL OR LOWER(i.paymentStatus) = LOWER(:paymentStatus)) AND " +
-           "(:search IS NULL OR :search = '' OR " +
-           " LOWER(i.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " LOWER(i.customerName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " LOWER(i.customerEmail) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "(:search IS NULL OR " +
+           " LOWER(i.invoiceNumber) LIKE :search OR " +
+           " LOWER(i.customerName) LIKE :search OR " +
+           " LOWER(i.customerEmail) LIKE :search) " +
            "ORDER BY i.createdAt DESC")
     List<InvoiceEntity> filterInvoices(
             @Param("status") InvoiceStatus status,

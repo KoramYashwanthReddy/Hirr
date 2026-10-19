@@ -48,6 +48,9 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenProvider tokenProvider;
     private final EmailCommunicationService emailCommunicationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.auth.service.TokenBlacklistService tokenBlacklistService;
+
     private static final int MAX_RESET_TOKENS = 10_000;
 
     private static class ResetTokenEntry {
@@ -161,6 +164,10 @@ public class AuthServiceImpl implements AuthService {
                 .build();
 
         log.info("User logged in successfully: {}", user.getEmail());
+
+        if (tokenBlacklistService != null) {
+            tokenBlacklistService.clearRevocationsForUser(user.getEmail());
+        }
 
         return AuthResponse.of(token, tokenProvider.getExpirationMs(), userResponse);
     }

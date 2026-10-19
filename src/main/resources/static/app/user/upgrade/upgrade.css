@@ -1014,6 +1014,539 @@ input:checked + .upg-slider:before {
 }
 
 /* ==========================================================================
+   8. AUDIENCE TABS & RECOVERY BANNER
+   ========================================================================== */
+.upg-audience-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.upg-audience-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.upg-audience-tab:hover {
+    border-color: #94A3B8;
+    color: #0F172A;
+}
+
+.upg-audience-tab.active {
+    background: #0F172A;
+    border-color: #0F172A;
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+}
+
+.upg-audience-tab.active svg {
+    stroke: #FFFFFF;
+}
+
+/* Recovery Alert Banner */
+.upg-recovery-banner {
+    background: #FEF3C7;
+    border: 1px solid #FCD34D;
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.1);
+}
+
+.upg-recovery-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.upg-recovery-text {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #92400E;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.upg-recovery-text svg {
+    flex-shrink: 0;
+    color: #D97706;
+}
+
+.upg-recovery-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.upg-recovery-resume-btn {
+    background: #D97706;
+    color: #FFFFFF;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.upg-recovery-resume-btn:hover {
+    background: #B45309;
+}
+
+.upg-recovery-dismiss-btn {
+    background: transparent;
+    color: #78350F;
+    border: 1px solid #FCD34D;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.upg-recovery-dismiss-btn:hover {
+    background: #FDE68A;
+}
+
+/* ==========================================================================
+   9. ENHANCED CHECKOUT MODAL STYLES
+   ========================================================================== */
+.upg-modal-box {
+    width: 520px;
+    max-width: 95vw;
+    background: #FFFFFF;
+    border-radius: 14px;
+    box-shadow: 0 25px 60px rgba(15, 23, 42, 0.25);
+    overflow: hidden;
+    animation: upgModalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.upg-modal-body {
+    padding: 18px 24px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.upg-form-group {
+    margin-bottom: 14px;
+}
+
+.upg-select-control {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    color: #0F172A;
+    background: #FFFFFF;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease;
+}
+
+.upg-select-control:focus {
+    border-color: #0A66C2;
+    box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.1);
+}
+
+.upg-form-hint {
+    font-size: 0.72rem;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+/* Stepper for Seat Allocation */
+.upg-seats-stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #F8FAFC;
+}
+
+.upg-seat-btn {
+    width: 36px;
+    height: 36px;
+    background: #FFFFFF;
+    border: none;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.upg-seat-btn:hover {
+    background: #EFF6FF;
+    color: #0A66C2;
+}
+
+.upg-seat-input {
+    width: 50px;
+    height: 36px;
+    border: none;
+    border-left: 1px solid #E2E8F0;
+    border-right: 1px solid #E2E8F0;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #0F172A;
+    background: #FFFFFF;
+    outline: none;
+}
+
+/* Summary Card Header */
+.upg-plan-summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.upg-plan-summary-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.upg-plan-summary-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 12px;
+    background: #EFF6FF;
+    color: #0A66C2;
+    text-transform: uppercase;
+}
+
+.upg-plan-summary-cycle {
+    font-size: 0.8rem;
+    color: #64748B;
+}
+
+/* Breakdown Table */
+.upg-breakdown-table {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.upg-breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    color: #475569;
+}
+
+.upg-breakdown-row.discount {
+    color: #059669;
+    font-weight: 600;
+}
+
+.upg-breakdown-divider {
+    height: 1px;
+    background: #E2E8F0;
+    margin: 4px 0;
+}
+
+.upg-breakdown-total {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.upg-breakdown-total .upg-summary-val {
+    font-size: 1.15rem;
+    color: #0A66C2;
+}
+
+.upg-breakdown-terms {
+    font-size: 0.73rem;
+    color: #64748B;
+    text-align: right;
+    margin-top: 2px;
+}
+
+.upg-promo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #047857;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.upg-tax-tag {
+    font-size: 0.7rem;
+    color: #64748B;
+    background: #F1F5F9;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+}
+
+/* Terms Checkbox */
+.upg-terms-check-wrap {
+    margin-top: 14px;
+    padding: 10px 12px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+}
+
+.upg-checkbox-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.76rem;
+    color: #475569;
+    cursor: pointer;
+    line-height: 1.35;
+}
+
+.upg-checkbox-label input {
+    margin-top: 2px;
+    cursor: pointer;
+}
+
+/* Modal Actions */
+.upg-modal-footer {
+    padding: 14px 24px;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.upg-btn-primary {
+    height: 38px;
+    padding: 0 20px;
+    background: #0A66C2;
+    border: none;
+    border-radius: 19px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #FFFFFF;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 6px rgba(10, 102, 194, 0.2);
+}
+
+.upg-btn-primary:hover:not(:disabled) {
+    background: #004182;
+    box-shadow: 0 4px 10px rgba(0, 65, 130, 0.25);
+}
+
+.upg-btn-primary:disabled {
+    background: #94A3B8;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.upg-btn-secondary {
+    height: 38px;
+    padding: 0 16px;
+    background: transparent;
+    border: 1px solid #CBD5E1;
+    border-radius: 19px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.upg-btn-secondary:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.upg-btn-outline {
+    background: #FFFFFF;
+    border: 1.5px solid #0A66C2;
+    color: #0A66C2;
+}
+
+.upg-btn-outline:hover {
+    background: #EFF6FF;
+    border-color: #004182;
+    color: #004182;
+}
+
+/* Processing Stage */
+.upg-processing-center {
+    text-align: center;
+    padding: 24px 12px;
+}
+
+.upg-spinner {
+    width: 44px;
+    height: 44px;
+    border: 3.5px solid #E2E8F0;
+    border-top-color: #0A66C2;
+    border-radius: 50%;
+    animation: upgSpin 0.8s linear infinite;
+    margin: 0 auto 18px auto;
+}
+
+@keyframes upgSpin {
+    to { transform: rotate(360deg); }
+}
+
+.upg-proc-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 6px 0;
+}
+
+.upg-proc-desc {
+    font-size: 0.84rem;
+    color: #64748B;
+    margin: 0 auto 20px auto;
+    max-width: 360px;
+    line-height: 1.45;
+}
+
+.upg-proc-steps {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+    margin-bottom: 24px;
+    background: #F8FAFC;
+    padding: 12px 18px;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+}
+
+.proc-step {
+    font-size: 0.78rem;
+    color: #94A3B8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.proc-step.active {
+    color: #0A66C2;
+    font-weight: 600;
+}
+
+.proc-step.done {
+    color: #10B981;
+    font-weight: 600;
+}
+
+/* Confirmation Stage */
+.upg-confirmation-center {
+    text-align: center;
+    padding: 20px 10px;
+}
+
+.upg-success-icon-wrap {
+    width: 56px;
+    height: 56px;
+    background: #ECFDF5;
+    border: 2px solid #A7F3D0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px auto;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+}
+
+.upg-conf-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 6px 0;
+}
+
+.upg-conf-desc {
+    font-size: 0.85rem;
+    color: #475569;
+    margin: 0 auto 18px auto;
+    max-width: 380px;
+    line-height: 1.45;
+}
+
+.upg-receipt-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    text-align: left;
+}
+
+.receipt-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    padding: 4px 0;
+}
+
+.receipt-label {
+    color: #64748B;
+}
+
+.receipt-val {
+    font-weight: 600;
+    color: #0F172A;
+}
+
+.receipt-status-active {
+    color: #059669;
+    background: #ECFDF5;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.receipt-invoice-link {
+    color: #0A66C2;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.receipt-invoice-link:hover {
+    text-decoration: underline;
+}
+
+/* ==========================================================================
    8. RESPONSIVE BREAKPOINTS
    ========================================================================== */
 @media (max-width: 960px) {

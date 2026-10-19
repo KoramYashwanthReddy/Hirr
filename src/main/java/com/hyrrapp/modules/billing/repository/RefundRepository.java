@@ -3,7 +3,9 @@ package com.hyrrapp.modules.billing.repository;
 import com.hyrrapp.modules.billing.entity.PlanAudience;
 import com.hyrrapp.modules.billing.entity.RefundEntity;
 import com.hyrrapp.modules.billing.entity.RefundStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -14,17 +16,28 @@ import java.util.Optional;
 
 @Repository
 public interface RefundRepository extends JpaRepository<RefundEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM RefundEntity r WHERE r.id = :id")
+    Optional<RefundEntity> findByIdForUpdate(@Param("id") Long id);
+
     Optional<RefundEntity> findByRefundNo(String refundNo);
     Optional<RefundEntity> findByProviderRefundId(String providerRefundId);
     List<RefundEntity> findByTransactionId(Long transactionId);
     List<RefundEntity> findTop20ByOrderByCreatedAtDesc();
+
+    Optional<RefundEntity> findByIdempotencyKey(String idempotencyKey);
+    List<RefundEntity> findByBillingAccountIdOrderByCreatedAtDesc(Long billingAccountId);
+    List<RefundEntity> findBySubscriptionId(Long subscriptionId);
+    List<RefundEntity> findByStatus(RefundStatus status);
+    long countByApprovalStatus(com.hyrrapp.modules.billing.entity.RefundApprovalStatus approvalStatus);
 
     long countByStatus(RefundStatus status);
 
     @Query("SELECT COALESCE(SUM(r.amount), 0) FROM RefundEntity r WHERE r.status = 'SUCCEEDED'")
     BigDecimal calculateTotalRefundedAmount();
 
-    @Query("SELECT COALESCE(SUM(r.amount), 0) FROM RefundEntity r WHERE r.transactionId = :txId AND r.status IN ('SUCCEEDED', 'PROCESSING', 'REQUESTED', 'PENDING_APPROVAL')")
+    @Query("SELECT COALESCE(SUM(r.amount), 0) FROM RefundEntity r WHERE r.transactionId = :txId AND r.status IN ('SUCCEEDED', 'PROCESSING', 'REQUESTED', 'PENDING_APPROVAL', 'APPROVED', 'SUBMISSION_PENDING', 'SUBMITTED', 'REQUIRES_RECONCILIATION')")
     BigDecimal sumRefundsForTransaction(@Param("txId") Long txId);
 
     @Query("SELECT COALESCE(SUM(r.amount), 0) FROM RefundEntity r WHERE r.status IN ('SUCCEEDED', 'COMPLETED') AND r.createdAt BETWEEN :startDate AND :endDate")
@@ -44,11 +57,11 @@ public interface RefundRepository extends JpaRepository<RefundEntity, Long> {
     @Query("SELECT r FROM RefundEntity r WHERE " +
            "(:status IS NULL OR r.status = :status) AND " +
            "(:customerType IS NULL OR r.customerType = :customerType) AND " +
-           "(:search IS NULL OR :search = '' OR " +
-           " LOWER(r.refundNo) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " LOWER(COALESCE(r.transactionNo, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " LOWER(COALESCE(r.customerName, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " LOWER(COALESCE(r.providerRefundId, '')) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "(:search IS NULL OR " +
+           " LOWER(r.refundNo) LIKE :search OR " +
+           " LOWER(COALESCE(r.transactionNo, '')) LIKE :search OR " +
+           " LOWER(COALESCE(r.customerName, '')) LIKE :search OR " +
+           " LOWER(COALESCE(r.providerRefundId, '')) LIKE :search) " +
            "ORDER BY r.createdAt DESC")
     List<RefundEntity> filterRefunds(
             @Param("status") RefundStatus status,

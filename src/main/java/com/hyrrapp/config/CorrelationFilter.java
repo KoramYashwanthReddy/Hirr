@@ -12,37 +12,38 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.UUID;
-import java.util.regex.Pattern;
 
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @Slf4j
 public class CorrelationFilter extends OncePerRequestFilter {
 
-    public static final String CORRELATION_HEADER = "X-Request-ID";
-    private static final Pattern SAFE_ID_PATTERN = Pattern.compile("^[a-zA-Z0-9\\-]{8,64}$");
+    public static final String CORRELATION_HEADER = CorrelationContext.HEADER_REQUEST_ID;
+    public static final String ALT_CORRELATION_HEADER = CorrelationContext.HEADER_CORRELATION_ID;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        String requestId = request.getHeader(CORRELATION_HEADER);
-        if (requestId == null || !SAFE_ID_PATTERN.matcher(requestId).matches()) {
-            requestId = UUID.randomUUID().toString();
+        String incomingId = request.getHeader(CORRELATION_HEADER);
+        if (incomingId == null || incomingId.isBlank()) {
+            incomingId = request.getHeader(ALT_CORRELATION_HEADER);
         }
 
-        MDC.put("requestId", requestId);
+        String safeId = CorrelationContext.sanitizeOrGenerate(incomingId);
+
+        MDC.put(CorrelationContext.MDC_KEY_REQUEST_ID, safeId);
+        MDC.put(CorrelationContext.MDC_KEY_CORRELATION_ID, safeId);
         MDC.put("clientIp", getClientIp(request));
 
-        response.setHeader(CORRELATION_HEADER, requestId);
+        response.setHeader(CORRELATION_HEADER, safeId);
+        response.setHeader(ALT_CORRELATION_HEADER, safeId);
 
         try {
             filterChain.doFilter(request, response);
         } finally {
-            MDC.remove("requestId");
+            CorrelationContext.clear();
             MDC.remove("clientIp");
-            MDC.remove("userEmail");
             MDC.clear();
         }
     }
@@ -55,3 +56,4 @@ public class CorrelationFilter extends OncePerRequestFilter {
         return request.getRemoteAddr();
     }
 }
+

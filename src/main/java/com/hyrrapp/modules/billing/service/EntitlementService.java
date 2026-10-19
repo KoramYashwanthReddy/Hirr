@@ -19,6 +19,27 @@ public class EntitlementService {
     private final AddonPurchaseRepository addonPurchaseRepository;
     private final CreditLedgerRepository creditLedgerRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService entitlementEvaluationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService;
+
+    public void setIdempotencyService(com.hyrrapp.modules.billing.idempotency.IdempotencyService idempotencyService) {
+        this.idempotencyService = idempotencyService;
+    }
+
+    public void setEntitlementEvaluationService(com.hyrrapp.modules.billing.entitlement.EntitlementEvaluationService entitlementEvaluationService) {
+        this.entitlementEvaluationService = entitlementEvaluationService;
+    }
+
+    public void setEntitlementProvisioningService(com.hyrrapp.modules.billing.entitlement.EntitlementProvisioningService entitlementProvisioningService) {
+        this.entitlementProvisioningService = entitlementProvisioningService;
+    }
+
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
 
     private Map<String, Object> parsePlanLimits(SubscriptionPlanEntity plan) {
@@ -59,6 +80,21 @@ public class EntitlementService {
                     return currentActiveJobs < maxJobs;
                 } catch (NumberFormatException ignored) {}
             }
+        }
+
+        // Tier-based defaults when limits JSON is not explicitly defined
+        String planCode = plan.getCode() != null ? plan.getCode().toLowerCase() : "";
+        String planName = plan.getName() != null ? plan.getName().toLowerCase() : "";
+        if (planCode.contains("enterprise") || planName.contains("enterprise")
+                || planCode.contains("business") || planName.contains("business")) {
+            return true;
+        }
+        if (planCode.contains("starter") || planName.contains("starter")
+                || planCode.contains("basic") || planName.contains("basic")) {
+            return currentActiveJobs < 15;
+        }
+        if (planCode.contains("pro") || planName.contains("pro")) {
+            return currentActiveJobs < 50;
         }
 
         // Active paid plans allow job posting; free/unspecified default to 5
@@ -183,8 +219,36 @@ public class EntitlementService {
      */
     @Transactional
     public boolean consumeCredits(Long accountId, PlanAudience audience, int creditsToConsume, String description) {
+        return consumeCredits(accountId, audience, creditsToConsume, description, null);
+    }
+
+    @Transactional
+    public boolean consumeCredits(Long accountId, PlanAudience audience, int creditsToConsume, String description, String idempotencyKey) {
         if (accountId == null || creditsToConsume <= 0) return false;
 
+        if (idempotencyKey != null && !idempotencyKey.isBlank() && idempotencyService != null) {
+            String scope = "ACCOUNT:" + accountId;
+            Map<String, Object> req = Map.of(
+                    "accountId", accountId,
+                    "audience", audience.name(),
+                    "credits", creditsToConsume,
+                    "description", description != null ? description : ""
+            );
+            return idempotencyService.execute(
+                    idempotencyKey,
+                    scope,
+                    accountId,
+                    com.hyrrapp.modules.billing.idempotency.IdempotencyOperationType.CREDIT_LEDGER_ADJUST,
+                    req,
+                    Boolean.class,
+                    () -> doConsumeCredits(accountId, audience, creditsToConsume, description)
+            );
+        }
+
+        return doConsumeCredits(accountId, audience, creditsToConsume, description);
+    }
+
+    private boolean doConsumeCredits(Long accountId, PlanAudience audience, int creditsToConsume, String description) {
         List<AddonPurchaseEntity> purchases = addonPurchaseRepository.findByAccountIdAndAudienceAndRemainingCreditsGreaterThan(
                 accountId, audience, 0
         );
@@ -265,5 +329,35 @@ public class EntitlementService {
         summary.put("features", features);
 
         return summary;
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasCapability(Long billingAccountId, String featureCode) {
+        if (entitlementEvaluationService != null) {
+            return entitlementEvaluationService.hasCapability(billingAccountId, featureCode);
+        }
+        return false;
+    }
+
+    @Transactional(readOnly = true)
+    public long getNumericLimit(Long billingAccountId, String featureCode) {
+        if (entitlementEvaluationService != null) {
+            return entitlementEvaluationService.getNumericLimit(billingAccountId, featureCode);
+        }
+        return 0L;
+    }
+
+    @Transactional(readOnly = true)
+    public void enforceFeatureAccess(Long billingAccountId, String featureCode) {
+        if (entitlementEvaluationService != null) {
+            entitlementEvaluationService.enforceFeatureAccess(billingAccountId, featureCode);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public void enforceQuota(Long billingAccountId, String featureCode, long currentUsage) {
+        if (entitlementEvaluationService != null) {
+            entitlementEvaluationService.enforceQuota(billingAccountId, featureCode, currentUsage);
+        }
     }
 }

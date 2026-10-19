@@ -32,6 +32,14 @@ public class CalendarConnectionResponse {
 
     private String selectedCalendarName;
 
+    private Boolean syncEnabled;
+
+    private Boolean inboundSyncEnabled;
+
+    private Integer syncIntervalMinutes;
+
+    private String lastSyncError;
+
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime tokenExpiresAt;
 

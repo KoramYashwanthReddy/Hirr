@@ -63,6 +63,7 @@
     <link rel="stylesheet" href="/app/admin/settings/style.css">
     <link rel="stylesheet" href="/app/admin/audit-logs/style.css">
     <link rel="stylesheet" href="/app/admin/api-docs/style.css">
+    <link rel="stylesheet" href="/css/calendar/shared-calendar.css">
 
     <!-- Chart.js for Enterprise Admin Analytics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -104,6 +105,7 @@
                 'companies': function() { if (typeof window.ensureCompaniesViewLoaded === 'function') { window.ensureCompaniesViewLoaded(); } if (typeof window.loadCompaniesView === 'function') { window.loadCompaniesView(); } },
                 'applications': function() { if (typeof window.ensureApplicationsViewLoaded === 'function') window.ensureApplicationsViewLoaded(); else if (typeof window.loadApplicationsView === 'function') window.loadApplicationsView(); },
                 'interviews': function() { if (typeof window.ensureInterviewsViewLoaded === 'function') window.ensureInterviewsViewLoaded(); else if (typeof window.loadInterviewsView === 'function') window.loadInterviewsView(); },
+                'calendar': function() { if (typeof window.ensureCalendarViewLoaded === 'function') window.ensureCalendarViewLoaded(); },
                 'automations': function() { if (typeof window.ensureAutomationsViewLoaded === 'function') window.ensureAutomationsViewLoaded(); else if (typeof window.loadAutomationsView === 'function') window.loadAutomationsView(); },
                 'reports': function() { if (typeof window.ensureReportsViewLoaded === 'function') window.ensureReportsViewLoaded(); else if (typeof window.loadReportsView === 'function') window.loadReportsView(); },
                 'billing': function() { if (typeof window.ensureBillingViewLoaded === 'function') window.ensureBillingViewLoaded(); else if (typeof window.loadBillingView === 'function') window.loadBillingView(); },
@@ -124,6 +126,31 @@
                 try { fnMap[targetView](); } catch (e) { console.warn('View switcher handler error for ' + targetView + ':', e); }
             }
         };
+
+        window.ensureCalendarViewLoaded = async function() {
+            var mount = document.getElementById('view-calendar');
+            if (!mount) return;
+            if (!mount.hasAttribute('data-initialized')) {
+                mount.setAttribute('data-initialized', 'true');
+                try {
+                    const { CalendarView } = await import('/js/calendar/calendar-view.js');
+                    CalendarView.mount('#view-calendar', {
+                        role: 'ADMIN',
+                        title: 'Administrative Calendar & Schedules'
+                    });
+                } catch (err) {
+                    console.error('Failed to initialize calendar view for admin:', err);
+                }
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var target = sessionStorage.getItem('admin_target_view') || (window.location.hash ? window.location.hash.substring(1) : null);
+            if (target && target === 'calendar') {
+                sessionStorage.removeItem('admin_target_view');
+                setTimeout(function() { window.switchAdminView('calendar'); }, 150);
+            }
+        });
     </script>
 </head>
 <body class="admin-body">
@@ -146,6 +173,7 @@
                 <div class="admin-view" id="view-companies" style="min-height: auto !important; padding-bottom: 32px;"></div>
                 <div class="admin-view" id="view-applications"></div>
                 <div class="admin-view" id="view-interviews"></div>
+                <div class="admin-view" id="view-calendar"></div>
                 <div class="admin-view" id="view-automations"></div>
                 <div class="admin-view" id="view-reports"></div>
                 <div class="admin-view" id="view-billing"></div>

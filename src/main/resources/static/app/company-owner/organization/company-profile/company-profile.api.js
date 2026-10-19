@@ -7,7 +7,14 @@ import { apiClient } from '/js/core/api-client.js';
 
 export const companyProfileApi = {
     /**
-     * Get company public & organization profile
+     * Get authorized authenticated user's canonical company profile
+     */
+    async getMyProfile() {
+        return await apiClient.request('/api/company/my-company', { method: 'GET' });
+    },
+
+    /**
+     * Get company public & organization profile by ID
      */
     async getProfile(companyId) {
         try {

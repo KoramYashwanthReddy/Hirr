@@ -35,7 +35,7 @@ spring:
     open-in-view: false
   sql:
     init:
-      mode: always
+      mode: ${SPRING_SQL_INIT_MODE:always}
       schema-locations: classpath:schema.sql
       separator: ^^^
       continue-on-error: false
@@ -105,7 +105,13 @@ management:
         include: health,info,metrics
   endpoint:
     health:
-      show-details: never
+      show-details: when_authorized
+      roles: "ADMIN,SUPER_ADMIN"
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
       probes:
         enabled: true
 
@@ -163,7 +169,7 @@ hyrrapp:
       tenant: ${HYRRAPP_OAUTH_MICROSOFT_TENANT:common}
       redirect-uri: ${HYRRAPP_OAUTH_MICROSOFT_REDIRECT_URI:http://localhost:8080/auth/oauth-callback}
   calendar:
-    enabled: ${CALENDAR_ENABLED:false}
+    enabled: ${CALENDAR_ENABLED:true}
     google:
       enabled: ${GOOGLE_CALENDAR_ENABLED:false}
       client-id: ${GOOGLE_CLIENT_ID:}
@@ -190,6 +196,37 @@ hyrrapp:
     max-text-message-size-bytes: ${WEBSOCKET_MAX_TEXT_MSG:65536}
     max-binary-message-size-bytes: ${WEBSOCKET_MAX_BIN_MSG:65536}
     max-sessions-per-user: ${WEBSOCKET_MAX_SESSIONS_PER_USER:5}
+  recommendation:
+    scheduler:
+      enabled: ${RECOMMENDATION_SCHEDULER_ENABLED:true}
+      poll-interval-ms: ${RECOMMENDATION_SCHEDULER_POLL_MS:5000}
+      stale-recovery-interval-ms: ${RECOMMENDATION_SCHEDULER_RECOVERY_MS:60000}
+      cleanup-interval-ms: ${RECOMMENDATION_SCHEDULER_CLEANUP_MS:3600000}
+      batch-size: ${RECOMMENDATION_SCHEDULER_BATCH_SIZE:10}
+      lease-duration-seconds: ${RECOMMENDATION_SCHEDULER_LEASE_SECONDS:60}
+      max-retry-attempts: ${RECOMMENDATION_SCHEDULER_MAX_RETRIES:3}
+      worker-pool-core-size: ${RECOMMENDATION_WORKER_CORE_SIZE:4}
+      worker-pool-max-size: ${RECOMMENDATION_WORKER_MAX_SIZE:8}
+      worker-pool-queue-capacity: ${RECOMMENDATION_WORKER_QUEUE_CAPACITY:100}
+      refresh-cron: ${RECOMMENDATION_REFRESH_CRON:0 0 */4 * * *}
+      stale-profile-age-hours: ${RECOMMENDATION_STALE_PROFILE_HOURS:24}
+      stale-matches-age-hours: ${RECOMMENDATION_STALE_MATCHES_HOURS:12}
+      retention-days: ${RECOMMENDATION_TASK_RETENTION_DAYS:7}
+
+hirr:
+  verification:
+    jobs:
+      enabled: ${VERIFICATION_JOBS_ENABLED:true}
+      poll-interval-ms: ${VERIFICATION_JOBS_POLL_MS:5000}
+      recovery-interval-ms: ${VERIFICATION_JOBS_RECOVERY_MS:60000}
+      sla-eval-interval-ms: ${VERIFICATION_JOBS_SLA_EVAL_MS:60000}
+      batch-size: ${VERIFICATION_JOBS_BATCH_SIZE:10}
+      max-attempts: ${VERIFICATION_JOBS_MAX_ATTEMPTS:5}
+      initial-delay-ms: ${VERIFICATION_JOBS_INITIAL_DELAY_MS:5000}
+      backoff-multiplier: ${VERIFICATION_JOBS_BACKOFF_MULTIPLIER:2.0}
+      max-delay-ms: ${VERIFICATION_JOBS_MAX_DELAY_MS:900000}
+      lease-duration-ms: ${VERIFICATION_JOBS_LEASE_MS:300000}
+      jitter-factor: ${VERIFICATION_JOBS_JITTER:0.2}
 
 logging:
   level:

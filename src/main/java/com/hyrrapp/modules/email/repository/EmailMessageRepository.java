@@ -54,7 +54,7 @@ public interface EmailMessageRepository extends JpaRepository<EmailMessage, Long
             Pageable pageable);
 
     @org.springframework.data.jpa.repository.Query("SELECT e FROM EmailMessage e WHERE " +
-            "(:search IS NULL OR :search = '' OR LOWER(e.recipientEmail) LIKE LOWER(CONCAT('%', :search, '%')) OR LOWER(e.subject) LIKE LOWER(CONCAT('%', :search, '%')) OR (e.idempotencyKey IS NOT NULL AND LOWER(e.idempotencyKey) LIKE LOWER(CONCAT('%', :search, '%')))) AND " +
+            "(CAST(:search AS string) IS NULL OR :search = '' OR LOWER(e.recipientEmail) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR LOWER(e.subject) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR (e.idempotencyKey IS NOT NULL AND LOWER(e.idempotencyKey) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))) AND " +
             "(:emailType IS NULL OR e.emailType = :emailType) AND " +
             "(:status IS NULL OR e.status = :status) AND " +
             "(:relatedResourceType IS NULL OR e.relatedResourceType = :relatedResourceType)")

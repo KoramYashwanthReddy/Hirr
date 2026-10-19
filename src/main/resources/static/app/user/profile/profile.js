@@ -390,6 +390,53 @@ function populateUserInfo(userData) {
 
     syncUserProfileHeader(user);
     syncSectionVisibilities(user);
+
+    // Candidate Career & Job Preferences (Module 09)
+    const pref = user.jobPreferences;
+    const openCard = document.getElementById('pf-open-work-card');
+    const openTitle = document.getElementById('open-status-title');
+    const openBadge = document.getElementById('open-status-badge');
+    const openRoles = document.getElementById('open-target-roles');
+
+    if (pref) {
+        const isLooking = pref.jobSearchStatus === 'LOOKING_FOR_JOB' || pref.jobSearchStatus === 'OPEN_TO_WORK' ||
+                          pref.recruiterAvailability === 'OPEN' || pref.recruiterSignal;
+        if (openCard) {
+            if (isLooking) {
+                openCard.style.display = 'block';
+                if (openTitle) openTitle.textContent = pref.jobSearchStatus || 'Open to work';
+                if (openBadge) openBadge.textContent = pref.noticePeriod ? `${pref.noticePeriod} notice` : (pref.recruiterAvailability || 'Immediate availability');
+                if (openRoles) {
+                    const titles = (pref.desiredJobTitles && pref.desiredJobTitles.length > 0)
+                        ? Array.from(pref.desiredJobTitles).join(', ')
+                        : (pref.careerObjective || 'Engineering & Technology Roles');
+                    openRoles.textContent = `Target roles: ${titles}`;
+                }
+            } else {
+                openCard.style.display = 'none';
+            }
+        }
+
+        const noticeInput = document.getElementById('input-pref-notice');
+        const ctcInput = document.getElementById('input-pref-ctc');
+        const workmodeInput = document.getElementById('input-pref-workmode');
+        const locInput = document.getElementById('input-pref-locations');
+
+        if (noticeInput && pref.noticePeriod) noticeInput.value = pref.noticePeriod;
+        if (ctcInput) {
+            if (pref.expectedSalary) {
+                ctcInput.value = pref.expectedSalary;
+            } else if (pref.salaryMin != null && pref.salaryMax != null) {
+                ctcInput.value = `${pref.salaryCurrency || 'INR'} ${pref.salaryMin} - ${pref.salaryMax} / ${pref.compensationPeriod || 'yr'}`;
+            }
+        }
+        if (workmodeInput && pref.workModes && pref.workModes.length > 0) {
+            workmodeInput.value = Array.from(pref.workModes).join(' / ');
+        }
+        if (locInput && pref.preferredLocations && pref.preferredLocations.length > 0) {
+            locInput.value = Array.from(pref.preferredLocations).join(', ');
+        }
+    }
 }
 
 function setupAnalyticsTriggers() {
@@ -929,11 +976,42 @@ function setupModalSystem() {
 
     document.getElementById('btn-manage-resume')?.addEventListener('click', () => openModal('modal-resume'));
     document.getElementById('btn-manage-resume-top')?.addEventListener('click', () => openModal('modal-resume'));
-    document.getElementById('btn-download-resume')?.addEventListener('click', (e) => {
+    document.getElementById('btn-download-resume')?.addEventListener('click', async (e) => {
         e.stopPropagation();
-        const user = storage.getUser() || {};
-        const filename = user.resumeFilename || 'resume.pdf';
-        alert(`Downloading ${filename}...`);
+        try {
+            const user = storage.getUser() || {};
+            let docId = user.primaryResumeId;
+            let filename = user.resumeFilename || 'resume.pdf';
+
+            if (!docId) {
+                const docsRes = await profileApi.getDocuments();
+                const docs = (docsRes && docsRes.data) ? docsRes.data : [];
+                const primaryDoc = docs.find(d => d.primary) || docs[0];
+                if (primaryDoc) {
+                    docId = primaryDoc.id;
+                    filename = primaryDoc.originalFilename || filename;
+                }
+            }
+
+            if (!docId) {
+                showProfileToast('No resume available to download', 'error');
+                return;
+            }
+
+            showProfileToast(`Downloading ${filename}...`, 'success');
+            const blob = await profileApi.downloadDocument(docId);
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(downloadUrl);
+            a.remove();
+        } catch (err) {
+            console.error('[Profile] Resume download failed:', err);
+            showProfileToast(err.message || 'Failed to download resume', 'error');
+        }
     });
 }
 
@@ -1027,38 +1105,53 @@ function setupFormSubmitHandlers() {
     });
 
     // 3. Open to Work Submit
-    document.getElementById('form-open-work')?.addEventListener('submit', (e) => {
+    document.getElementById('form-open-work')?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const status = document.getElementById('input-open-status').value;
-        const badge = document.getElementById('input-open-badge').value.trim();
-        const roles = document.getElementById('input-open-roles').value.trim();
+        const status = document.getElementById('input-open-status')?.value || 'Open to work';
+        const badge = document.getElementById('input-open-badge')?.value?.trim() || 'Immediate availability';
+        const roles = document.getElementById('input-open-roles')?.value?.trim() || '';
 
-        const openTitle = document.getElementById('open-status-title');
-        const openBadge = document.getElementById('open-status-badge');
-        const openRoles = document.getElementById('open-target-roles');
-        const openCard = document.getElementById('pf-open-work-card');
-
-        if (openTitle) openTitle.textContent = status;
-        if (openBadge) openBadge.textContent = badge;
-        if (openRoles) openRoles.textContent = roles;
-        if (openCard) openCard.style.display = 'block';
-
-        showProfileToast("Open to work preferences saved!", "success");
+        try {
+            await profileApi.updateAvailabilityPreferences({
+                jobSearchStatus: status,
+                noticePeriod: badge,
+                recruiterAvailability: 'OPEN',
+                availabilityNotes: roles
+            });
+            await refreshProfileData();
+            showProfileToast("Open to work preferences saved!", "success");
+        } catch (err) {
+            console.warn('Open to work error:', err);
+            showProfileToast(err.message || "Failed to save open to work preferences", "error");
+        }
         closeModal('modal-open-work');
     });
 
     // 9. Preferences Submit
     document.getElementById('form-preferences')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const notice = document.getElementById('input-pref-notice')?.value;
+        const ctc = document.getElementById('input-pref-ctc')?.value?.trim();
+        const workmode = document.getElementById('input-pref-workmode')?.value?.trim();
+        const locations = document.getElementById('input-pref-locations')?.value?.trim();
+
+        const workModesSet = workmode ? workmode.split(/[\/,]/).map(s => s.trim()).filter(Boolean) : [];
+        const locsSet = locations ? locations.split(',').map(s => s.trim()).filter(Boolean) : [];
+
         try {
-            await profileApi.updatePreferences({
-                publicVisibility: true,
-                shareUpdates: true,
-                recruiterSignal: true
+            await profileApi.updateJobPreferences({
+                noticePeriod: notice,
+                expectedSalary: ctc,
+                workModes: workModesSet,
+                preferredLocations: locsSet,
+                recruiterSignal: true,
+                publicVisibility: true
             });
+            await refreshProfileData();
             showProfileToast("Profile preferences saved successfully!", "success");
         } catch (err) {
             console.warn('Preferences update error:', err);
+            showProfileToast(err.message || "Failed to save preferences", "error");
         }
         closeModal('modal-preferences');
     });
@@ -1078,22 +1171,49 @@ function setupFormSubmitHandlers() {
     });
 
     // 11. Resume Submit
-    document.getElementById('form-resume')?.addEventListener('submit', (e) => {
+    document.getElementById('form-resume')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fileInput = document.getElementById('input-resume-file');
         if (fileInput && fileInput.files.length > 0) {
-            const fileName = fileInput.files[0].name;
-            const resumeCard = document.getElementById('sec-resume');
-            const filenameEl = document.getElementById('pf-resume-filename');
-            const dateEl = document.getElementById('pf-resume-date');
+            const file = fileInput.files[0];
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Uploading...';
+            }
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('category', 'RESUME');
 
-            if (filenameEl) filenameEl.textContent = fileName;
-            if (dateEl) dateEl.textContent = 'updated just now';
-            if (resumeCard) resumeCard.style.display = 'block';
+                const res = await profileApi.uploadDocument(formData);
+                const doc = res && res.data ? res.data : null;
+                const fileName = doc ? doc.originalFilename : file.name;
+                const resumeCard = document.getElementById('sec-resume');
+                const filenameEl = document.getElementById('pf-resume-filename');
+                const dateEl = document.getElementById('pf-resume-date');
 
-            showProfileToast(`Resume "${fileName}" uploaded successfully!`, 'success');
+                if (filenameEl) filenameEl.textContent = fileName;
+                if (dateEl) dateEl.textContent = 'updated just now';
+                if (resumeCard) resumeCard.style.display = 'block';
+
+                const user = storage.getUser() || {};
+                user.resumeFilename = fileName;
+                if (doc && doc.id) user.primaryResumeId = doc.id;
+                storage.setUser(user);
+
+                showProfileToast(`Resume "${fileName}" uploaded successfully!`, 'success');
+                closeModal('modal-resume');
+                fileInput.value = '';
+            } catch (err) {
+                showProfileToast(err.message || 'Failed to upload resume', 'error');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Upload & Re-score';
+                }
+            }
         }
-        closeModal('modal-resume');
     });
 }
 

@@ -3,6 +3,7 @@ import { initFooter } from '../layout/footer/footer.js';
 import { apiClient } from '/js/core/api-client.js';
 import { openReportJobModal } from './report-job-modal/report-job-modal.js';
 import { FollowButton, followApi } from '/js/components/follow/index.js';
+import { jobDetailApi } from './job-detail.api.js';
 
 async function startJobDetail() {
     try {
@@ -202,33 +203,29 @@ function renderFullJobDetailPage(job) {
                     </div>
                 </div>
 
-                <!-- CARD 2: Premium Match Card -->
-                <div class="jd-card jd-gold-match-card">
+                <!-- CARD 2: Compatibility & Job Match Card (Module 16) -->
+                <div class="jd-card jd-gold-match-card" id="jd-compatibility-card">
                     <div class="jd-match-head-row">
                         <div>
-                            <span class="jd-gold-badge">★ Premium</span>
-                            <h3 class="jd-match-title-text">Job match is medium, review match details</h3>
+                            <span class="jd-gold-badge" id="jd-compat-badge">★ Match Score</span>
+                            <h3 class="jd-match-title-text" id="jd-compat-title">Analyzing candidate compatibility...</h3>
                         </div>
                         <div class="jd-match-slider-wrap">
                             <div class="jd-match-slider-track">
-                                <div class="jd-match-slider-fill" style="width: 55%;"></div>
-                                <div class="jd-match-slider-thumb" style="left: 55%;"></div>
+                                <div class="jd-match-slider-fill" id="jd-compat-slider-fill" style="width: 50%;"></div>
+                                <div class="jd-match-slider-thumb" id="jd-compat-slider-thumb" style="left: 50%;"></div>
                             </div>
                         </div>
                     </div>
 
-                    <p class="jd-match-desc-text">Your profile and resume match several of the required qualifications.</p>
+                    <p class="jd-match-desc-text" id="jd-compat-desc">Evaluating your profile, skills, experience, and preferences against this job...</p>
 
-                    <div class="jd-match-pills-wrap">
-                        <button class="jd-match-pill" onclick="alert('Opening profile ATS match details...')">+ Show match details</button>
+                    <div class="jd-match-pills-wrap" id="jd-compat-pills">
                         <button class="jd-match-pill" onclick="window.location.href='/app/user/profile/profile.html'">+ Help me update my profile</button>
-                        <button class="jd-match-pill" onclick="alert('Opening AI Resume Tailor...')">+ Tailor my resume</button>
-                        <button class="jd-match-pill" onclick="alert('Dispatched fast-track application to hiring team!')">+ Fast-track application &rsaquo;</button>
-                        <button class="jd-match-arrow-circle" onclick="alert('More options available')">&rsaquo;</button>
                     </div>
 
                     <div class="jd-match-feedback-bar">
-                        <span><strong class="jd-beta-lbl">BETA</strong> • Is this information helpful?</span>
+                        <span><strong class="jd-beta-lbl">COMPATIBILITY ENGINE</strong> • Evidence-based scoring</span>
                         <div class="jd-thumbs-btns">
                             <button class="jd-thumb-icon-btn" onclick="alert('Thank you for your feedback! 👍')" title="Helpful">👍</button>
                             <button class="jd-thumb-icon-btn" onclick="alert('Thank you for your feedback! 👎')" title="Not helpful">👎</button>
@@ -819,6 +816,72 @@ function renderFullJobDetailPage(job) {
             if (stickyDropdown) stickyDropdown.classList.remove('show');
             openReportJobModal(jobTitle, companyName);
         });
+    }
+
+    // Module 16: Asynchronously load candidate compatibility assessment
+    if (job && job.id) {
+        loadJobCompatibility(job.id);
+    }
+}
+
+/**
+ * Module 16: Asynchronously loads candidate-to-job compatibility scoring and populates Card 2.
+ */
+async function loadJobCompatibility(jobId) {
+    if (!jobId) return;
+    try {
+        const compat = await jobDetailApi.getJobCompatibility(jobId);
+        if (!compat) return;
+
+        const score = Math.round(compat.overallScore ?? compat.compatibilityScore ?? 0);
+        const level = compat.compatibilityLevel || (score >= 80 ? 'HIGH' : (score >= 50 ? 'MEDIUM' : 'LOW'));
+        const levelText = level === 'HIGH' ? 'High' : (level === 'MEDIUM' ? 'Moderate' : 'Low');
+
+        const titleEl = document.getElementById('jd-compat-title');
+        const descEl = document.getElementById('jd-compat-desc');
+        const fillEl = document.getElementById('jd-compat-slider-fill');
+        const thumbEl = document.getElementById('jd-compat-slider-thumb');
+        const badgeEl = document.getElementById('jd-compat-badge');
+        const pillsWrap = document.getElementById('jd-compat-pills');
+
+        if (titleEl) {
+            titleEl.textContent = `Job match is ${levelText} (${score}%), review match details`;
+        }
+        if (badgeEl) {
+            badgeEl.textContent = `★ ${score}% Match`;
+        }
+        if (fillEl) {
+            fillEl.style.width = `${Math.min(100, Math.max(5, score))}%`;
+            if (score >= 75) fillEl.style.background = '#057642';
+            else if (score >= 45) fillEl.style.background = '#B58500';
+            else fillEl.style.background = '#C0392B';
+        }
+        if (thumbEl) {
+            thumbEl.style.left = `${Math.min(100, Math.max(5, score))}%`;
+        }
+        if (descEl && (compat.explanation || compat.matchExplanation)) {
+            descEl.textContent = compat.explanation || compat.matchExplanation;
+        }
+
+        if (pillsWrap) {
+            let pillsHtml = '';
+            const matchedSkills = compat.matchedSkills || [];
+            const missingSkills = compat.missingSkills || [];
+
+            if (matchedSkills.length > 0) {
+                pillsHtml += `<span class="jd-match-pill" style="background:#E8F5E9; color:#1B5E20; border-color:#C8E6C9;" title="Matched Skills">✓ ${matchedSkills.slice(0, 3).join(', ')}</span>`;
+            }
+            if (missingSkills.length > 0) {
+                pillsHtml += `<span class="jd-match-pill" style="background:#FFF3E0; color:#E65100; border-color:#FFE0B2;" title="Skills to Develop">+ Add ${missingSkills.slice(0, 2).join(', ')}</span>`;
+            }
+            pillsHtml += `
+                <button class="jd-match-pill" onclick="window.location.href='/app/user/profile/profile.html'">+ Update Profile</button>
+                <button class="jd-match-pill" onclick="alert('Dimension Breakdown:\\nSkills: ' + Math.round(compat.requiredSkillsScore || 0) + '%\\nExperience: ' + Math.round(compat.experienceScore || 0) + '%\\nSeniority: ' + Math.round(compat.seniorityScore || 0) + '%')">View Breakdown</button>
+            `;
+            pillsWrap.innerHTML = pillsHtml;
+        }
+    } catch (e) {
+        console.warn('[JobDetail] Failed to load candidate compatibility details:', e);
     }
 }
 

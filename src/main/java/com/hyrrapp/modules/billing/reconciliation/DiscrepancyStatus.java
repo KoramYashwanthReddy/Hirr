@@ -1,0 +1,20 @@
+package com.hyrrapp.modules.billing.reconciliation;
+
+public enum DiscrepancyStatus {
+    DETECTED,
+    OPEN,
+    TRIAGED,
+    INVESTIGATING,
+    IN_PROGRESS,
+    AUTO_REPAIR_ELIGIBLE,
+    REPAIR_PENDING,
+    REPAIRING,
+    AWAITING_APPROVAL,
+    AWAITING_PROVIDER,
+    RESOLVED,
+    MANUAL_REVIEW_REQUIRED,
+    UNRESOLVED,
+    SUPPRESSED,
+    IGNORED_WITH_APPROVAL,
+    FALSE_POSITIVE
+}

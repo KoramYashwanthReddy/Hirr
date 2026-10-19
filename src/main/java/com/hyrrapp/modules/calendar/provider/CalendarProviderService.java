@@ -11,6 +11,8 @@ public interface CalendarProviderService {
 
     CalendarProvider getProviderType();
 
+    boolean isConfigured();
+
     String buildAuthorizationUrl(String state, String redirectUri);
 
     OAuthTokenResult exchangeAuthorizationCode(String code, String redirectUri);
@@ -24,4 +26,6 @@ public interface CalendarProviderService {
     boolean updateEvent(String accessToken, String calendarId, String externalEventId, CalendarEventPayload eventPayload);
 
     boolean deleteEvent(String accessToken, String calendarId, String externalEventId);
+
+    List<CalendarEventPayload> listEvents(String accessToken, String calendarId, String syncCursor);
 }

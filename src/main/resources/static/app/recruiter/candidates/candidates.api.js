@@ -1,18 +1,214 @@
 import { apiClient } from '/js/core/api-client.js';
 
+/**
+ * Recruiter Candidate Discovery & Recommendation Engine API Client (Module 17).
+ * Connects directly to backend /api/v1/recommendations/candidates endpoints with zero fake data.
+ */
 export const candidatesApi = {
-    async getCandidates(params = {}) {
+    /**
+     * Resolves the recruiter's active company metadata and selectable active job requisitions.
+     */
+    async getDiscoveryContext() {
         try {
-            const query = new URLSearchParams(params).toString();
-            return await apiClient.request(`/api/recruiter/candidates?${query}`);
+            const res = await apiClient.request('/api/v1/recommendations/candidates/context');
+            if (res && res.data) return res.data;
+            return res;
         } catch (e) {
-            return [
-                { id: 'c1', name: 'Rahul Kumar', position: 'Java Backend Developer', exp: '2.4 Years', location: 'Hyderabad', stage: 'Technical Interview', lastActivity: '2 hours ago', recruiter: 'Koram Yashwanth Reddy', status: 'Active' },
-                { id: 'c2', name: 'Priya Sharma', position: 'System Architect', exp: '5.0 Years', location: 'Bangalore', stage: 'Shortlisted', lastActivity: 'Yesterday', recruiter: 'Koram Yashwanth Reddy', status: 'Active' },
-                { id: 'c3', name: 'Amit Patel', position: 'Senior Frontend Engineer', exp: '6.0 Years', location: 'Mumbai', stage: 'Offer Stage', lastActivity: '3 hours ago', recruiter: 'Koram Yashwanth Reddy', status: 'Offer Pending' },
-                { id: 'c4', name: 'Ananya Verma', position: 'Product Designer', exp: '4.0 Years', location: 'Delhi', stage: 'Screening', lastActivity: '4 hours ago', recruiter: 'Koram Yashwanth Reddy', status: 'Active' },
-                { id: 'c5', name: 'Sneha Reddy', position: 'QA Engineer', exp: '1.8 Years', location: 'Hyderabad', stage: 'New Application', lastActivity: '1 day ago', recruiter: 'Koram Yashwanth Reddy', status: 'New' }
-            ];
+            console.error('Failed to load candidate discovery context:', e);
+            throw e;
+        }
+    },
+
+    /**
+     * Discovers personalized candidate recommendations matching job requirements and discovery filters.
+     * @param {Object} params - Query and filter criteria
+     */
+    async discoverCandidates(params = {}) {
+        try {
+            const cleanParams = {};
+            for (const [key, value] of Object.entries(params)) {
+                if (value !== undefined && value !== null && value !== '') {
+                    cleanParams[key] = value;
+                }
+            }
+            const query = new URLSearchParams(cleanParams).toString();
+            const url = `/api/v1/recommendations/candidates${query ? '?' + query : ''}`;
+            const res = await apiClient.request(url);
+            if (res && res.data) {
+                return res.data;
+            }
+            return res;
+        } catch (e) {
+            console.error('Failed to discover candidates:', e);
+            throw e;
+        }
+    },
+
+    /**
+     * Retrieves an in-depth compatibility and profile breakdown for a specific candidate.
+     */
+    async getCandidateDetail(candidateId, jobId = null) {
+        try {
+            const query = jobId ? `?jobId=${jobId}` : '';
+            const res = await apiClient.request(`/api/v1/recommendations/candidates/${candidateId}${query}`);
+            if (res && res.data) return res.data;
+            return res;
+        } catch (e) {
+            console.error(`Failed to get candidate #${candidateId} detail:`, e);
+            throw e;
+        }
+    },
+
+    /**
+     * Dismisses a candidate recommendation from future discovery feeds.
+     */
+    async dismissCandidate(candidateId, body = {}) {
+        try {
+            return await apiClient.request(`/api/v1/recommendations/candidates/${candidateId}/dismiss`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+        } catch (e) {
+            console.error(`Failed to dismiss candidate #${candidateId}:`, e);
+            throw e;
+        }
+    },
+
+    /**
+     * Reverts a prior candidate recommendation dismissal.
+     */
+    async undoDismissCandidate(candidateId) {
+        try {
+            return await apiClient.request(`/api/v1/recommendations/candidates/${candidateId}/dismiss`, {
+                method: 'DELETE'
+            });
+        } catch (e) {
+            console.error(`Failed to undo dismissal for candidate #${candidateId}:`, e);
+            throw e;
+        }
+    },
+
+    /**
+     * Retrieves dynamic talent pool archetypes with live candidate counts (Module 18).
+     */
+    async getTalentPools() {
+        try {
+            const res = await apiClient.request('/api/v1/recommendations/talent-pools');
+            if (res && res.data) return res.data;
+            return res;
+        } catch (e) {
+            console.error('Failed to load talent pools:', e);
+            throw e;
+        }
+    },
+
+    /**
+     * Retrieves specific talent pool detail and criteria metadata (Module 18).
+     */
+    async getTalentPoolDetail(poolId) {
+        try {
+            const res = await apiClient.request(`/api/v1/recommendations/talent-pools/${poolId}`);
+            if (res && res.data) return res.data;
+            return res;
+        } catch (e) {
+            console.error(`Failed to load talent pool #${poolId}:`, e);
+            throw e;
+        }
+    },
+
+    /**
+     * Saves or bookmarks a candidate recommendation for future review and shortlisting.
+     */
+    async saveCandidate(candidateId, jobId = null) {
+        try {
+            const query = jobId ? `?jobId=${jobId}` : '';
+            return await apiClient.request(`/api/v1/recommendations/candidates/${candidateId}/save${query}`, {
+                method: 'POST'
+            });
+        } catch (e) {
+            console.error(`Failed to save candidate #${candidateId}:`, e);
+            throw e;
+        }
+    },
+
+    /**
+     * Removes a candidate recommendation from the recruiter's saved collection.
+     */
+    async unsaveCandidate(candidateId) {
+        try {
+            return await apiClient.request(`/api/v1/recommendations/candidates/${candidateId}/save`, {
+                method: 'DELETE'
+            });
+        } catch (e) {
+            console.error(`Failed to unsave candidate #${candidateId}:`, e);
+            throw e;
+        }
+    },
+
+    /**
+     * Retrieves the paginated list of saved/shortlisted candidates for the recruiter.
+     */
+    async getSavedCandidates(params = {}) {
+        try {
+            const cleanParams = {};
+            for (const [key, value] of Object.entries(params)) {
+                if (value !== undefined && value !== null && value !== '') {
+                    cleanParams[key] = value;
+                }
+            }
+            const query = new URLSearchParams(cleanParams).toString();
+            const url = `/api/v1/recommendations/candidates/saved${query ? '?' + query : ''}`;
+            const res = await apiClient.request(url);
+            if (res && res.data) return res.data;
+            return res;
+        } catch (e) {
+            console.error('Failed to load saved candidates:', e);
+            throw e;
+        }
+    },
+
+    /**
+     * Records explicit recruiter feedback on recommendation quality (Module 10).
+     */
+    async recordFeedback(candidateId, feedbackType, reason = '', jobId = null) {
+        try {
+            return await apiClient.request('/api/v1/recommendations/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    category: 'CANDIDATES',
+                    targetId: Number(candidateId),
+                    feedbackType: feedbackType,
+                    reason: reason || undefined,
+                    metadata: jobId ? { jobId: Number(jobId) } : {}
+                })
+            });
+        } catch (e) {
+            console.error(`Failed to record feedback on candidate #${candidateId}:`, e);
+            throw e;
+        }
+    },
+
+    /**
+     * Discovers candidates within a specific or dynamic talent pool (Module 18).
+     */
+    async discoverTalentPoolCandidates(params = {}) {
+        try {
+            const cleanParams = {};
+            for (const [key, value] of Object.entries(params)) {
+                if (value !== undefined && value !== null && value !== '') {
+                    cleanParams[key] = value;
+                }
+            }
+            const query = new URLSearchParams(cleanParams).toString();
+            const url = `/api/v1/recommendations/talent-pools/candidates${query ? '?' + query : ''}`;
+            const res = await apiClient.request(url);
+            if (res && res.data) return res.data;
+            return res;
+        } catch (e) {
+            console.error('Failed to discover talent pool candidates:', e);
+            throw e;
         }
     }
 };

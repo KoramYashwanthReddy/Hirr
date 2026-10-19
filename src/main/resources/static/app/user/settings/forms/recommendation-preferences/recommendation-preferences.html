@@ -1,0 +1,255 @@
+<!-- FORM SUB-VIEW: Recommendation Preferences -->
+<div id="subview-recommendation-preferences" class="st-subview-panel" style="display:none;">
+    <button type="button" class="st-back-link" id="btn-back-rec-prefs" aria-label="Back to settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <span>Back to Settings</span>
+    </button>
+
+    <div class="st-subview-card rec-prefs-container">
+        <!-- Header -->
+        <div class="rec-header-row">
+            <div>
+                <div class="rec-pill-badge">ENTERPRISE RECOMMENDATION ENGINE</div>
+                <h2 class="st-subview-title">Recommendation Preferences</h2>
+                <p class="st-subview-desc">
+                    Control how HirrApp matches job postings, hiring companies, professional peers, and skill tracks to your career trajectory.
+                </p>
+            </div>
+            <div class="rec-status-badge" id="rec-status-badge">
+                <span class="rec-status-dot"></span>
+                <span id="rec-status-text">Synchronized</span>
+            </div>
+        </div>
+
+        <!-- Alert Notification Box -->
+        <div id="rec-alert-box" class="rec-alert" style="display: none;" role="alert">
+            <span id="rec-alert-icon"></span>
+            <span id="rec-alert-message"></span>
+        </div>
+
+        <!-- Section 1: Recommendation Categories -->
+        <div class="rec-section-block">
+            <h3 class="rec-block-heading">Enabled Recommendation Categories</h3>
+            <p class="rec-block-sub">Toggle the active discovery streams you wish to receive in your personalized feeds.</p>
+
+            <div class="rec-category-grid">
+                <!-- Category: Jobs -->
+                <label class="rec-category-card" for="chk-cat-jobs">
+                    <div class="rec-cat-info">
+                        <span class="rec-cat-icon">💼</span>
+                        <div>
+                            <div class="rec-cat-title">Job Opportunities</div>
+                            <div class="rec-cat-desc">Personalized role matches based on skills and salary expectations</div>
+                        </div>
+                    </div>
+                    <div class="st-toggle-control">
+                        <label class="st-switch">
+                            <input type="checkbox" id="chk-cat-jobs" data-category="JOBS" checked>
+                            <span class="st-slider round"></span>
+                        </label>
+                    </div>
+                </label>
+
+                <!-- Category: Companies -->
+                <label class="rec-category-card" for="chk-cat-companies">
+                    <div class="rec-cat-info">
+                        <span class="rec-cat-icon">🏢</span>
+                        <div>
+                            <div class="rec-cat-title">Hiring Companies</div>
+                            <div class="rec-cat-desc">Enterprises actively recruiting in your domain and target locations</div>
+                        </div>
+                    </div>
+                    <div class="st-toggle-control">
+                        <label class="st-switch">
+                            <input type="checkbox" id="chk-cat-companies" data-category="COMPANIES" checked>
+                            <span class="st-slider round"></span>
+                        </label>
+                    </div>
+                </label>
+
+                <!-- Category: People & Peers -->
+                <label class="rec-category-card" for="chk-cat-people">
+                    <div class="rec-cat-info">
+                        <span class="rec-cat-icon">👥</span>
+                        <div>
+                            <div class="rec-cat-title">Peers & Recruiter Network</div>
+                            <div class="rec-cat-desc">Relevant recruiters, colleagues, and industry leaders to follow</div>
+                        </div>
+                    </div>
+                    <div class="st-toggle-control">
+                        <label class="st-switch">
+                            <input type="checkbox" id="chk-cat-people" data-category="PEOPLE" checked>
+                            <span class="st-slider round"></span>
+                        </label>
+                    </div>
+                </label>
+
+                <!-- Category: Skills -->
+                <label class="rec-category-card" for="chk-cat-skills">
+                    <div class="rec-cat-info">
+                        <span class="rec-cat-icon">🎯</span>
+                        <div>
+                            <div class="rec-cat-title">Skill Gap & Learning</div>
+                            <div class="rec-cat-desc">High-demand skills to accelerate interview conversion</div>
+                        </div>
+                    </div>
+                    <div class="st-toggle-control">
+                        <label class="st-switch">
+                            <input type="checkbox" id="chk-cat-skills" data-category="SKILLS" checked>
+                            <span class="st-slider round"></span>
+                        </label>
+                    </div>
+                </label>
+
+                <!-- Category: Career Growth -->
+                <label class="rec-category-card" for="chk-cat-growth">
+                    <div class="rec-cat-info">
+                        <span class="rec-cat-icon">📈</span>
+                        <div>
+                            <div class="rec-cat-title">Career Milestones</div>
+                            <div class="rec-cat-desc">Recommended trajectory steps and compensation benchmarks</div>
+                        </div>
+                    </div>
+                    <div class="st-toggle-control">
+                        <label class="st-switch">
+                            <input type="checkbox" id="chk-cat-growth" data-category="CAREER_GROWTH" checked>
+                            <span class="st-slider round"></span>
+                        </label>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- Section 2: Discovery Pace & Strictness -->
+        <div class="rec-section-block">
+            <h3 class="rec-block-heading">Discovery Pace & Matching Mode</h3>
+            <p class="rec-block-sub">Select how aggressively the matching algorithm surfaces serendipitous vs strict opportunities.</p>
+
+            <div class="rec-pace-options">
+                <label class="rec-pace-card">
+                    <input type="radio" name="rec_discovery_pace" value="EXPLORATORY">
+                    <div class="rec-pace-inner">
+                        <div class="rec-pace-title">Exploratory</div>
+                        <div class="rec-pace-desc">Broader matching across adjacent titles, emerging industries, and transferable skills.</div>
+                    </div>
+                </label>
+                <label class="rec-pace-card">
+                    <input type="radio" name="rec_discovery_pace" value="BALANCED" checked>
+                    <div class="rec-pace-inner">
+                        <div class="rec-pace-title">Balanced (Recommended)</div>
+                        <div class="rec-pace-desc">Optimal blend of direct skill alignments and high-probability career growth opportunities.</div>
+                    </div>
+                </label>
+                <label class="rec-pace-card">
+                    <input type="radio" name="rec_discovery_pace" value="STRICT">
+                    <div class="rec-pace-inner">
+                        <div class="rec-pace-title">Strict</div>
+                        <div class="rec-pace-desc">Surfaces only high-confidence matches strictly conforming to verified skills and exact locations.</div>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- Section 3: Match Score Threshold Slider -->
+        <div class="rec-section-block">
+            <div class="rec-slider-header">
+                <div>
+                    <h3 class="rec-block-heading">Minimum Match Score Threshold</h3>
+                    <p class="rec-block-sub">Recommendations scoring below this threshold will be excluded from your feed.</p>
+                </div>
+                <div class="rec-slider-val-badge">
+                    <span id="rec-score-val">70</span>% Match
+                </div>
+            </div>
+
+            <div class="rec-slider-wrap">
+                <input type="range" id="rec-threshold-slider" min="50" max="95" step="5" value="70" aria-label="Minimum match score threshold">
+                <div class="rec-slider-ticks">
+                    <span>50% (Inclusive)</span>
+                    <span>70% (Standard)</span>
+                    <span>85% (High Precision)</span>
+                    <span>95% (Exact Match)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4: Target Location & Work Type Filters -->
+        <div class="rec-section-block">
+            <h3 class="rec-block-heading">Target Work Preferences</h3>
+            <p class="rec-block-sub">Target work arrangements and locations for recommendation prioritizing.</p>
+
+            <div class="rec-input-group">
+                <label class="rec-input-label" for="rec-locations-input">Preferred Locations (comma-separated)</label>
+                <input type="text" id="rec-locations-input" class="st-text-input" placeholder="e.g. San Francisco, CA, Remote, New York, NY">
+                <small class="rec-input-hint">Leave blank to use profile default location</small>
+            </div>
+
+            <div class="rec-work-types-row">
+                <span class="rec-input-label">Preferred Job Types</span>
+                <div class="rec-pill-checkboxes" id="rec-job-types-container">
+                    <label class="rec-pill-check">
+                        <input type="checkbox" value="Full-time">
+                        <span>Full-time</span>
+                    </label>
+                    <label class="rec-pill-check">
+                        <input type="checkbox" value="Contract">
+                        <span>Contract</span>
+                    </label>
+                    <label class="rec-pill-check">
+                        <input type="checkbox" value="Part-time">
+                        <span>Part-time</span>
+                    </label>
+                    <label class="rec-pill-check">
+                        <input type="checkbox" value="Internship">
+                        <span>Internship</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 5: Extended Scope & Notifications -->
+        <div class="rec-section-block">
+            <h3 class="rec-block-heading">Delivery & Alerts</h3>
+
+            <div class="st-toggle-row">
+                <div>
+                    <span class="st-toggle-label">Include remote jobs outside home country</span>
+                    <p class="rec-toggle-sub">Surface verified global opportunities offering visa support or remote contracts.</p>
+                </div>
+                <div class="st-toggle-control">
+                    <label class="st-switch">
+                        <input type="checkbox" id="chk-remote-outside">
+                        <span class="st-slider round"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="st-toggle-row" style="margin-top: 14px;">
+                <div>
+                    <span class="st-toggle-label">Notify on 90%+ confidence matches</span>
+                    <p class="rec-toggle-sub">Instant in-app push alert when a role matches your primary skills and target salary.</p>
+                </div>
+                <div class="st-toggle-control">
+                    <label class="st-switch">
+                        <input type="checkbox" id="chk-notify-high-match" checked>
+                        <span class="st-slider round"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="rec-action-bar">
+            <button type="button" class="rec-btn-ghost" id="btn-reset-rec-prefs">
+                Reset to Enterprise Defaults
+            </button>
+            <div class="rec-action-right">
+                <span class="rec-unsaved-text" id="rec-unsaved-text" style="display:none;">Unsaved changes</span>
+                <button type="button" class="rec-btn-primary" id="btn-save-rec-prefs">
+                    <span class="rec-btn-text">Save Preferences</span>
+                    <span class="rec-btn-spinner" style="display:none;"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

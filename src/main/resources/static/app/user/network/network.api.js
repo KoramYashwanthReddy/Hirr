@@ -192,6 +192,48 @@ export const networkApi = {
     },
 
     /**
+     * Get personalized, explainable professional people & recruiter recommendations (Module 14)
+     * @param {Object} options
+     * @param {string} [options.query]
+     * @param {string} [options.role]
+     * @param {string} [options.categoryFilter] (FOR_YOU, PROFESSIONALS, RECRUITERS, HIRING_MANAGERS)
+     * @param {string} [options.skill]
+     * @param {string} [options.industry]
+     * @param {string} [options.location]
+     * @param {number} [options.minScore]
+     * @param {number} [options.page=0]
+     * @param {number} [options.size=12]
+     */
+    async getPersonalizedPeople({ query = '', role = '', categoryFilter = '', skill = '', industry = '', location = '', minScore = null, page = 0, size = 12 } = {}) {
+        try {
+            const params = new URLSearchParams();
+            if (query && query.trim()) params.append('query', query.trim());
+            if (role && role.trim()) params.append('role', role.trim());
+            if (categoryFilter && categoryFilter.trim()) params.append('categoryFilter', categoryFilter.trim());
+            if (skill && skill.trim()) params.append('skill', skill.trim());
+            if (industry && industry.trim()) params.append('industry', industry.trim());
+            if (location && location.trim()) params.append('location', location.trim());
+            if (minScore !== null && minScore !== undefined) params.append('minScore', minScore);
+            params.append('page', page);
+            params.append('size', size);
+
+            const res = await apiClient.request(`/api/v1/recommendations/people?${params.toString()}`, { method: 'GET' });
+            const data = res && res.data ? res.data : res;
+            const content = Array.isArray(data) ? data : (data && Array.isArray(data.content) ? data.content : []);
+            return {
+                content,
+                page: data && data.page !== undefined ? data.page : page,
+                totalPages: data && data.totalPages !== undefined ? data.totalPages : (content.length > 0 ? 1 : 0),
+                totalElements: data && data.totalElements !== undefined ? data.totalElements : content.length,
+                last: data && data.last !== undefined ? data.last : true
+            };
+        } catch (err) {
+            console.warn('[NetworkAPI] Failed to get personalized people:', err);
+            return { content: [], page: 0, totalPages: 0, totalElements: 0, last: true };
+        }
+    },
+
+    /**
      * Get intelligent, explainable recommendations for companies to follow
      * @param {Object} options
      * @param {string} [options.q] Query text filter
@@ -219,6 +261,46 @@ export const networkApi = {
             };
         } catch (err) {
             console.warn('[NetworkAPI] Failed to get recommended companies:', err);
+            return { content: [], page: 0, totalPages: 0, totalElements: 0, last: true };
+        }
+    },
+
+    /**
+     * Get personalized, explainable company recommendations (Module 13 Recommendation Engine)
+     * @param {Object} options
+     * @param {string} [options.query]
+     * @param {string} [options.industry]
+     * @param {string} [options.location]
+     * @param {string} [options.workArrangement]
+     * @param {boolean} [options.hasMatchingJobs]
+     * @param {number} [options.minScore]
+     * @param {number} [options.page=0]
+     * @param {number} [options.size=12]
+     */
+    async getPersonalizedCompanies({ query = '', industry = '', location = '', workArrangement = '', hasMatchingJobs = null, minScore = null, page = 0, size = 12 } = {}) {
+        try {
+            const params = new URLSearchParams();
+            if (query && query.trim()) params.append('query', query.trim());
+            if (industry && industry.trim()) params.append('industry', industry.trim());
+            if (location && location.trim()) params.append('location', location.trim());
+            if (workArrangement && workArrangement.trim()) params.append('workArrangement', workArrangement.trim());
+            if (hasMatchingJobs !== null && hasMatchingJobs !== undefined) params.append('hasMatchingJobs', hasMatchingJobs);
+            if (minScore !== null && minScore !== undefined) params.append('minScore', minScore);
+            params.append('page', page);
+            params.append('size', size);
+
+            const res = await apiClient.request(`/api/v1/recommendations/companies?${params.toString()}`, { method: 'GET' });
+            const data = res && res.data ? res.data : res;
+            const content = Array.isArray(data) ? data : (data && Array.isArray(data.content) ? data.content : []);
+            return {
+                content,
+                page: data && data.page !== undefined ? data.page : page,
+                totalPages: data && data.totalPages !== undefined ? data.totalPages : (content.length > 0 ? 1 : 0),
+                totalElements: data && data.totalElements !== undefined ? data.totalElements : content.length,
+                last: data && data.last !== undefined ? data.last : true
+            };
+        } catch (err) {
+            console.warn('[NetworkAPI] Failed to get personalized companies:', err);
             return { content: [], page: 0, totalPages: 0, totalElements: 0, last: true };
         }
     }

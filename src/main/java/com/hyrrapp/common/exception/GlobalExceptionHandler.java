@@ -204,6 +204,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
+    @ExceptionHandler(CalendarScheduleConflictException.class)
+    public ResponseEntity<ErrorResponse> handleCalendarScheduleConflictException(
+            CalendarScheduleConflictException ex, HttpServletRequest request) {
+        log.warn("Calendar schedule conflict: {}", ex.getMessage());
+        Map<String, String> errors = new HashMap<>();
+        if (ex.getConflictResult() != null && !ex.getConflictResult().getConflicts().isEmpty()) {
+            errors.put("conflictCategory", ex.getConflictResult().getConflicts().get(0).getCategory().name());
+            errors.put("conflictCount", String.valueOf(ex.getConflictResult().getConflictCount()));
+            errors.put("conflictDetail", ex.getConflictResult().getConflicts().get(0).getMessage());
+        }
+        ErrorResponse response = ErrorResponse.ofValidation(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI(),
+                errors
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateResourceException(
             DuplicateResourceException ex, HttpServletRequest request) {
@@ -246,9 +267,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
-    @ExceptionHandler(IdempotencyConflictException.class)
+    @ExceptionHandler({IdempotencyConflictException.class, com.hyrrapp.modules.billing.idempotency.IdempotencyConflictException.class})
     public ResponseEntity<ErrorResponse> handleIdempotencyConflictException(
-            IdempotencyConflictException ex, HttpServletRequest request) {
+            Exception ex, HttpServletRequest request) {
         log.warn("Idempotency conflict on {}: {}", request.getRequestURI(), ex.getMessage());
         ErrorResponse response = ErrorResponse.of(
                 HttpStatus.CONFLICT.value(),
@@ -260,10 +281,38 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
-    @ExceptionHandler(IdempotencyInProgressException.class)
+    @ExceptionHandler({IdempotencyInProgressException.class, com.hyrrapp.modules.billing.idempotency.IdempotencyInProgressException.class})
     public ResponseEntity<ErrorResponse> handleIdempotencyInProgressException(
-            IdempotencyInProgressException ex, HttpServletRequest request) {
+            Exception ex, HttpServletRequest request) {
         log.warn("Idempotent operation in progress on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.idempotency.IdempotencyReconciliationRequiredException.class)
+    public ResponseEntity<ErrorResponse> handleIdempotencyReconciliationRequiredException(
+            com.hyrrapp.modules.billing.idempotency.IdempotencyReconciliationRequiredException ex, HttpServletRequest request) {
+        log.warn("Idempotent operation requires reconciliation on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.idempotency.StaleWorkerFencingException.class)
+    public ResponseEntity<ErrorResponse> handleStaleWorkerFencingException(
+            com.hyrrapp.modules.billing.idempotency.StaleWorkerFencingException ex, HttpServletRequest request) {
+        log.warn("Stale worker fencing violation on {}: {}", request.getRequestURI(), ex.getMessage());
         ErrorResponse response = ErrorResponse.of(
                 HttpStatus.CONFLICT.value(),
                 HttpStatus.CONFLICT.getReasonPhrase(),
@@ -380,6 +429,147 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
                 ErrorCode.BUSINESS_RULE_VIOLATION,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.domain.exception.PlanChangeValidationException.class)
+    public ResponseEntity<ErrorResponse> handlePlanChangeValidationException(
+            com.hyrrapp.modules.billing.domain.exception.PlanChangeValidationException ex, HttpServletRequest request) {
+        log.warn("Plan change validation failure on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.BUSINESS_RULE_VIOLATION,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.domain.exception.PlanChangePaymentRequiredException.class)
+    public ResponseEntity<ErrorResponse> handlePlanChangePaymentRequiredException(
+            com.hyrrapp.modules.billing.domain.exception.PlanChangePaymentRequiredException ex, HttpServletRequest request) {
+        log.warn("Plan change payment required on {}: amountDue={} {}, message={}",
+                request.getRequestURI(), ex.getAmountDue(), ex.getCurrency(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.PAYMENT_REQUIRED.value(),
+                HttpStatus.PAYMENT_REQUIRED.getReasonPhrase(),
+                ErrorCode.BUSINESS_RULE_VIOLATION,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.domain.exception.PendingPlanChangeConflictException.class)
+    public ResponseEntity<ErrorResponse> handlePendingPlanChangeConflictException(
+            com.hyrrapp.modules.billing.domain.exception.PendingPlanChangeConflictException ex, HttpServletRequest request) {
+        log.warn("Pending plan change conflict on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.domain.exception.CouponValidationException.class)
+    public ResponseEntity<ErrorResponse> handleCouponValidationException(
+            com.hyrrapp.modules.billing.domain.exception.CouponValidationException ex, HttpServletRequest request) {
+        log.warn("Coupon validation failure on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.BUSINESS_RULE_VIOLATION,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.domain.exception.CouponNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleCouponNotFoundException(
+            com.hyrrapp.modules.billing.domain.exception.CouponNotFoundException ex, HttpServletRequest request) {
+        log.warn("Coupon not found on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                ErrorCode.RESOURCE_NOT_FOUND,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.domain.exception.CouponRedemptionLimitExceededException.class)
+    public ResponseEntity<ErrorResponse> handleCouponRedemptionLimitExceededException(
+            com.hyrrapp.modules.billing.domain.exception.CouponRedemptionLimitExceededException ex, HttpServletRequest request) {
+        log.warn("Coupon redemption limit exceeded on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.domain.exception.TenantAccessViolationException.class)
+    public ResponseEntity<ErrorResponse> handleTenantAccessViolationException(
+            com.hyrrapp.modules.billing.domain.exception.TenantAccessViolationException ex, HttpServletRequest request) {
+        log.warn("Tenant access violation on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.FORBIDDEN.value(),
+                HttpStatus.FORBIDDEN.getReasonPhrase(),
+                ErrorCode.ACCESS_DENIED,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.seat.SeatCapacityExceededException.class)
+    public ResponseEntity<ErrorResponse> handleSeatCapacityExceededException(
+            com.hyrrapp.modules.billing.seat.SeatCapacityExceededException ex, HttpServletRequest request) {
+        log.warn("Seat capacity exceeded on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.seat.DuplicateSeatAllocationException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateSeatAllocationException(
+            com.hyrrapp.modules.billing.seat.DuplicateSeatAllocationException ex, HttpServletRequest request) {
+        log.warn("Duplicate seat allocation on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.VALIDATION_ERROR,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.seat.IneligibleSeatMemberException.class)
+    public ResponseEntity<ErrorResponse> handleIneligibleSeatMemberException(
+            com.hyrrapp.modules.billing.seat.IneligibleSeatMemberException ex, HttpServletRequest request) {
+        log.warn("Ineligible seat member on {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.VALIDATION_ERROR,
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -597,6 +787,48 @@ public class GlobalExceptionHandler {
                 .contentType(org.springframework.http.MediaType.TEXT_PLAIN)
                 .body("Internal Server Error");
     }
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.payment.PaymentProviderException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentProviderException(
+            com.hyrrapp.modules.billing.payment.PaymentProviderException ex, HttpServletRequest request) {
+        log.warn("Payment provider error on {}: [category={}, provider={}] {}",
+                request.getRequestURI(), ex.getCategory(), ex.getProvider(), ex.getMessage());
+        HttpStatus status = switch (ex.getCategory()) {
+            case INVALID_REQUEST -> HttpStatus.BAD_REQUEST;
+            case AUTHENTICATION_FAILED -> HttpStatus.UNAUTHORIZED;
+            case TIMEOUT, PROVIDER_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+            case RATE_LIMIT_EXCEEDED -> HttpStatus.TOO_MANY_REQUESTS;
+            case UNSUPPORTED_OPERATION -> HttpStatus.NOT_IMPLEMENTED;
+            default -> HttpStatus.BAD_GATEWAY;
+        };
+        ErrorResponse response = ErrorResponse.of(
+                status.value(),
+                status.getReasonPhrase(),
+                ErrorCode.BUSINESS_RULE_VIOLATION,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(status).body(response);
+    }
+
+    @ExceptionHandler({
+            org.springframework.dao.CannotAcquireLockException.class,
+            org.springframework.dao.PessimisticLockingFailureException.class,
+            jakarta.persistence.PessimisticLockException.class
+    })
+    public ResponseEntity<ErrorResponse> handlePessimisticLockingException(
+            Exception ex, HttpServletRequest request) {
+        log.warn("Pessimistic lock acquisition failure on path {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.CONFLICT.value(),
+                HttpStatus.CONFLICT.getReasonPhrase(),
+                ErrorCode.LOCK_ACQUISITION_TIMEOUT,
+                "Unable to acquire lock on the requested resource due to concurrent operations. Please retry shortly.",
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneralException(

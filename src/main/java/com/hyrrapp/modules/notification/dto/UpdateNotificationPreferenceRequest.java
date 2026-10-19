@@ -39,4 +39,10 @@ public class UpdateNotificationPreferenceRequest {
     private Boolean verificationNotificationsEnabled;
 
     private Boolean deadlineReminderNotificationsEnabled;
+
+    private Boolean calendarEventNotificationsEnabled;
+
+    private Boolean calendarReminderNotificationsEnabled;
+
+    private Integer calendarReminderLeadTimeMinutes;
 }

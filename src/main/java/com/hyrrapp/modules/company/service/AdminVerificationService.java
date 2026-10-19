@@ -40,7 +40,7 @@ public class AdminVerificationService {
             String query,
             Pageable pageable) {
 
-        String searchTerm = (query != null && !query.isBlank()) ? query.trim() : null;
+        String searchTerm = (query != null && !query.isBlank()) ? "%" + query.trim().toLowerCase() + "%" : null;
 
         Page<CompanyVerificationCase> page = caseRepository.searchCases(status, stage, searchTerm, pageable);
         return PageResponse.of(page, this::mapToSummaryResponse);

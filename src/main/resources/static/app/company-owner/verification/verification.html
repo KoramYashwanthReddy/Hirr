@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="verification.css">
 </head>
 <body class="co-body">
+<a href="#main-content" class="vp-skip-link">Skip to main content</a>
 <div class="co-app-layout">
     <aside class="co-sidebar" id="co-sidebar"></aside>
     <div class="co-main-wrapper">
@@ -49,6 +50,9 @@
                             <div class="vp-kicker-row">
                                 <span class="vp-status" id="vp-status">Loading</span>
                                 <span class="vp-case-number" id="vp-case-number"></span>
+                                <span class="vp-sync-badge" id="vp-sync-badge" title="Authoritative synchronization state">● Synced</span>
+                                <span class="vp-job-badge" id="vp-job-badge" hidden title="Active background jobs">⚙ Jobs Active</span>
+                                <button type="button" class="vp-sync-refresh-btn" id="vp-sync-refresh-btn" title="Reconcile and refresh status">↻ Sync</button>
                             </div>
                             <h2 id="vp-company-name"></h2>
                             <p id="vp-status-copy"></p>
@@ -88,6 +92,7 @@
                         <a href="#company-information">Company information</a>
                         <a href="#documents">Documents</a>
                         <a href="#corrections">Corrections</a>
+                        <a href="#analytics">Analytics</a>
                         <a href="#communication" id="vp-nav-comm-link">Communication <span class="vp-unread-badge" id="vp-nav-unread" hidden>0</span></a>
                         <a href="/app/company-owner/tickets/">Support</a>
                     </nav>
@@ -301,6 +306,66 @@
                                     </form>
                                 </div>
                             </div>
+                        </div>
+                    </section>
+
+                    <section class="vp-section" id="analytics" aria-labelledby="vp-analytics-title">
+                        <div class="vp-section-heading">
+                            <div>
+                                <p class="vp-eyebrow">VERIFICATION REPORTING & ADVANCED ANALYTICS</p>
+                                <h2 id="vp-analytics-title">Verification analytics & compliance insights</h2>
+                                <p class="vp-section-copy">Review case throughput, SLA adherence, document completeness, and export audit-ready records.</p>
+                            </div>
+                            <div class="vp-analytics-actions">
+                                <button class="vp-button" id="vp-export-csv-btn" type="button">Export Cases (CSV)</button>
+                                <button class="vp-button vp-button-quiet" id="vp-refresh-analytics" type="button">Refresh metrics</button>
+                            </div>
+                        </div>
+
+                        <div class="vp-analytics-kpi-grid" id="vp-analytics-kpi-grid">
+                            <article class="vp-kpi-card">
+                                <span class="vp-kpi-label">Total Applications</span>
+                                <span class="vp-kpi-val" id="vp-kpi-total">—</span>
+                                <span class="vp-kpi-sub" id="vp-kpi-backlog">Backlog: —</span>
+                            </article>
+                            <article class="vp-kpi-card">
+                                <span class="vp-kpi-label">Approval Rate</span>
+                                <span class="vp-kpi-val vp-kpi-positive" id="vp-kpi-approval-rate">—</span>
+                                <span class="vp-kpi-sub" id="vp-kpi-rejection-rate">Rejection rate: —</span>
+                            </article>
+                            <article class="vp-kpi-card">
+                                <span class="vp-kpi-label">Avg Turnaround Time</span>
+                                <span class="vp-kpi-val" id="vp-kpi-turnaround">—</span>
+                                <span class="vp-kpi-sub" id="vp-kpi-median-turnaround">Median: —</span>
+                            </article>
+                            <article class="vp-kpi-card">
+                                <span class="vp-kpi-label">SLA Compliance Rate</span>
+                                <span class="vp-kpi-val vp-kpi-accent" id="vp-kpi-sla-compliance">—</span>
+                                <span class="vp-kpi-sub" id="vp-kpi-sla-trackers">Trackers active: —</span>
+                            </article>
+                            <article class="vp-kpi-card">
+                                <span class="vp-kpi-label">Document Completeness</span>
+                                <span class="vp-kpi-val" id="vp-kpi-doc-completeness">—</span>
+                                <span class="vp-kpi-sub" id="vp-kpi-doc-approved">Verified: —</span>
+                            </article>
+                        </div>
+
+                        <div class="vp-analytics-subgrid">
+                            <article class="vp-card vp-analytics-card">
+                                <h3>Status Breakdown</h3>
+                                <div class="vp-status-dist-list" id="vp-status-dist-list">
+                                    <p class="vp-subtle">Loading distribution...</p>
+                                </div>
+                            </article>
+                            <article class="vp-card vp-analytics-card">
+                                <h3>SLA & Deadline Health</h3>
+                                <div class="vp-sla-health-body" id="vp-sla-health-body">
+                                    <div class="vp-health-row"><span>On Track</span><strong id="vp-sla-ontrack">—</strong></div>
+                                    <div class="vp-health-row"><span>Approaching Deadline</span><strong id="vp-sla-approaching">—</strong></div>
+                                    <div class="vp-health-row"><span>Overdue / Escalated</span><strong id="vp-sla-overdue">—</strong></div>
+                                    <div class="vp-health-row"><span>Completed Within SLA</span><strong id="vp-sla-completed">—</strong></div>
+                                </div>
+                            </article>
                         </div>
                     </section>
 

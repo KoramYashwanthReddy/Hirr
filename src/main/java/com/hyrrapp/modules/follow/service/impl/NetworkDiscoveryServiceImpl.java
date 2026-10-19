@@ -40,6 +40,12 @@ public class NetworkDiscoveryServiceImpl implements NetworkDiscoveryService {
     private final ProfileIdentityService profileIdentityService;
     private final com.hyrrapp.modules.follow.repository.BlockRepository blockRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.recommendation.service.RecommendationPreferenceService recommendationPreferenceService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.recommendation.repository.RecommendationFeedbackRepository recommendationFeedbackRepository;
+
     @Override
     @Transactional(readOnly = true)
     public PageResponse<NetworkRecommendationResponse> recommendPeople(
@@ -75,10 +81,26 @@ public class NetworkDiscoveryServiceImpl implements NetworkDiscoveryService {
                     .forEach(f -> followedUserIds.add(f.getTargetId()));
         }
 
+        if (viewerId != null && recommendationPreferenceService != null) {
+            com.hyrrapp.modules.recommendation.dto.request.RecommendationPreferencesDto prefs = recommendationPreferenceService.getPreferences(viewerId);
+            if (prefs != null && prefs.getExcludedCategories() != null && prefs.getExcludedCategories().contains("PEOPLE")) {
+                return PageResponse.of(new org.springframework.data.domain.PageImpl<>(Collections.emptyList(), pageable, 0));
+            }
+        }
+
         Set<Long> blockedUserIds = new HashSet<>();
         if (viewerId != null && blockRepository != null) {
             blockedUserIds.addAll(blockRepository.findBlockedTargetIds(ProfileType.USER, viewerId, ProfileType.USER));
             blockedUserIds.addAll(blockRepository.findBlockerActorIds(ProfileType.USER, viewerId, ProfileType.USER));
+        }
+
+        if (viewerId != null && recommendationFeedbackRepository != null) {
+            blockedUserIds.addAll(recommendationFeedbackRepository.findTargetIdsByUserIdAndCategoryAndFeedbackType(
+                    viewerId, com.hyrrapp.modules.recommendation.enums.RecommendationCategory.PEOPLE, com.hyrrapp.modules.recommendation.enums.FeedbackType.DISMISS));
+            blockedUserIds.addAll(recommendationFeedbackRepository.findTargetIdsByUserIdAndCategoryAndFeedbackType(
+                    viewerId, com.hyrrapp.modules.recommendation.enums.RecommendationCategory.PEOPLE, com.hyrrapp.modules.recommendation.enums.FeedbackType.NOT_RELEVANT));
+            blockedUserIds.addAll(recommendationFeedbackRepository.findTargetIdsByUserIdAndCategoryAndFeedbackType(
+                    viewerId, com.hyrrapp.modules.recommendation.enums.RecommendationCategory.PEOPLE, com.hyrrapp.modules.recommendation.enums.FeedbackType.NOT_INTERESTED));
         }
 
         // 2. Fetch candidates from database
@@ -168,6 +190,24 @@ public class NetworkDiscoveryServiceImpl implements NetworkDiscoveryService {
 
             long followers = followRepository.countByTargetTypeAndTargetId(TargetType.USER, u.getId());
 
+            if (viewerId != null && recommendationPreferenceService != null) {
+                com.hyrrapp.modules.recommendation.dto.request.RecommendationPreferencesDto prefs = recommendationPreferenceService.getPreferences(viewerId);
+                if (prefs != null) {
+                    if (prefs.getPreferredLocations() != null && location != null) {
+                        for (String prefLoc : prefs.getPreferredLocations()) {
+                            if (!prefLoc.isBlank() && location.toLowerCase().contains(prefLoc.toLowerCase())) {
+                                score += 15;
+                                matchHighlights.add("Preferred Location");
+                                break;
+                            }
+                        }
+                    }
+                    if (prefs.getMinMatchScoreThreshold() != null && score < prefs.getMinMatchScoreThreshold()) {
+                        continue;
+                    }
+                }
+            }
+
             ranked.add(NetworkRecommendationResponse.builder()
                     .id(u.getId())
                     .profileType(ProfileType.USER)
@@ -217,9 +257,25 @@ public class NetworkDiscoveryServiceImpl implements NetworkDiscoveryService {
             });
         }
 
+        if (viewerId != null && recommendationPreferenceService != null) {
+            com.hyrrapp.modules.recommendation.dto.request.RecommendationPreferencesDto prefs = recommendationPreferenceService.getPreferences(viewerId);
+            if (prefs != null && prefs.getExcludedCategories() != null && prefs.getExcludedCategories().contains("COMPANIES")) {
+                return PageResponse.of(new org.springframework.data.domain.PageImpl<>(Collections.emptyList(), pageable, 0));
+            }
+        }
+
         Set<Long> blockedCompanyIds = new HashSet<>();
         if (viewerId != null && blockRepository != null) {
             blockedCompanyIds.addAll(blockRepository.findBlockedTargetIds(ProfileType.USER, viewerId, ProfileType.COMPANY));
+        }
+
+        if (viewerId != null && recommendationFeedbackRepository != null) {
+            blockedCompanyIds.addAll(recommendationFeedbackRepository.findTargetIdsByUserIdAndCategoryAndFeedbackType(
+                    viewerId, com.hyrrapp.modules.recommendation.enums.RecommendationCategory.COMPANIES, com.hyrrapp.modules.recommendation.enums.FeedbackType.DISMISS));
+            blockedCompanyIds.addAll(recommendationFeedbackRepository.findTargetIdsByUserIdAndCategoryAndFeedbackType(
+                    viewerId, com.hyrrapp.modules.recommendation.enums.RecommendationCategory.COMPANIES, com.hyrrapp.modules.recommendation.enums.FeedbackType.NOT_RELEVANT));
+            blockedCompanyIds.addAll(recommendationFeedbackRepository.findTargetIdsByUserIdAndCategoryAndFeedbackType(
+                    viewerId, com.hyrrapp.modules.recommendation.enums.RecommendationCategory.COMPANIES, com.hyrrapp.modules.recommendation.enums.FeedbackType.NOT_INTERESTED));
         }
 
         // 2. Fetch companies from database
@@ -268,6 +324,24 @@ public class NetworkDiscoveryServiceImpl implements NetworkDiscoveryService {
                 score += 25;
                 matchHighlights.add("Industry Match");
                 reason = "Leading company in your industry (" + compIndustry + ")";
+            }
+
+            if (viewerId != null && recommendationPreferenceService != null) {
+                com.hyrrapp.modules.recommendation.dto.request.RecommendationPreferencesDto prefs = recommendationPreferenceService.getPreferences(viewerId);
+                if (prefs != null) {
+                    if (prefs.getPreferredLocations() != null && location != null) {
+                        for (String prefLoc : prefs.getPreferredLocations()) {
+                            if (!prefLoc.isBlank() && location.toLowerCase().contains(prefLoc.toLowerCase())) {
+                                score += 15;
+                                matchHighlights.add("Preferred Location");
+                                break;
+                            }
+                        }
+                    }
+                    if (prefs.getMinMatchScoreThreshold() != null && score < prefs.getMinMatchScoreThreshold()) {
+                        continue;
+                    }
+                }
             }
 
             ranked.add(NetworkRecommendationResponse.builder()

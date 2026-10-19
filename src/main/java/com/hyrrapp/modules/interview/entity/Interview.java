@@ -66,6 +66,33 @@ public class Interview {
     @Column(name = "meeting_link", length = 1000)
     private String meetingLink;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "meeting_mode", length = 30)
+    private com.hyrrapp.modules.calendar.entity.MeetingMode meetingMode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "meeting_provider", length = 50)
+    private com.hyrrapp.modules.calendar.entity.MeetingProvider meetingProvider;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "meeting_status", length = 30)
+    private com.hyrrapp.modules.calendar.entity.MeetingStatus meetingStatus;
+
+    @Column(name = "conference_id", length = 255)
+    private String conferenceId;
+
+    @Column(name = "dial_in_number", length = 100)
+    private String dialInNumber;
+
+    @Column(name = "dial_in_pin", length = 50)
+    private String dialInPin;
+
+    @Column(name = "meeting_instructions", length = 1000)
+    private String meetingInstructions;
+
+    @Column(name = "provider_error", length = 1000)
+    private String providerError;
+
     @Column(name = "interviewer_name", length = 150)
     private String interviewerName;
 

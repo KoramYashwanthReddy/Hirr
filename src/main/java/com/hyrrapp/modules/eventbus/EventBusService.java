@@ -52,7 +52,23 @@ public class EventBusService {
             EventType.INTERVIEW_RESCHEDULED,
             EventType.INTERVIEW_CANCELLED,
             EventType.INTERVIEW_COMPLETED,
-            EventType.INTERVIEW_NO_SHOW
+            EventType.INTERVIEW_NO_SHOW,
+            EventType.INTERVIEW_REMINDER_DUE,
+            EventType.INTERVIEW_FEEDBACK_OVERDUE,
+            EventType.INTERVIEW_FOLLOWUP_REQUIRED,
+            EventType.CALENDAR_EVENT_CREATED,
+            EventType.CALENDAR_EVENT_UPDATED,
+            EventType.CALENDAR_EVENT_RESCHEDULED,
+            EventType.CALENDAR_EVENT_CANCELLED,
+            EventType.CALENDAR_EVENT_DELETED,
+            EventType.CALENDAR_PARTICIPANT_ADDED,
+            EventType.CALENDAR_PARTICIPANT_REMOVED,
+            EventType.CALENDAR_INVITATION_ACCEPTED,
+            EventType.CALENDAR_INVITATION_DECLINED,
+            EventType.CALENDAR_REMINDER_DUE,
+            EventType.CALENDAR_FOLLOWUP_DUE,
+            EventType.CALENDAR_SYNC_FAILED,
+            EventType.CALENDAR_SYNC_CONFLICT_DETECTED
     );
 
     /** Supported event types for workflow automation triggers. */
@@ -63,14 +79,31 @@ public class EventBusService {
             EventType.INTERVIEW_RESCHEDULED,
             EventType.INTERVIEW_CANCELLED,
             EventType.INTERVIEW_COMPLETED,
-            EventType.INTERVIEW_NO_SHOW
+            EventType.INTERVIEW_NO_SHOW,
+            EventType.INTERVIEW_REMINDER_DUE,
+            EventType.INTERVIEW_FEEDBACK_OVERDUE,
+            EventType.INTERVIEW_FOLLOWUP_REQUIRED,
+            EventType.CALENDAR_EVENT_CREATED,
+            EventType.CALENDAR_EVENT_UPDATED,
+            EventType.CALENDAR_EVENT_RESCHEDULED,
+            EventType.CALENDAR_EVENT_CANCELLED,
+            EventType.CALENDAR_EVENT_DELETED,
+            EventType.CALENDAR_PARTICIPANT_ADDED,
+            EventType.CALENDAR_PARTICIPANT_REMOVED,
+            EventType.CALENDAR_INVITATION_ACCEPTED,
+            EventType.CALENDAR_INVITATION_DECLINED,
+            EventType.CALENDAR_REMINDER_DUE,
+            EventType.CALENDAR_FOLLOWUP_DUE,
+            EventType.CALENDAR_SYNC_FAILED,
+            EventType.CALENDAR_SYNC_CONFLICT_DETECTED
     );
 
     /** Internal-only types: never exposed as user-subscribable triggers. */
     static final Set<EventType> INTERNAL_ONLY = Set.of(
             EventType.INACTIVITY,
             EventType.SCHEDULED,
-            EventType.EXECUTION_FAILED
+            EventType.EXECUTION_FAILED,
+            EventType.COMPANY_VERIFICATION_STATUS_CHANGED
     );
 
     private static final int MAX_PAGE_SIZE = 100;
@@ -208,9 +241,37 @@ public class EventBusService {
             case INTERVIEW_COMPLETED -> "An interview was completed.";
             case INTERVIEW_NO_SHOW -> "An interview participant did not attend.";
             case INTERVIEW_REMINDER_DUE -> "An interview reminder became due.";
+            case INTERVIEW_FEEDBACK_OVERDUE -> "An interview feedback deadline has passed.";
+            case INTERVIEW_FOLLOWUP_REQUIRED -> "An interview requires recruiter follow-up.";
             case INACTIVITY -> "An inactivity threshold was crossed (internal scheduler).";
             case SCHEDULED -> "A time-based scheduled trigger fired (internal).";
             case EXECUTION_FAILED -> "An automation execution reached terminal failure (internal).";
+            case COMPANY_VERIFICATION_STATUS_CHANGED -> "A company verification status transitioned.";
+            case CALENDAR_EVENT_CREATED -> "A calendar event was created.";
+            case CALENDAR_EVENT_UPDATED -> "A calendar event was updated.";
+            case CALENDAR_EVENT_RESCHEDULED -> "A calendar event was rescheduled.";
+            case CALENDAR_EVENT_CANCELLED -> "A calendar event was cancelled.";
+            case CALENDAR_EVENT_DELETED -> "A calendar event was deleted.";
+            case CALENDAR_PARTICIPANT_ADDED -> "A participant was added to a calendar event.";
+            case CALENDAR_PARTICIPANT_REMOVED -> "A participant was removed from a calendar event.";
+            case CALENDAR_INVITATION_ACCEPTED -> "A participant accepted a calendar invitation.";
+            case CALENDAR_INVITATION_DECLINED -> "A participant declined a calendar invitation.";
+            case CALENDAR_REMINDER_DUE -> "A calendar event reminder became due.";
+            case CALENDAR_FOLLOWUP_DUE -> "A calendar event follow-up is due.";
+            case CALENDAR_SYNC_FAILED -> "An external calendar synchronization failed.";
+            case CALENDAR_SYNC_CONFLICT_DETECTED -> "A calendar synchronization conflict was detected.";
+            case JOB_POSTING_CREATED -> "A job posting was created.";
+            case JOB_POSTING_PUBLISHED -> "A job posting was published.";
+            case JOB_POSTING_UPDATED -> "A job posting was updated.";
+            case JOB_POSTING_CLOSED -> "A job posting was closed.";
+            case JOB_POSTING_DELETED -> "A job posting was deleted.";
+            case CANDIDATE_SKILLS_UPDATED -> "A candidate updated their verified professional skills.";
+            case USER_PROFILE_UPDATED -> "A user updated their profile attributes.";
+            case RECOMMENDATION_FEEDBACK_RECORDED -> "A user recorded feedback on a recommendation.";
+            case RECOMMENDATION_DISMISSED -> "A recommendation was dismissed.";
+            case RECOMMENDATION_PREFERENCES_CHANGED -> "A user modified their recommendation preferences.";
+            case RECOMMENDATION_REFRESH_REQUESTED -> "A recommendation refresh was requested.";
+            default -> "A system domain event occurred.";
         };
     }
 

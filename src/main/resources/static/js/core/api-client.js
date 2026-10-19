@@ -5,9 +5,10 @@ export const apiClient = {
     async request(endpoint, options = {}) {
         const url = `${CONFIG.API_BASE_URL}${endpoint}`;
         
+        const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
         const headers = {
-            'Content-Type': 'application/json',
             'Accept': 'application/json',
+            ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
             ...options.headers
         };
 
@@ -21,7 +22,7 @@ export const apiClient = {
             headers
         };
 
-        if (options.body && typeof options.body === 'object') {
+        if (options.body && typeof options.body === 'object' && !isFormData) {
             config.body = JSON.stringify(options.body);
         }
 

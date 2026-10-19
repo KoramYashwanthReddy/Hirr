@@ -5,8 +5,40 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 @Component
 public class WorkflowCatalog {
-    private final Set<EventType> supportedTriggers = Set.of(EventType.APPLICATION_CREATED, EventType.APPLICATION_STATUS_CHANGED, EventType.INTERVIEW_CREATED, EventType.INTERVIEW_RESCHEDULED, EventType.INTERVIEW_CANCELLED, EventType.INTERVIEW_COMPLETED, EventType.INTERVIEW_NO_SHOW);
-    private final Set<ActionType> supportedActions = Set.of(ActionType.CREATE_NOTIFICATION, ActionType.SEND_EMAIL);
+    private final Set<EventType> supportedTriggers = Set.of(
+            EventType.APPLICATION_CREATED,
+            EventType.APPLICATION_STATUS_CHANGED,
+            EventType.INTERVIEW_CREATED,
+            EventType.INTERVIEW_RESCHEDULED,
+            EventType.INTERVIEW_CANCELLED,
+            EventType.INTERVIEW_COMPLETED,
+            EventType.INTERVIEW_NO_SHOW,
+            EventType.INTERVIEW_REMINDER_DUE,
+            EventType.INTERVIEW_FEEDBACK_OVERDUE,
+            EventType.INTERVIEW_FOLLOWUP_REQUIRED,
+            EventType.CALENDAR_EVENT_CREATED,
+            EventType.CALENDAR_EVENT_UPDATED,
+            EventType.CALENDAR_EVENT_RESCHEDULED,
+            EventType.CALENDAR_EVENT_CANCELLED,
+            EventType.CALENDAR_EVENT_DELETED,
+            EventType.CALENDAR_PARTICIPANT_ADDED,
+            EventType.CALENDAR_PARTICIPANT_REMOVED,
+            EventType.CALENDAR_INVITATION_ACCEPTED,
+            EventType.CALENDAR_INVITATION_DECLINED,
+            EventType.CALENDAR_REMINDER_DUE,
+            EventType.CALENDAR_FOLLOWUP_DUE,
+            EventType.CALENDAR_SYNC_FAILED,
+            EventType.CALENDAR_SYNC_CONFLICT_DETECTED
+    );
+    private final Set<ActionType> supportedActions = Set.of(
+            ActionType.CREATE_NOTIFICATION,
+            ActionType.SEND_EMAIL,
+            ActionType.SYNC_CALENDAR,
+            ActionType.SCHEDULE_FOLLOW_UP_EVENT,
+            ActionType.CREATE_FOLLOWUP_TASK,
+            ActionType.TRIGGER_WEBHOOK,
+            ActionType.SEND_CALENDAR_REMINDER
+    );
     public boolean supports(EventType value) { return supportedTriggers.contains(value); }
     public boolean supports(ActionType value) { return supportedActions.contains(value); }
     public Set<EventType> triggers() { return supportedTriggers; }

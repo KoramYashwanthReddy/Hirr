@@ -353,6 +353,7 @@ public class VerificationWorkflowConfigServiceImpl implements VerificationWorkfl
     }
 
     @Override
+    @Transactional(readOnly = true)
     public WorkflowConfigurationDto previewWorkflow(String companyType, String jurisdiction, String registrationType) {
         WorkflowConfigurationDto active = getActiveWorkflow();
         // Evaluate applicability rules on copy

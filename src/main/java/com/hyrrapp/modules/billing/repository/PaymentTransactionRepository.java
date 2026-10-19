@@ -4,7 +4,9 @@ import com.hyrrapp.modules.billing.entity.PaymentProviderType;
 import com.hyrrapp.modules.billing.entity.PaymentTransactionEntity;
 import com.hyrrapp.modules.billing.entity.PlanAudience;
 import com.hyrrapp.modules.billing.entity.TransactionStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -15,9 +17,24 @@ import java.util.Optional;
 
 @Repository
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransactionEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM PaymentTransactionEntity t WHERE t.id = :id")
+    Optional<PaymentTransactionEntity> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM PaymentTransactionEntity t WHERE t.providerPaymentId = :providerPaymentId")
+    Optional<PaymentTransactionEntity> findByProviderPaymentIdForUpdate(@Param("providerPaymentId") String providerPaymentId);
+
     Optional<PaymentTransactionEntity> findByTransactionNo(String transactionNo);
     Optional<PaymentTransactionEntity> findByProviderOrderId(String providerOrderId);
     Optional<PaymentTransactionEntity> findByProviderPaymentId(String providerPaymentId);
+    Optional<PaymentTransactionEntity> findByProviderAndProviderOrderId(PaymentProviderType provider, String providerOrderId);
+    List<PaymentTransactionEntity> findByBillingAccountId(Long billingAccountId);
+    List<PaymentTransactionEntity> findByBillingAccountIdOrderByCreatedAtDesc(Long billingAccountId);
+    Optional<PaymentTransactionEntity> findByIdempotencyKeyAndBillingAccountId(String idempotencyKey, Long billingAccountId);
+    List<PaymentTransactionEntity> findBySubscriptionId(Long subscriptionId);
+    List<PaymentTransactionEntity> findByCustomerIdAndCustomerType(Long customerId, PlanAudience customerType);
     List<PaymentTransactionEntity> findByStatus(TransactionStatus status);
     List<PaymentTransactionEntity> findTop10ByOrderByCreatedAtDesc();
     long countByStatus(TransactionStatus status);
@@ -55,15 +72,18 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
            "(:status IS NULL OR t.status = :status) AND " +
            "(:customerType IS NULL OR t.customerType = :customerType) AND " +
            "(:provider IS NULL OR t.provider = :provider) AND " +
-           "(:search IS NULL OR :search = '' OR " +
-           " LOWER(t.transactionNo) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " LOWER(COALESCE(t.providerPaymentId, '')) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " LOWER(COALESCE(t.providerOrderId, '')) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           "(:search IS NULL OR " +
+           " LOWER(t.transactionNo) LIKE :search OR " +
+           " LOWER(COALESCE(t.providerPaymentId, '')) LIKE :search OR " +
+           " LOWER(COALESCE(t.providerOrderId, '')) LIKE :search) " +
            "ORDER BY t.createdAt DESC")
     List<PaymentTransactionEntity> filterTransactions(
             @Param("status") TransactionStatus status,
             @Param("customerType") PlanAudience customerType,
             @Param("provider") PaymentProviderType provider,
             @Param("search") String search);
+
+    List<PaymentTransactionEntity> findByTransactionType(com.hyrrapp.modules.billing.entity.TransactionType transactionType);
+    List<PaymentTransactionEntity> findByTransactionTypeAndCreatedAtBetween(com.hyrrapp.modules.billing.entity.TransactionType transactionType, java.time.LocalDateTime startDate, java.time.LocalDateTime endDate);
 }
 

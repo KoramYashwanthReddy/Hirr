@@ -21,4 +21,20 @@ public interface CalendarConnectionRepository extends JpaRepository<CalendarConn
     Optional<CalendarConnection> findByUserIdAndProviderAndStatus(Long userId, CalendarProvider provider, CalendarConnectionStatus status);
 
     boolean existsByUserIdAndProviderAndStatus(Long userId, CalendarProvider provider, CalendarConnectionStatus status);
+
+    long countByStatus(CalendarConnectionStatus status);
+
+    long countByProvider(CalendarProvider provider);
+
+    long countByProviderAndStatus(CalendarProvider provider, CalendarConnectionStatus status);
+
+    List<CalendarConnection> findByProvider(CalendarProvider provider);
+
+    List<CalendarConnection> findByStatus(CalendarConnectionStatus status);
+
+    List<CalendarConnection> findByProviderAndStatus(CalendarProvider provider, CalendarConnectionStatus status);
+
+    List<CalendarConnection> findByStatusAndSyncEnabledTrue(CalendarConnectionStatus status);
+
+    long countByLastSyncErrorIsNotNull();
 }

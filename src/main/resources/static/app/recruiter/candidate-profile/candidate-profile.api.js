@@ -26,5 +26,19 @@ export const candidateProfileApi = {
                 ]
             };
         }
+    },
+
+    /**
+     * Retrieves professionals similar to this candidate (Module 18).
+     */
+    async getSimilarCandidates(id, page = 0, size = 5) {
+        try {
+            const res = await apiClient.request(`/api/v1/recommendations/candidates/${id}/similar?page=${page}&size=${size}`);
+            if (res && res.data) return res.data;
+            return res;
+        } catch (e) {
+            console.error(`Failed to load similar candidates for #${id}:`, e);
+            return { content: [] };
+        }
     }
 };

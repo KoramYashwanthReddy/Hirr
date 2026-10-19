@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Calendar & Schedules — HirrApp Company Owner</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <!-- Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem('hyrr_access_token') || 
+                        localStorage.getItem('auth_token') || 
+                        localStorage.getItem('token');
+            if (!token) window.location.replace('/auth/login/');
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Global Styles & Layout Components -->
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/notifications/notifications.css">
+    <link rel="stylesheet" href="/app/company-owner/layout/profile-menu/profile-menu.css">
+    <link rel="stylesheet" href="/css/calendar/shared-calendar.css">
+</head>
+<body class="co-body">
+
+    <div class="co-app-layout">
+        <!-- Reusable Left Sidebar Component Mount -->
+        <aside class="co-sidebar" id="co-sidebar"></aside>
+
+        <!-- Main Content Area -->
+        <div class="co-main-wrapper">
+            <!-- Reusable Topbar Header Mount -->
+            <header class="co-topbar" id="co-topbar"></header>
+
+            <!-- Calendar Page Content Body -->
+            <main class="co-content-body" style="padding: 24px 32px;">
+                <div id="co-calendar-mount"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        import { initSidebar } from '/app/company-owner/layout/sidebar/sidebar.js';
+        import { initTopbar } from '/app/company-owner/layout/topbar/topbar.js';
+        import { CalendarView } from '/js/calendar/calendar-view.js';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initSidebar();
+            initTopbar();
+
+            CalendarView.mount('#co-calendar-mount', {
+                role: 'COMPANY_OWNER',
+                title: 'Company Recruitment & Team Calendar',
+                showCreate: true,
+                showSharing: true
+            });
+        });
+    </script>
+</body>
+</html>

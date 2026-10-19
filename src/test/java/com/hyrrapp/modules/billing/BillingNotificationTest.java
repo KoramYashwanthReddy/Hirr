@@ -57,6 +57,9 @@ class BillingNotificationTest {
     @Mock
     private SubscriptionPlanRepository subscriptionPlanRepository;
 
+    @Mock
+    private com.hyrrapp.modules.billing.repository.SubscriptionRepository subscriptionRepository;
+
     private BillingNotificationService billingNotificationService;
 
     @BeforeEach
@@ -67,7 +70,8 @@ class BillingNotificationTest {
                 auditLogService,
                 companyRepository,
                 userRepository,
-                subscriptionPlanRepository
+                subscriptionPlanRepository,
+                subscriptionRepository
         );
     }
 
