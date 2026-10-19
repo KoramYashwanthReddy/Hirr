@@ -48,6 +48,9 @@ public class ProfileServiceImpl implements ProfileService {
     private final com.hyrrapp.modules.notification.service.NotificationService notificationService;
     private final com.hyrrapp.modules.follow.service.ProfileIdentityService profileIdentityService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.service.ProfilePrivacyService profilePrivacyService;
+
     private void notifyProfileUpdate(User user, String sectionName) {
         if (user == null || notificationService == null) return;
         try {
@@ -90,54 +93,59 @@ public class ProfileServiceImpl implements ProfileService {
 
         FullProfileResponse response = buildFullProfileResponse(user, profile);
 
-        // Privacy & Visibility Enforcement (Module 03)
         boolean isSelf = viewerPrincipal != null && viewerPrincipal.getId() != null && viewerPrincipal.getId().equals(userId);
-        boolean isPrivileged = viewerPrincipal != null && viewerPrincipal.getAuthorities() != null &&
-                viewerPrincipal.getAuthorities().stream().anyMatch(a ->
-                        a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_SUPER_ADMIN"));
 
-        if (!isSelf && !isPrivileged) {
-            // 1. Redact Private PII / direct personal contact
-            response.setEmail(null);
-            response.setPhone(null);
-            response.setPhoneType(null);
-            response.setBirthdayMonth(null);
-            response.setBirthdayDay(null);
-            response.setInstantMessaging(null);
+        // Privacy & Visibility Enforcement (Module 15 & Module 03)
+        if (profilePrivacyService != null) {
+            response = profilePrivacyService.filterProfileResponse(response, user, viewerPrincipal);
+        } else {
+            boolean isPrivileged = viewerPrincipal != null && viewerPrincipal.getAuthorities() != null &&
+                    viewerPrincipal.getAuthorities().stream().anyMatch(a ->
+                            a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_SUPER_ADMIN"));
 
-            // 2. Enforce profile publicVisibility preference
-            boolean isPublic = profile.getPublicVisibility() == null || Boolean.TRUE.equals(profile.getPublicVisibility());
-            if (!isPublic) {
-                // Private candidate profile: hide career history and detailed section lists
-                response.setAboutSummary("This user's profile is private.");
-                response.setExperiences(Collections.emptyList());
-                response.setEducations(Collections.emptyList());
-                response.setCertifications(Collections.emptyList());
-                response.setProjects(Collections.emptyList());
-                response.setSkills(Collections.emptyList());
-                response.setVolunteers(Collections.emptyList());
-                response.setHonors(Collections.emptyList());
-                response.setPublications(Collections.emptyList());
-                response.setPatents(Collections.emptyList());
-                response.setTestScores(Collections.emptyList());
-                response.setCourses(Collections.emptyList());
-                response.setOrganizations(Collections.emptyList());
-                response.setCauses(Collections.emptyList());
-                response.setCareerBreaks(Collections.emptyList());
-                response.setDocuments(Collections.emptyList());
-                response.setJobPreferences(null);
-                response.setCareerGoals(Collections.emptyList());
-            } else {
-                // By default, public profile visitors do not see private uploaded documents (Module 08)
-                response.setDocuments(Collections.emptyList());
-                // Module 09: Redact sensitive compensation, notice period, contact phone, and availability notes
-                if (response.getJobPreferences() != null) {
-                    response.getJobPreferences().setSalaryMin(null);
-                    response.getJobPreferences().setSalaryMax(null);
-                    response.getJobPreferences().setExpectedSalary(null);
-                    response.getJobPreferences().setNoticePeriod(null);
-                    response.getJobPreferences().setContactPhone(null);
-                    response.getJobPreferences().setAvailabilityNotes(null);
+            if (!isSelf && !isPrivileged) {
+                // 1. Redact Private PII / direct personal contact
+                response.setEmail(null);
+                response.setPhone(null);
+                response.setPhoneType(null);
+                response.setBirthdayMonth(null);
+                response.setBirthdayDay(null);
+                response.setInstantMessaging(null);
+
+                // 2. Enforce profile publicVisibility preference
+                boolean isPublic = profile.getPublicVisibility() == null || Boolean.TRUE.equals(profile.getPublicVisibility());
+                if (!isPublic) {
+                    // Private candidate profile: hide career history and detailed section lists
+                    response.setAboutSummary("This user's profile is private.");
+                    response.setExperiences(Collections.emptyList());
+                    response.setEducations(Collections.emptyList());
+                    response.setCertifications(Collections.emptyList());
+                    response.setProjects(Collections.emptyList());
+                    response.setSkills(Collections.emptyList());
+                    response.setVolunteers(Collections.emptyList());
+                    response.setHonors(Collections.emptyList());
+                    response.setPublications(Collections.emptyList());
+                    response.setPatents(Collections.emptyList());
+                    response.setTestScores(Collections.emptyList());
+                    response.setCourses(Collections.emptyList());
+                    response.setOrganizations(Collections.emptyList());
+                    response.setCauses(Collections.emptyList());
+                    response.setCareerBreaks(Collections.emptyList());
+                    response.setDocuments(Collections.emptyList());
+                    response.setJobPreferences(null);
+                    response.setCareerGoals(Collections.emptyList());
+                } else {
+                    // By default, public profile visitors do not see private uploaded documents (Module 08)
+                    response.setDocuments(Collections.emptyList());
+                    // Module 09: Redact sensitive compensation, notice period, contact phone, and availability notes
+                    if (response.getJobPreferences() != null) {
+                        response.getJobPreferences().setSalaryMin(null);
+                        response.getJobPreferences().setSalaryMax(null);
+                        response.getJobPreferences().setExpectedSalary(null);
+                        response.getJobPreferences().setNoticePeriod(null);
+                        response.getJobPreferences().setContactPhone(null);
+                        response.getJobPreferences().setAvailabilityNotes(null);
+                    }
                 }
             }
         }
@@ -1281,8 +1289,21 @@ public class ProfileServiceImpl implements ProfileService {
         User user = findUserByEmail(email);
         UserDocument doc = userDocumentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("UserDocument", "id", id));
-        if (!doc.getUser().getId().equals(user.getId())) {
-            throw new AccessDeniedException("You do not have permission to download this document");
+        boolean isOwner = doc.getUser().getId().equals(user.getId());
+        boolean isAdmin = user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN ||
+                user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN;
+
+        if (!isOwner && !isAdmin) {
+            boolean isRecruiter = user.getRole() == com.hyrrapp.modules.auth.entity.Role.RECRUITER ||
+                    user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_ADMIN ||
+                    user.getRole() == com.hyrrapp.modules.auth.entity.Role.COMPANY_OWNER;
+            boolean showResumes = false;
+            if (profilePrivacyService != null) {
+                showResumes = profilePrivacyService.getOrCreatePrivacy(doc.getUser()).isShowResumes();
+            }
+            if (!isRecruiter || !showResumes) {
+                throw new AccessDeniedException("You do not have permission to download this document");
+            }
         }
 
         return documentStorageService.retrieveDocument(doc.getStorageReference());

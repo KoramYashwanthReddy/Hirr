@@ -39,6 +39,9 @@ public class CandidateSearchServiceImpl implements CandidateSearchService {
     private final SkillRepository skillRepository;
     private final UserSearchHistoryRepository searchHistoryRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository userProfilePrivacyRepository;
+
     private static final List<TemplateSearchResultDto> TEMPLATE_CATALOG = List.of(
             TemplateSearchResultDto.builder()
                     .key("executive-modern")
@@ -326,6 +329,16 @@ public class CandidateSearchServiceImpl implements CandidateSearchService {
         Page<User> usersPage = userRepository.searchNonDeletedUsers(q, pageable);
 
         List<PeopleSearchResultDto> dtos = usersPage.getContent().stream()
+                .filter(u -> {
+                    if (userProfilePrivacyRepository != null) {
+                        return userProfilePrivacyRepository.findByUserId(u.getId())
+                                .map(p -> p.getVisibilityMode() != com.hyrrapp.modules.user.entity.ProfileVisibilityMode.PRIVATE)
+                                .orElse(true);
+                    }
+                    return userProfileRepository.findByUserId(u.getId())
+                            .map(p -> p.getPublicVisibility() == null || Boolean.TRUE.equals(p.getPublicVisibility()))
+                            .orElse(true);
+                })
                 .map(u -> {
                     Optional<UserProfile> profileOpt = userProfileRepository.findByUserId(u.getId());
                     String headline = profileOpt.map(UserProfile::getHeadline).orElse("Professional Specialist");

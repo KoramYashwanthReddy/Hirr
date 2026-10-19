@@ -22,6 +22,7 @@ import { initActiveSessionsForm } from './forms/active-sessions/active-sessions.
 import { initRememberedDevicesForm } from './forms/remembered-devices/remembered-devices.js';
 import { initTwoFactorForm } from './forms/two-factor/two-factor.js';
 import { initRecommendationPreferencesForm } from './forms/recommendation-preferences/recommendation-preferences.js';
+import { initPublicProfileSettingsForm } from './forms/public-profile-settings/public-profile-settings.js';
 
 let currentActiveTabId = 'sec-account';
 
@@ -144,6 +145,7 @@ function setupFormSubViews() {
     initRememberedDevicesForm(() => restoreMainAccountSection());
     initTwoFactorForm(() => restoreMainAccountSection());
     initRecommendationPreferencesForm(() => restoreMainAccountSection());
+    initPublicProfileSettingsForm();
 }
 
 function setupSettingRowInteractions() {
@@ -272,6 +274,11 @@ function setupSettingRowInteractions() {
 
             if (action === 'two-factor') {
                 showSubView('subview-two-factor');
+                return;
+            }
+
+            if (action === 'public-profile-settings') {
+                showSubView('subview-public-profile-settings');
                 return;
             }
 

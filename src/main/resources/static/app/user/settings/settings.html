@@ -646,6 +646,211 @@
                 </div>
             </section>
 
+            <!-- FORM SUB-VIEW 0: Public Profile & Section Privacy Settings (Module 15) -->
+            <div id="subview-public-profile-settings" class="st-subview-panel" style="display: none;">
+                <button type="button" class="st-back-link" id="btn-back-public-profile">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>Back to Visibility</span>
+                </button>
+
+                <div class="st-subview-card">
+                    <div class="st-privacy-head">
+                        <h2 class="st-subview-title">Public profile & section privacy</h2>
+                        <p class="st-subview-desc">Control how your personal profile, individual career sections, contact details, and resumes appear to other members, recruiters, and public visitors.</p>
+                    </div>
+
+                    <div id="pps-feedback" class="st-alert-box" style="display: none;"></div>
+
+                    <!-- 1. OVERALL PROFILE VISIBILITY MODE -->
+                    <div class="st-form-section">
+                        <h4 class="st-form-sec-title">Overall profile visibility</h4>
+                        <p class="st-form-sec-hint" style="color: #64748B; font-size: 13px; margin-bottom: 12px;">Choose who can view your profile on HirrApp.</p>
+                        
+                        <div class="st-radio-list">
+                            <label class="st-radio-label" style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; cursor: pointer;">
+                                <input type="radio" name="pps_visibility_mode" value="PUBLIC" checked style="margin-top: 3px;">
+                                <div>
+                                    <strong style="color: #1E293B; display: block; font-size: 14px;">Public (Recommended)</strong>
+                                    <span style="color: #64748B; font-size: 13px;">Visible to anyone on or off HirrApp, including search engines and public visitors.</span>
+                                </div>
+                            </label>
+
+                            <label class="st-radio-label" style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; cursor: pointer;">
+                                <input type="radio" name="pps_visibility_mode" value="AUTHENTICATED" style="margin-top: 3px;">
+                                <div>
+                                    <strong style="color: #1E293B; display: block; font-size: 14px;">HirrApp Members Only</strong>
+                                    <span style="color: #64748B; font-size: 13px;">Visible only to signed-in HirrApp users. Public crawlers and visitors must log in to view.</span>
+                                </div>
+                            </label>
+
+                            <label class="st-radio-label" style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; cursor: pointer;">
+                                <input type="radio" name="pps_visibility_mode" value="PRIVATE" style="margin-top: 3px;">
+                                <div>
+                                    <strong style="color: #1E293B; display: block; font-size: 14px;">Private (Only You & Admins)</strong>
+                                    <span style="color: #64748B; font-size: 13px;">Completely hidden from other users, recruiters, and searches. Only you and platform admins can access.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 2. CONTACT INFORMATION PRIVACY -->
+                    <div class="st-form-section" style="border-top: 1px solid #E2E8F0; padding-top: 20px; margin-top: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <div>
+                                <h4 class="st-form-sec-title" style="margin-bottom: 4px;">Contact details visibility</h4>
+                                <p style="color: #64748B; font-size: 13px; margin: 0;">Protect your direct personal contact information.</p>
+                            </div>
+                            <label class="st-switch">
+                                <input type="checkbox" id="pps_show_contact_info">
+                                <span class="st-slider round"></span>
+                            </label>
+                        </div>
+
+                        <div id="pps-contact-subtoggles" style="margin-top: 14px; padding-left: 16px; border-left: 2px solid #E2E8F0; display: flex; flex-direction: column; gap: 10px;">
+                            <label style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #334155; cursor: pointer;">
+                                <span>Email address</span>
+                                <input type="checkbox" id="pps_show_email">
+                            </label>
+                            <label style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #334155; cursor: pointer;">
+                                <span>Phone number</span>
+                                <input type="checkbox" id="pps_show_phone">
+                            </label>
+                            <label style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #334155; cursor: pointer;">
+                                <span>City and state location</span>
+                                <input type="checkbox" id="pps_show_address">
+                            </label>
+                            <label style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #334155; cursor: pointer;">
+                                <span>Birthday</span>
+                                <input type="checkbox" id="pps_show_birthday">
+                            </label>
+                            <label style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #334155; cursor: pointer;">
+                                <span>Instant messaging handle</span>
+                                <input type="checkbox" id="pps_show_instant_messaging">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 3. SECTION-LEVEL PRIVACY -->
+                    <div class="st-form-section" style="border-top: 1px solid #E2E8F0; padding-top: 20px; margin-top: 20px;">
+                        <h4 class="st-form-sec-title">Profile sections visibility</h4>
+                        <p style="color: #64748B; font-size: 13px; margin-bottom: 14px;">Toggle which sections are visible when your profile is viewed.</p>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
+                            <label class="pps-toggle-row">
+                                <span>Headline & Current Position</span>
+                                <input type="checkbox" id="pps_show_headline" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>About Summary</span>
+                                <input type="checkbox" id="pps_show_summary" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Experience / Employment History</span>
+                                <input type="checkbox" id="pps_show_experience" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Education</span>
+                                <input type="checkbox" id="pps_show_education" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Skills</span>
+                                <input type="checkbox" id="pps_show_skills" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Projects</span>
+                                <input type="checkbox" id="pps_show_projects" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Certifications</span>
+                                <input type="checkbox" id="pps_show_certifications" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Honors & Awards</span>
+                                <input type="checkbox" id="pps_show_honors" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Publications</span>
+                                <input type="checkbox" id="pps_show_publications" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Patents</span>
+                                <input type="checkbox" id="pps_show_patents" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Courses</span>
+                                <input type="checkbox" id="pps_show_courses" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Volunteer Experience</span>
+                                <input type="checkbox" id="pps_show_volunteer" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Test Scores</span>
+                                <input type="checkbox" id="pps_show_test_scores" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Organizations</span>
+                                <input type="checkbox" id="pps_show_organizations" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Causes</span>
+                                <input type="checkbox" id="pps_show_causes" checked>
+                            </label>
+                            <label class="pps-toggle-row">
+                                <span>Career Breaks</span>
+                                <input type="checkbox" id="pps_show_career_breaks" checked>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 4. RESUMES & CAREER PREFERENCES -->
+                    <div class="st-form-section" style="border-top: 1px solid #E2E8F0; padding-top: 20px; margin-top: 20px;">
+                        <h4 class="st-form-sec-title">Resumes, documents & recruiter signals</h4>
+                        <p style="color: #64748B; font-size: 13px; margin-bottom: 14px;">Govern access to uploaded resumes and job search preferences.</p>
+
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <label class="pps-toggle-row">
+                                <div>
+                                    <strong>Show Resumes & Documents</strong>
+                                    <div style="font-size: 12px; color: #64748B;">Allow authenticated members and recruiters to view and download your uploaded resumes.</div>
+                                </div>
+                                <input type="checkbox" id="pps_show_resumes">
+                            </label>
+
+                            <label class="pps-toggle-row">
+                                <div>
+                                    <strong>Show Career & Job Preferences</strong>
+                                    <div style="font-size: 12px; color: #64748B;">Allow verified recruiters to view desired titles, salary expectations, and work modes.</div>
+                                </div>
+                                <input type="checkbox" id="pps_show_job_preferences">
+                            </label>
+
+                            <label class="pps-toggle-row">
+                                <div>
+                                    <strong>Open to Work Signal (Recruiter Signal)</strong>
+                                    <div style="font-size: 12px; color: #64748B;">Flag to enterprise hiring teams and recruiters that you are actively seeking opportunities.</div>
+                                </div>
+                                <input type="checkbox" id="pps_recruiter_signal" checked>
+                            </label>
+
+                            <label class="pps-toggle-row">
+                                <div>
+                                    <strong>Share Profile Updates with Network</strong>
+                                    <div style="font-size: 12px; color: #64748B;">Notify your connections and followers when you update your work history or education.</div>
+                                </div>
+                                <input type="checkbox" id="pps_share_updates" checked>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- ACTION BUTTONS -->
+                    <div style="display: flex; gap: 12px; margin-top: 28px; padding-top: 20px; border-top: 1px solid #E2E8F0;">
+                        <button type="button" class="st-btn-agree-save" id="btn-save-privacy-settings" style="flex: 1;">Save privacy settings</button>
+                        <button type="button" class="st-btn-outline-pill" id="btn-cancel-privacy-settings" style="width: 120px;">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- FORM SUB-VIEW 1: Demographic Info -->
             <div id="subview-demographic-info" class="st-subview-panel" style="display:none;">
                 <button type="button" class="st-back-link" id="btn-back-demographic">

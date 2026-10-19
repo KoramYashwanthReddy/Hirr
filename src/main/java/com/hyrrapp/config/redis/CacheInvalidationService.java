@@ -32,6 +32,16 @@ public class CacheInvalidationService {
         log.debug("Invalidated user dashboard cache for userId {}", userId);
     }
 
+    public void invalidateUserProfile(Long userId) {
+        if (userId == null) return;
+        invalidateUserDashboard(userId);
+        invalidateCandidateCache(null, userId);
+        invalidateCandidateDiscovery(null);
+        clearSpringCache("hirr_candidates");
+        clearSpringCache("hirr_dashboard");
+        log.debug("Invalidated personal profile and candidate discovery caches for userId {}", userId);
+    }
+
     public void invalidateCompanyDashboard(Long companyId) {
         if (companyId == null) return;
         cacheService.delete(redisKeyService.getCompanyDashboardKey(companyId));

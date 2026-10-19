@@ -22,7 +22,7 @@ To maintain repository cleanliness and organizational consistency:
 
 ---
 
-## Directory Index: Modules 01–10 (Completed)
+## Directory Index: Modules 01–15 (Completed)
 
 | Module | Title | Documentation File | Status |
 |:---:|:---|:---|:---:|
@@ -40,14 +40,14 @@ To maintain repository cleanliness and organizational consistency:
 | **12** | Public Company Profile, Employer Branding and Company Careers Page | [HIRRAPP_PROFILES_MODULE_12_PUBLIC_COMPANY_PROFILE_CAREERS_PAGE_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_12_PUBLIC_COMPANY_PROFILE_CAREERS_PAGE_IMPLEMENTATION.md) | Completed |
 | **13** | Company-Specific Member Work Profiles and Professional Identity | [HIRRAPP_PROFILES_MODULE_13_COMPANY_MEMBER_WORK_PROFILES_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_13_COMPANY_MEMBER_WORK_PROFILES_IMPLEMENTATION.md) | Completed |
 | **14** | Company Membership Management, Active Context & Switcher | [HIRRAPP_PROFILES_MODULE_14_COMPANY_MEMBERSHIP_ACTIVE_CONTEXT_SWITCHER_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_14_COMPANY_MEMBERSHIP_ACTIVE_CONTEXT_SWITCHER_IMPLEMENTATION.md) | Completed |
+| **15** | Personal Profile Visibility, Section-Level Privacy & Contact Privacy | [HIRRAPP_PROFILES_MODULE_15_PERSONAL_PROFILE_VISIBILITY_SECTION_PRIVACY_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_15_PERSONAL_PROFILE_VISIBILITY_SECTION_PRIVACY_IMPLEMENTATION.md) | Completed |
 
 ---
 
-## Roadmap: Upcoming Modules (Modules 15–28)
+## Roadmap: Upcoming Modules (Modules 16–28)
 
 Future implementation reports must be placed in `docs/profiles/`:
 
-- **Module 15:** Candidate Public Profile, Vanity URL & SEO Optimization
 - **Module 16:** Candidate Profile Privacy, Recruiter Visibility & Signal Controls
 - **Module 17:** Profile Verification, Skill Assessments & Credential Authentication
 - **Module 18:** Company Business Verification & Organizational Trust Scoring

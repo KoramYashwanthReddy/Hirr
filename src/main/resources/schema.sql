@@ -7528,3 +7528,44 @@ CREATE TABLE IF NOT EXISTS company_media (
 
 CREATE INDEX IF NOT EXISTS idx_company_media_company_id ON company_media (company_id)^^^
 CREATE INDEX IF NOT EXISTS idx_company_media_published ON company_media (company_id, is_published, display_order)^^^
+
+-- 88.5 Personal Profile Visibility, Section-Level Privacy & Contact Privacy (Module 15)
+CREATE TABLE IF NOT EXISTS user_profile_privacies (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    visibility_mode VARCHAR(30) NOT NULL DEFAULT 'PUBLIC',
+    show_contact_info BOOLEAN NOT NULL DEFAULT FALSE,
+    show_email BOOLEAN NOT NULL DEFAULT FALSE,
+    show_phone BOOLEAN NOT NULL DEFAULT FALSE,
+    show_address BOOLEAN NOT NULL DEFAULT FALSE,
+    show_birthday BOOLEAN NOT NULL DEFAULT FALSE,
+    show_instant_messaging BOOLEAN NOT NULL DEFAULT FALSE,
+    show_headline BOOLEAN NOT NULL DEFAULT TRUE,
+    show_summary BOOLEAN NOT NULL DEFAULT TRUE,
+    show_experience BOOLEAN NOT NULL DEFAULT TRUE,
+    show_education BOOLEAN NOT NULL DEFAULT TRUE,
+    show_skills BOOLEAN NOT NULL DEFAULT TRUE,
+    show_projects BOOLEAN NOT NULL DEFAULT TRUE,
+    show_certifications BOOLEAN NOT NULL DEFAULT TRUE,
+    show_honors BOOLEAN NOT NULL DEFAULT TRUE,
+    show_publications BOOLEAN NOT NULL DEFAULT TRUE,
+    show_patents BOOLEAN NOT NULL DEFAULT TRUE,
+    show_courses BOOLEAN NOT NULL DEFAULT TRUE,
+    show_volunteer BOOLEAN NOT NULL DEFAULT TRUE,
+    show_test_scores BOOLEAN NOT NULL DEFAULT TRUE,
+    show_organizations BOOLEAN NOT NULL DEFAULT TRUE,
+    show_causes BOOLEAN NOT NULL DEFAULT TRUE,
+    show_career_breaks BOOLEAN NOT NULL DEFAULT TRUE,
+    show_job_preferences BOOLEAN NOT NULL DEFAULT FALSE,
+    show_resumes BOOLEAN NOT NULL DEFAULT FALSE,
+    show_network BOOLEAN NOT NULL DEFAULT TRUE,
+    recruiter_signal BOOLEAN NOT NULL DEFAULT TRUE,
+    share_updates BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_user_profile_privacies_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_profile_privacies_user_id ON user_profile_privacies (user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_user_profile_privacies_mode ON user_profile_privacies (visibility_mode)^^^
+
