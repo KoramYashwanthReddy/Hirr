@@ -23,14 +23,25 @@
     <link rel="stylesheet" href="/css/reset.css">
     <link rel="stylesheet" href="/css/variables.css">
     <link rel="stylesheet" href="/app/user/style.css">
+    <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="billing.css">
 </head>
 <body class="bc-body">
 
-    <!-- App Topbar Placeholder -->
-    <header class="app-topbar" id="app-topbar"></header>
+    <!-- Top Navigation Header Component -->
+    <div id="user-topbar"></div>
 
     <main class="bc-container">
+        <!-- Breadcrumbs Navigation -->
+        <nav class="bc-breadcrumbs" aria-label="Breadcrumb">
+            <a href="/app/user/dashboard/dashboard.html">Home</a>
+            <span>/</span>
+            <a href="/app/user/settings/settings.html">Settings</a>
+            <span>/</span>
+            <span class="active">Billing &amp; Invoices</span>
+        </nav>
+
         <!-- Page Header & Account Switcher -->
         <div class="bc-header-wrap">
             <div>
@@ -209,6 +220,9 @@
             </div>
         </section>
     </main>
+
+    <!-- Footer Component Placeholder -->
+    <div id="user-footer"></div>
 
     <!-- Invoice Detail Modal (Immutable Snapshot) -->
     <div class="bc-modal-backdrop" id="modal-invoice-detail" role="dialog" aria-modal="true" aria-labelledby="modal-inv-title">

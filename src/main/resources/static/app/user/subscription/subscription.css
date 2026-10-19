@@ -17,7 +17,7 @@
     --sub-text-muted: #64748B;
     --sub-border: #E2E8F0;
     --sub-card-bg: #FFFFFF;
-    --sub-bg: #F8FAFC;
+    --sub-bg: var(--usr-bg, #F4F2EE);
     --sub-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     --sub-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
     --sub-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
@@ -284,6 +284,18 @@ body.sub-body {
     height: 6px;
     border-radius: 50%;
     background: #EF4444;
+}
+
+.sub-badge-status.none {
+    background: #EFF6FF;
+    color: #1E40AF;
+}
+.sub-badge-status.none::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #0A66C2;
 }
 
 .sub-badge-status.expired, .sub-badge-status.canceled {

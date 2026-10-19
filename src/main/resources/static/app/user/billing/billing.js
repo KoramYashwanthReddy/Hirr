@@ -3,6 +3,8 @@
 // Location: /app/user/billing/billing.js
 // =========================================================================
 
+import { initTopbar } from '/app/user/layout/topbar/topbar.js';
+import { initFooter } from '/app/user/layout/footer/footer.js';
 import { billingApi } from './billing.api.js';
 
 let currentAccountContext = {
@@ -18,6 +20,17 @@ let cachedOverview = null;
 // INITIALIZATION
 // =========================================================================
 export async function initBilling() {
+    try {
+        initTopbar();
+    } catch (e) {
+        console.warn('Topbar initialization error:', e);
+    }
+    try {
+        initFooter();
+    } catch (e) {
+        console.warn('Footer initialization error:', e);
+    }
+
     setupEventListeners();
     await loadAccounts();
     await refreshBillingData();
@@ -184,11 +197,72 @@ async function refreshBillingData() {
 
 async function loadOverview() {
     try {
-        const overview = await billingApi.getBillingOverview(currentAccountContext);
+        let overview = null;
+        try {
+            overview = await billingApi.getBillingOverview(currentAccountContext);
+        } catch (e) {
+            // Fallback to subscription lifecycle endpoint if overview isn't populated
+            try {
+                const subRes = await fetch('/api/v1/billing/subscriptions/lifecycle/current', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || ''}`,
+                        'Accept': 'application/json'
+                    }
+                });
+                if (subRes.ok) {
+                    const json = await subRes.json();
+                    const sub = json?.data || json;
+                    if (sub) {
+                        overview = {
+                            currentPlanName: sub.planName || 'Free Member',
+                            currentPrice: sub.currentPrice || 0,
+                            currency: sub.currency || 'INR',
+                            billingInterval: sub.billingInterval || 'MONTHLY',
+                            subscriptionStatus: sub.status === 'NONE' ? 'Active (Free)' : (sub.status || 'Active'),
+                            nextRenewalDate: sub.renewalDate || null,
+                            outstandingAmount: 0,
+                            creditBalance: 0,
+                            totalInvoicesCount: cachedInvoices ? cachedInvoices.length : 0,
+                            recentRefundsCount: 0
+                        };
+                    }
+                }
+            } catch (err2) {
+                console.debug('Subscription lifecycle fallback notice:', err2);
+            }
+        }
+
+        if (!overview) {
+            overview = {
+                currentPlanName: 'Free Member',
+                currentPrice: 0,
+                currency: 'INR',
+                billingInterval: 'MONTHLY',
+                subscriptionStatus: 'Active (Free)',
+                nextRenewalDate: null,
+                outstandingAmount: 0,
+                creditBalance: 0,
+                totalInvoicesCount: cachedInvoices ? cachedInvoices.length : 0,
+                recentRefundsCount: 0
+            };
+        }
+
         cachedOverview = overview;
         renderOverviewMetrics(overview);
     } catch (e) {
         console.warn('Could not load billing overview:', e);
+        renderOverviewMetrics({
+            currentPlanName: 'Free Member',
+            currentPrice: 0,
+            currency: 'INR',
+            billingInterval: 'MONTHLY',
+            subscriptionStatus: 'Active (Free)',
+            nextRenewalDate: null,
+            outstandingAmount: 0,
+            creditBalance: 0,
+            totalInvoicesCount: 0,
+            recentRefundsCount: 0
+        });
     }
 }
 

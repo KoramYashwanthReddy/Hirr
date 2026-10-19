@@ -1,33 +1,72 @@
 /* =========================================================================
    HIRRAPP MODULE 48: CUSTOMER BILLING CENTER & INVOICE CENTER STYLES
+   Location: /app/user/billing/billing.css
+   Designed to match the Hirr User Platform Design System
    ========================================================================= */
 
 :root {
-    --bc-bg: #0f172a;
-    --bc-card-bg: #1e293b;
-    --bc-card-border: rgba(255, 255, 255, 0.08);
-    --bc-text: #f8fafc;
-    --bc-text-muted: #94a3b8;
-    --bc-primary: #3b82f6;
-    --bc-primary-hover: #2563eb;
-    --bc-success: #10b981;
-    --bc-warning: #f59e0b;
-    --bc-danger: #ef4444;
-    --bc-purple: #8b5cf6;
+    --bc-bg: var(--usr-bg, #F4F2EE);
+    --bc-card-bg: var(--usr-card-bg, #FFFFFF);
+    --bc-card-border: var(--usr-border, #E2E8F0);
+    --bc-border-light: var(--usr-border-light, #F1F5F9);
+    --bc-text: var(--usr-text-main, #0F172A);
+    --bc-text-muted: var(--usr-text-muted, #64748B);
+    --bc-primary: #0A66C2;
+    --bc-primary-hover: #004182;
+    --bc-primary-light: #EFF6FF;
+    --bc-success: #10B981;
+    --bc-success-light: #ECFDF5;
+    --bc-warning: #F59E0B;
+    --bc-warning-light: #FFFBEB;
+    --bc-danger: #EF4444;
+    --bc-danger-light: #FEF2F2;
+    --bc-purple: #8B5CF6;
+    --bc-purple-light: #F5F3FF;
+    --bc-radius: 10px;
+    --bc-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+    --bc-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
 }
 
 body.bc-body {
     background-color: var(--bc-bg);
     color: var(--bc-text);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     margin: 0;
     padding: 0;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
 }
 
 .bc-container {
-    max-width: 1200px;
+    max-width: 1120px;
     margin: 0 auto;
-    padding: 2rem 1.5rem 4rem;
+    padding: 24px 20px 80px 20px;
+    box-sizing: border-box;
+}
+
+/* Breadcrumbs Navigation */
+.bc-breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    color: var(--bc-text-muted);
+    margin-bottom: 20px;
+}
+
+.bc-breadcrumbs a {
+    color: var(--bc-text-muted);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.bc-breadcrumbs a:hover {
+    color: var(--bc-primary);
+}
+
+.bc-breadcrumbs span.active {
+    color: var(--bc-text);
+    font-weight: 600;
 }
 
 /* Page Header & Account Selector */
@@ -36,122 +75,138 @@ body.bc-body {
     justify-content: space-between;
     align-items: flex-start;
     flex-wrap: wrap;
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-    padding-bottom: 1.5rem;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
     border-bottom: 1px solid var(--bc-card-border);
 }
 
 .bc-title {
     font-size: 1.75rem;
     font-weight: 700;
-    margin: 0 0 0.5rem;
-    color: #fff;
+    margin: 0 0 6px 0;
+    color: var(--bc-text);
     letter-spacing: -0.02em;
 }
 
 .bc-subtitle {
-    font-size: 0.95rem;
+    font-size: 0.9375rem;
     color: var(--bc-text-muted);
     margin: 0;
+    line-height: 1.5;
 }
 
 .bc-account-selector {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    background: rgba(30, 41, 59, 0.7);
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
+    gap: 10px;
+    background: var(--bc-card-bg);
+    padding: 6px 14px;
+    border-radius: var(--bc-radius);
     border: 1px solid var(--bc-card-border);
+    box-shadow: var(--bc-shadow-sm);
 }
 
 .bc-select {
-    background: #0f172a;
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    padding: 0.5rem 1rem;
+    background: #FFFFFF;
+    color: var(--bc-text);
+    border: 1px solid #CBD5E1;
+    padding: 6px 12px;
     border-radius: 6px;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;
     outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+
 .bc-select:focus {
     border-color: var(--bc-primary);
+    box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.12);
 }
 
 /* Overview Metric Cards Grid */
 .bc-metrics-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1.25rem;
-    margin-bottom: 2.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
 }
 
 .bc-card {
     background: var(--bc-card-bg);
     border: 1px solid var(--bc-card-border);
-    border-radius: 12px;
-    padding: 1.5rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    border-radius: var(--bc-radius);
+    padding: 20px 22px;
+    box-shadow: var(--bc-shadow-sm);
     position: relative;
     overflow: hidden;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bc-card:hover {
+    box-shadow: var(--bc-shadow-md);
 }
 
 .bc-card-label {
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: 0.75rem;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--bc-text-muted);
-    margin-bottom: 0.5rem;
+    margin-bottom: 8px;
 }
 
 .bc-card-value {
-    font-size: 1.6rem;
+    font-size: 1.65rem;
     font-weight: 700;
-    color: #fff;
-    margin-bottom: 0.35rem;
+    color: var(--bc-text);
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
 }
 
 .bc-card-subtext {
-    font-size: 0.85rem;
+    font-size: 0.8125rem;
     color: var(--bc-text-muted);
 }
 
-/* Tabs */
+/* Navigation Tabs across Financial Sections */
 .bc-nav-tabs {
     display: flex;
-    gap: 0.5rem;
-    margin-bottom: 1.5rem;
+    gap: 8px;
+    margin-bottom: 24px;
     border-bottom: 1px solid var(--bc-card-border);
-    padding-bottom: 0.75rem;
+    padding-bottom: 8px;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .bc-tab-btn {
     background: transparent;
     color: var(--bc-text-muted);
-    border: none;
-    padding: 0.65rem 1.25rem;
-    font-size: 0.95rem;
+    border: 1px solid transparent;
+    padding: 8px 16px;
+    font-size: 0.875rem;
     font-weight: 600;
     border-radius: 6px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
     white-space: nowrap;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
 }
 
 .bc-tab-btn:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.05);
+    color: var(--bc-primary);
+    background: rgba(10, 102, 194, 0.06);
 }
 
 .bc-tab-btn.active {
-    color: #fff;
-    background: rgba(59, 130, 246, 0.15);
-    border-color: rgba(59, 130, 246, 0.3);
+    color: var(--bc-primary);
+    background: var(--bc-primary-light);
+    border-color: #BFDBFE;
+    font-weight: 700;
 }
 
 /* Filter Controls Toolbar */
@@ -160,73 +215,85 @@ body.bc-body {
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
+    gap: 12px;
+    margin-bottom: 16px;
 }
 
 .bc-filter-group {
     display: flex;
-    gap: 0.75rem;
+    gap: 10px;
     align-items: center;
     flex-wrap: wrap;
 }
 
 .bc-search-input {
-    background: #0f172a;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #fff;
-    padding: 0.5rem 0.85rem;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: var(--bc-text);
+    padding: 7px 12px;
     border-radius: 6px;
     font-size: 0.875rem;
-    min-width: 240px;
+    min-width: 260px;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+
 .bc-search-input:focus {
     border-color: var(--bc-primary);
     outline: none;
+    box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.12);
 }
 
 /* Tables */
 .bc-table-wrap {
     background: var(--bc-card-bg);
     border: 1px solid var(--bc-card-border);
-    border-radius: 12px;
+    border-radius: var(--bc-radius);
     overflow-x: auto;
-    margin-bottom: 1.5rem;
+    margin-bottom: 24px;
+    box-shadow: var(--bc-shadow-sm);
 }
 
 .bc-table {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
 }
 
 .bc-table th {
-    background: rgba(15, 23, 42, 0.6);
-    color: var(--bc-text-muted);
+    background: #F8FAFC;
+    color: #475569;
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    padding: 0.9rem 1.25rem;
+    padding: 12px 18px;
     border-bottom: 1px solid var(--bc-card-border);
 }
 
 .bc-table td {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-    color: #e2e8f0;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--bc-border-light);
+    color: var(--bc-text);
     vertical-align: middle;
 }
 
+.bc-table tr:last-child td {
+    border-bottom: none;
+}
+
 .bc-table tr:hover td {
-    background: rgba(255, 255, 255, 0.02);
+    background: #F8FAFC;
 }
 
 .bc-mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.85rem;
-    color: #93c5fd;
+    font-size: 0.8125rem;
+    color: var(--bc-primary);
+    background: var(--bc-primary-light);
+    padding: 3px 8px;
+    border-radius: 4px;
     font-weight: 600;
 }
 
@@ -234,7 +301,7 @@ body.bc-body {
 .bc-badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.25rem 0.65rem;
+    padding: 3px 10px;
     border-radius: 9999px;
     font-size: 0.75rem;
     font-weight: 600;
@@ -242,33 +309,33 @@ body.bc-body {
 }
 
 .bc-badge.green {
-    background: rgba(16, 185, 129, 0.15);
-    color: #34d399;
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    background: var(--bc-success-light);
+    color: #065F46;
+    border: 1px solid #A7F3D0;
 }
 
 .bc-badge.yellow {
-    background: rgba(245, 158, 11, 0.15);
-    color: #fbbf24;
-    border: 1px solid rgba(245, 158, 11, 0.3);
+    background: var(--bc-warning-light);
+    color: #92400E;
+    border: 1px solid #FDE68A;
 }
 
 .bc-badge.red {
-    background: rgba(239, 68, 68, 0.15);
-    color: #f87171;
-    border: 1px solid rgba(239, 68, 68, 0.3);
+    background: var(--bc-danger-light);
+    color: #991B1B;
+    border: 1px solid #FECACA;
 }
 
 .bc-badge.purple {
-    background: rgba(139, 92, 246, 0.15);
-    color: #c084fc;
-    border: 1px solid rgba(139, 92, 246, 0.3);
+    background: var(--bc-purple-light);
+    color: #5B21B6;
+    border: 1px solid #DDD6FE;
 }
 
 .bc-badge.blue {
-    background: rgba(59, 130, 246, 0.15);
-    color: #60a5fa;
-    border: 1px solid rgba(59, 130, 246, 0.3);
+    background: var(--bc-primary-light);
+    color: #1E40AF;
+    border: 1px solid #BFDBFE;
 }
 
 /* Action Buttons */
@@ -276,32 +343,39 @@ body.bc-body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    padding: 0.45rem 0.85rem;
-    font-size: 0.85rem;
-    font-weight: 500;
+    gap: 6px;
+    padding: 7px 14px;
+    font-size: 0.8125rem;
+    font-weight: 600;
     border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: var(--bc-text);
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
     text-decoration: none;
 }
+
 .bc-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.25);
+    background: #F8FAFC;
+    border-color: #94A3B8;
 }
+
 .bc-btn-primary {
     background: var(--bc-primary);
     border-color: var(--bc-primary);
+    color: #FFFFFF;
 }
+
 .bc-btn-primary:hover {
     background: var(--bc-primary-hover);
+    border-color: var(--bc-primary-hover);
+    color: #FFFFFF;
 }
+
 .bc-btn-sm {
-    padding: 0.35rem 0.65rem;
-    font-size: 0.78rem;
+    padding: 4px 10px;
+    font-size: 0.75rem;
 }
 
 /* Pagination */
@@ -309,7 +383,7 @@ body.bc-body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.75rem 0;
+    padding: 10px 4px;
     font-size: 0.85rem;
     color: var(--bc-text-muted);
 }
@@ -321,7 +395,7 @@ body.bc-body {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.75);
+    background: rgba(15, 23, 42, 0.45);
     backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
@@ -329,7 +403,7 @@ body.bc-body {
     z-index: 1000;
     opacity: 0;
     visibility: hidden;
-    transition: all 0.2s ease;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 
 .bc-modal-backdrop.open {
@@ -338,15 +412,15 @@ body.bc-body {
 }
 
 .bc-modal {
-    background: #1e293b;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1px solid var(--bc-card-border);
+    border-radius: 12px;
     width: 90%;
-    max-width: 720px;
+    max-width: 680px;
     max-height: 90vh;
     overflow-y: auto;
-    padding: 2rem;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    padding: 24px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
     position: relative;
 }
 
@@ -355,15 +429,15 @@ body.bc-body {
     justify-content: space-between;
     align-items: flex-start;
     border-bottom: 1px solid var(--bc-card-border);
-    padding-bottom: 1.25rem;
-    margin-bottom: 1.5rem;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
 }
 
 .bc-modal-title {
-    font-size: 1.35rem;
+    font-size: 1.25rem;
     font-weight: 700;
-    color: #fff;
-    margin: 0;
+    color: var(--bc-text);
+    margin: 0 0 4px 0;
 }
 
 .bc-close-btn {
@@ -373,41 +447,47 @@ body.bc-body {
     font-size: 1.4rem;
     cursor: pointer;
     line-height: 1;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.15s ease, background 0.15s ease;
 }
+
 .bc-close-btn:hover {
-    color: #fff;
+    color: var(--bc-text);
+    background: #F1F5F9;
 }
 
 /* Invoice Detail Presentation */
 .bc-inv-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-    margin-bottom: 1.5rem;
-    background: rgba(15, 23, 42, 0.5);
-    padding: 1.25rem;
+    gap: 16px;
+    margin-bottom: 20px;
+    background: #F8FAFC;
+    padding: 16px;
     border-radius: 8px;
     border: 1px solid var(--bc-card-border);
 }
 
 .bc-inv-entity h4 {
-    margin: 0 0 0.5rem;
-    font-size: 0.8rem;
+    margin: 0 0 6px 0;
+    font-size: 0.75rem;
     text-transform: uppercase;
     color: var(--bc-text-muted);
     letter-spacing: 0.05em;
+    font-weight: 700;
 }
 
 .bc-inv-entity p {
-    margin: 0.25rem 0;
+    margin: 3px 0;
     font-size: 0.85rem;
-    color: #cbd5e1;
+    color: var(--bc-text);
 }
 
 .bc-inv-totals-box {
-    margin-top: 1.5rem;
-    padding: 1.25rem;
-    background: rgba(15, 23, 42, 0.7);
+    margin-top: 20px;
+    padding: 16px;
+    background: #F8FAFC;
     border-radius: 8px;
     border: 1px solid var(--bc-card-border);
 }
@@ -415,47 +495,50 @@ body.bc-body {
 .bc-inv-row {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-    color: #94a3b8;
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+    color: var(--bc-text-muted);
 }
 
 .bc-inv-row.total {
-    border-top: 1px solid var(--bc-card-border);
-    padding-top: 0.75rem;
-    margin-top: 0.75rem;
-    font-size: 1.15rem;
+    border-top: 1px solid #CBD5E1;
+    padding-top: 12px;
+    margin-top: 12px;
+    font-size: 1.1rem;
     font-weight: 700;
-    color: #fff;
+    color: var(--bc-text);
 }
 
 .bc-hash-box {
-    margin-top: 1rem;
-    padding: 0.75rem;
-    background: rgba(0, 0, 0, 0.3);
+    margin-top: 12px;
+    padding: 10px;
+    background: #F1F5F9;
     border-radius: 6px;
-    font-family: monospace;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.75rem;
-    color: #64748b;
+    color: var(--bc-text-muted);
     word-break: break-all;
+    border: 1px solid var(--bc-card-border);
 }
 
 /* Empty State */
 .bc-empty-state {
     text-align: center;
-    padding: 3.5rem 1.5rem;
+    padding: 48px 20px;
     color: var(--bc-text-muted);
 }
+
 .bc-empty-icon {
     font-size: 2.5rem;
-    margin-bottom: 1rem;
-    opacity: 0.5;
+    margin-bottom: 12px;
+    opacity: 0.7;
 }
+
 .bc-empty-title {
     font-size: 1.1rem;
     font-weight: 600;
-    color: #fff;
-    margin-bottom: 0.5rem;
+    color: var(--bc-text);
+    margin-bottom: 6px;
 }
 
 @media (max-width: 768px) {
@@ -468,5 +551,12 @@ body.bc-body {
     }
     .bc-inv-grid {
         grid-template-columns: 1fr;
+    }
+    .bc-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .bc-search-input {
+        width: 100%;
     }
 }

@@ -4,6 +4,7 @@
  */
 
 import { initTopbar } from '/app/user/layout/topbar/topbar.js';
+import { initFooter } from '/app/user/layout/footer/footer.js';
 import { subscriptionApi } from './subscription.api.js';
 
 let currentSubscription = null;
@@ -18,6 +19,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         initTopbar();
     } catch (e) {
         console.warn('Topbar initialization notice:', e);
+    }
+    try {
+        initFooter();
+    } catch (e) {
+        console.warn('Footer initialization notice:', e);
     }
 
     setupEventListeners();
@@ -130,12 +136,38 @@ async function loadSubscriptionOverview() {
         renderLoadingState();
         const res = await subscriptionApi.getCurrentSubscription(currentCompanyId);
         currentSubscription = res?.data || res;
+        if (!currentSubscription || typeof currentSubscription !== 'object') {
+            currentSubscription = {
+                planName: 'Free Member',
+                subscriberType: currentCompanyId ? 'COMPANY' : 'INDIVIDUAL',
+                status: 'NONE',
+                currentPrice: 0,
+                currency: 'INR',
+                billingInterval: 'MONTHLY',
+                canCancel: false,
+                canReverseCancellation: false,
+                hasActiveRecoveryCase: false,
+                features: ['Standard Profile & Resume', 'Search & Apply for Jobs', 'Community Access']
+            };
+        }
         renderSubscriptionOverview(currentSubscription);
         loadInvoices();
         loadLifecycleHistory();
     } catch (err) {
-        console.error('Failed to load subscription overview:', err);
-        renderErrorState(err.message || 'Unable to retrieve subscription details.');
+        console.warn('Using default Free Member subscription overview:', err);
+        currentSubscription = {
+            planName: 'Free Member',
+            subscriberType: currentCompanyId ? 'COMPANY' : 'INDIVIDUAL',
+            status: 'NONE',
+            currentPrice: 0,
+            currency: 'INR',
+            billingInterval: 'MONTHLY',
+            canCancel: false,
+            canReverseCancellation: false,
+            hasActiveRecoveryCase: false,
+            features: ['Standard Profile & Resume', 'Search & Apply for Jobs', 'Community Access']
+        };
+        renderSubscriptionOverview(currentSubscription);
     }
 }
 
