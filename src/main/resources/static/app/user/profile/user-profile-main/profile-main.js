@@ -109,11 +109,13 @@ export function renderProfileMain(data) {
     const resumeCard = document.getElementById('sec-resume');
     const resumeFilenameEl = document.getElementById('pf-resume-filename');
     const resumeDateEl = document.getElementById('pf-resume-date');
-    const resumeUrl = data.resumeUrl || data.resumeFilename;
+    const resumeDoc = (data.documents && data.documents.find(d => (d.category && d.category.toUpperCase() === 'RESUME') || d.primary)) || (data.documents && data.documents[0]);
+    const resumeUrl = data.resumeUrl || data.resumeFilename || (resumeDoc && (resumeDoc.fileDownloadUri || resumeDoc.fileName));
     if (resumeCard) {
-        if (resumeUrl && resumeUrl.trim().length > 0) {
-            if (resumeFilenameEl) resumeFilenameEl.textContent = data.resumeFilename || 'Uploaded_Resume.pdf';
-            if (resumeDateEl) resumeDateEl.textContent = data.resumeUpdatedDate ? `updated ${data.resumeUpdatedDate}` : 'Uploaded resume';
+        if (resumeUrl && String(resumeUrl).trim().length > 0) {
+            const fileName = (resumeDoc && (resumeDoc.originalFileName || resumeDoc.fileName)) || data.resumeFilename || 'Uploaded_Resume.pdf';
+            if (resumeFilenameEl) resumeFilenameEl.textContent = fileName;
+            if (resumeDateEl) resumeDateEl.textContent = (resumeDoc && resumeDoc.createdAt) ? `uploaded ${new Date(resumeDoc.createdAt).toLocaleDateString()}` : (data.resumeUpdatedDate ? `updated ${data.resumeUpdatedDate}` : 'Active resume');
             resumeCard.style.display = 'block';
         } else {
             resumeCard.style.display = 'none';
@@ -163,28 +165,26 @@ export function renderSkills(skills) {
     const countEl = document.getElementById('pf-skills-count');
     if (!container || !card) return;
 
-    const defaultSkills = [
-        { name: 'Maven', project: 'Smart Examination Monitor(SEM)' },
-        { name: 'Spring Boot', project: 'Smart Examination Monitor(SEM)' },
-        { name: 'Spring Security', project: 'Smart Examination Monitor(SEM)' },
-        { name: 'REST APIs', project: 'Smart Examination Monitor(SEM)' },
-        { name: 'JPA/Hibernate', project: 'Smart Examination Monitor(SEM)' },
-        { name: 'MySQL', project: 'Smart Examination Monitor(SEM)' },
-        { name: 'HTML' },
-        { name: 'JavaScript' },
-        { name: 'Java Database Connectivity (JDBC)' },
-        { name: 'GitHub' },
-        { name: 'Git', project: 'Smart Examination Monitor(SEM)' },
-        { name: 'Object-oriented Languages' },
-        { name: 'Java', school: 'Loyola Academy, Secunderabad', project: 'Smart Examination Monitor(SEM)' },
-        { name: 'Python (Programming Language)', school: 'Loyola Academy, Secunderabad' },
-        { name: 'SQL', school: 'Loyola Academy, Secunderabad' },
-        { name: 'Web Development' }
-    ];
-
-    const listToRender = (skills && skills.length > 0) ? skills : defaultSkills;
     card.style.display = 'block';
+
+    const listToRender = (Array.isArray(skills) && skills.length > 0) ? skills : [];
     if (countEl) countEl.textContent = listToRender.length;
+
+    if (listToRender.length === 0) {
+        container.innerHTML = `
+            <div class="pf-empty-state" style="padding: 16px 0; color: #64748B; font-size: 0.9rem;">
+                <p style="margin: 0 0 8px 0;">No skills added yet.</p>
+                <button type="button" class="pf-link-btn" id="pf-btn-add-skill-empty" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid #0A66C2; border-radius: 16px; color: #0A66C2; background: transparent; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+                    + Add skill
+                </button>
+            </div>
+        `;
+        document.getElementById('pf-btn-add-skill-empty')?.addEventListener('click', () => {
+            const btn = document.getElementById('btn-add-skill');
+            if (btn) btn.click();
+        });
+        return;
+    }
 
     const previewItems = listToRender.slice(0, 2);
     container.innerHTML = previewItems.map(s => {
@@ -341,8 +341,12 @@ export function renderCertifications(certifications) {
 }
 
 function getInitials(name) {
-    if (!name) return 'YR';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    if (!name || !name.trim()) return '--';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
 }
 
 function formatDates(startM, startY, endM, endY, isCurrent) {

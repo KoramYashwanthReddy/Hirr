@@ -226,7 +226,8 @@ export function syncSectionVisibilities(data) {
     showSection('sec-projects');
 
     // Secondary sections — only shown when data exists
-    toggleSectionCard('sec-resume', user?.resumeUrl || user?.resumeFilename, null, true);
+    const hasResumeDoc = Boolean(user?.resumeUrl || user?.resumeFilename || (Array.isArray(user?.documents) && user.documents.length > 0));
+    toggleSectionCard('sec-resume', hasResumeDoc, null, false);
     toggleSectionCard('sec-featured', user?.featuredItems);
     toggleSectionCard('sec-services', user?.services);
     toggleSectionCard('sec-analytics', user?.analytics ? [user.analytics] : []);

@@ -32,12 +32,17 @@ async function initDashboard() {
             const activeEl = document.getElementById('stat-active-apps');
             const ivEl = document.getElementById('stat-upcoming-interviews');
             const offersEl = document.getElementById('stat-offers');
-            const scoreEl = document.getElementById('stat-profile-score');
+            const scoreEl = document.getElementById('stat-profile-comp') || document.getElementById('stat-profile-score');
 
             if (activeEl) activeEl.textContent = data.activeApplications !== undefined ? data.activeApplications : '0';
             if (ivEl) ivEl.textContent = data.upcomingInterviews !== undefined ? data.upcomingInterviews : '0';
             if (offersEl) offersEl.textContent = data.offersCount !== undefined ? data.offersCount : '0';
-            if (scoreEl) scoreEl.textContent = (data.profileScore || 85) + '%';
+            if (scoreEl) {
+                const score = (data.profileScore !== undefined && data.profileScore !== null)
+                    ? data.profileScore
+                    : (data.profileCompletionPercentage !== undefined && data.profileCompletionPercentage !== null ? data.profileCompletionPercentage : 0);
+                scoreEl.textContent = score + '%';
+            }
         }
     } catch (err) {
         console.warn('Dashboard summary fetch:', err);

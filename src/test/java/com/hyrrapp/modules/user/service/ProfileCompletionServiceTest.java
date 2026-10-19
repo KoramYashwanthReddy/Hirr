@@ -51,6 +51,21 @@ class ProfileCompletionServiceTest {
     @Mock
     private UserOnboardingProgressRepository onboardingProgressRepository;
 
+    @Mock
+    private UserExperienceRepository experienceRepository;
+
+    @Mock
+    private UserEducationRepository educationRepository;
+
+    @Mock
+    private UserProjectRepository projectRepository;
+
+    @Mock
+    private UserCertificationRepository certificationRepository;
+
+    @Mock
+    private UserDocumentRepository userDocumentRepository;
+
     @InjectMocks
     private ProfileCompletionServiceImpl profileCompletionService;
 

@@ -27,6 +27,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
     private final UserJobPreferenceRepository jobPreferenceRepository;
     private final UserCareerGoalRepository careerGoalRepository;
     private final UserOnboardingProgressRepository onboardingProgressRepository;
+    private final UserExperienceRepository experienceRepository;
+    private final UserEducationRepository educationRepository;
+    private final UserProjectRepository projectRepository;
+    private final UserCertificationRepository certificationRepository;
+    private final UserDocumentRepository userDocumentRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -158,10 +163,13 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         }
 
         // 5. Detailed Experience (e.g. 15%)
-        // From onboarding, current company & title grants initial partial score if provided
         int detailedExpScore = 0;
         boolean detailedExpCompleted = false;
-        if (expOpt.isPresent() && expOpt.get().getCurrentCompany() != null && !expOpt.get().getCurrentCompany().isBlank()) {
+        int expCount = experienceRepository != null ? experienceRepository.findByUserIdOrderByStartYearDesc(userId).size() : 0;
+        if (expCount > 0) {
+            detailedExpScore = config.getExperience();
+            detailedExpCompleted = true;
+        } else if (expOpt.isPresent() && expOpt.get().getCurrentCompany() != null && !expOpt.get().getCurrentCompany().isBlank()) {
             detailedExpScore = 5; // initial foundation credit
         }
         totalEarned += detailedExpScore;
@@ -171,100 +179,137 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
                 .weight(config.getExperience())
                 .earnedScore(detailedExpScore)
                 .completed(detailedExpCompleted)
-                .description("Detailed roles, responsibilities, and achievements")
+                .description(expCount > 0 ? expCount + " positions recorded" : "Detailed roles, responsibilities, and achievements")
                 .build());
-        missingSections.add(MissingSection.builder()
-                .key("EXPERIENCE")
-                .title("Add Full Experience History")
-                .actionUrl("#profile")
-                .tab("experience")
-                .potentialPoints(config.getExperience() - detailedExpScore)
-                .build());
+        if (!detailedExpCompleted) {
+            missingSections.add(MissingSection.builder()
+                    .key("EXPERIENCE")
+                    .title("Add Full Experience History")
+                    .actionUrl("#profile")
+                    .tab("experience")
+                    .potentialPoints(config.getExperience() - detailedExpScore)
+                    .build());
+        }
 
         // 6. Education (e.g. 10%)
+        int eduCount = educationRepository != null ? educationRepository.findByUserIdOrderByStartYearDesc(userId).size() : 0;
+        int eduScore = eduCount > 0 ? config.getEducation() : 0;
+        boolean eduCompleted = eduCount > 0;
+        totalEarned += eduScore;
         sections.add(SectionScore.builder()
                 .key("EDUCATION")
                 .name("Education History")
                 .weight(config.getEducation())
-                .earnedScore(0)
-                .completed(false)
-                .description("Degree, institution, and graduation timeline")
+                .earnedScore(eduScore)
+                .completed(eduCompleted)
+                .description(eduCount > 0 ? eduCount + " education records added" : "Degree, institution, and graduation timeline")
                 .build());
-        missingSections.add(MissingSection.builder()
-                .key("EDUCATION")
-                .title("Add Education History")
-                .actionUrl("#profile")
-                .tab("education")
-                .potentialPoints(config.getEducation())
-                .build());
+        if (!eduCompleted) {
+            missingSections.add(MissingSection.builder()
+                    .key("EDUCATION")
+                    .title("Add Education History")
+                    .actionUrl("#profile")
+                    .tab("education")
+                    .potentialPoints(config.getEducation())
+                    .build());
+        }
 
         // 7. Projects (e.g. 10%)
+        int projCount = projectRepository != null ? projectRepository.findByUserIdOrderByIdDesc(userId).size() : 0;
+        int projScore = projCount > 0 ? config.getProjects() : 0;
+        boolean projCompleted = projCount > 0;
+        totalEarned += projScore;
         sections.add(SectionScore.builder()
                 .key("PROJECTS")
                 .name("Featured Projects")
                 .weight(config.getProjects())
-                .earnedScore(0)
-                .completed(false)
-                .description("Key personal, open-source, or academic projects")
+                .earnedScore(projScore)
+                .completed(projCompleted)
+                .description(projCount > 0 ? projCount + " projects highlighted" : "Key personal, open-source, or academic projects")
                 .build());
-        missingSections.add(MissingSection.builder()
-                .key("PROJECTS")
-                .title("Add Projects")
-                .actionUrl("#profile")
-                .tab("projects")
-                .potentialPoints(config.getProjects())
-                .build());
+        if (!projCompleted) {
+            missingSections.add(MissingSection.builder()
+                    .key("PROJECTS")
+                    .title("Add Projects")
+                    .actionUrl("#profile")
+                    .tab("projects")
+                    .potentialPoints(config.getProjects())
+                    .build());
+        }
 
         // 8. Resume (e.g. 15%)
+        boolean hasResume = false;
+        if (userDocumentRepository != null) {
+            List<com.hyrrapp.modules.user.entity.UserDocument> docs = userDocumentRepository.findByUserIdOrderByCreatedAtDesc(userId);
+            hasResume = docs.stream().anyMatch(d -> "RESUME".equalsIgnoreCase(d.getCategory()) || Boolean.TRUE.equals(d.getPrimary()));
+        }
+        int resumeScore = hasResume ? config.getResume() : 0;
+        boolean resumeCompleted = hasResume;
+        totalEarned += resumeScore;
         sections.add(SectionScore.builder()
                 .key("RESUME")
                 .name("Resume / CV Document")
                 .weight(config.getResume())
-                .earnedScore(0)
-                .completed(false)
-                .description("Uploaded PDF or generated CV")
+                .earnedScore(resumeScore)
+                .completed(resumeCompleted)
+                .description(hasResume ? "Active resume uploaded" : "Uploaded PDF or generated CV")
                 .build());
-        missingSections.add(MissingSection.builder()
-                .key("RESUME")
-                .title("Upload Resume / CV")
-                .actionUrl("#profile")
-                .tab("documents")
-                .potentialPoints(config.getResume())
-                .build());
+        if (!resumeCompleted) {
+            missingSections.add(MissingSection.builder()
+                    .key("RESUME")
+                    .title("Upload Resume / CV")
+                    .actionUrl("#profile")
+                    .tab("documents")
+                    .potentialPoints(config.getResume())
+                    .build());
+        }
 
         // 9. Certifications (e.g. 5%)
+        int certCount = certificationRepository != null ? certificationRepository.findByUserIdOrderByIdDesc(userId).size() : 0;
+        int certScore = certCount > 0 ? config.getCertifications() : 0;
+        boolean certCompleted = certCount > 0;
+        totalEarned += certScore;
         sections.add(SectionScore.builder()
                 .key("CERTIFICATIONS")
                 .name("Certifications & Credentials")
                 .weight(config.getCertifications())
-                .earnedScore(0)
-                .completed(false)
-                .description("Industry certifications and licenses")
+                .earnedScore(certScore)
+                .completed(certCompleted)
+                .description(certCount > 0 ? certCount + " certifications verified" : "Industry certifications and licenses")
                 .build());
-        missingSections.add(MissingSection.builder()
-                .key("CERTIFICATIONS")
-                .title("Add Certifications")
-                .actionUrl("#profile")
-                .tab("certifications")
-                .potentialPoints(config.getCertifications())
-                .build());
+        if (!certCompleted) {
+            missingSections.add(MissingSection.builder()
+                    .key("CERTIFICATIONS")
+                    .title("Add Certifications")
+                    .actionUrl("#profile")
+                    .tab("certifications")
+                    .potentialPoints(config.getCertifications())
+                    .build());
+        }
 
         // 10. Professional Links (e.g. 5%)
+        boolean hasLinks = profileOpt.map(p -> (p.getWebsiteUrl() != null && !p.getWebsiteUrl().isBlank())
+                || (p.getCustomUrl() != null && !p.getCustomUrl().isBlank())).orElse(false);
+        int linksScore = hasLinks ? config.getProfessionalLinks() : 0;
+        boolean linksCompleted = hasLinks;
+        totalEarned += linksScore;
         sections.add(SectionScore.builder()
                 .key("PROFESSIONAL_LINKS")
                 .name("Professional Links")
                 .weight(config.getProfessionalLinks())
-                .earnedScore(0)
-                .completed(false)
-                .description("LinkedIn, GitHub, or Portfolio website")
+                .earnedScore(linksScore)
+                .completed(linksCompleted)
+                .description(hasLinks ? "Portfolio / profile links configured" : "LinkedIn, GitHub, or Portfolio website")
                 .build());
-        missingSections.add(MissingSection.builder()
-                .key("PROFESSIONAL_LINKS")
-                .title("Add Portfolio / GitHub Links")
-                .actionUrl("#profile")
-                .tab("overview")
-                .potentialPoints(config.getProfessionalLinks())
-                .build());
+        if (!linksCompleted) {
+            missingSections.add(MissingSection.builder()
+                    .key("PROFESSIONAL_LINKS")
+                    .title("Add Portfolio / GitHub Links")
+                    .actionUrl("#profile")
+                    .tab("overview")
+                    .potentialPoints(config.getProfessionalLinks())
+                    .build());
+        }
 
         // Check if foundation is complete
         boolean foundationDone = onboardingProgressRepository.findByUserId(userId)

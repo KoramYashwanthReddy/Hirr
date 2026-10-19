@@ -57,6 +57,9 @@ public class ProfileServiceImpl implements ProfileService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService auditLogService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.service.ProfileCompletionService profileCompletionService;
+
     private void notifyProfileUpdate(User user, String sectionName) {
         if (user == null || notificationService == null) return;
         try {
@@ -1521,6 +1524,24 @@ public class ProfileServiceImpl implements ProfileService {
             computedFullName = user.getName() != null && !user.getName().isBlank() ? user.getName() : user.getEmail();
         }
 
+        int completionPercentage = 0;
+        List<String> incompleteSections = List.of();
+        if (profileCompletionService != null) {
+            try {
+                var comp = profileCompletionService.calculateProfileCompletion(userId);
+                if (comp != null) {
+                    completionPercentage = comp.getTotalPercentage();
+                    incompleteSections = comp.getMissingSections() != null
+                            ? comp.getMissingSections().stream()
+                                    .map(com.hyrrapp.modules.user.dto.onboarding.ProfileCompletionResponse.MissingSection::getTitle)
+                                    .collect(Collectors.toList())
+                            : List.of();
+                }
+            } catch (Exception e) {
+                log.warn("Error calculating profile completion for FullProfileResponse (userId: {}): {}", userId, e.getMessage());
+            }
+        }
+
         return FullProfileResponse.builder()
                 .userId(userId)
                 .email(user.getEmail())
@@ -1568,6 +1589,8 @@ public class ProfileServiceImpl implements ProfileService {
                         .map(p -> mapToJobPreferenceDTO(p, careerGoalRepository.findByUserId(userId).stream().map(UserCareerGoal::getGoal).collect(Collectors.toList()), profile.getRecruiterSignal()))
                         .orElseGet(() -> mapToJobPreferenceDTO(null, careerGoalRepository.findByUserId(userId).stream().map(UserCareerGoal::getGoal).collect(Collectors.toList()), profile.getRecruiterSignal())))
                 .careerGoals(careerGoalRepository.findByUserId(userId).stream().map(UserCareerGoal::getGoal).collect(Collectors.toList()))
+                .profileCompletionPercentage(completionPercentage)
+                .incompleteSections(incompleteSections)
                 .build();
     }
 

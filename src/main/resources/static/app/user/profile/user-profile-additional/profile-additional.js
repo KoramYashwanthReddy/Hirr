@@ -218,8 +218,12 @@ function renderSectionList(cardId, containerId, itemsArray, itemTemplateFn) {
 }
 
 function getInitials(name) {
-    if (!name) return 'YR';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    if (!name || !name.trim()) return '--';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
 }
 
 function escapeHtml(str) {

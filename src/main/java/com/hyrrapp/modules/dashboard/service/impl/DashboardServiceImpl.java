@@ -74,6 +74,9 @@ public class DashboardServiceImpl implements DashboardService {
     private final InterviewStatusHistoryRepository interviewStatusHistoryRepository;
     private final UserRepository userRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.service.ProfileCompletionService profileCompletionService;
+
     @Override
     @Transactional(readOnly = true)
     @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'summary:' + #userEmail")
@@ -96,6 +99,24 @@ public class DashboardServiceImpl implements DashboardService {
         long rescheduledInterviews = interviewRepository.countByApplicationUserIdAndStatus(userId, InterviewStatus.RESCHEDULED);
         long noShowInterviews = interviewRepository.countByApplicationUserIdAndStatus(userId, InterviewStatus.NO_SHOW);
 
+        int profileScore = 0;
+        List<String> incompleteSections = List.of();
+        if (profileCompletionService != null) {
+            try {
+                var comp = profileCompletionService.calculateProfileCompletion(userId);
+                if (comp != null) {
+                    profileScore = comp.getTotalPercentage();
+                    incompleteSections = comp.getMissingSections() != null
+                            ? comp.getMissingSections().stream()
+                                    .map(com.hyrrapp.modules.user.dto.onboarding.ProfileCompletionResponse.MissingSection::getTitle)
+                                    .collect(Collectors.toList())
+                            : List.of();
+                }
+            } catch (Exception e) {
+                log.warn("Error calculating profile completion for dashboard user {}: {}", userId, e.getMessage());
+            }
+        }
+
         return DashboardSummaryResponse.builder()
                 .totalApplications(totalApps)
                 .activeApplications(activeApps)
@@ -108,6 +129,9 @@ public class DashboardServiceImpl implements DashboardService {
                 .noShowInterviews(noShowInterviews)
                 .offers(offers)
                 .rejections(rejections)
+                .profileScore(profileScore)
+                .profileCompletionPercentage(profileScore)
+                .incompleteSections(incompleteSections)
                 .build();
     }
 

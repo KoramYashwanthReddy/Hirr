@@ -80,8 +80,9 @@ export function initProfilePhotoModal() {
         if (confirm('Are you sure you want to delete your profile photo?')) {
             const avatarEl = document.getElementById('pf-avatar');
             const avatarModalPreview = document.getElementById('pf-avatar-modal-preview');
-            const avatarAddBtn = document.getElementById('btn-add-profile-photo');
-            const initials = 'YR';
+            const nameEl = document.getElementById('pf-name');
+            const candidateName = nameEl ? nameEl.textContent.trim() : '';
+            const initials = candidateName ? candidateName.split(/\s+/).map(p => p[0]).join('').substring(0, 2).toUpperCase() : '--';
 
             if (avatarEl) {
                 avatarEl.style.background = '#1E293B';

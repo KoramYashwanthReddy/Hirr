@@ -22,4 +22,9 @@ public class DashboardSummaryResponse {
     private long noShowInterviews;
     private long offers;
     private long rejections;
+
+    // Candidate Profile Completeness (Module 20)
+    private Integer profileScore;
+    private Integer profileCompletionPercentage;
+    private java.util.List<String> incompleteSections;
 }

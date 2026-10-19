@@ -22,7 +22,7 @@ To maintain repository cleanliness and organizational consistency:
 
 ---
 
-## Directory Index: Modules 01–17 (Completed)
+## Directory Index: Modules 01–20 (Completed)
 
 | Module | Title | Documentation File | Status |
 |:---:|:---|:---|:---:|
@@ -45,13 +45,13 @@ To maintain repository cleanliness and organizational consistency:
 | **17** | Global and Company-Scoped Role-Based Access Control and Profile Authorization | [HIRRAPP_PROFILES_MODULE_17_RBAC_PROFILE_AUTHORIZATION_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_17_RBAC_PROFILE_AUTHORIZATION_IMPLEMENTATION.md) | Completed |
 | **18** | Company Verification, Business Identity Governance and Ownership Controls | [HIRRAPP_PROFILES_MODULE_18_COMPANY_VERIFICATION_BUSINESS_IDENTITY_OWNERSHIP_CONTROLS_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_18_COMPANY_VERIFICATION_BUSINESS_IDENTITY_OWNERSHIP_CONTROLS_IMPLEMENTATION.md)<br>[HIRRAPP_PROFILES_MODULE_18_EXISTING_VERIFICATION_OWNERSHIP_AUDIT.md](HIRRAPP_PROFILES_MODULE_18_EXISTING_VERIFICATION_OWNERSHIP_AUDIT.md) | Completed |
 | **19** | Profile Security, Sensitive Data Protection, Audit Logging and Privacy Enforcement | [HIRRAPP_PROFILES_MODULE_19_SECURITY_PRIVACY_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_19_SECURITY_PRIVACY_IMPLEMENTATION.md)<br>[HIRRAPP_PROFILES_MODULE_19_SECURITY_PRIVACY_AUDIT.md](HIRRAPP_PROFILES_MODULE_19_SECURITY_PRIVACY_AUDIT.md) | Completed |
+| **20** | User/Candidate Profile Dashboard, Professional Profile and Profile Editor UI | [HIRRAPP_PROFILES_MODULE_20_CANDIDATE_PROFILE_DASHBOARD_EDITOR_IMPLEMENTATION.md](HIRRAPP_PROFILES_MODULE_20_CANDIDATE_PROFILE_DASHBOARD_EDITOR_IMPLEMENTATION.md)<br>[HIRRAPP_PROFILES_MODULE_20_CANDIDATE_PROFILE_UI_AUDIT.md](HIRRAPP_PROFILES_MODULE_20_CANDIDATE_PROFILE_UI_AUDIT.md) | Completed |
 
 ---
 
-## Roadmap: Upcoming Modules (Modules 20–28)
+## Roadmap: Upcoming Modules (Modules 21–28)
 
 Future implementation reports must be placed in `docs/profiles/`:
-- **Module 20:** Company Profile Analytics, Follower Metrics & Talent Engagement
 - **Module 21:** Candidate Portfolio & Rich Showcase Project Media
 - **Module 22:** Professional Recommendations, Endorsements & Peer Testimonials
 - **Module 23:** Multi-Profile Switcher, Personal-to-Company Transition & RBAC

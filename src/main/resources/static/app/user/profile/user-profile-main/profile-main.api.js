@@ -23,52 +23,30 @@ export const profileMainApi = {
      * Get core profile main data
      */
     async getProfileMainData() {
-        try {
-            const res = await fetch(`${API_BASE}/data`, {
-                method: 'GET',
-                headers: getAuthHeaders()
-            });
-            if (res.ok) {
-                return await res.json();
-            }
-        } catch (err) {
-            console.warn('[ProfileMain API] Using local fallback for profile main:', err);
+        const res = await fetch('/api/profile', {
+            method: 'GET',
+            headers: getAuthHeaders()
+        });
+        if (!res.ok) {
+            throw new Error(`Failed to load profile data: ${res.status}`);
         }
-
-        // Return current local user fallback data
-        const user = storage.getUser() || {};
-        return {
-            status: 'success',
-            data: {
-                name: user.fullName || 'Yashwanth R.',
-                headline: user.headline || 'Lead Software & Distributed Systems Architect',
-                about: user.about || 'Lead Software & Distributed Systems Architect with 8+ years of engineering experience architecting fault-tolerant cloud platforms, microservices ecosystems, and data pipelines.',
-                competencies: ['System Design', 'Distributed Systems', 'Cloud Native Architecture', 'React', 'Go', 'Micro-frontends'],
-                analytics: {
-                    views: 428,
-                    impressions: 1084,
-                    searches: 86
-                },
-                atsScore: 84
-            }
-        };
+        return await res.json();
     },
 
     /**
      * Update About section
      */
     async updateAbout(aboutText, competencies = []) {
-        try {
-            const res = await fetch(`${API_BASE}/about`, {
-                method: 'PUT',
-                headers: getAuthHeaders(),
-                body: JSON.stringify({ about: aboutText, competencies })
-            });
-            if (res.ok) return await res.json();
-        } catch (err) {
-            console.warn('[ProfileMain API] About update local fallback:', err);
+        const res = await fetch('/api/profile/about', {
+            method: 'PUT',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ aboutSummary: aboutText })
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.message || `Failed to update about summary: ${res.status}`);
         }
-        return { status: 'success', data: { about: aboutText, competencies } };
+        return await res.json();
     },
 
     /**
@@ -78,20 +56,20 @@ export const profileMainApi = {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('category', 'RESUME');
+        formData.append('isPrimary', 'true');
         const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
 
-        try {
-            const res = await fetch(`/api/profile/documents`, {
-                method: 'POST',
-                headers: {
-                    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-                },
-                body: formData
-            });
-            if (res.ok) return await res.json();
-        } catch (err) {
-            console.warn('[ProfileMain API] Resume upload error:', err);
+        const res = await fetch('/api/profile/documents', {
+            method: 'POST',
+            headers: {
+                ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+            },
+            body: formData
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.message || `Failed to upload resume: ${res.status}`);
         }
-        return { status: 'success', data: { filename: file.name, atsScore: 92 } };
+        return await res.json();
     }
 };

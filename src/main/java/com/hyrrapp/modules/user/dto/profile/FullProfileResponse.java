@@ -67,6 +67,10 @@ public class FullProfileResponse {
     private JobPreferenceDTO jobPreferences;
     private List<String> careerGoals;
 
+    // Profile Completion & Missing Section Guidance (Module 20)
+    private Integer profileCompletionPercentage;
+    private List<String> incompleteSections;
+
     @Data
     @Builder
     @NoArgsConstructor
