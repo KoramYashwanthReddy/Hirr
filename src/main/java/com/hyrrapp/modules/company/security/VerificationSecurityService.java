@@ -202,6 +202,14 @@ public class VerificationSecurityService {
         CompanyVerificationCase vCase = caseRepository.findById(caseId).orElse(null);
         if (vCase == null) return false;
 
+        // Separation of duties: active members/owners of this company can NEVER review verification applications for their own company
+        Long companyId = vCase.getCompany() != null ? vCase.getCompany().getId() : null;
+        if (companyId != null && memberRepository.findByCompanyIdAndUserId(companyId, user.getId())
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE).isPresent()) {
+            log.warn("Separation of duties violation: Active company member {} attempted to review case {} for company {}", user.getEmail(), caseId, companyId);
+            return false;
+        }
+
         // Platform admin can review any case
         if (user.getRole() == Role.SUPER_ADMIN || user.getRole() == Role.ADMIN) {
             return true;
@@ -237,9 +245,16 @@ public class VerificationSecurityService {
         CompanyVerificationCase vCase = caseRepository.findById(caseId).orElse(null);
         if (vCase == null) return false;
 
-        // Applicants can NEVER approve their own applications
+        // Applicants and active company members can NEVER approve their own company applications
         if (vCase.getOwnerUser() != null && vCase.getOwnerUser().getId().equals(user.getId())) {
             log.error("Security violation: Owner {} attempted to approve own verification case {}", user.getEmail(), caseId);
+            return false;
+        }
+
+        Long companyId = vCase.getCompany() != null ? vCase.getCompany().getId() : null;
+        if (companyId != null && memberRepository.findByCompanyIdAndUserId(companyId, user.getId())
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE).isPresent()) {
+            log.error("Security violation: Company member {} attempted to approve own company verification case {}", user.getEmail(), caseId);
             return false;
         }
 
@@ -254,6 +269,24 @@ public class VerificationSecurityService {
     @Transactional(readOnly = true)
     public boolean canMakeDecision(Long caseId, String decisionType) {
         if (caseId == null || decisionType == null) return false;
+        User user;
+        try {
+            user = resolveCurrentUser();
+        } catch (Exception e) {
+            return false;
+        }
+        if (!user.isEnabled()) return false;
+
+        CompanyVerificationCase vCase = caseRepository.findById(caseId).orElse(null);
+        if (vCase == null) return false;
+
+        Long companyId = vCase.getCompany() != null ? vCase.getCompany().getId() : null;
+        if (companyId != null && memberRepository.findByCompanyIdAndUserId(companyId, user.getId())
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE).isPresent()) {
+            log.error("Security violation: Company member {} attempted to make decision {} on own company case {}", user.getEmail(), decisionType, caseId);
+            return false;
+        }
+
         String normalized = decisionType.trim().toUpperCase(Locale.ROOT);
 
         return switch (normalized) {

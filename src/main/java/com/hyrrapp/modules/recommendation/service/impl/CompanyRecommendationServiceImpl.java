@@ -272,7 +272,7 @@ public class CompanyRecommendationServiceImpl implements CompanyRecommendationSe
                 .filter(c -> !excludedCompanyIds.contains(c.getId()))
                 .filter(c -> c.getDeleted() == null || !c.getDeleted())
                 .filter(c -> "ACTIVE".equalsIgnoreCase(c.getStatus()) || c.getStatus() == null)
-                .filter(c -> "VERIFIED".equalsIgnoreCase(c.getVerification()) || c.getVerification() == null)
+                .filter(c -> "VERIFIED".equalsIgnoreCase(c.getVerification()) || "APPROVED".equalsIgnoreCase(c.getVerificationStatus()))
                 .filter(c -> matchesQueryFilter(c, request))
                 .toList();
 

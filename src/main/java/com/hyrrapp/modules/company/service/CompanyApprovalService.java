@@ -49,6 +49,7 @@ public class CompanyApprovalService {
     private final CompanyVerificationEngine verificationEngine;
     private final SuperAdminAuditLogService auditLogService;
     private final EmailCommunicationService emailService;
+    private final com.hyrrapp.modules.company.repository.CompanyMemberRepository memberRepository;
 
     @Transactional(readOnly = true)
     public PageResponse<CompanyVerificationResponse> getVerifications(String query, String statusStr, String riskLevelStr, Pageable pageable) {
@@ -111,6 +112,11 @@ public class CompanyApprovalService {
         Company company = verification.getCompany();
         User reviewer = userRepository.findByEmail(actorEmail).orElse(null);
 
+        if (reviewer != null && memberRepository.findByCompanyIdAndUserId(companyId, reviewer.getId())
+                .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE).isPresent()) {
+            throw new BadRequestException("Separation of duties violation: Reviewer cannot decide verification for an organization where they are an active member");
+        }
+
         verificationEngine.transitionState(verification, VerificationStatus.APPROVED, actorEmail, notes != null ? notes : "Approved by Super Admin");
         verification.setReviewedBy(reviewer);
         verification.setReviewedAt(LocalDateTime.now());
@@ -166,6 +172,11 @@ public class CompanyApprovalService {
 
         Company company = verification.getCompany();
         User reviewer = userRepository.findByEmail(actorEmail).orElse(null);
+
+        if (reviewer != null && memberRepository.findByCompanyIdAndUserId(companyId, reviewer.getId())
+                .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE).isPresent()) {
+            throw new BadRequestException("Separation of duties violation: Reviewer cannot decide verification for an organization where they are an active member");
+        }
 
         verificationEngine.transitionState(verification, VerificationStatus.REJECTED, actorEmail, "Rejected by Super Admin. Reason: " + reason + ". Notes: " + (notes != null ? notes : "N/A"));
         verification.setReviewedBy(reviewer);

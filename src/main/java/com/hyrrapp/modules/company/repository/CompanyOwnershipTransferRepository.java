@@ -23,5 +23,7 @@ public interface CompanyOwnershipTransferRepository extends JpaRepository<Compan
 
     List<CompanyOwnershipTransfer> findByCompanyIdAndStatus(Long companyId, OwnershipTransferStatus status);
 
+    Optional<CompanyOwnershipTransfer> findFirstByCompanyIdAndStatusOrderByCreatedAtDesc(Long companyId, OwnershipTransferStatus status);
+
     Optional<CompanyOwnershipTransfer> findByCompanyIdAndCurrentOwnerIdAndStatus(Long companyId, Long currentOwnerId, OwnershipTransferStatus status);
 }

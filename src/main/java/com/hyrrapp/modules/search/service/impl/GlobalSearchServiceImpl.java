@@ -291,7 +291,7 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
             for (var c : companies) {
                 String compName = c.getName() != null ? c.getName() : "Company #" + c.getId();
                 String domain = c.getDomain() != null ? c.getDomain() : "Enterprise Tenant";
-                String status = c.getVerification() != null ? c.getVerification() : "VERIFIED";
+                String status = c.getVerification() != null ? c.getVerification() : "UNVERIFIED";
 
                 if (q.isEmpty() || compName.toLowerCase().contains(q) || domain.toLowerCase().contains(q) || status.toLowerCase().contains(q)) {
                     list.add(GlobalSearchResultDto.builder()

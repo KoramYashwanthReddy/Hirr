@@ -416,6 +416,47 @@ public class CompanyManagementController {
         return ResponseEntity.ok(ApiResponse.success("Ownership transfer accepted successfully", response));
     }
 
+    @PostMapping("/{companyId}/ownership-transfer/cancel")
+    @PreAuthorize("hasAnyRole('COMPANY_OWNER')")
+    public ResponseEntity<ApiResponse<OwnershipTransferResponse>> cancelOwnershipTransfer(
+            @PathVariable Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        OwnershipTransferResponse response = ownershipTransferService.cancelTransfer(companyId, currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Ownership transfer cancelled successfully", response));
+    }
+
+    @PostMapping("/ownership-transfer/reject")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<OwnershipTransferResponse>> rejectOwnershipTransfer(
+            @RequestParam String token,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        OwnershipTransferResponse response = ownershipTransferService.rejectTransfer(token, currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Ownership transfer declined successfully", response));
+    }
+
+    @GetMapping("/{companyId}/ownership-transfer/active")
+    @PreAuthorize("hasAnyRole('COMPANY_OWNER', 'COMPANY_ADMIN')")
+    public ResponseEntity<ApiResponse<OwnershipTransferResponse>> getActiveOwnershipTransfer(
+            @PathVariable Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        OwnershipTransferResponse response = ownershipTransferService.getActiveTransfer(companyId, currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Active ownership transfer retrieved successfully", response));
+    }
+
+    @GetMapping("/ownership-transfer/details")
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<ApiResponse<OwnershipTransferResponse>> getOwnershipTransferDetails(
+            @RequestParam String token) {
+        OwnershipTransferResponse response = ownershipTransferService.getTransferDetails(token);
+        return ResponseEntity.ok(ApiResponse.success("Ownership transfer details retrieved successfully", response));
+    }
+
     @PutMapping("/{companyId}/team/{memberId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
     public ResponseEntity<ApiResponse<TeamMemberResponse>> updateMemberRole(

@@ -185,6 +185,101 @@ public class CompanyOwnershipTransferService {
         return mapToResponse(saved);
     }
 
+    @Transactional
+    public OwnershipTransferResponse cancelTransfer(Long companyId, User currentOwner) {
+        if (currentOwner == null || !currentOwner.isEnabled()) {
+            throw new UnauthorizedException("Only an active account can cancel company ownership transfer");
+        }
+        CompanyMember currentOwnerMember = memberRepository.findByCompanyIdAndUserId(companyId, currentOwner.getId())
+                .filter(member -> member.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Access denied: You are not an active member of this company"));
+
+        if (currentOwnerMember.getRole() != CompanyRole.COMPANY_OWNER) {
+            throw new UnauthorizedException("Only the current COMPANY_OWNER can cancel an ownership transfer");
+        }
+
+        CompanyOwnershipTransfer transfer = transferRepository.findFirstByCompanyIdAndStatusOrderByCreatedAtDesc(companyId, OwnershipTransferStatus.PENDING)
+                .orElseThrow(() -> new ResourceNotFoundException("No pending ownership transfer found for this company"));
+
+        transfer.setStatus(OwnershipTransferStatus.CANCELLED);
+        CompanyOwnershipTransfer saved = transferRepository.save(transfer);
+
+        auditLogService.logAction(currentOwner.getId(), currentOwner.getEmail(), companyId, transfer.getCompany().getEmail(), "OWNERSHIP_TRANSFER_CANCELLED", "Cancelled ownership transfer to " + transfer.getProposedOwner().getEmail());
+
+        log.info("Company {} ownership transfer cancelled by owner {}", transfer.getCompany().getName(), currentOwner.getEmail());
+        return mapToResponse(saved);
+    }
+
+    @Transactional
+    public OwnershipTransferResponse rejectTransfer(String token, User rejectingUser) {
+        if (token == null || token.isBlank() || rejectingUser == null || !rejectingUser.isEnabled()) {
+            throw new UnauthorizedException("An active designated account is required to decline this transfer");
+        }
+        CompanyOwnershipTransfer transfer = transferRepository.findByTokenForUpdate(token)
+                .orElseThrow(() -> new ResourceNotFoundException("Invalid or non-existent ownership transfer token"));
+
+        if (transfer.getStatus() != OwnershipTransferStatus.PENDING) {
+            throw new BadRequestException("Ownership transfer is no longer active (Status: " + transfer.getStatus() + ")");
+        }
+
+        if (transfer.isExpired()) {
+            transfer.setStatus(OwnershipTransferStatus.EXPIRED);
+            transferRepository.save(transfer);
+            throw new BadRequestException("Ownership transfer link has expired.");
+        }
+
+        if (!transfer.getProposedOwner().getId().equals(rejectingUser.getId())) {
+            throw new UnauthorizedException("Only the designated proposed owner can decline this ownership transfer");
+        }
+
+        transfer.setStatus(OwnershipTransferStatus.REJECTED);
+        CompanyOwnershipTransfer saved = transferRepository.save(transfer);
+
+        auditLogService.logAction(rejectingUser.getId(), rejectingUser.getEmail(), transfer.getCompany().getId(), transfer.getCompany().getEmail(), "OWNERSHIP_TRANSFER_REJECTED", "Ownership transfer declined by proposed owner " + rejectingUser.getEmail());
+
+        log.info("Company {} ownership transfer declined by {}", transfer.getCompany().getName(), rejectingUser.getEmail());
+        return mapToResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public OwnershipTransferResponse getActiveTransfer(Long companyId, User caller) {
+        if (caller == null || !caller.isEnabled()) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        CompanyMember callerMember = memberRepository.findByCompanyIdAndUserId(companyId, caller.getId())
+                .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Access denied: You are not an active member of this company"));
+
+        if (callerMember.getRole() != CompanyRole.COMPANY_OWNER && callerMember.getRole() != CompanyRole.COMPANY_ADMIN) {
+            throw new UnauthorizedException("Only company owner or admin can view pending ownership transfer");
+        }
+
+        return transferRepository.findFirstByCompanyIdAndStatusOrderByCreatedAtDesc(companyId, OwnershipTransferStatus.PENDING)
+                .map(transfer -> {
+                    if (transfer.isExpired()) {
+                        return null;
+                    }
+                    return mapToResponse(transfer);
+                })
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public OwnershipTransferResponse getTransferDetails(String token) {
+        if (token == null || token.isBlank()) {
+            throw new BadRequestException("Transfer token is required");
+        }
+        CompanyOwnershipTransfer transfer = transferRepository.findByToken(token)
+                .orElseThrow(() -> new ResourceNotFoundException("Invalid or non-existent ownership transfer token"));
+
+        if (transfer.getStatus() == OwnershipTransferStatus.PENDING && transfer.isExpired()) {
+            transfer.setStatus(OwnershipTransferStatus.EXPIRED);
+            transferRepository.save(transfer);
+        }
+
+        return mapToResponse(transfer);
+    }
+
     private OwnershipTransferResponse mapToResponse(CompanyOwnershipTransfer transfer) {
         return OwnershipTransferResponse.builder()
                 .id(transfer.getId())

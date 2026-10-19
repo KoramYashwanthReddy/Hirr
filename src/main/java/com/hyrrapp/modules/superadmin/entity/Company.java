@@ -52,7 +52,7 @@ public class Company {
     private String status = "ACTIVE";
 
     @Builder.Default
-    private String verification = "VERIFIED";
+    private String verification = "UNVERIFIED";
 
     @Column(name = "deleted", columnDefinition = "boolean default false")
     @Builder.Default

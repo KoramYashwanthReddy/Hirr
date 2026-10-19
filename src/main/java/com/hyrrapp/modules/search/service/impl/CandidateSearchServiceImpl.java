@@ -301,7 +301,7 @@ public class CandidateSearchServiceImpl implements CandidateSearchService {
                             .location(formatCompanyLocation(c))
                             .description(c.getDescription() != null ? c.getDescription() : "Leading organization driving innovation.")
                             .activeJobsCount(activeJobs)
-                            .verificationStatus(c.getVerification() != null ? c.getVerification() : "VERIFIED")
+                            .verificationStatus(c.getVerification() != null ? c.getVerification() : "UNVERIFIED")
                             .build();
                 })
                 .collect(Collectors.toList());

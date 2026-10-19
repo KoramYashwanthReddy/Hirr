@@ -220,7 +220,8 @@ function renderHero(co) {
 
     // Verification checkmark
     if (verifiedIcon) {
-        verifiedIcon.style.display = (co.verificationStatus === 'VERIFIED') ? 'inline-block' : 'none';
+        const isVerified = (co.verificationStatus === 'VERIFIED' || co.verificationStatus === 'APPROVED' || co.verification === 'VERIFIED');
+        verifiedIcon.style.display = isVerified ? 'inline-block' : 'none';
     }
 
     // Official Website Link
