@@ -41,6 +41,21 @@ hyrrapp is a production-grade Job Application Management System backend built wi
 
 ---
 
+## Technical Documentation & Architecture Directory
+
+All module audit reports, architectural specifications, domain schemas, runbooks, and implementation guides are organized by domain in the [`docs/`](docs/) directory:
+
+- 📖 **[Master Documentation Index](docs/README.md)** — Central documentation catalog across all subsystems.
+  - **[Profiles Platform](docs/profiles/)**: Candidate dashboard, personal & company profile editor, RBAC, and privacy.
+  - **[Subscription & Billing](docs/subscription/)**: Commercial billing, checkout state machines, and payment integration.
+  - **[Recommendation Engine](docs/recommendation-engine/)**: Candidate-job matching, ranking, and Grafana dashboards.
+  - **[Company Verification](docs/company-verification/)**: Business registration, stage-gate workflows, and audit logs.
+  - **[Calendar & Scheduling](docs/calendar/)**: Event management, external sync, and conflict reconciliation.
+  - **[Integrations & Webhooks](docs/integrations/)**: Webhook delivery engine, resilience, and ATS connectors.
+  - **[Platform & Operations](docs/platform/)**: Docker deployment, configuration, identity SSO, security, and runbooks.
+
+---
+
 ## Environment Configuration & Secrets Management
 
 HirrApp strictly enforces externalized environment-based secret management across local development, CI/CD, and production environments.
