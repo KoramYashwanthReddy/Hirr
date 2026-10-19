@@ -9,14 +9,14 @@
         </div>
 
         <!-- Form Body -->
-        <form id="form-edit-contact-info">
+        <form id="form-edit-contact-info" novalidate>
             <div class="pf-modal-body eci-modal-body">
                 
                 <!-- Profile URL (Read only with external icon) -->
                 <div class="eci-field-group">
                     <label class="eci-label">Profile URL</label>
-                    <a href="https://hirrapp.com/in/koram-yashwanth-reddy" target="_blank" class="eci-ext-link">
-                        <span>https://hirrapp.com/in/koram-yashwanth-reddy</span>
+                    <a href="https://hirrapp.com" target="_blank" rel="noopener noreferrer" class="eci-ext-link" id="eci-profile-url-link">
+                        <span id="eci-profile-url-val">https://hirrapp.com</span>
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                     </a>
                 </div>
@@ -24,8 +24,8 @@
                 <!-- Email (Read only with external icon) -->
                 <div class="eci-field-group">
                     <label class="eci-label">Email</label>
-                    <a href="mailto:koramyashwanthr@gmail.com" class="eci-ext-link">
-                        <span>koramyashwanthr@gmail.com</span>
+                    <a href="#" class="eci-ext-link" id="eci-email-link">
+                        <span id="eci-email-val"></span>
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                     </a>
                 </div>
@@ -33,7 +33,7 @@
                 <!-- Phone Number -->
                 <div class="eci-field-group">
                     <label class="eci-label" for="eci-phone">Phone number</label>
-                    <input type="text" id="eci-phone" class="eci-input" placeholder="" value="9876543210">
+                    <input type="text" id="eci-phone" class="eci-input" placeholder="e.g. +1 555-0199 or 9876543210" value="">
                 </div>
 
                 <!-- Phone Type -->
@@ -52,7 +52,7 @@
                 <!-- Address -->
                 <div class="eci-field-group">
                     <label class="eci-label" for="eci-address">Address</label>
-                    <textarea id="eci-address" class="eci-textarea" rows="3" maxlength="220" placeholder=""></textarea>
+                    <textarea id="eci-address" class="eci-textarea" rows="3" maxlength="220" placeholder="Street, City, State, Country"></textarea>
                     <div class="eci-counter-row">
                         <span id="eci-address-counter">0/220</span>
                     </div>
@@ -65,6 +65,7 @@
                             <label class="eci-label" for="eci-bday-month">Birthday</label>
                             <div class="eci-select-wrap">
                                 <select id="eci-bday-month" class="eci-select">
+                                    <option value="">Month</option>
                                     <option value="January">January</option>
                                     <option value="February">February</option>
                                     <option value="March">March</option>
@@ -72,7 +73,7 @@
                                     <option value="May">May</option>
                                     <option value="June">June</option>
                                     <option value="July">July</option>
-                                    <option value="August" selected>August</option>
+                                    <option value="August">August</option>
                                     <option value="September">September</option>
                                     <option value="October">October</option>
                                     <option value="November">November</option>
@@ -86,10 +87,10 @@
                             <label class="eci-label" for="eci-bday-day">Day</label>
                             <div class="eci-select-wrap">
                                 <select id="eci-bday-day" class="eci-select">
-                                    <!-- Populated 1-31 -->
+                                    <option value="">Day</option>
                                     <option value="1">1</option>
                                     <option value="2">2</option>
-                                    <option value="3" selected>3</option>
+                                    <option value="3">3</option>
                                     <option value="4">4</option>
                                     <option value="5">5</option>
                                     <option value="6">6</option>

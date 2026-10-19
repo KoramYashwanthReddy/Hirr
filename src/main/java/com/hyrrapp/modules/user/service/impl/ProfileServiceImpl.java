@@ -267,6 +267,7 @@ public class ProfileServiceImpl implements ProfileService {
         if (request.getInstantMessaging() != null) profile.setInstantMessaging(request.getInstantMessaging());
         if (request.getBirthdayMonth() != null) profile.setBirthdayMonth(request.getBirthdayMonth());
         if (request.getBirthdayDay() != null) profile.setBirthdayDay(request.getBirthdayDay());
+        if (request.getAddress() != null) profile.setAddress(request.getAddress());
 
         userRepository.save(user);
         userProfileRepository.save(profile);
@@ -1570,6 +1571,7 @@ public class ProfileServiceImpl implements ProfileService {
                 .instantMessaging(profile.getInstantMessaging())
                 .birthdayMonth(profile.getBirthdayMonth())
                 .birthdayDay(profile.getBirthdayDay())
+                .address(profile.getAddress())
                 .experiences(experienceRepository.findByUserIdOrderByStartYearDesc(userId).stream().map(this::mapToExperienceDTO).collect(Collectors.toList()))
                 .educations(educationRepository.findByUserIdOrderByStartYearDesc(userId).stream().map(this::mapToEducationDTO).collect(Collectors.toList()))
                 .certifications(certificationRepository.findByUserIdOrderByIdDesc(userId).stream().map(this::mapToCertificationDTO).collect(Collectors.toList()))

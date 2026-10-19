@@ -3,7 +3,7 @@
  * File: src/main/resources/static/app/user/profile/edit-contact-info-modal/edit-contact-info-modal.api.js
  */
 
-const API_BASE = '/api/v1/profile/contact-info';
+const API_BASE = '/api/profile/contact-info';
 
 function getAuthHeaders() {
     const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');

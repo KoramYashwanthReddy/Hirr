@@ -6,7 +6,7 @@ import { FollowCounts, openRelationshipModal } from '/js/components/follow/index
 import { initProfilePhotoModal, syncAvatarToModalPreview } from './photo-modal/photo-modal.js';
 import { initEditPhotoModal, openEditPhotoModal } from './edit-photo-modal/edit-photo-modal.js';
 import { initPremiumAnalytics, showPremiumAnalyticsView, syncUserProfileHeader } from './premium-analytics/premium-analytics.js';
-import { initContactInfoModal, openContactInfoModal } from './contact-info-modal/contact-info-modal.js';
+import { initContactInfoModal, openContactInfoModal, syncContactInfoFromProfile } from './contact-info-modal/contact-info-modal.js';
 import { initEditContactInfoModal } from './edit-contact-info-modal/edit-contact-info-modal.js';
 import { initAboutModal, openAboutModal } from './about-modal/about-modal.js';
 import { initEducationModal, openEducationModal } from './education-modal/education-modal.js';
@@ -101,6 +101,7 @@ export async function refreshProfileData() {
             renderProfileMain(res.data);
             renderProfileAdditional(res.data);
             syncSectionVisibilities(res.data);
+            syncContactInfoFromProfile(res.data);
         }
     } catch (e) {
         console.warn('Profile refresh error:', e);
@@ -170,15 +171,22 @@ async function initProfilePage() {
             renderProfileMain(res.data);
             renderProfileAdditional(res.data);
             syncSectionVisibilities(res.data);
+            syncContactInfoFromProfile(res.data);
         } else {
             const cachedUser = storage.getUser();
-            if (cachedUser) populateUserInfo(cachedUser);
+            if (cachedUser) {
+                populateUserInfo(cachedUser);
+                syncContactInfoFromProfile(cachedUser);
+            }
             syncSectionVisibilities({});
         }
     } catch (e) {
         console.warn('Profile fetch note:', e);
         const cachedUser = storage.getUser();
-        if (cachedUser) populateUserInfo(cachedUser);
+        if (cachedUser) {
+            populateUserInfo(cachedUser);
+            syncContactInfoFromProfile(cachedUser);
+        }
         syncSectionVisibilities({});
     } finally {
         revealRealProfileContent();
@@ -464,6 +472,10 @@ function setupContactInfoTriggers() {
     if (btnContactInfo) {
         btnContactInfo.addEventListener('click', (e) => {
             e.preventDefault();
+            const user = storage.getUser();
+            if (user) {
+                syncContactInfoFromProfile(user);
+            }
             openContactInfoModal();
         });
     }

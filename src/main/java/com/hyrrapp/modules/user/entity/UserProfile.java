@@ -101,6 +101,9 @@ public class UserProfile {
     @Column(name = "phone_type", length = 20)
     private String phoneType;
 
+    @Column(name = "address", length = 255)
+    private String address;
+
     @Column(name = "cover_photo_url", columnDefinition = "TEXT")
     private String coverPhotoUrl;
 

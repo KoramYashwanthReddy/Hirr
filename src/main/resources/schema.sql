@@ -7303,6 +7303,7 @@ ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS birthday_month VARCHAR(20)^^^
 ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS birthday_day VARCHAR(10)^^^
 ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS phone_type VARCHAR(20)^^^
 ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS cover_photo_url TEXT^^^
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS address VARCHAR(255)^^^
 
 -- 87.4 Performance & Query Optimization Indexes
 CREATE UNIQUE INDEX IF NOT EXISTS idx_company_members_user_company ON company_members (user_id, company_id)^^^

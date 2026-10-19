@@ -40,6 +40,7 @@ public class FullProfileResponse {
     private String instantMessaging;
     private String birthdayMonth;
     private String birthdayDay;
+    private String address;
 
     // Follow & Network Integration (Module 04)
     private String profileType;
