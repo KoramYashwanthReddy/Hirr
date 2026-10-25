@@ -227,12 +227,6 @@ public class CompanyWorkflowEngineService {
         vCase = caseRepository.save(vCase);
 
         VerificationAuditEvent event = logAuditEvent(vCase, admin.getEmail(), "REVIEWER_ASSIGNED", vCase.getCurrentStage().name(), "Assigned reviewer: " + reviewer.getEmail());
-        NotificationType type = currentReviewer == null
-                ? NotificationType.VERIFICATION_CASE_ASSIGNED
-                : NotificationType.VERIFICATION_REVIEWER_REASSIGNED;
-        notifyReviewer(reviewer, type,
-                currentReviewer == null ? "Verification case assigned" : "Verification case reassigned",
-                "A verification case has been assigned to you for review.", vCase, event);
         verificationNotificationService.notifyReviewerAssigned(vCase, reviewer, currentReviewer, admin);
         return vCase;
     }

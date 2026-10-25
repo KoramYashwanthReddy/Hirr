@@ -30,4 +30,53 @@ async function loadDetails(id) {
     if (joinBtn && data.meetingUrl) {
         joinBtn.href = data.meetingUrl;
     }
+
+    const rescheduleBtn = document.getElementById('id-reschedule-btn');
+    if (rescheduleBtn) {
+        rescheduleBtn.onclick = async () => {
+            const newDate = prompt('Enter new date (YYYY-MM-DD):', data.date || new Date().toISOString().split('T')[0]);
+            if (!newDate) return;
+            const newTime = prompt('Enter new time (HH:mm):', '11:00');
+            if (!newTime) return;
+            const reason = prompt('Reason for rescheduling:', 'Candidate schedule change');
+            try {
+                await interviewDetailsApi.rescheduleInterview(id, { date: newDate, time: newTime, reason: reason });
+                alert('Interview rescheduled successfully!');
+                window.location.reload();
+            } catch (err) {
+                alert('Failed to reschedule interview: ' + (err.message || err));
+            }
+        };
+    }
+
+    const cancelBtn = document.getElementById('id-cancel-btn');
+    if (cancelBtn) {
+        cancelBtn.onclick = async () => {
+            const reason = prompt('Reason for cancellation:', 'Candidate withdrew / Position closed');
+            if (reason === null) return;
+            try {
+                await interviewDetailsApi.cancelInterview(id, reason);
+                alert('Interview cancelled.');
+                window.location.reload();
+            } catch (err) {
+                alert('Failed to cancel interview: ' + (err.message || err));
+            }
+        };
+    }
+
+    const completeBtn = document.getElementById('id-complete-btn');
+    if (completeBtn) {
+        completeBtn.onclick = async () => {
+            const notes = prompt('Enter interview completion summary / feedback notes:', 'Candidate cleared technical round successfully.');
+            if (notes === null) return;
+            try {
+                await interviewDetailsApi.completeInterview(id, notes);
+                alert('Interview marked as COMPLETED.');
+                window.location.reload();
+            } catch (err) {
+                alert('Failed to mark interview as completed: ' + (err.message || err));
+            }
+        };
+    }
 }
+

@@ -314,6 +314,45 @@ body.co-body {
     gap: 4px;
 }
 
+.co-badge-pill.amber {
+    background: #FFFBEB;
+    color: #B45309;
+    border: 1px solid #FDE68A;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.71875rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.co-badge-pill.red {
+    background: #FEF2F2;
+    color: #B91C1C;
+    border: 1px solid #FECACA;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.71875rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.co-badge-pill.gray {
+    background: #F1F5F9;
+    color: #475569;
+    border: 1px solid #E2E8F0;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.71875rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
 .co-badge-pill.blue-soft {
     background: #EFF6FF;
     color: #2563EB;

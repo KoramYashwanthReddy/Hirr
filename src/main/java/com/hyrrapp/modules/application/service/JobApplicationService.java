@@ -43,5 +43,21 @@ public interface JobApplicationService {
     ApplicationFullDetailsResponse updateStatusAdmin(Long id, ApplicationStatus status, String username);
 
     void deleteApplicationAdmin(Long id, String username);
+
+    // ─── MODULE 21 JOB APPLICATION LIFECYCLE CONTRACTS ───
+    JobApplicationResponse applyForJob(Long jobId, JobApplicationSubmissionRequest request, String userEmail);
+
+    default JobApplicationResponse applyForJob(Long jobId, JobApplicationSubmissionRequest request,
+                                                String userEmail, String idempotencyKey) {
+        return applyForJob(jobId, request, userEmail);
+    }
+
+    JobApplicationResponse withdrawApplication(Long id, ApplicationWithdrawalRequest request, String userEmail);
+
+    PageResponse<JobApplicationResponse> getApplicationsForRecruiter(Long companyId, Long jobId, ApplicationStatus status, Pageable pageable, String userEmail);
+
+    JobApplicationResponse getRecruiterApplicationById(Long id, String userEmail);
+
+    JobApplicationResponse updateStatusByRecruiter(Long id, ApplicationStatusTransitionRequest request, String userEmail);
 }
 

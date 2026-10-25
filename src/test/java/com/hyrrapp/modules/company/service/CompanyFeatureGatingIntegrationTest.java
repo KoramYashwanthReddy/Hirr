@@ -303,8 +303,11 @@ public class CompanyFeatureGatingIntegrationTest {
         authenticate(recruiterA);
 
         // Portal management restriction
-        assertThrows(UnauthorizedException.class, () ->
+        RuntimeException portalDenial = assertThrows(RuntimeException.class, () ->
                 accessPolicyService.enforceVerificationAccess(pendingCompanyA.getId(), recruiterA.getEmail()));
+        assertTrue(portalDenial instanceof UnauthorizedException
+                        || portalDenial instanceof org.springframework.security.access.AccessDeniedException,
+                "Recruiter access must be denied by the verification portal policy");
 
         // Document access restriction
         assertThrows(UnauthorizedException.class, () ->
@@ -359,6 +362,47 @@ public class CompanyFeatureGatingIntegrationTest {
 
         assertThrows(BadRequestException.class, () ->
                 recruiterController.createJob(job, principal));
+    }
+
+    @Test
+    @DisplayName("Recruiter job creation ignores a client supplied applications count")
+    public void testRecruiterJobCreationInitializesApplicationsCountToZero() {
+        authenticate(ownerA);
+        UserPrincipal principal = UserPrincipal.create(ownerA);
+        JobPosting request = JobPosting.builder()
+                .title("Counter integrity test")
+                .companyId(approvedCompany.getId())
+                .applicationsCount(87)
+                .build();
+
+        recruiterController.createJob(request, principal);
+
+        JobPosting saved = jobPostingRepository.findAll().stream()
+                .filter(job -> "Counter integrity test".equals(job.getTitle()))
+                .findFirst().orElseThrow();
+        assertEquals(0, saved.getApplicationsCount());
+    }
+
+    @Test
+    @DisplayName("Recruiter job update preserves the server maintained applications count")
+    public void testRecruiterJobUpdatePreservesApplicationsCount() {
+        authenticate(ownerA);
+        UserPrincipal principal = UserPrincipal.create(ownerA);
+        JobPosting existing = jobPostingRepository.save(JobPosting.builder()
+                .title("Existing counter job")
+                .company("Approved Enterprise")
+                .companyId(approvedCompany.getId())
+                .applicationsCount(12)
+                .status("ACTIVE")
+                .build());
+        JobPosting request = JobPosting.builder()
+                .title("Updated counter job")
+                .applicationsCount(999)
+                .build();
+
+        recruiterController.updateJob(existing.getId(), request, principal);
+
+        assertEquals(12, jobPostingRepository.findById(existing.getId()).orElseThrow().getApplicationsCount());
     }
 
     @Test

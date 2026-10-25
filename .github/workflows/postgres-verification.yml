@@ -1,0 +1,142 @@
+name: PostgreSQL Integration Verification
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/main/resources/db/manual/**'
+      - 'src/main/resources/schema.sql'
+      - 'src/test/java/com/hyrrapp/common/persistence/PostgresTestEnvironment.java'
+      - 'src/test/java/com/hyrrapp/modules/**/Postgres*'
+      - 'src/test/java/com/hyrrapp/modules/**/Webhook*Postgres*'
+      - 'src/test/java/com/hyrrapp/modules/application/JobApplicationLedgerPostgresIntegrationTest.java'
+      - '.github/workflows/postgres-verification.yml'
+  pull_request:
+    paths:
+      - 'src/main/resources/db/manual/**'
+      - 'src/main/resources/schema.sql'
+      - 'src/test/java/com/hyrrapp/common/persistence/PostgresTestEnvironment.java'
+      - 'src/test/java/com/hyrrapp/modules/**/Postgres*'
+      - 'src/test/java/com/hyrrapp/modules/**/Webhook*Postgres*'
+      - 'src/test/java/com/hyrrapp/modules/application/JobApplicationLedgerPostgresIntegrationTest.java'
+      - '.github/workflows/postgres-verification.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-integration-tests:
+    name: Isolated PostgreSQL Integration Tests (36 Methods + 7 Safety Tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres-isolated:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: hyrrapp_ci_isolated_test
+          POSTGRES_USER: hyrrapp_ci_test
+          POSTGRES_PASSWORD: ci_isolated_password_safe
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Verify PostgreSQL Service Readiness
+        run: |
+          echo "Verifying isolated PostgreSQL readiness on port 5433..."
+          for i in {1..30}; do
+            if nc -z localhost 5433; then
+              echo "PostgreSQL service is responsive on port 5433 (attempt $i)."
+              exit 0
+            fi
+            echo "Waiting for PostgreSQL service on port 5433... (attempt $i/30)"
+            sleep 1
+          done
+          echo "PostgreSQL failed to become ready on port 5433!"
+          exit 1
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x ./mvnw
+
+      - name: Compile Test Sources
+        run: ./mvnw test-compile -B
+
+      - name: Run PostgreSQL Integration Tests
+        env:
+          TEST_POSTGRES_URL: jdbc:postgresql://localhost:5433/hyrrapp_ci_isolated_test
+          TEST_POSTGRES_USER: hyrrapp_ci_test
+          TEST_POSTGRES_PASSWORD: ci_isolated_password_safe
+          POSTGRES_TEST_REQUIRED: 'true'
+        run: |
+          ./mvnw test \
+            -Dtest="PostgresTestEnvironmentSafetyTest,PostgresModule19BulkActionIntegrationTest,PostgresModule20SlaIntegrationTest,PostgresModule21DuplicateDetectionIntegrationTest,PostgresModule21IntegrationTest,WebhookRecoveryPostgresIntegrationTest,WebhookDeliveryPostgresIntegrationTest,JobApplicationLedgerPostgresIntegrationTest" \
+            -Dpostgres.test.required=true \
+            -B
+
+      - name: Verify Genuine PostgreSQL Test Execution (Enforce 0 Skips)
+        if: always()
+        run: |
+          echo "Verifying Surefire test execution results..."
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const dir = "target/surefire-reports";
+            if (!fs.existsSync(dir)) {
+              console.error("No surefire reports directory found!");
+              process.exit(1);
+            }
+            const files = fs.readdirSync(dir).filter(f => f.endsWith(".txt") && !f.startsWith("TEST-"));
+            let totalTests = 0, totalFailures = 0, totalErrors = 0, totalSkipped = 0;
+            for (const file of files) {
+              const content = fs.readFileSync(path.join(dir, file), "utf8");
+              const match = content.match(/Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)/);
+              if (match) {
+                totalTests += parseInt(match[1]);
+                totalFailures += parseInt(match[2]);
+                totalErrors += parseInt(match[3]);
+                totalSkipped += parseInt(match[4]);
+                console.log(`${file}: run=${match[1]}, fail=${match[2]}, err=${match[3]}, skip=${match[4]}`);
+              }
+            }
+            console.log(`\nTOTALS: Tests run: ${totalTests}, Failures: ${totalFailures}, Errors: ${totalErrors}, Skipped: ${totalSkipped}`);
+            if (totalTests < 43) {
+              console.error(`Verification FAILED: Expected at least 43 tests (7 safety + 36 PostgreSQL), but only ${totalTests} were executed.`);
+              process.exit(1);
+            }
+            if (totalSkipped > 0) {
+              console.error(`Verification FAILED: ${totalSkipped} test(s) were SKIPPED. Genuine PostgreSQL verification requires 0 skipped.`);
+              process.exit(1);
+            }
+            if (totalFailures > 0 || totalErrors > 0) {
+              console.error(`Verification FAILED: Test suite had failures or errors.`);
+              process.exit(1);
+            }
+            console.log("Verification PASSED: All PostgreSQL integration tests ran successfully with 0 skips.");
+          '
+
+      - name: Upload PostgreSQL Surefire Test Reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: postgres-surefire-reports
+          path: target/surefire-reports/
+          retention-days: 14

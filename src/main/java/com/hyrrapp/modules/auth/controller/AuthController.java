@@ -31,6 +31,12 @@ public class AuthController {
     private final TwoFactorService twoFactorService;
     private final UserSessionService userSessionService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.auth.service.RefreshTokenService refreshTokenService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger auditLogger;
+
     @PostMapping("/api/auth/send-otp")
     public ResponseEntity<ApiResponse<OtpResponse>> sendOtp(
             @Valid @RequestBody SendOtpRequest request) {
@@ -74,6 +80,17 @@ public class AuthController {
         }
 
         return ResponseEntity.ok(ApiResponse.success("User authenticated successfully", response));
+    }
+
+    @PostMapping("/api/auth/refresh")
+    public ResponseEntity<ApiResponse<AuthResponse>> refreshToken(
+            @Valid @RequestBody RefreshTokenRequest request,
+            HttpServletRequest httpRequest) {
+        if (refreshTokenService == null) {
+            throw new IllegalStateException("Refresh token service is unavailable");
+        }
+        AuthResponse response = refreshTokenService.rotateRefreshToken(request.getRefreshToken(), httpRequest);
+        return ResponseEntity.ok(ApiResponse.success("Token refreshed successfully", response));
     }
 
     @PostMapping("/api/auth/forgot-password")
@@ -136,6 +153,24 @@ public class AuthController {
         }
 
         userSessionService.logout(username, token, request);
+
+        if (refreshTokenService != null && userPrincipal != null && userPrincipal.getId() != null) {
+            try {
+                refreshTokenService.revokeAllUserTokens(userPrincipal.getId(), "USER_LOGOUT");
+            } catch (Exception ex) {
+                log.warn("Could not revoke refresh tokens on logout for user {}: {}", username, ex.getMessage());
+            }
+        }
+
+        if (auditLogger != null) {
+            auditLogger.logSecurityEvent(
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.USER_LOGOUT,
+                    username,
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SUCCESS,
+                    "User logged out successfully and credentials invalidated",
+                    request
+            );
+        }
 
         log.info("User logged out: {}", username);
         return ResponseEntity.ok(ApiResponse.success("Logged out successfully", null));

@@ -432,8 +432,8 @@
                         <input type="email" id="um-edit-email" class="um-form-control" required>
                     </div>
                     <div class="um-form-group">
-                        <label class="um-form-label">System Role</label>
-                        <select id="um-edit-role" class="um-form-control">
+                        <label class="um-form-label">System Role <span style="font-size: 11px; color: #64748B; font-weight: normal;">(Super Admin Authorization Required)</span></label>
+                        <select id="um-edit-role" class="um-form-control" disabled title="Role changes require Super Administrator authorization">
                             <option value="USER">User</option>
                             <option value="COMPANY_OWNER">Company Owner</option>
                             <option value="ADMIN">System Admin</option>
@@ -678,10 +678,6 @@
         <button type="button" class="um-dropdown-item" onclick="window.handleUmAction('email')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
             <span>Send Email</span>
-        </button>
-        <button type="button" class="um-dropdown-item" onclick="window.handleUmAction('login-as')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-            <span>Login As User</span>
         </button>
         <div class="um-dropdown-divider"></div>
         <button type="button" class="um-dropdown-item" onclick="window.handleUmAction('toggle-status')">

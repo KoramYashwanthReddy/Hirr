@@ -4,6 +4,7 @@
  */
 
 import { confirmDiscard } from '../discard-modal/discard-modal.js';
+import { profileApi } from '../profile.api.js';
 
 let isModalLoaded = false;
 
@@ -65,7 +66,7 @@ function bindCourseEvents() {
     const form = document.getElementById('form-course');
     if (form && !form.dataset.bound) {
         form.dataset.bound = 'true';
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const nameInput = document.getElementById('crs-name');
             const errEl = document.getElementById('crs-name-error');
@@ -74,13 +75,44 @@ function bindCourseEvents() {
             if (!nameVal) {
                 if (errEl) errEl.style.display = 'block';
                 return;
+            } else {
+                if (errEl) errEl.style.display = 'none';
             }
 
             const numberVal = document.getElementById('crs-number')?.value.trim() || '';
             const assocVal = document.getElementById('crs-associated')?.value || '';
 
-            console.log('[Course Modal] Submitted:', { nameVal, numberVal, assocVal });
-            closeCourseModal();
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+
+            try {
+                await profileApi.saveCourse({
+                    courseName: nameVal,
+                    courseNumber: numberVal,
+                    associatedWith: assocVal
+                });
+
+                if (window.refreshProfileData) {
+                    await window.refreshProfileData();
+                }
+                if (window.showProfileToast) {
+                    window.showProfileToast('Course saved successfully!', 'success');
+                }
+                closeCourseModal();
+            } catch (err) {
+                console.error('[Course Modal] Failed to save course:', err);
+                if (window.showProfileToast) {
+                    window.showProfileToast(err.message || 'Failed to save course.', 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save';
+                }
+            }
         });
     }
 }

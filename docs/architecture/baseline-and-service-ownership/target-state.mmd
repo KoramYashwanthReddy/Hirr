@@ -1,0 +1,67 @@
+graph TD
+    subgraph External Clients [External Client Perimeter]
+        WebBrowser["Web Clients (HTML5 / Vanilla JS / CSS) [VERIFIED]"]
+        MobileApp["Mobile / 3rd-Party API Clients [VERIFIED]"]
+        WebhookSenders["Payment Gateways (Razorpay / Stripe) [VERIFIED]"]
+    end
+
+    subgraph Edge Layer [Edge Ingress Perimeter]
+        Gateway["HirrApp Edge API Gateway (Port 8080) [VERIFIED]<br/>• Dynamic Catch-All Route Dispatcher<br/>• Ingress Header Sanitization & Hop-by-Hop Stripping<br/>• Blocks /internal/** Externally (HTTP 403)<br/>• Upstream Circuit Breaking & 502 Failure Mapping"]
+    end
+
+    subgraph Core Microservices [Autonomous Domain Microservices]
+        BillingService["Billing & Subscriptions Service (Port 8083) [VERIFIED]<br/>• Commercial Tiers (Free ₹1, Premium ₹5, Pro ₹15)<br/>• Cryptographic Webhook Authenticity (HMAC-SHA256)<br/>• Idempotent Payment Deduplication Ledger<br/>• Service-Boundary Tenant Isolation"]
+        NotificationService["Notification Delivery Service (Port 8082) [VERIFIED]<br/>• Async Notification Dispatch<br/>• Template Engine & Channel Adapters (Email, SMS, Webhook)<br/>• Tenant-Filtered Delivery Logs"]
+        IamService["IAM & Identity Service (Port 8084) [PLANNED - Step 6]<br/>• User Authentication, JWT Issuance, OAuth2<br/>• RBAC / Permission Verification"]
+        JobService["Job Management & Search Service (Port 8085) [PLANNED - Step 8]<br/>• Job Postings, Dynamic Form Schemas<br/>• Search Index Projections"]
+        ApplicationService["Application & Pipeline Service (Port 8086) [PLANNED - Step 8]<br/>• Candidate Applications, Ledger State Machine<br/>• Kanban Recruitment Pipeline"]
+    end
+
+    subgraph Transitional Monolith [Transitional Monolithic Kernel]
+        CoreBackend["Core Backend Platform (Port 8081) [TRANSITIONAL]<br/>• Retains Candidate Profiles, Company Governance, Interviews<br/>• Retains Recommendation Engine & Administration<br/>• Strangled incrementally capability-by-capability"]
+    end
+
+    subgraph Event Backbone [Asynchronous Event Bus & Broker]
+        MessageBroker["Durable Message Broker (Kafka / RabbitMQ) [PLANNED - Step 4]<br/>• Transactional Outbox Publishing<br/>• Consumer Idempotent Inbox & Replay<br/>• Dead-Letter Queue (DLQ) & Poison Message Isolation"]
+    end
+
+    subgraph Independent Persistence [Database-per-Service Architecture - Step 3]
+        BillingDb[("Billing DB (billing_db) [PLANNED]<br/>• Exclusive Writer: Billing Service")]
+        NotificationDb[("Notification DB (notification_db) [PLANNED]<br/>• Exclusive Writer: Notification Service")]
+        IamDb[("IAM DB (iam_db) [PLANNED]<br/>• Exclusive Writer: IAM Service")]
+        JobsDb[("Jobs DB (jobs_db) [PLANNED]<br/>• Exclusive Writer: Job Service")]
+        ApplicationsDb[("Applications DB (applications_db) [PLANNED]<br/>• Exclusive Writer: Application Service")]
+        CoreDb[("Core DB (hyrrapp_services) [VERIFIED]<br/>• Exclusive Writer: Core Monolith")]
+        RedisCache[("Distributed Redis Cache (Port 6379) [VERIFIED]<br/>• Distributed Cache & Invalidation")]
+    end
+
+    %% Ingress Routes
+    WebBrowser --> Gateway
+    MobileApp --> Gateway
+    WebhookSenders --> Gateway
+
+    %% Dynamic Gateway Dispatch
+    Gateway -->|/api/v1/billing/**| BillingService
+    Gateway -->|/api/v1/notifications/**| NotificationService
+    Gateway -->|/api/v1/auth/**| IamService
+    Gateway -->|/api/v1/jobs/**| JobService
+    Gateway -->|/api/v1/applications/**| ApplicationService
+    Gateway -->|/api/** (Legacy & Non-extracted)| CoreBackend
+
+    %% Asynchronous Messaging via Outbox/Inbox
+    CoreBackend -.->|Outbox Events| MessageBroker
+    BillingService -.->|Outbox Events| MessageBroker
+    JobService -.->|Outbox Events| MessageBroker
+    ApplicationService -.->|Outbox Events| MessageBroker
+    MessageBroker -.->|Inbox Events| NotificationService
+    MessageBroker -.->|Inbox Events| JobService
+    MessageBroker -.->|Inbox Events| CoreBackend
+
+    %% Exclusive Single-Writer Persistence
+    BillingService --> BillingDb
+    NotificationService --> NotificationDb
+    IamService --> IamDb
+    JobService --> JobsDb
+    ApplicationService --> ApplicationsDb
+    CoreBackend --> CoreDb
+    CoreBackend --> RedisCache

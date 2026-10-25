@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   shutdown: graceful
 
 spring:
@@ -147,6 +147,7 @@ hyrrapp:
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+    refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
@@ -212,6 +213,67 @@ hyrrapp:
       stale-profile-age-hours: ${RECOMMENDATION_STALE_PROFILE_HOURS:24}
       stale-matches-age-hours: ${RECOMMENDATION_STALE_MATCHES_HOURS:12}
       retention-days: ${RECOMMENDATION_TASK_RETENTION_DAYS:7}
+  webhooks:
+    allow-http: ${HYRRAPP_WEBHOOKS_ALLOW_HTTP:false}
+    delivery:
+      max-attempts: ${HYRRAPP_WEBHOOKS_DELIVERY_MAX_ATTEMPTS:5}
+      connect-timeout-seconds: ${HYRRAPP_WEBHOOKS_DELIVERY_CONNECT_TIMEOUT_SECONDS:5}
+      request-timeout-seconds: ${HYRRAPP_WEBHOOKS_DELIVERY_REQUEST_TIMEOUT_SECONDS:10}
+    recovery:
+      max-manual-replays: ${HYRRAPP_WEBHOOKS_RECOVERY_MAX_MANUAL_REPLAYS:3}
+  storage:
+    documents: ${HYRRAPP_STORAGE_DOCUMENTS:data/documents}
+    branding: ${HYRRAPP_STORAGE_BRANDING:data/company-branding}
+    invoices: ${HYRRAPP_STORAGE_INVOICES:data/invoices}
+  profile:
+    document:
+      storage-dir: ${HYRRAPP_PROFILE_DOCUMENT_STORAGE_DIR:data/documents}
+  company:
+    branding:
+      storage-dir: ${HYRRAPP_COMPANY_BRANDING_STORAGE_DIR:data/company-branding}
+  billing:
+    invoice:
+      storage-dir: ${HYRRAPP_BILLING_INVOICE_STORAGE_DIR:data/invoices}
+  integration:
+    bulkhead:
+      max-concurrent-calls: ${HYRRAPP_INTEGRATION_BULKHEAD_MAX_CONCURRENT_CALLS:10}
+    circuitbreaker:
+      failure-threshold: ${HYRRAPP_INTEGRATION_CB_FAILURE_THRESHOLD:5}
+      open-duration-seconds: ${HYRRAPP_INTEGRATION_CB_OPEN_DURATION_SECONDS:30}
+      half-open-permits: ${HYRRAPP_INTEGRATION_CB_HALF_OPEN_PERMITS:3}
+    outbound:
+      allow-http: ${HYRRAPP_INTEGRATION_OUTBOUND_ALLOW_HTTP:false}
+      egress-proxy:
+        enabled: ${EGRESS_PROXY_ENABLED:false}
+        host: ${EGRESS_PROXY_HOST:}
+        port: ${EGRESS_PROXY_PORT:4750}
+
+  services:
+    local-service-name: ${HYRRAPP_LOCAL_SERVICE_NAME:hirrapp-monolith}
+    internal-service-key: ${HYRRAPP_INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    default-connect-timeout-ms: ${HYRRAPP_SERVICES_CONNECT_TIMEOUT_MS:3000}
+    default-read-timeout-ms: ${HYRRAPP_SERVICES_READ_TIMEOUT_MS:5000}
+
+  gateway:
+    enabled: ${HYRRAPP_GATEWAY_ENABLED:true}
+    public-api-prefix: ${HYRRAPP_GATEWAY_API_PREFIX:/api}
+    strip-untrusted-headers: ${HYRRAPP_GATEWAY_STRIP_HEADERS:true}
+    block-direct-internal-access: ${HYRRAPP_GATEWAY_BLOCK_DIRECT_INTERNAL:false}
+    default-connect-timeout-ms: ${HYRRAPP_GATEWAY_CONNECT_TIMEOUT_MS:3000}
+    default-read-timeout-ms: ${HYRRAPP_GATEWAY_READ_TIMEOUT_MS:5000}
+
+  event:
+    enabled: ${HYRRAPP_EVENT_ENABLED:true}
+    async-enabled: ${HYRRAPP_EVENT_ASYNC_ENABLED:true}
+    worker-core-pool-size: ${HYRRAPP_EVENT_WORKER_CORE_POOL:4}
+    worker-max-pool-size: ${HYRRAPP_EVENT_WORKER_MAX_POOL:16}
+    worker-queue-capacity: ${HYRRAPP_EVENT_WORKER_QUEUE_CAPACITY:1000}
+    max-retry-attempts: ${HYRRAPP_EVENT_MAX_RETRIES:3}
+    initial-retry-backoff-ms: ${HYRRAPP_EVENT_INITIAL_BACKOFF_MS:100}
+    backoff-multiplier: ${HYRRAPP_EVENT_BACKOFF_MULTIPLIER:2.0}
+    max-retry-backoff-ms: ${HYRRAPP_EVENT_MAX_BACKOFF_MS:3000}
+    quarantine-capacity: ${HYRRAPP_EVENT_QUARANTINE_CAPACITY:500}
+    deduplication-window-seconds: ${HYRRAPP_EVENT_DEDUP_WINDOW_SECONDS:3600}
 
 hirr:
   verification:

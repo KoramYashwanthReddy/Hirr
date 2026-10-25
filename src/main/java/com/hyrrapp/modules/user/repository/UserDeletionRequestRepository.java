@@ -15,5 +15,7 @@ public interface UserDeletionRequestRepository extends JpaRepository<UserDeletio
     List<UserDeletionRequest> findByUserIdOrderByCreatedAtDesc(Long userId);
     Optional<UserDeletionRequest> findFirstByUserIdAndStatusInOrderByCreatedAtDesc(Long userId, Collection<DeletionRequestStatus> statuses);
     List<UserDeletionRequest> findByStatusAndGracePeriodEndsAtBefore(DeletionRequestStatus status, LocalDateTime now);
+    long countByStatus(DeletionRequestStatus status);
+    org.springframework.data.domain.Page<UserDeletionRequest> findByStatus(DeletionRequestStatus status, org.springframework.data.domain.Pageable pageable);
     void deleteByUserId(Long userId);
 }

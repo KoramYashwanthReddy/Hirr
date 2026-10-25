@@ -623,3 +623,56 @@ body.pf-body {
     font-weight: 600;
     color: #334155;
 }
+
+/* Mobile viewport optimization */
+@media (max-width: 640px) {
+    .pf-main-container {
+        padding: 0 12px;
+        margin: 12px auto 24px;
+    }
+
+    .pf-card {
+        padding: 16px;
+    }
+
+    .pf-hero-banner {
+        height: 110px;
+    }
+
+    .pf-hero-body {
+        padding: 0 16px 16px;
+    }
+
+    .pf-avatar-row {
+        margin-top: -48px;
+    }
+
+    .pf-avatar-wrapper,
+    .pf-avatar-circle {
+        width: 96px;
+        height: 96px;
+        font-size: 2rem;
+    }
+
+    .pf-user-name {
+        font-size: 1.25rem;
+    }
+
+    .pf-user-headline {
+        font-size: 0.92rem;
+    }
+
+    .pf-actions-row {
+        gap: 6px;
+    }
+
+    .pf-btn {
+        height: 34px;
+        padding: 0 14px;
+        font-size: 0.88rem;
+    }
+
+    .vp-modal-card {
+        margin: 0 10px;
+    }
+}

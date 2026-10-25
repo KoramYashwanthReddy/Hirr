@@ -4,12 +4,30 @@ import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
+public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, JpaSpecificationExecutor<JobPosting> {
+
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE JobPosting j SET j.savedCount = COALESCE(j.savedCount, 0) + 1 WHERE j.id = :jobId")
+    int incrementSavedCount(@Param("jobId") Long jobId);
+
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE JobPosting j SET j.savedCount = CASE WHEN COALESCE(j.savedCount, 0) > 0 THEN j.savedCount - 1 ELSE 0 END WHERE j.id = :jobId")
+    int decrementSavedCount(@Param("jobId") Long jobId);
+
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE JobPosting j SET j.viewsCount = COALESCE(j.viewsCount, 0) + 1 WHERE j.id = :jobId")
+    int incrementViewsCount(@Param("jobId") Long jobId);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT j FROM JobPosting j WHERE j.id = :jobId")
+    java.util.Optional<JobPosting> findByIdForUpdate(@Param("jobId") Long jobId);
 
     @Query("SELECT j FROM JobPosting j WHERE " +
            "(:query IS NULL OR :query = '' OR " +
@@ -85,5 +103,14 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
 
     @Query("SELECT j FROM JobPosting j WHERE (j.status IS NULL OR UPPER(j.status) = 'ACTIVE')")
     java.util.List<JobPosting> findActiveJobs();
+
+    // ─── MODULE 33 JOB ANALYTICS QUERIES ───
+    long countByCompanyIdAndCreatedAtBetween(Long companyId, java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    @Query("SELECT j.status, count(j) FROM JobPosting j WHERE j.companyId = :companyId GROUP BY j.status")
+    java.util.List<Object[]> findStatusDistributionByCompanyId(@Param("companyId") Long companyId);
+
+    @Query("SELECT j.status, count(j) FROM JobPosting j GROUP BY j.status")
+    java.util.List<Object[]> findStatusDistributionPlatform();
 }
 

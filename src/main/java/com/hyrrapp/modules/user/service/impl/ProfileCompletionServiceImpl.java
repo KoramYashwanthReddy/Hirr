@@ -46,13 +46,16 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         boolean basicCompleted = false;
         if (profileOpt.isPresent()) {
             UserProfile p = profileOpt.get();
-            if (p.getFirstName() != null && !p.getFirstName().isBlank()
-                    && p.getLastName() != null && !p.getLastName().isBlank()
-                    && p.getCountry() != null && !p.getCountry().isBlank()
-                    && p.getCity() != null && !p.getCity().isBlank()
-                    && p.getCurrentStatus() != null) {
+            String fName = p.getFirstName() != null && !p.getFirstName().isBlank() ? p.getFirstName() : (p.getUser() != null ? p.getUser().getFirstName() : null);
+            String lName = p.getLastName() != null && !p.getLastName().isBlank() ? p.getLastName() : (p.getUser() != null ? p.getUser().getLastName() : null);
+            boolean hasName = fName != null && !fName.isBlank() && lName != null && !lName.isBlank();
+            boolean hasLocation = (p.getCountry() != null && !p.getCountry().isBlank()) || (p.getCity() != null && !p.getCity().isBlank());
+            boolean hasStatusOrHeadline = p.getCurrentStatus() != null || (p.getHeadline() != null && !p.getHeadline().isBlank());
+            if (hasName && hasLocation && hasStatusOrHeadline) {
                 basicScore = config.getBasicProfile();
                 basicCompleted = true;
+            } else if (hasName || hasLocation) {
+                basicScore = Math.max(1, config.getBasicProfile() / 2);
             }
         }
         totalEarned += basicScore;
@@ -67,7 +70,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!basicCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("BASIC_PROFILE")
+                    .code("ADD_BASIC_PROFILE")
                     .title("Complete Basic Profile")
+                    .description("Add your full name, location, and professional headline.")
+                    .priority("HIGH")
+                    .action("EDIT_BASIC_PROFILE")
                     .actionUrl("#profile")
                     .tab("overview")
                     .potentialPoints(config.getBasicProfile() - basicScore)
@@ -94,7 +101,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!careerCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("CAREER_INFO")
+                    .code("SET_EXPERIENCE_LEVEL")
                     .title("Set Experience Level")
+                    .description("Specify your career stage and current experience level.")
+                    .priority("MEDIUM")
+                    .action("EDIT_EXPERIENCE_LEVEL")
                     .actionUrl("#profile")
                     .tab("experience")
                     .potentialPoints(config.getCareerInformation() - careerScore)
@@ -123,7 +134,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!skillsCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("PRIMARY_SKILLS")
+                    .code("ADD_PRIMARY_SKILLS")
                     .title("Add More Skills (3–8 recommended)")
+                    .description("Highlight at least 3 primary technical skills.")
+                    .priority("HIGH")
+                    .action("EDIT_SKILLS")
                     .actionUrl("#profile")
                     .tab("skills")
                     .potentialPoints(config.getPrimarySkills() - skillsScore)
@@ -155,7 +170,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!jobPrefCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("JOB_PREFERENCES")
+                    .code("CONFIGURE_JOB_PREFERENCES")
                     .title("Configure Job Preferences")
+                    .description("Set target job titles, work modes (remote/hybrid), and preferences.")
+                    .priority("MEDIUM")
+                    .action("EDIT_PREFERENCES")
                     .actionUrl("#settings")
                     .tab("preferences")
                     .potentialPoints(config.getJobPreferences() - jobPrefScore)
@@ -184,7 +203,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!detailedExpCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("EXPERIENCE")
+                    .code("ADD_EXPERIENCE")
                     .title("Add Full Experience History")
+                    .description("Add your past employment history and project achievements.")
+                    .priority("HIGH")
+                    .action("EDIT_EXPERIENCE")
                     .actionUrl("#profile")
                     .tab("experience")
                     .potentialPoints(config.getExperience() - detailedExpScore)
@@ -207,7 +230,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!eduCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("EDUCATION")
+                    .code("ADD_EDUCATION")
                     .title("Add Education History")
+                    .description("Add degrees, academic institutions, and graduation timeline.")
+                    .priority("MEDIUM")
+                    .action("EDIT_EDUCATION")
                     .actionUrl("#profile")
                     .tab("education")
                     .potentialPoints(config.getEducation())
@@ -230,7 +257,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!projCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("PROJECTS")
+                    .code("ADD_PROJECTS")
                     .title("Add Projects")
+                    .description("Showcase technical projects demonstrating your capabilities.")
+                    .priority("LOW")
+                    .action("EDIT_PROJECTS")
                     .actionUrl("#profile")
                     .tab("projects")
                     .potentialPoints(config.getProjects())
@@ -257,7 +288,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!resumeCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("RESUME")
+                    .code("UPLOAD_RESUME")
                     .title("Upload Resume / CV")
+                    .description("Upload an up-to-date resume document to share with recruiters.")
+                    .priority("HIGH")
+                    .action("UPLOAD_RESUME")
                     .actionUrl("#profile")
                     .tab("documents")
                     .potentialPoints(config.getResume())
@@ -280,7 +315,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!certCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("CERTIFICATIONS")
+                    .code("ADD_CERTIFICATIONS")
                     .title("Add Certifications")
+                    .description("Add verified industry certifications and licenses.")
+                    .priority("LOW")
+                    .action("EDIT_CERTIFICATIONS")
                     .actionUrl("#profile")
                     .tab("certifications")
                     .potentialPoints(config.getCertifications())
@@ -304,7 +343,11 @@ public class ProfileCompletionServiceImpl implements com.hyrrapp.modules.user.se
         if (!linksCompleted) {
             missingSections.add(MissingSection.builder()
                     .key("PROFESSIONAL_LINKS")
+                    .code("ADD_PROFESSIONAL_LINKS")
                     .title("Add Portfolio / GitHub Links")
+                    .description("Link your GitHub profile, LinkedIn, or personal website.")
+                    .priority("LOW")
+                    .action("EDIT_LINKS")
                     .actionUrl("#profile")
                     .tab("overview")
                     .potentialPoints(config.getProfessionalLinks())

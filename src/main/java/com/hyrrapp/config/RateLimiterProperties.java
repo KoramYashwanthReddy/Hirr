@@ -20,4 +20,10 @@ public class RateLimiterProperties {
     private int verificationReportRequestsPerMinute = 120;
     private int verificationBulkRequestsPerMinute = 15;
     private int verificationRecoveryRequestsPerMinute = 20;
+
+    // Module 39: Premium & Pro Abuse Prevention & Rate Limiting
+    private int premiumInsightsRequestsPerMinute = 45;
+    private int workspaceQuotaConsumeRequestsPerMinute = 60;
+    private int adminReconciliationRequestsPerMinute = 20;
+    private int subscriptionLifecycleRequestsPerMinute = 30;
 }

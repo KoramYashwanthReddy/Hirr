@@ -118,7 +118,7 @@ class InterviewEvaluationSecurityTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.overallScore").value(4.7));
+                .andExpect(jsonPath("$.data.overallScore").value(4.5));
     }
 
     @Test

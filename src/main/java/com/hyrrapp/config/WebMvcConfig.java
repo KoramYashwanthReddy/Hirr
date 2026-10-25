@@ -1,14 +1,26 @@
 package com.hyrrapp.config;
 
 import com.hyrrapp.modules.company.entity.CompanyRole;
+import com.hyrrapp.common.versioning.ApiDeprecationInterceptor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.format.FormatterRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
+@RequiredArgsConstructor
 public class WebMvcConfig implements WebMvcConfigurer {
+
+    private final ApiDeprecationInterceptor apiDeprecationInterceptor;
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(apiDeprecationInterceptor)
+                .addPathPatterns("/api/**");
+    }
 
     @Override
     public void addFormatters(FormatterRegistry registry) {
@@ -194,10 +206,18 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/app/user.html", "/app/user/index.html");
 
         String[] userModules = {
-            "dashboard", "applications", "jobs", "interviews", "profile", "settings", "notifications", "upgrade"
+            "applications", "billing", "calendar", "career-growth", "dashboard",
+            "help", "identity", "interviews", "job-detail", "jobs", "messaging",
+            "network", "notifications", "profile", "recovery", "resume-builder",
+            "search", "settings", "subscription", "template-edit", "template-view",
+            "upgrade", "usage", "user-profile", "view-company", "view-profile",
+            "webhooks", "workflows"
         };
         for (String module : userModules) {
             String targetView = "/app/user/" + module + "/index.html";
+            if ("upgrade".equals(module)) {
+                targetView = "/app/user/upgrade/upgrade.html";
+            }
             addRoute(registry, "/app/user/" + module, targetView);
             addRoute(registry, "/app/user/" + module + "/", targetView);
             addRoute(registry, "/app/user/" + module + ".html", targetView);
@@ -355,6 +375,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
         addRoute(registry, "/app/integrations/core/", "/app/integrations/core/index.html");
         addRoute(registry, "/app/integrations/readiness", "/app/integrations/readiness/index.html");
         addRoute(registry, "/app/integrations/readiness/", "/app/integrations/readiness/index.html");
+
+
     }
 
     private void addRoute(ViewControllerRegistry registry, String urlPath, String targetView) {

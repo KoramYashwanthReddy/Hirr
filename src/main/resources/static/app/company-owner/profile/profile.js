@@ -128,6 +128,49 @@ function populateUI(user) {
         bioArea.value = displayBio;
         updateCharCounter();
     }
+
+    // Professional Tab & Summary Bindings
+    if (user.bio || user.about) {
+        setElementText('display-prof-summary-text', user.bio || user.about);
+        setElementText('display-prof-summary-counter', `${(user.bio || user.about || '').length}/500`);
+        setInputValue('summary-input-text', user.bio || user.about);
+    }
+    if (user.skills && Array.isArray(user.skills) && user.skills.length > 0) {
+        const container = document.getElementById('display-prof-skills-container');
+        if (container) {
+            container.innerHTML = user.skills.map(sk => `<span class="co-skill-pill">${escapeHtml(sk)}</span>`).join('');
+        }
+        setInputValue('skills-input-text', user.skills.join(', '));
+    }
+    if (user.experience) {
+        setElementText('display-prof-exp', user.experience);
+        setInputValue('prof-input-exp', user.experience);
+    }
+    if (user.title) {
+        setElementText('display-prof-job-title', user.title);
+        setInputValue('prof-input-job-title', user.title);
+    }
+    if (user.department) {
+        setElementText('display-prof-department', user.department);
+        setInputValue('prof-input-department', user.department);
+    }
+    if (user.websiteUrl) {
+        setInputValue('prof-input-website-url', user.websiteUrl);
+        const linkEl = document.getElementById('display-prof-website-link');
+        const textEl = document.getElementById('display-prof-website-text');
+        if (linkEl) linkEl.href = user.websiteUrl;
+        if (textEl) textEl.textContent = user.websiteUrl;
+    }
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function setElementText(id, val) {
@@ -708,80 +751,88 @@ function setupFormHandlers() {
     // Professional Details Form
     const profForm = document.getElementById('co-prof-details-form');
     if (profForm) {
-        profForm.addEventListener('submit', (e) => {
+        profForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const jobTitle = document.getElementById('prof-input-job-title')?.value;
+            const jobTitle = document.getElementById('prof-input-job-title')?.value?.trim();
             const dept = document.getElementById('prof-input-department')?.value;
-            const reporting = document.getElementById('prof-input-reporting')?.value;
-            const roleType = document.getElementById('prof-input-role-type')?.value;
-            const empType = document.getElementById('prof-input-emp-type')?.value;
-            const joining = document.getElementById('prof-input-joining')?.value;
-            const workEmail = document.getElementById('prof-input-work-email')?.value;
-            const reports = document.getElementById('prof-input-reports')?.value;
-            const exp = document.getElementById('prof-input-exp')?.value;
-            const edu = document.getElementById('prof-input-edu')?.value;
-            const linkedin = document.getElementById('prof-input-linkedin-url')?.value;
-            const website = document.getElementById('prof-input-website-url')?.value;
+            const exp = document.getElementById('prof-input-exp')?.value?.trim();
+            const linkedin = document.getElementById('prof-input-linkedin-url')?.value?.trim();
+            const website = document.getElementById('prof-input-website-url')?.value?.trim();
 
-            setElementText('display-prof-job-title', jobTitle);
-            setElementText('display-prof-department', dept);
-            setElementText('display-prof-reporting', reporting);
-            setElementText('display-prof-role-type', roleType);
-            setElementText('display-prof-emp-type', empType);
-            setElementText('display-prof-joining', joining);
-            setElementText('display-prof-work-email', workEmail);
-            setElementText('display-prof-reports', reports);
-            setElementText('display-prof-exp', exp);
-            setElementText('display-prof-edu', edu);
-
-            if (linkedin) {
-                const linkEl = document.getElementById('display-prof-linkedin-link');
-                const textEl = document.getElementById('display-prof-linkedin-text');
-                if (linkEl) linkEl.href = linkedin;
-                if (textEl) textEl.textContent = linkedin;
+            try {
+                const payload = {
+                    title: jobTitle,
+                    department: dept,
+                    experience: exp,
+                    linkedinUrl: linkedin,
+                    websiteUrl: website
+                };
+                const res = await profileApi.updateProfile(payload);
+                if (res && res.data) {
+                    originalProfileData = { ...originalProfileData, ...res.data };
+                    populateUI(originalProfileData);
+                } else {
+                    setElementText('display-prof-job-title', jobTitle);
+                    setElementText('display-prof-department', dept);
+                    setElementText('display-prof-exp', exp);
+                }
+                showAlert('Professional details updated successfully!', 'success');
+                const modalProf = document.getElementById('co-modal-edit-professional');
+                if (modalProf) modalProf.style.display = 'none';
+            } catch (err) {
+                showAlert(err.message || 'Failed to update professional details', 'error');
             }
-
-            if (website) {
-                const linkEl = document.getElementById('display-prof-website-link');
-                const textEl = document.getElementById('display-prof-website-text');
-                if (linkEl) linkEl.href = website;
-                if (textEl) textEl.textContent = website;
-            }
-
-            showAlert('Professional details updated successfully!', 'success');
-            const modalProf = document.getElementById('co-modal-edit-professional');
-            if (modalProf) modalProf.style.display = 'none';
         });
     }
 
     // Professional Summary Form
     const summaryForm = document.getElementById('co-prof-summary-form');
     if (summaryForm) {
-        summaryForm.addEventListener('submit', (e) => {
+        summaryForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const text = document.getElementById('summary-input-text')?.value;
-            setElementText('display-prof-summary-text', text);
-            setElementText('display-prof-summary-counter', `${(text || '').length}/500`);
-            showAlert('Professional summary updated!', 'success');
-            const modalSummary = document.getElementById('co-modal-edit-summary');
-            if (modalSummary) modalSummary.style.display = 'none';
+            const text = document.getElementById('summary-input-text')?.value?.trim();
+            try {
+                const res = await profileApi.updateProfile({ bio: text });
+                if (res && res.data) {
+                    originalProfileData = { ...originalProfileData, ...res.data };
+                    populateUI(originalProfileData);
+                } else {
+                    setElementText('display-prof-summary-text', text);
+                    setElementText('display-prof-summary-counter', `${(text || '').length}/500`);
+                }
+                showAlert('Professional summary updated!', 'success');
+                const modalSummary = document.getElementById('co-modal-edit-summary');
+                if (modalSummary) modalSummary.style.display = 'none';
+            } catch (err) {
+                showAlert(err.message || 'Failed to update summary', 'error');
+            }
         });
     }
 
     // Skills Form
     const skillsForm = document.getElementById('co-prof-skills-form');
     if (skillsForm) {
-        skillsForm.addEventListener('submit', (e) => {
+        skillsForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const raw = document.getElementById('skills-input-text')?.value || '';
             const list = raw.split(',').map(s => s.trim()).filter(Boolean);
-            const container = document.getElementById('display-prof-skills-container');
-            if (container) {
-                container.innerHTML = list.map(sk => `<span class="co-skill-pill">${sk}</span>`).join('');
+            try {
+                const res = await profileApi.updateProfile({ skills: list });
+                if (res && res.data) {
+                    originalProfileData = { ...originalProfileData, ...res.data };
+                    populateUI(originalProfileData);
+                } else {
+                    const container = document.getElementById('display-prof-skills-container');
+                    if (container) {
+                        container.innerHTML = list.map(sk => `<span class="co-skill-pill">${escapeHtml(sk)}</span>`).join('');
+                    }
+                }
+                showAlert('Key skills updated!', 'success');
+                const modalSkills = document.getElementById('co-modal-edit-skills');
+                if (modalSkills) modalSkills.style.display = 'none';
+            } catch (err) {
+                showAlert(err.message || 'Failed to update key skills', 'error');
             }
-            showAlert('Key skills updated!', 'success');
-            const modalSkills = document.getElementById('co-modal-edit-skills');
-            if (modalSkills) modalSkills.style.display = 'none';
         });
     }
 
@@ -859,8 +910,7 @@ async function handleProfileSave(e) {
         name: document.getElementById('owner-input-name')?.value?.trim(),
         email: document.getElementById('owner-input-email')?.value?.trim(),
         phone: document.getElementById('owner-input-phone')?.value?.trim(),
-        altEmail: document.getElementById('owner-input-alt-email')?.value?.trim(),
-        headline: document.getElementById('owner-input-headline')?.value?.trim(),
+        title: document.getElementById('owner-input-headline')?.value?.trim(),
         department: document.getElementById('owner-input-department')?.value,
         location: document.getElementById('owner-input-location')?.value,
         linkedinUrl: document.getElementById('owner-input-linkedin')?.value?.trim(),
@@ -868,30 +918,19 @@ async function handleProfileSave(e) {
     };
 
     try {
-        await profileApi.updateProfile(updatedData);
+        const res = await profileApi.updateProfile(updatedData);
         showAlert('Owner profile details updated successfully!', 'success');
-        originalProfileData = { ...originalProfileData, ...updatedData };
+        if (res && res.data) {
+            originalProfileData = { ...originalProfileData, ...res.data };
+        } else {
+            originalProfileData = { ...originalProfileData, ...updatedData };
+        }
         populateUI(originalProfileData);
 
         const modalPersonal = document.getElementById('co-modal-edit-personal');
         if (modalPersonal) modalPersonal.style.display = 'none';
     } catch (err) {
-        console.warn('Backend API update failed, saving to local storage:', err);
-        try {
-            const rawUser = localStorage.getItem('user') || localStorage.getItem('hyrr_user');
-            let userObj = rawUser ? JSON.parse(rawUser) : {};
-            userObj = { ...userObj, ...updatedData };
-            localStorage.setItem('user', JSON.stringify(userObj));
-            localStorage.setItem('hyrr_user', JSON.stringify(userObj));
-            showAlert('Owner profile updated locally.', 'success');
-            originalProfileData = { ...originalProfileData, ...updatedData };
-            populateUI(originalProfileData);
-
-            const modalPersonal = document.getElementById('co-modal-edit-personal');
-            if (modalPersonal) modalPersonal.style.display = 'none';
-        } catch (localErr) {
-            showAlert('Failed to save profile changes. Please try again.', 'error');
-        }
+        showAlert(err.message || 'Failed to save profile changes. Please try again.', 'error');
     } finally {
         if (saveBtn) {
             saveBtn.disabled = false;

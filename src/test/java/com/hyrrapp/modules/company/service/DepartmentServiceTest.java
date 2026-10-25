@@ -14,6 +14,7 @@ import com.hyrrapp.modules.company.repository.DepartmentRepository;
 import com.hyrrapp.modules.company.service.impl.DepartmentServiceImpl;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
+import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,9 @@ class DepartmentServiceTest {
 
     @Mock
     private CompanyMemberRepository companyMemberRepository;
+
+    @Mock
+    private JobPostingRepository jobPostingRepository;
 
     @InjectMocks
     private DepartmentServiceImpl departmentService;
@@ -83,6 +87,7 @@ class DepartmentServiceTest {
                 .visibleToTeamMembers(true)
                 .restrictJobCreation(false)
                 .build();
+
     }
 
     @Test
@@ -108,6 +113,8 @@ class DepartmentServiceTest {
         when(departmentRepository.existsByCompanyIdAndNameIgnoreCase(10L, "Engineering & Technology")).thenReturn(false);
         when(userRepository.findById(100L)).thenReturn(Optional.of(testHead));
         when(departmentRepository.save(any(Department.class))).thenReturn(testDept);
+        when(jobPostingRepository.findByCompanyId(10L)).thenReturn(List.of());
+        when(companyMemberRepository.findByCompanyId(10L)).thenReturn(List.of());
 
         DepartmentResponse resp = departmentService.createDepartment(10L, req);
 
@@ -139,6 +146,8 @@ class DepartmentServiceTest {
     @DisplayName("getDepartmentById - Returns department when exists")
     void testGetDepartmentByIdSuccess() {
         when(departmentRepository.findByIdAndCompanyId(1L, 10L)).thenReturn(Optional.of(testDept));
+        when(jobPostingRepository.findByCompanyId(10L)).thenReturn(List.of());
+        when(companyMemberRepository.findByCompanyId(10L)).thenReturn(List.of());
 
         DepartmentResponse resp = departmentService.getDepartmentById(10L, 1L);
 
@@ -159,6 +168,8 @@ class DepartmentServiceTest {
     @DisplayName("getCompanyDepartments - Returns list of company departments")
     void testGetCompanyDepartments() {
         when(departmentRepository.findByCompanyId(10L)).thenReturn(List.of(testDept));
+        when(jobPostingRepository.findByCompanyId(10L)).thenReturn(List.of());
+        when(companyMemberRepository.findByCompanyId(10L)).thenReturn(List.of());
 
         List<DepartmentResponse> list = departmentService.getCompanyDepartments(10L, null);
 

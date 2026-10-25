@@ -2,14 +2,17 @@ package com.hyrrapp.modules.calendar.repository;
 
 import com.hyrrapp.modules.calendar.entity.Calendar;
 import com.hyrrapp.modules.calendar.entity.CalendarScope;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -36,24 +39,52 @@ public interface CalendarRepository extends JpaRepository<Calendar, Long>, JpaSp
     @Query("SELECT c FROM Calendar c WHERE c.ownerUser.id = :userId OR c.company.id IN :companyIds OR c.scope = 'SYSTEM'")
     List<Calendar> findAccessibleCalendars(@Param("userId") Long userId, @Param("companyIds") List<Long> companyIds);
 
-    @Query("SELECT c FROM Calendar c WHERE (c.ownerUser.id = :userId OR c.company.id IN :companyIds OR c.scope = 'SYSTEM') " +
-           "AND (:scope IS NULL OR c.scope = :scope) " +
-           "AND (:active IS NULL OR c.isActive = :active)")
-    Page<Calendar> findAccessibleCalendars(
-            @Param("userId") Long userId,
-            @Param("companyIds") Collection<Long> companyIds,
-            @Param("scope") CalendarScope scope,
-            @Param("active") Boolean active,
+    default Page<Calendar> findAccessibleCalendars(
+            Long userId,
+            Collection<Long> companyIds,
+            CalendarScope scope,
+            Boolean active,
             Pageable pageable
-    );
+    ) {
+        return findAll((Specification<Calendar>) (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
 
-    @Query("SELECT c FROM Calendar c WHERE (:scope IS NULL OR c.scope = :scope) " +
-           "AND (:active IS NULL OR c.isActive = :active)")
-    Page<Calendar> findAllCalendars(
-            @Param("scope") CalendarScope scope,
-            @Param("active") Boolean active,
+            List<Predicate> accessOr = new ArrayList<>();
+            if (userId != null) {
+                accessOr.add(cb.equal(root.get("ownerUser").get("id"), userId));
+            }
+            if (companyIds != null && !companyIds.isEmpty()) {
+                accessOr.add(root.get("company").get("id").in(companyIds));
+            }
+            accessOr.add(cb.equal(root.get("scope"), CalendarScope.SYSTEM));
+            predicates.add(cb.or(accessOr.toArray(new Predicate[0])));
+
+            if (scope != null) {
+                predicates.add(cb.equal(root.get("scope"), scope));
+            }
+            if (active != null) {
+                predicates.add(cb.equal(root.get("isActive"), active));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        }, pageable);
+    }
+
+    default Page<Calendar> findAllCalendars(
+            CalendarScope scope,
+            Boolean active,
             Pageable pageable
-    );
+    ) {
+        return findAll((Specification<Calendar>) (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (scope != null) {
+                predicates.add(cb.equal(root.get("scope"), scope));
+            }
+            if (active != null) {
+                predicates.add(cb.equal(root.get("isActive"), active));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        }, pageable);
+    }
 
     boolean existsByOwnerUserIdAndName(Long userId, String name);
 

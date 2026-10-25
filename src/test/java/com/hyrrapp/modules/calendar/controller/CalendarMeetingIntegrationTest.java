@@ -125,6 +125,9 @@ class CalendarMeetingIntegrationTest {
                 .name("Tech Corp " + timestamp)
                 .domain("techcorp" + timestamp + ".com")
                 .contactEmail("contact" + timestamp + "@techcorp.com")
+                .status("ACTIVE")
+                .verification("VERIFIED")
+                .verificationStatus("APPROVED")
                 .build());
 
         recruiterUser = userRepository.save(User.builder()
@@ -410,6 +413,7 @@ class CalendarMeetingIntegrationTest {
     void testInterviewMeetingLifecycleAndSync() {
         JobApplication application = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(company.getId())
                 .companyName(company.getName())
                 .jobTitle("Principal Engineer")
                 .status(ApplicationStatus.INTERVIEW)

@@ -156,8 +156,16 @@ public class EventProcessorImpl implements EventProcessor {
                                 .build();
                     });
 
-            if (execution.getStatus() == ExecutionStatus.SUCCESS || execution.getStatus() == ExecutionStatus.SKIPPED) {
+            if (execution.getStatus() == ExecutionStatus.SUCCESS || execution.getStatus() == ExecutionStatus.SKIPPED || execution.getStatus() == ExecutionStatus.CANCELLED) {
                 // Idempotent skip
+                continue;
+            }
+
+            if (rule.getDelayMinutes() != null && rule.getDelayMinutes() > 0 && execution.getId() == null) {
+                execution.setStatus(ExecutionStatus.RETRYING);
+                execution.setNextAttemptAt(LocalDateTime.now().plusMinutes(rule.getDelayMinutes()));
+                automationExecutionRepository.save(execution);
+                log.info("Rule '{}' (ID: {}) scheduled for delayed execution in {} minutes", rule.getName(), rule.getId(), rule.getDelayMinutes());
                 continue;
             }
 

@@ -1,0 +1,67 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: hyrrapp-gateway
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,gateway
+
+hyrrapp:
+  services:
+    local-service-name: hirrapp-gateway
+    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    default-connect-timeout-ms: 3000
+    default-read-timeout-ms: 5000
+    endpoints:
+      core:
+        baseUrl: ${CORE_SERVICE_URL:http://localhost:8081}
+      notification:
+        baseUrl: ${NOTIFICATION_SERVICE_URL:http://localhost:8082}
+      billing:
+        baseUrl: ${BILLING_SERVICE_URL:http://localhost:8083}
+      identity:
+        baseUrl: ${IDENTITY_SERVICE_URL:http://localhost:8084}
+      profile:
+        baseUrl: ${PROFILE_SERVICE_URL:http://localhost:8085}
+      company:
+        baseUrl: ${COMPANY_SERVICE_URL:http://localhost:8086}
+      interview:
+        baseUrl: ${INTERVIEW_SERVICE_URL:http://localhost:8089}
+      social:
+        baseUrl: ${SOCIAL_SERVICE_URL:http://localhost:8090}
+      messaging:
+        baseUrl: ${MESSAGING_SERVICE_URL:http://localhost:8091}
+      recommendation:
+        baseUrl: ${RECOMMENDATION_SERVICE_URL:http://localhost:8087}
+      search:
+        baseUrl: ${SEARCH_SERVICE_URL:http://localhost:8088}
+      governance:
+        baseUrl: ${GOVERNANCE_SERVICE_URL:http://localhost:8092}
+      jobs:
+        baseUrl: ${JOBS_SERVICE_URL:http://localhost:8093}
+
+  gateway:
+    enabled: true
+    public-api-prefix: /api
+    strip-untrusted-headers: true
+    block-direct-internal-access: true
+    default-connect-timeout-ms: 3000
+    default-read-timeout-ms: 5000

@@ -11,17 +11,30 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function loadInterviewers() {
+    try {
+        const candidates = await interviewSchedulingApi.getSchedulableCandidates();
+        const candSelect = document.getElementById('sched-cand');
+        if (candSelect && Array.isArray(candidates) && candidates.length > 0) {
+            candSelect.innerHTML = candidates.map(c => 
+                `<option value="${c.candidateName || c.name || c.id}" data-app-id="${c.applicationId || c.id}" data-job-title="${c.jobTitle || ''}">${c.candidateName || c.name} (${c.jobTitle || 'Applicant'})</option>`
+            ).join('');
+        }
+    } catch (e) {
+        // Fallback to default options
+    }
+
     const list = await interviewSchedulingApi.getAvailableInterviewers();
     const select = document.getElementById('sched-interviewer');
-    if (!select) return;
-
-    select.innerHTML = list.map(i => `<option value="${i.name}">${i.name} (${i.role})</option>`).join('');
+    if (select && Array.isArray(list) && list.length > 0) {
+        select.innerHTML = list.map(i => `<option value="${i.name || i.email}">${i.name || i.email} (${i.role || 'Interviewer'})</option>`).join('');
+    }
 
     const dateInput = document.getElementById('sched-date');
     if (dateInput) {
         dateInput.value = new Date().toISOString().split('T')[0];
     }
 }
+
 
 function setupEventListeners() {
     document.getElementById('form-schedule-interview')?.addEventListener('submit', async (e) => {

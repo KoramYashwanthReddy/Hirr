@@ -31,6 +31,7 @@ public class VerificationStage {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "verification_case_id", nullable = false)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private CompanyVerificationCase verificationCase;
 
     @Enumerated(EnumType.STRING)

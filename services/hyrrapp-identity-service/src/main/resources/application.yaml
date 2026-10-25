@@ -1,0 +1,54 @@
+server:
+  port: ${IDENTITY_SERVICE_PORT:8084}
+  shutdown: graceful
+
+spring:
+  application:
+    name: hyrrapp-identity-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  datasource:
+    url: ${HIRR_IDENTITY_DB_URL:${SPRING_DATASOURCE_URL:jdbc:h2:mem:identity_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL}}
+    username: ${HIRR_IDENTITY_DB_USERNAME:${SPRING_DATASOURCE_USERNAME:sa}}
+    password: ${HIRR_IDENTITY_DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:}}
+    driver-class-name: ${HIRR_IDENTITY_DB_DRIVER:${SPRING_DATASOURCE_DRIVER:org.h2.Driver}}
+    hikari:
+      maximum-pool-size: ${HIRR_IDENTITY_HIKARI_MAX_POOL_SIZE:${HIKARI_MAX_POOL_SIZE:10}}
+      minimum-idle: ${HIRR_IDENTITY_HIKARI_MIN_IDLE:${HIKARI_MIN_IDLE:2}}
+      idle-timeout: ${HIRR_IDENTITY_HIKARI_IDLE_TIMEOUT_MS:${HIKARI_IDLE_TIMEOUT_MS:300000}}
+      connection-timeout: ${HIRR_IDENTITY_HIKARI_CONN_TIMEOUT_MS:${HIKARI_CONN_TIMEOUT_MS:30000}}
+      max-lifetime: ${HIRR_IDENTITY_HIKARI_MAX_LIFETIME_MS:${HIKARI_MAX_LIFETIME_MS:1800000}}
+  jpa:
+    hibernate:
+      ddl-auto: ${HIRR_IDENTITY_JPA_DDL_AUTO:${SPRING_JPA_HIBERNATE_DDL_AUTO:update}}
+    show-sql: false
+    open-in-view: false
+  sql:
+    init:
+      mode: ${HIRR_IDENTITY_SQL_INIT_MODE:${SPRING_SQL_INIT_MODE:always}}
+      schema-locations: classpath:schema.sql
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+
+hyrrapp:
+  jwt:
+    secret: ${JWT_SECRET:c3VwZXItc2VjdXJlLWVudGVycHJpc2Utand0LXNpZ25pbmcta2V5LWZvci1oaXJyYXBwLTIwMjY=}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  services:
+    local-service-name: hirrapp-identity-service
+    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}

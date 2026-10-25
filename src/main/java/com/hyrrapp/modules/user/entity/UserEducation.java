@@ -22,6 +22,14 @@ public class UserEducation {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Column(name = "user_id", insertable = false, updatable = false)
+    private Long userId;
+
+    public Long getUserId() {
+        if (this.userId != null) return this.userId;
+        return this.user != null ? this.user.getId() : null;
+    }
+
     @Column(name = "school", nullable = false, length = 150)
     private String school;
 

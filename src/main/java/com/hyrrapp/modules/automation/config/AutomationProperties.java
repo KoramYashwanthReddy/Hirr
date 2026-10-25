@@ -43,4 +43,13 @@ public class AutomationProperties {
 
     /** Lease duration for a claimed event/action before recovery may reclaim it. */
     private long claimLeaseSeconds = 300L;
+
+    /** Number of days to retain processed outbox events before purge. Default 14 days. */
+    private int outboxRetentionDays = 14;
+
+    /** Number of days to retain completed consumer inbox deduplication records before purge. Default 30 days. */
+    private int inboxRetentionDays = 30;
+
+    /** Maximum batch size to delete in a single cleanup iteration. */
+    private int cleanupBatchSize = 1000;
 }

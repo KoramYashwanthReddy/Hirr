@@ -35,6 +35,7 @@ public class UserDetailResponse {
     private String timezone;
     private String employeeId;
     private Boolean twoFactorEnabled;
+    private Integer profileCompletionPercentage;
 
     // ── Timestamps ─────────────────────────────────────────────────────────────
     private LocalDateTime createdAt;

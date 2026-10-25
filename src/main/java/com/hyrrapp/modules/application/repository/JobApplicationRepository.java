@@ -67,5 +67,80 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     @org.springframework.data.jpa.repository.Query("SELECT a FROM JobApplication a WHERE a.user.id IN :userIds ORDER BY a.createdAt DESC")
     java.util.List<JobApplication> findByUserIdIn(@org.springframework.data.repository.query.Param("userIds") java.util.Collection<Long> userIds);
+
+    // ─── MODULE 21 JOB APPLICATION LIFECYCLE QUERIES ───
+    Page<JobApplication> findByJobId(Long jobId, Pageable pageable);
+
+    Page<JobApplication> findByJobIdAndStatus(Long jobId, com.hyrrapp.modules.application.entity.ApplicationStatus status, Pageable pageable);
+
+    Page<JobApplication> findByCompanyId(Long companyId, Pageable pageable);
+
+    Page<JobApplication> findByCompanyIdAndStatus(Long companyId, com.hyrrapp.modules.application.entity.ApplicationStatus status, Pageable pageable);
+
+    Optional<JobApplication> findByJobIdAndUserId(Long jobId, Long userId);
+
+    boolean existsByJobIdAndUserId(Long jobId, Long userId);
+
+    boolean existsByJobIdAndUserIdAndStatusNotIn(Long jobId, Long userId, java.util.Collection<com.hyrrapp.modules.application.entity.ApplicationStatus> statuses);
+
+    long countByJobId(Long jobId);
+
+    long countByJobIdAndStatus(Long jobId, com.hyrrapp.modules.application.entity.ApplicationStatus status);
+
+    long countByCompanyId(Long companyId);
+
+    long countByCompanyIdAndStatus(Long companyId, com.hyrrapp.modules.application.entity.ApplicationStatus status);
+
+    // ─── MODULE 22 RECRUITMENT PIPELINE & ASSIGNMENT QUERIES ───
+    Page<JobApplication> findByAssignedRecruiterId(Long assignedRecruiterId, Pageable pageable);
+
+    Page<JobApplication> findByCompanyIdAndAssignedRecruiterId(Long companyId, Long assignedRecruiterId, Pageable pageable);
+
+    long countByCompanyIdAndAssignedRecruiterId(Long companyId, Long assignedRecruiterId);
+
+    long countByAssignedRecruiterId(Long assignedRecruiterId);
+
+    // ─── MODULE 33 ANALYTICS & REPORTING QUERIES ───
+    long countByCompanyIdAndStatusIn(Long companyId, java.util.Collection<com.hyrrapp.modules.application.entity.ApplicationStatus> statuses);
+
+    long countByCompanyIdAndCreatedAtBetween(Long companyId, java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    long countByCompanyIdAndStatusAndCreatedAtBetween(Long companyId, com.hyrrapp.modules.application.entity.ApplicationStatus status, java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    java.util.List<JobApplication> findByCompanyId(Long companyId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM JobApplication a WHERE a.user.id = :userId AND ((a.jobId IS NULL AND a.companyId = :companyId) OR (a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.companyId = :companyId) AND (a.companyId IS NULL OR a.companyId = :companyId))) ORDER BY a.createdAt DESC")
+    java.util.List<JobApplication> findRecruiterVisibleApplicationsForCandidate(
+            @org.springframework.data.repository.query.Param("userId") Long userId,
+            @org.springframework.data.repository.query.Param("companyId") Long companyId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM JobApplication a WHERE ((a.jobId IS NULL AND a.companyId IN :companyIds) OR (a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.companyId IN :companyIds AND (a.companyId IS NULL OR j.companyId = a.companyId)) AND (a.companyId IS NULL OR a.companyId IN :companyIds))) ORDER BY a.createdAt DESC")
+    java.util.List<JobApplication> findRecruiterVisibleApplicationsForCompanies(
+            @org.springframework.data.repository.query.Param("companyIds") java.util.Collection<Long> companyIds);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM JobApplication a WHERE ((a.jobId IS NULL AND a.companyId = :companyId) OR (a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.companyId = :companyId) AND (a.companyId IS NULL OR a.companyId = :companyId))) ORDER BY a.createdAt DESC")
+    java.util.List<JobApplication> findRecruiterVisibleApplicationsForCompany(
+            @org.springframework.data.repository.query.Param("companyId") Long companyId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM JobApplication a WHERE ((a.jobId IS NULL AND a.companyId = :companyId) OR (a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.companyId = :companyId) AND (a.companyId IS NULL OR a.companyId = :companyId))) ORDER BY a.createdAt DESC")
+    org.springframework.data.domain.Page<JobApplication> findRecruiterVisibleApplicationsForCompany(
+            @org.springframework.data.repository.query.Param("companyId") Long companyId,
+            org.springframework.data.domain.Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query("SELECT count(a) FROM JobApplication a WHERE ((a.jobId IS NULL AND a.companyId = :companyId) OR (a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.companyId = :companyId) AND (a.companyId IS NULL OR a.companyId = :companyId)))")
+    long countRecruiterVisibleApplicationsForCompany(
+            @org.springframework.data.repository.query.Param("companyId") Long companyId);
+
+    java.util.List<JobApplication> findByCompanyIdAndCreatedAtBetween(Long companyId, java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a.status, count(a) FROM JobApplication a WHERE a.companyId = :companyId GROUP BY a.status")
+    java.util.List<Object[]> findStatusDistributionByCompanyId(@org.springframework.data.repository.query.Param("companyId") Long companyId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a.jobId, count(a) FROM JobApplication a WHERE a.companyId = :companyId AND a.jobId IS NOT NULL GROUP BY a.jobId")
+    java.util.List<Object[]> findJobApplicationCountsByCompanyId(@org.springframework.data.repository.query.Param("companyId") Long companyId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a.status, count(a) FROM JobApplication a WHERE a.jobId = :jobId GROUP BY a.status")
+    java.util.List<Object[]> findStatusDistributionByJobId(@org.springframework.data.repository.query.Param("jobId") Long jobId);
 }
+
 

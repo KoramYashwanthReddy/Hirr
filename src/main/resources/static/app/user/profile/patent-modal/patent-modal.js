@@ -4,6 +4,7 @@
  */
 
 import { confirmDiscard } from '../discard-modal/discard-modal.js';
+import { profileApi } from '../profile.api.js';
 
 let isModalLoaded = false;
 
@@ -77,7 +78,7 @@ function bindPatentEvents() {
     const form = document.getElementById('form-patent');
     if (form && !form.dataset.bound) {
         form.dataset.bound = 'true';
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const title = document.getElementById('pat-title')?.value.trim();
             const number = document.getElementById('pat-number')?.value.trim();
@@ -86,8 +87,47 @@ function bindPatentEvents() {
             const url = document.getElementById('pat-url')?.value.trim();
             const desc = document.getElementById('pat-desc')?.value.trim();
 
-            console.log('[Patent Modal] Submitted:', { title, number, status, date, url, desc });
-            closePatentModal();
+            if (!title) {
+                if (window.showProfileToast) {
+                    window.showProfileToast('Patent title is required.', 'error');
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+
+            try {
+                await profileApi.savePatent({
+                    title: title,
+                    patentNumber: number,
+                    patentOffice: status === 'pending' ? 'Patent Pending' : 'Issued Patent',
+                    issueDate: date,
+                    patentUrl: url,
+                    description: desc
+                });
+
+                if (window.refreshProfileData) {
+                    await window.refreshProfileData();
+                }
+                if (window.showProfileToast) {
+                    window.showProfileToast('Patent saved successfully!', 'success');
+                }
+                closePatentModal();
+            } catch (err) {
+                console.error('[Patent Modal] Failed to save patent:', err);
+                if (window.showProfileToast) {
+                    window.showProfileToast(err.message || 'Failed to save patent.', 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save';
+                }
+            }
         });
     }
 }

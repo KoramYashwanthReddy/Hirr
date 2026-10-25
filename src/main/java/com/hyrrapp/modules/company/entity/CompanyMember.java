@@ -34,9 +34,25 @@ public class CompanyMember {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Column(name = "user_id", insertable = false, updatable = false)
+    private Long userId;
+
+    public Long getUserId() {
+        if (this.userId != null) return this.userId;
+        return this.user != null ? this.user.getId() : null;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
+
+    @Column(name = "company_id", insertable = false, updatable = false)
+    private Long companyId;
+
+    public Long getCompanyId() {
+        if (this.companyId != null) return this.companyId;
+        return this.company != null ? this.company.getId() : null;
+    }
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 30)
@@ -50,6 +66,14 @@ public class CompanyMember {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "invited_by_user_id")
     private User invitedBy;
+
+    @Column(name = "invited_by_user_id", insertable = false, updatable = false)
+    private Long invitedByUserId;
+
+    public Long getInvitedByUserId() {
+        if (this.invitedByUserId != null) return this.invitedByUserId;
+        return this.invitedBy != null ? this.invitedBy.getId() : null;
+    }
 
     @Column(name = "department", length = 100)
     private String department;
@@ -128,6 +152,14 @@ public class CompanyMember {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "removed_by_user_id")
     private User removedBy;
+
+    @Column(name = "removed_by_user_id", insertable = false, updatable = false)
+    private Long removedByUserId;
+
+    public Long getRemovedByUserId() {
+        if (this.removedByUserId != null) return this.removedByUserId;
+        return this.removedBy != null ? this.removedBy.getId() : null;
+    }
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

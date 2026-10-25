@@ -130,6 +130,12 @@ function bindAboutEvents() {
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
             const summaryText = document.getElementById("ab-summary-input")?.value || "";
+            const submitBtn = form.querySelector('button[type="submit"]');
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Saving...";
+            }
 
             try {
                 await profileApi.updateAbout({ aboutSummary: summaryText });
@@ -139,14 +145,18 @@ function bindAboutEvents() {
                 if (window.showProfileToast) {
                     window.showProfileToast("About summary saved successfully!", "success");
                 }
+                closeAboutModal();
             } catch (err) {
                 console.error("[About Modal] Failed to save about:", err);
                 if (window.showProfileToast) {
-                    window.showProfileToast("Failed to save about summary.", "error");
+                    window.showProfileToast(err.message || "Failed to save about summary.", "error");
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Save";
                 }
             }
-
-            closeAboutModal();
         });
     }
 }

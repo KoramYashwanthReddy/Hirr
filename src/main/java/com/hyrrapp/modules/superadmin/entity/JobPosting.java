@@ -1,10 +1,12 @@
 package com.hyrrapp.modules.superadmin.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import lombok.*;
 import java.time.LocalDateTime;
 
 @Entity
+@DynamicUpdate
 @Table(name = "job_postings")
 @Getter
 @Setter
@@ -16,6 +18,9 @@ public class JobPosting {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    private Long version;
 
     @Column(name = "company_id")
     private Long companyId;
@@ -77,6 +82,12 @@ public class JobPosting {
 
     @Builder.Default
     private Integer savedCount = 0;
+
+    @Column(name = "dynamic_form_id")
+    private Long dynamicFormId;
+
+    @Column(name = "form_version")
+    private Integer formVersion;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

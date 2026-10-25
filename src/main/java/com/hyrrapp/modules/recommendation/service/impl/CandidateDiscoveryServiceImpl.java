@@ -89,6 +89,8 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
     private UserCareerGoalRepository careerGoalRepository;
     @Autowired(required = false)
     private JobApplicationRepository jobApplicationRepository;
+    @Autowired(required = false)
+    private com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository userProfilePrivacyRepository;
 
     public CandidateDiscoveryServiceImpl(
             RecommendationSecurityValidator securityValidator,
@@ -143,6 +145,10 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
         this.jobPreferenceRepository = jobPreferenceRepository;
         this.careerGoalRepository = careerGoalRepository;
         this.jobApplicationRepository = jobApplicationRepository;
+    }
+
+    public void setUserProfilePrivacyRepository(com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository repo) {
+        this.userProfilePrivacyRepository = repo;
     }
 
     private static final long CACHE_TTL_SECONDS = 3600; // 60 minutes
@@ -298,6 +304,17 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
                 ? jobApplicationRepository.findByUserIdIn(userIds).stream().collect(Collectors.groupingBy(a -> a.getUser().getId()))
                 : Collections.emptyMap();
 
+        Map<Long, com.hyrrapp.modules.user.entity.UserProfilePrivacy> privacyMap = Collections.emptyMap();
+        if (userProfilePrivacyRepository != null) {
+            try {
+                privacyMap = userProfilePrivacyRepository.findByUserIdIn(userIds).stream()
+                        .filter(p -> p.getUser() != null)
+                        .collect(Collectors.toMap(p -> p.getUser().getId(), p -> p, (a, b) -> a));
+            } catch (Exception ex) {
+                log.debug("Could not batch load candidate privacies: {}", ex.getMessage());
+            }
+        }
+
         for (User candidate : eligibleUsers) {
             Long cId = candidate.getId();
             UserProfile profile = profileMap.get(cId);
@@ -305,6 +322,16 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
             // Respect candidate visibility privacy rule
             if (profile != null && Boolean.FALSE.equals(profile.getPublicVisibility())) {
                 continue;
+            }
+
+            com.hyrrapp.modules.user.entity.UserProfilePrivacy privacy = privacyMap.get(cId);
+            if (privacy != null) {
+                if (privacy.getVisibilityMode() == com.hyrrapp.modules.user.entity.ProfileVisibilityMode.PRIVATE) {
+                    continue;
+                }
+                if (!privacy.isRecruiterSignal()) {
+                    continue;
+                }
             }
 
             CandidateRecommendationDto candidateDto;
@@ -416,6 +443,12 @@ public class CandidateDiscoveryServiceImpl implements CandidateDiscoveryService 
                 UserProfile profile = userProfileRepository.findByUserId(candidateId).orElse(null);
                 if (profile != null && !Boolean.TRUE.equals(profile.getPublicVisibility())) {
                     throw new ResourceNotFoundException("Candidate profile visibility is restricted");
+                }
+                if (userProfilePrivacyRepository != null) {
+                    var privacy = userProfilePrivacyRepository.findByUserId(candidateId).orElse(null);
+                    if (privacy != null && (privacy.getVisibilityMode() == com.hyrrapp.modules.user.entity.ProfileVisibilityMode.PRIVATE || !privacy.isRecruiterSignal())) {
+                        throw new ResourceNotFoundException("Candidate profile visibility is restricted");
+                    }
                 }
                 dto = buildBaselineCandidateDto(candidate, profile);
             }

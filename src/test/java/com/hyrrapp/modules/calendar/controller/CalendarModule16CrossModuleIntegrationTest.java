@@ -170,6 +170,7 @@ public class CalendarModule16CrossModuleIntegrationTest {
                 .domain("alpha-" + suffix + ".com")
                 .status("ACTIVE")
                 .verification("VERIFIED")
+                .verificationStatus("APPROVED")
                 .build());
 
         companyB = companyRepository.save(Company.builder()
@@ -177,6 +178,7 @@ public class CalendarModule16CrossModuleIntegrationTest {
                 .domain("beta-" + suffix + ".com")
                 .status("ACTIVE")
                 .verification("VERIFIED")
+                .verificationStatus("APPROVED")
                 .build());
 
         // Seed Users
@@ -283,6 +285,7 @@ public class CalendarModule16CrossModuleIntegrationTest {
         // Create 2 applications: one for companyA, one for companyB
         JobApplication appA = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Principal Backend Engineer")
                 .status(ApplicationStatus.INTERVIEW)
@@ -291,6 +294,7 @@ public class CalendarModule16CrossModuleIntegrationTest {
 
         JobApplication appB = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyB.getId())
                 .companyName(companyB.getName())
                 .jobTitle("Frontend Architect")
                 .status(ApplicationStatus.INTERVIEW)
@@ -316,6 +320,7 @@ public class CalendarModule16CrossModuleIntegrationTest {
     void testRecruitmentInterviewSchedulingSyncsToCalendar() throws Exception {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Staff Security Architect")
                 .status(ApplicationStatus.INTERVIEW)
@@ -375,6 +380,7 @@ public class CalendarModule16CrossModuleIntegrationTest {
     void testInterviewReschedulingInvalidatesRemindersAndUpdatesCalendar() throws Exception {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Principal Engineer")
                 .status(ApplicationStatus.INTERVIEW)
@@ -433,6 +439,7 @@ public class CalendarModule16CrossModuleIntegrationTest {
     void testCancellationLifecycleAndReminderInvalidation() throws Exception {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Cloud Specialist")
                 .status(ApplicationStatus.INTERVIEW)
@@ -482,6 +489,7 @@ public class CalendarModule16CrossModuleIntegrationTest {
     void testCrossTenantInterviewSchedulingRejected() throws Exception {
         JobApplication appA = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Senior Lead Engineer")
                 .status(ApplicationStatus.INTERVIEW)

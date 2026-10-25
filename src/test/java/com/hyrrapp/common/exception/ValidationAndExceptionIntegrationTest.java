@@ -273,10 +273,10 @@ class ValidationAndExceptionIntegrationTest {
                 .status(ApplicationStatus.REJECTED)
                 .build());
 
-        // Attempt invalid direct transition from REJECTED to OFFER without reopening
+        // Withdrawal is candidate-authorized, but a rejected application is terminal.
         String transitionPayload = """
                 {
-                    "status": "OFFER"
+                    "status": "WITHDRAWN"
                 }
                 """;
 

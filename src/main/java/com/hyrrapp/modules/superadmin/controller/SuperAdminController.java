@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/super-admin")
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+@PreAuthorize("hasRole('SUPER_ADMIN')")
 @RequiredArgsConstructor
 public class SuperAdminController {
 
@@ -46,6 +46,7 @@ public class SuperAdminController {
     private final com.hyrrapp.modules.application.service.JobApplicationService jobApplicationService;
 
     @GetMapping("/verifications")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
     public ResponseEntity<ApiResponse<PageResponse<com.hyrrapp.modules.company.dto.CompanyVerificationResponse>>> getVerifications(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
@@ -59,12 +60,14 @@ public class SuperAdminController {
     }
 
     @GetMapping("/verifications/{companyId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyVerificationResponse>> getVerificationDetails(@PathVariable Long companyId) {
         com.hyrrapp.modules.company.dto.CompanyVerificationResponse response = companyRegistrationService.getVerificationStatus(companyId);
         return ResponseEntity.ok(ApiResponse.success("Company verification details retrieved successfully", response));
     }
 
     @PostMapping("/verifications/{companyId}/action")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyVerificationResponse>> handleReviewAction(
             @PathVariable Long companyId,
             @RequestBody com.hyrrapp.modules.company.dto.SuperAdminReviewActionRequest request,
@@ -75,6 +78,7 @@ public class SuperAdminController {
     }
 
     @GetMapping("/verifications/{companyId}/events")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'MODERATOR')")
     public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.company.dto.VerificationEventResponse>>> getVerificationEvents(@PathVariable Long companyId) {
         java.util.List<com.hyrrapp.modules.company.dto.VerificationEventResponse> response = companyApprovalService.getVerificationEvents(companyId);
         return ResponseEntity.ok(ApiResponse.success("Verification history events retrieved successfully", response));
@@ -594,7 +598,7 @@ public class SuperAdminController {
                 .body(fileData);
     }
 
-    @GetMapping("/reports")
+    @GetMapping({"/reports", "/reports/list"})
     public ResponseEntity<ApiResponse<PageResponse<com.hyrrapp.modules.superadmin.dto.ReportItemDto>>> getRecentReports(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -646,7 +650,7 @@ public class SuperAdminController {
         return ResponseEntity.ok(ApiResponse.success("Report deleted successfully", null));
     }
 
-    @GetMapping("/reports/{id}")
+    @GetMapping("/reports/{id:\\d+}")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.ReportItemDto>> getReportDetail(@PathVariable Long id) {
         com.hyrrapp.modules.superadmin.dto.ReportItemDto dto = superAdminService.getReportDetail(id);
         return ResponseEntity.ok(ApiResponse.success("Report detail retrieved successfully", dto));
@@ -698,8 +702,16 @@ public class SuperAdminController {
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.PlatformSettingsResponse>> updatePlatformSettings(
             @RequestBody com.hyrrapp.modules.superadmin.dto.UpdatePlatformSettingsRequest request,
             @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
-        com.hyrrapp.modules.superadmin.dto.PlatformSettingsResponse response = settingsService.updatePlatformSettings(request, currentSuperAdmin.getUsername());
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.PlatformSettingsResponse response = settingsService.updatePlatformSettings(request, actor);
         return ResponseEntity.ok(ApiResponse.success("Platform settings updated successfully", response));
+    }
+
+    @PostMapping("/settings")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.PlatformSettingsResponse>> updatePlatformSettingsPost(
+            @RequestBody com.hyrrapp.modules.superadmin.dto.UpdatePlatformSettingsRequest request,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        return updatePlatformSettings(request, currentSuperAdmin);
     }
 
     @GetMapping("/email-templates")

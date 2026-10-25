@@ -37,7 +37,21 @@
                 <div class="rc-page-header">
                     <div>
                         <h1 class="rc-page-title">Recruitment Pipeline</h1>
-                        <p class="rc-page-subtitle">Kanban pipeline workflow view. Click cards to view details or move stages.</p>
+                        <p class="rc-page-subtitle">Kanban recruitment pipeline board. Track candidate workflow, move stages, and assign recruiters.</p>
+                    </div>
+                </div>
+
+                <!-- Pipeline Search & Filtering Bar -->
+                <div class="rc-card" style="margin-bottom:18px; padding:12px 18px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                        <div style="display:flex; align-items:center; gap:10px; flex:1; max-width:480px;">
+                            <input type="text" id="pipeline-search-input" class="rc-text-input" placeholder="Search candidate, job title, or app #..." style="width:100%; font-size:0.875rem;">
+                            <button type="button" id="btn-pipeline-search" class="rc-btn-sm rc-btn-primary" style="white-space:nowrap;">Search</button>
+                            <button type="button" id="btn-pipeline-reset" class="rc-btn-sm rc-btn-secondary" style="white-space:nowrap;">Reset</button>
+                        </div>
+                        <div style="display:flex; gap:14px; font-size:0.82rem; color:#64748B;">
+                            <span>Total Applications: <strong id="total-apps-count" style="color:#0F172A;">0</strong></span>
+                        </div>
                     </div>
                 </div>
 
@@ -52,27 +66,62 @@
     <!-- Move Stage Modal -->
     <div class="rc-modal-backdrop" id="modal-move-stage" style="display:none;">
         <div class="rc-modal-box">
-            <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:12px;">Move Candidate Pipeline Stage</h2>
+            <h2 style="font-size:1.15rem; font-weight:700; margin-bottom:12px; color:#0F172A;">Move Recruitment Stage</h2>
             <form id="form-move-stage">
-                <input type="hidden" id="move-cand-id">
+                <input type="hidden" id="move-app-id">
                 <div class="rc-form-group">
                     <label class="rc-form-label">Candidate Name</label>
                     <input type="text" class="rc-text-input" id="move-cand-name" style="width:100%;" readonly>
                 </div>
                 <div class="rc-form-group">
-                    <label class="rc-form-label">Select Target Stage *</label>
+                    <label class="rc-form-label">Destination Stage *</label>
                     <select class="rc-select-input" id="move-target-stage" style="width:100%;" required>
-                        <option value="New Applications">New Applications</option>
-                        <option value="Screening">Screening</option>
-                        <option value="Shortlisted">Shortlisted</option>
-                        <option value="Interview">Interview</option>
-                        <option value="Offer">Offer</option>
-                        <option value="Hired">Hired</option>
+                        <option value="APPLIED">Applied</option>
+                        <option value="SCREENING">Screening</option>
+                        <option value="SHORTLISTED">Shortlisted</option>
+                        <option value="INTERVIEW">Interview</option>
+                        <option value="OFFER">Offer</option>
+                        <option value="HIRED">Hired</option>
+                        <option value="REJECTED">Rejected</option>
                     </select>
+                </div>
+                <div class="rc-form-group" id="rejection-reason-group" style="display:none;">
+                    <label class="rc-form-label">Rejection Reason *</label>
+                    <input type="text" class="rc-text-input" id="move-reason" placeholder="e.g. Lacks required system design experience" style="width:100%;">
+                </div>
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Internal Recruiter Notes (Optional)</label>
+                    <textarea class="rc-text-input" id="move-notes" rows="2" placeholder="Optional notes for hiring team audit trail..." style="width:100%;"></textarea>
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
                     <button type="button" class="rc-btn-sm rc-btn-secondary" id="btn-close-move-modal">Cancel</button>
-                    <button type="submit" class="rc-btn-sm rc-btn-primary">Update Stage</button>
+                    <button type="submit" class="rc-btn-sm rc-btn-primary">Confirm Transition</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assign Recruiter Modal -->
+    <div class="rc-modal-backdrop" id="modal-assign-recruiter" style="display:none;">
+        <div class="rc-modal-box">
+            <h2 style="font-size:1.15rem; font-weight:700; margin-bottom:12px; color:#0F172A;">Assign Recruiter to Application</h2>
+            <form id="form-assign-recruiter">
+                <input type="hidden" id="assign-app-id">
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Application</label>
+                    <input type="text" class="rc-text-input" id="assign-cand-name" style="width:100%;" readonly>
+                </div>
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Assignee Recruiter User ID *</label>
+                    <input type="number" class="rc-text-input" id="assign-recruiter-id" placeholder="Enter recruiter user ID (e.g. 1)" style="width:100%;" required>
+                </div>
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Assignment Notes (Optional)</label>
+                    <textarea class="rc-text-input" id="assign-notes" rows="2" placeholder="Notes for assignee..." style="width:100%;"></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+                    <button type="button" class="rc-btn-sm rc-btn-secondary" id="btn-close-assign-modal">Cancel</button>
+                    <button type="submit" class="rc-btn-sm rc-btn-primary">Save Assignment</button>
                 </div>
             </form>
         </div>

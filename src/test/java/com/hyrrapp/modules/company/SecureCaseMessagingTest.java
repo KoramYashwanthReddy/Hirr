@@ -211,7 +211,7 @@ public class SecureCaseMessagingTest {
         assertNotNull(conv);
 
         // Recruiter (without verification access) must be rejected
-        assertThrows(UnauthorizedException.class, () -> {
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> {
             communicationService.sendMessage(
                     companyA.getId(), conv.getId(),
                     SendVerificationMessageRequest.builder().content("Unauthorized message").build(),

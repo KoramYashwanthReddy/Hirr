@@ -18,10 +18,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -32,6 +34,11 @@ public class IdempotencyService {
 
     private final ApiIdempotencyRecordRepository idempotencyRecordRepository;
     private final ObjectMapper objectMapper;
+    private Clock clock = Clock.systemDefaultZone();
+
+    void setClock(Clock clock) {
+        this.clock = clock;
+    }
 
     @Data
     @Builder
@@ -69,6 +76,23 @@ public class IdempotencyService {
 
         if (existingOpt.isPresent()) {
             ApiIdempotencyRecord existing = existingOpt.get();
+            LocalDateTime now = LocalDateTime.now(clock);
+
+            // Expiration is part of the stored key contract. Do this check on
+            // access as well as scheduled cleanup so a delayed cleanup cannot
+            // extend response replay beyond the configured 24-hour lifetime.
+            if (existing.getExpiresAt() != null && !existing.getExpiresAt().isAfter(now)) {
+                existing.setRequestHash(requestHash);
+                existing.setStatus(IdempotencyOperationStatus.PENDING);
+                existing.setResponseStatusCode(null);
+                existing.setResponsePayload(null);
+                existing.setResourceId(null);
+                existing.setErrorMessage(null);
+                existing.setCreatedAt(now);
+                existing.setExpiresAt(now.plusHours(24));
+                idempotencyRecordRepository.save(existing);
+                return Optional.empty();
+            }
 
             // 1. Same key, different payload -> Reject with 409 Conflict
             if (!existing.getRequestHash().equals(requestHash)) {
@@ -92,15 +116,15 @@ public class IdempotencyService {
 
             // 3. Same key, currently pending -> Check if in-progress or stale
             if (existing.getStatus() == IdempotencyOperationStatus.PENDING) {
-                if (existing.getCreatedAt().isAfter(LocalDateTime.now().minusMinutes(5))) {
+                if (existing.getCreatedAt().isAfter(now.minusMinutes(5))) {
                     throw new IdempotencyInProgressException(
                             "A request with idempotency key '%s' is currently being processed. Please retry later.".formatted(cleanKey)
                     );
                 } else {
                     // Stale pending lock - refresh lock to continue
                     log.warn("Refreshing stale idempotency lock for key '{}'", cleanKey);
-                    existing.setCreatedAt(LocalDateTime.now());
-                    existing.setExpiresAt(LocalDateTime.now().plusHours(24));
+                    existing.setCreatedAt(now);
+                    existing.setExpiresAt(now.plusHours(24));
                     idempotencyRecordRepository.save(existing);
                     return Optional.empty();
                 }
@@ -110,8 +134,8 @@ public class IdempotencyService {
             existing.setStatus(IdempotencyOperationStatus.PENDING);
             existing.setRequestHash(requestHash);
             existing.setErrorMessage(null);
-            existing.setCreatedAt(LocalDateTime.now());
-            existing.setExpiresAt(LocalDateTime.now().plusHours(24));
+            existing.setCreatedAt(now);
+            existing.setExpiresAt(now.plusHours(24));
             idempotencyRecordRepository.save(existing);
             return Optional.empty();
         }
@@ -123,8 +147,8 @@ public class IdempotencyService {
                 .actorEmail(cleanActor)
                 .requestHash(requestHash)
                 .status(IdempotencyOperationStatus.PENDING)
-                .createdAt(LocalDateTime.now())
-                .expiresAt(LocalDateTime.now().plusHours(24))
+                .createdAt(LocalDateTime.now(clock))
+                .expiresAt(LocalDateTime.now(clock).plusHours(24))
                 .build();
 
         try {
@@ -235,5 +259,12 @@ public class IdempotencyService {
         } catch (NoSuchAlgorithmException | JsonProcessingException e) {
             return Integer.toHexString(payload.hashCode());
         }
+    }
+
+    /** Removes expired response snapshots so application response PII is retained only for the replay window. */
+    @Scheduled(fixedDelayString = "${hyrrapp.idempotency.cleanup-interval-ms:3600000}")
+    @Transactional
+    public void cleanupExpiredRecords() {
+        idempotencyRecordRepository.deleteByExpiresAtLessThanEqual(LocalDateTime.now(clock));
     }
 }

@@ -297,7 +297,11 @@ class UserServiceTest {
 
         userService.deleteUser(1L, "admin@example.com");
 
-        verify(userRepository).delete(sampleUser);
+        assertThat(sampleUser.isDeleted()).isTrue();
+        assertThat(sampleUser.isActive()).isFalse();
+        assertThat(sampleUser.getDeletedAt()).isNotNull();
+        verify(userRepository).save(sampleUser);
+        verify(userRepository, never()).delete(any(User.class));
     }
 
     @Test
@@ -310,6 +314,6 @@ class UserServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("You cannot delete your own account");
 
-        verify(userRepository, never()).delete(any(User.class));
+        verify(userRepository, never()).save(any(User.class));
     }
 }

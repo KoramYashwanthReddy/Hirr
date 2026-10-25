@@ -18,5 +18,20 @@ export const dashboardApi = {
     },
     async getTopCompanies() {
         return await apiClient.request('/api/jobs/top-companies', { method: 'GET' });
+    },
+    async getProfileHealth() {
+        return await apiClient.request('/api/v1/profile/analytics/health', { method: 'GET' });
+    },
+    async getProfileCompleteness() {
+        return await apiClient.request('/api/v1/profile/analytics/completeness', { method: 'GET' });
+    },
+    async getProfileViews() {
+        return await apiClient.request('/api/v1/profile/analytics/views', { method: 'GET' });
+    },
+    async getOptimizationRecommendations() {
+        return await apiClient.request('/api/v1/profile/analytics/optimization', { method: 'GET' });
+    },
+    async getWorkspaceUsage() {
+        return await apiClient.request('/api/v1/workspace/usage', { method: 'GET' });
     }
 };

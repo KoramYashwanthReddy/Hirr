@@ -85,14 +85,32 @@ public class CalendarConnection {
     @Column(name = "last_sync_error", length = 1000)
     private String lastSyncError;
 
+    @Column(name = "last_sync_attempt_at")
+    private LocalDateTime lastSyncAttemptAt;
+
+    @Column(name = "last_sync_error_category", length = 100)
+    private String lastSyncErrorCategory;
+
+    @Column(name = "granted_scopes", length = 500)
+    private String grantedScopes;
+
     @Column(name = "sync_cursor", length = 500)
     private String syncCursor;
+
+    @Version
+    @Column(name = "version")
+    private Long version;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @Transient
+    public Long getUserId() {
+        return user != null ? user.getId() : null;
+    }
 
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude

@@ -2,6 +2,7 @@ package com.hyrrapp.modules.auth.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
@@ -69,6 +70,9 @@ public class JwtTokenProvider {
     }
 
     public String getUsernameFromToken(String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("JWT token cannot be null or blank");
+        }
         Claims claims = Jwts.parser()
                 .verifyWith(signingKey)
                 .build()
@@ -79,14 +83,31 @@ public class JwtTokenProvider {
     }
 
     public boolean validateToken(String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
         try {
-            Jwts.parser()
+            Jws<Claims> jws = Jwts.parser()
                     .verifyWith(signingKey)
                     .build()
                     .parseSignedClaims(token);
+
+            // Enforce explicit HMAC signing algorithm (reject 'none' or asymmetric confusion)
+            String alg = jws.getHeader().getAlgorithm();
+            if (alg == null || !alg.toUpperCase(java.util.Locale.ROOT).startsWith("HS")) {
+                log.warn("JWT rejected: unauthorized algorithm [{}]", alg);
+                return false;
+            }
+
+            // Enforce subject presence
+            if (jws.getPayload().getSubject() == null || jws.getPayload().getSubject().isBlank()) {
+                log.warn("JWT rejected: missing subject claim");
+                return false;
+            }
+
             return true;
         } catch (SecurityException | MalformedJwtException e) {
-            log.warn("JWT signature validation failed");
+            log.warn("JWT signature validation failed: {}", e.getClass().getSimpleName());
         } catch (ExpiredJwtException e) {
             log.debug("JWT validation failed: token expired");
         } catch (UnsupportedJwtException e) {
@@ -94,7 +115,7 @@ public class JwtTokenProvider {
         } catch (IllegalArgumentException e) {
             log.warn("JWT validation failed: empty or invalid token");
         } catch (JwtException e) {
-            log.warn("JWT validation failed");
+            log.warn("JWT validation failed: {}", e.getClass().getSimpleName());
         }
         return false;
     }

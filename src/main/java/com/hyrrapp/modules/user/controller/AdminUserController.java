@@ -70,12 +70,18 @@ public class AdminUserController {
             @PathVariable Long id,
             @Valid @RequestBody com.hyrrapp.modules.superadmin.dto.UpdateUserRequest request,
             @AuthenticationPrincipal UserPrincipal currentAdmin) {
+        User targetUser = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+        if (targetUser.getRole() == Role.SUPER_ADMIN && (currentAdmin == null || currentAdmin.getRole() != Role.SUPER_ADMIN)) {
+            throw new org.springframework.security.access.AccessDeniedException("Administrators are not authorized to modify Super Administrator accounts");
+        }
         String actor = currentAdmin != null ? currentAdmin.getUsername() : "admin@hyrrapp.com";
         com.hyrrapp.modules.superadmin.dto.SuperAdminUserResponse response = superAdminService.updateUser(id, request, actor);
         return ResponseEntity.ok(ApiResponse.success("User updated successfully", response));
     }
 
     @PatchMapping("/{id}/role")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminUserResponse>> updateUserRole(
             @PathVariable Long id,
             @RequestBody Map<String, String> body,
@@ -104,6 +110,9 @@ public class AdminUserController {
             @AuthenticationPrincipal UserPrincipal currentAdmin) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+        if (user.getRole() == Role.SUPER_ADMIN && (currentAdmin == null || currentAdmin.getRole() != Role.SUPER_ADMIN)) {
+            throw new org.springframework.security.access.AccessDeniedException("Administrators are not authorized to reset passwords for Super Administrator accounts");
+        }
 
         String newPassword = (body != null && body.containsKey("password") && !body.get("password").isBlank())
                 ? body.get("password").trim()
@@ -167,11 +176,16 @@ public class AdminUserController {
     }
 
     @PostMapping("/{id}/impersonate")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> impersonateUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal currentAdmin) {
         User targetUser = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+
+        if (targetUser.getRole() == Role.SUPER_ADMIN) {
+            throw new org.springframework.security.access.AccessDeniedException("Cannot impersonate a Super Administrator account");
+        }
 
         UserPrincipal targetPrincipal = UserPrincipal.create(targetUser);
         String token = tokenProvider.generateTokenFromUserDetails(targetPrincipal);
@@ -190,6 +204,11 @@ public class AdminUserController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateUserStatusRequest request,
             @AuthenticationPrincipal UserPrincipal currentAdmin) {
+        User targetUser = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+        if (targetUser.getRole() == Role.SUPER_ADMIN && (currentAdmin == null || currentAdmin.getRole() != Role.SUPER_ADMIN)) {
+            throw new org.springframework.security.access.AccessDeniedException("Administrators are not authorized to change status of Super Administrator accounts");
+        }
         String actor = currentAdmin != null ? currentAdmin.getUsername() : "superadmin@hyrrapp.com";
         UserResponse response = userService.updateUserStatus(id, request, actor);
         return ResponseEntity.ok(ApiResponse.success("User status updated successfully", response));
@@ -199,6 +218,11 @@ public class AdminUserController {
     public ResponseEntity<ApiResponse<Void>> deleteUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal currentAdmin) {
+        User targetUser = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+        if (targetUser.getRole() == Role.SUPER_ADMIN && (currentAdmin == null || currentAdmin.getRole() != Role.SUPER_ADMIN)) {
+            throw new org.springframework.security.access.AccessDeniedException("Administrators are not authorized to delete Super Administrator accounts");
+        }
         String actor = currentAdmin != null ? currentAdmin.getUsername() : "superadmin@hyrrapp.com";
         userService.deleteUser(id, actor);
         return ResponseEntity.ok(ApiResponse.success("User moved to deleted pool successfully", null));
@@ -214,6 +238,7 @@ public class AdminUserController {
     }
 
     @DeleteMapping("/{id}/purge")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> purgeUser(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal currentAdmin) {
@@ -328,7 +353,7 @@ public class AdminUserController {
         html.append("  </tr>\n");
         html.append("  <tr style=\"height:24px;\">\n");
         html.append("    <td colspan=\"6\" style=\"border:none; font-size:10pt; color:#64748B;\">Complete list of registered users with roles, status, and login details.</td>\n");
-        html.append("    <td colspan=\"4\" style=\"border:1px solid #CBD5E1; background:#F8FAFC; font-size:9pt;\"><strong>Generated By:</strong> Koram Charanya (Super Admin)</td>\n");
+        html.append("    <td colspan=\"4\" style=\"border:1px solid #CBD5E1; background:#F8FAFC; font-size:9pt;\"><strong>Generated By:</strong> Hyrr Administrator (ADMIN)</td>\n");
         html.append("  </tr>\n");
         html.append("  <tr style=\"height:24px;\">\n");
         html.append("    <td colspan=\"6\" style=\"border:none;\"></td>\n");
@@ -436,7 +461,7 @@ public class AdminUserController {
         html.append("<table>\n");
         html.append("  <tr style=\"height:28px;\"><th class=\"th-dark\" colspan=\"2\">Export File Information</th></tr>\n");
         html.append("  <tr><td>Generated Date</td><td>").append(nowStr).append("</td></tr>\n");
-        html.append("  <tr><td>Generated By</td><td>Koram Charanya (Super Admin)</td></tr>\n");
+        html.append("  <tr><td>Generated By</td><td>Hyrr Administrator (ADMIN)</td></tr>\n");
         html.append("  <tr><td>Application</td><td>Hyrr Enterprise Admin Console</td></tr>\n");
         html.append("  <tr><td>Character Encoding</td><td>UTF-8</td></tr>\n");
         html.append("</table>\n");
@@ -540,7 +565,7 @@ public class AdminUserController {
         html.append("  </div>\n");
         html.append("  <table class=\"meta-table\">\n");
         html.append("    <tr><td class=\"lbl\">Generated On :</td><td class=\"val\">").append(nowStr).append("</td></tr>\n");
-        html.append("    <tr><td class=\"lbl\">Generated By :</td><td class=\"val\">Koram Charanya (Super Admin)</td></tr>\n");
+        html.append("    <tr><td class=\"lbl\">Generated By :</td><td class=\"val\">Hyrr Administrator (ADMIN)</td></tr>\n");
         html.append("    <tr><td class=\"lbl\">Date Range :</td><td class=\"val\">All Users</td></tr>\n");
         html.append("    <tr><td class=\"lbl\">Total Records :</td><td class=\"val\">").append(totalUsers).append("</td></tr>\n");
         html.append("  </table>\n");
@@ -616,9 +641,9 @@ public class AdminUserController {
         html.append("    <div><strong>Note:</strong> This report is automatically generated from the Hyrr Admin Console. The data shown here is accurate as of the export time.</div>\n");
         html.append("  </div>\n");
         html.append("  <div class=\"sig-box\">\n");
-        html.append("    <div class=\"sig-font\">Koram Charanya</div>\n");
-        html.append("    <div class=\"sig-name\">Koram Charanya</div>\n");
-        html.append("    <div class=\"sig-title\">Super Admin</div>\n");
+        html.append("    <div class=\"sig-font\">Hyrr Admin</div>\n");
+        html.append("    <div class=\"sig-name\">Authorized Administrator</div>\n");
+        html.append("    <div class=\"sig-title\">Platform Administration</div>\n");
         html.append("  </div>\n");
         html.append("</div>\n");
 

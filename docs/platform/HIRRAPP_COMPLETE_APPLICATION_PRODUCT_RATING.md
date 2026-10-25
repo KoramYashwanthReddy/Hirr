@@ -74,7 +74,7 @@ Overall = product value 35% + engineering 25% + trust/security 20%
 - `README.md` and declared architecture.
 - Java modules, entities, repositories, services, controllers, configuration, and tests.
 - Static frontend pages, route registration, JavaScript API clients, and UI interactions.
-- Existing subscription audit: [HIRRAPP_SUBSCRIPTION_MODULE_COMPLETE_AUDIT.md](HIRRAPP_SUBSCRIPTION_MODULE_COMPLETE_AUDIT.md).
+- Existing subscription audit: [HIRRAPP_SUBSCRIPTION_COMPLETE_AUDIT.md](HIRRAPP_SUBSCRIPTION_COMPLETE_AUDIT.md).
 - Repository structure and application configuration.
 
 ### Limitations
@@ -560,7 +560,7 @@ To move above 7/10, HirrApp needs fewer unverified surfaces and more proven end-
 - `src/main/resources/static/app/`
 - `src/main/resources/static/landing/`
 - `src/test/java/com/hyrrapp/modules/`
-- `HIRRAPP_SUBSCRIPTION_MODULE_COMPLETE_AUDIT.md`
+- `HIRRAPP_SUBSCRIPTION_COMPLETE_AUDIT.md`
 
 ### Benchmark evidence
 

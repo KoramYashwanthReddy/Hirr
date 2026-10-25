@@ -610,6 +610,7 @@ public class CouponAndPromotionEngineTest {
             when(redemptionRepository.findByRedemptionKey("RED-CANCEL-001")).thenReturn(Optional.of(redemption));
             when(couponRepository.findById(10L)).thenReturn(Optional.of(coupon));
             when(userRepository.findByEmail("subscriber@example.com")).thenReturn(Optional.of(testUser));
+            when(billingAccountRepository.findById(500L)).thenReturn(Optional.of(userAccount));
 
             couponService.releaseCouponReservation("RED-CANCEL-001", "Customer abandoned checkout", userAuth);
 

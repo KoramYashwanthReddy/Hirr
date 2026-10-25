@@ -12,7 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.hyrrapp.common.event.EventEnvelope;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.UUID;
 
@@ -30,6 +32,89 @@ public class TransactionalOutboxService {
 
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
+
+    /**
+     * Records a CloudEvents-compliant EventEnvelope into the outbox within the active database transaction.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public <T> OutboxEvent recordEnvelope(EventEnvelope<T> envelope) {
+        return recordEnvelope(envelope, null, null);
+    }
+
+    /**
+     * Records an EventEnvelope with explicit userId and aggregateVersion into the outbox within the active transaction.
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public <T> OutboxEvent recordEnvelope(EventEnvelope<T> envelope, Long userId, Long aggregateVersion) {
+        if (envelope == null || envelope.getEventType() == null) {
+            throw new IllegalArgumentException("Cannot record null event envelope or null eventType");
+        }
+
+        EventType resolvedType = resolveEventType(envelope.getEventType());
+
+        String payloadJson = "{}";
+        try {
+            payloadJson = objectMapper.writeValueAsString(envelope.getPayload());
+        } catch (Exception ex) {
+            log.error("Failed to serialize event envelope payload for eventId: {}", envelope.getEventId(), ex);
+        }
+
+        Long aggId = null;
+        if (envelope.getAggregateId() != null) {
+            try {
+                aggId = Long.parseLong(envelope.getAggregateId().replace("agg_", "").trim());
+            } catch (Exception ignored) {
+            }
+        }
+
+        String tenantIdStr = envelope.getTenantId() != null ? String.valueOf(envelope.getTenantId()) : null;
+
+        LocalDateTime occAt = envelope.getOccurredAt() != null
+                ? LocalDateTime.ofInstant(envelope.getOccurredAt(), ZoneOffset.UTC)
+                : LocalDateTime.now();
+
+        OutboxEvent outboxEvent = OutboxEvent.builder()
+                .eventId(envelope.getEventId() != null ? envelope.getEventId() : UUID.randomUUID().toString())
+                .eventType(resolvedType)
+                .aggregateType(envelope.getAggregateType() != null ? envelope.getAggregateType() : "UNKNOWN")
+                .aggregateId(aggId != null ? aggId : 0L)
+                .userId(userId)
+                .tenantId(tenantIdStr)
+                .correlationId(envelope.getCorrelationId())
+                .causationId(envelope.getCausationId())
+                .eventVersion(envelope.getEventVersion())
+                .aggregateVersion(aggregateVersion)
+                .payload(payloadJson)
+                .status(OutboxStatus.PENDING)
+                .attemptCount(0)
+                .occurredAt(occAt)
+                .availableAt(LocalDateTime.now())
+                .build();
+
+        OutboxEvent saved = outboxEventRepository.save(outboxEvent);
+        log.info("Recorded OutboxEvent from EventEnvelope: eventId={}, eventType={}, aggregate={}#{}, tenantId={}",
+                saved.getEventId(), saved.getEventType(), saved.getAggregateType(), saved.getAggregateId(), saved.getTenantId());
+        return saved;
+    }
+
+    /**
+     * Resolves canonical dot-notation or uppercase event names to EventType enum with safe fallback.
+     */
+    public EventType resolveEventType(String eventTypeName) {
+        if (eventTypeName == null || eventTypeName.isBlank()) {
+            return EventType.SCHEDULED;
+        }
+        String normalized = eventTypeName.trim().toUpperCase().replace('.', '_').replace('-', '_');
+        try {
+            return EventType.valueOf(normalized);
+        } catch (IllegalArgumentException ex) {
+            if (normalized.equals("JOB_PUBLISHED")) return EventType.JOB_POSTING_PUBLISHED;
+            if (normalized.equals("JOB_CREATED")) return EventType.JOB_POSTING_CREATED;
+            if (normalized.equals("JOB_UPDATED")) return EventType.JOB_POSTING_UPDATED;
+            if (normalized.equals("JOB_CLOSED")) return EventType.JOB_POSTING_CLOSED;
+            return EventType.SCHEDULED;
+        }
+    }
 
     /**
      * Records a DomainEvent into the outbox table within the caller's active database transaction.

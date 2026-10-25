@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.webhook.recovery;
 
+import com.hyrrapp.common.persistence.PostgresTestEnvironment;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import java.sql.*;
@@ -10,8 +11,10 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Opt-in PostgreSQL tests for row-lock serialization, uniqueness, and atomic recovery writes. */
 class WebhookRecoveryPostgresIntegrationTest {
     @Test void concurrentReplayIsAcceptedOnceAndRollbackLeavesNoPartialRecoveryState() throws Exception {
-        String url=System.getenv("WEBHOOK_PG_TEST_URL"), user=System.getenv("WEBHOOK_PG_TEST_USER"), password=System.getenv("WEBHOOK_PG_TEST_PASSWORD");
-        Assumptions.assumeTrue(url!=null&&user!=null&&password!=null,"Set WEBHOOK_PG_TEST_URL, WEBHOOK_PG_TEST_USER, and WEBHOOK_PG_TEST_PASSWORD for PostgreSQL recovery tests");
+        PostgresTestEnvironment.checkAvailability();
+        String url = PostgresTestEnvironment.getJdbcUrl();
+        String user = PostgresTestEnvironment.getUsername();
+        String password = PostgresTestEnvironment.getPassword();
         String suffix=UUID.randomUUID().toString().replace('-','_'), delivery="wr_delivery_"+suffix, dead="wr_dead_"+suffix, audit="wr_audit_"+suffix;
         try(Connection c=DriverManager.getConnection(url,user,password); Statement s=c.createStatement()){
             s.execute("CREATE TABLE "+delivery+" (delivery_id TEXT PRIMARY KEY,status TEXT NOT NULL,claim_token TEXT,replay_count INT NOT NULL DEFAULT 0)");

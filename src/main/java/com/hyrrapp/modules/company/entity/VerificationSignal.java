@@ -25,6 +25,7 @@ public class VerificationSignal {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "verification_case_id", nullable = false)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private CompanyVerificationCase verificationCase;
 
     @Column(name = "signal_type", nullable = false, length = 50)

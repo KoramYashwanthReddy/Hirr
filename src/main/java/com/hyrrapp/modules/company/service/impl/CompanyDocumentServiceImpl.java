@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.company.service.impl;
 
+import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.company.dto.CompanyVerificationFullResponse;
 import com.hyrrapp.modules.company.entity.CompanyDocument;
@@ -234,13 +235,40 @@ public class CompanyDocumentServiceImpl implements CompanyDocumentService {
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found with id: " + companyId));
 
-        String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "Uploaded_Document.pdf";
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("Uploaded document file cannot be empty");
+        }
+
+        // File size limit: 10MB
+        long maxSizeBytes = 10L * 1024L * 1024L;
+        if (file.getSize() > maxSizeBytes) {
+            throw new BadRequestException("Uploaded document exceeds maximum allowed size of 10 MB");
+        }
+
+        String rawFilename = file.getOriginalFilename();
+        if (rawFilename == null || rawFilename.isBlank()) {
+            rawFilename = "Uploaded_Document.pdf";
+        }
+
+        // Path traversal protection
+        if (rawFilename.contains("..") || rawFilename.contains("/") || rawFilename.contains("\\") || rawFilename.contains("\0")) {
+            throw new BadRequestException("Invalid document filename containing path traversal characters: " + rawFilename);
+        }
+
+        // Extension allowlist validation
+        String lowerName = rawFilename.toLowerCase(java.util.Locale.ROOT).trim();
+        List<String> allowedExtensions = List.of(".pdf", ".png", ".jpg", ".jpeg", ".docx", ".doc");
+        boolean hasAllowedExt = allowedExtensions.stream().anyMatch(lowerName::endsWith);
+        if (!hasAllowedExt) {
+            throw new BadRequestException("Unsupported document file format. Allowed formats: PDF, PNG, JPG, JPEG, DOC, DOCX");
+        }
+
         double sizeInMb = (double) file.getSize() / (1024 * 1024);
         String fileSizeStr = String.format("%.1f MB", sizeInMb < 0.1 ? 0.1 : sizeInMb);
 
         CompanyDocument doc = CompanyDocument.builder()
                 .company(company)
-                .fileName(fileName)
+                .fileName(rawFilename)
                 .docType(docType != null ? docType : "VERIFICATION_DOCUMENT")
                 .fileSize(fileSizeStr)
                 .fileData(file.getBytes())

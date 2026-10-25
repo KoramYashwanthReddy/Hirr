@@ -35,6 +35,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.UUID;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -93,23 +95,17 @@ class RecommendationLifecycleE2EIntegrationTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
 
-        savedJobRepository.deleteAll();
-        feedbackRepository.deleteAll();
-        activityRepository.deleteAll();
-        preferenceRepository.deleteAll();
-        jobPostingRepository.deleteAll();
-        userRepository.deleteAll();
-        companyRepository.deleteAll();
+        String namespace = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
 
         testCompany = companyRepository.save(Company.builder()
-                .name("Stripe Financial")
-                .domain("stripe.com")
+                .name("Stripe Financial " + namespace)
+                .domain("stripe-" + namespace + ".com")
                 .industry("Fintech")
                 .build());
 
         testUser = userRepository.save(User.builder()
                 .firstName("Alex").lastName("Candidate")
-                .email("alex.candidate@example.com")
+                .email("alex.candidate+" + namespace + "@example.com")
                 .password("encoded_pass")
                 .role(Role.USER)
                 .active(true)

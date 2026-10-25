@@ -38,13 +38,6 @@ public class ApplicationPipelineController {
         return ResponseEntity.ok(ApiResponse.success("Application status updated successfully", response));
     }
 
-    @PostMapping("/{id}/withdraw")
-    public ResponseEntity<ApiResponse<JobApplicationResponse>> withdrawApplication(
-            @PathVariable Long id,
-            @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        JobApplicationResponse response = pipelineService.withdrawApplication(id, userPrincipal.getUsername());
-        return ResponseEntity.ok(ApiResponse.success("Application withdrawn successfully", response));
-    }
 
     @PostMapping("/{id}/reopen")
     public ResponseEntity<ApiResponse<JobApplicationResponse>> reopenApplication(

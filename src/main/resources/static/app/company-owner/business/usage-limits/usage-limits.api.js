@@ -7,21 +7,18 @@ import { apiClient } from '/js/core/api-client.js';
 
 export const usageLimitsApi = {
     /**
-     * Get organization quota usage & thresholds
+     * Get organization quota usage & thresholds from authoritative Workspace Usage API
      */
     async getUsageLimits(companyId) {
         try {
-            return await apiClient.request(`/api/company/${companyId}/usage`, { method: 'GET' });
+            const url = companyId
+                ? `/api/v1/workspace/usage?companyId=${encodeURIComponent(companyId)}`
+                : '/api/v1/workspace/usage';
+            const res = await apiClient.request(url, { method: 'GET' });
+            return res?.data || res;
         } catch (e) {
-            return {
-                success: true,
-                data: {
-                    activeJobPosts: { used: 3, limit: 25 },
-                    teamSeats: { used: 5, limit: 15 },
-                    aiEvaluations: { used: 380, limit: 1000 },
-                    candidateExports: { used: 42, limit: 200 }
-                }
-            };
+            console.warn('[UsageLimitsApi] Failed to fetch workspace usage from backend:', e);
+            throw e;
         }
     }
 };

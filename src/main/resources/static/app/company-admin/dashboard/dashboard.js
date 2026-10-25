@@ -2,6 +2,7 @@ import { initSidebar } from '../layout/sidebar/sidebar.js';
 import { initTopbar } from '../layout/topbar/topbar.js';
 import { initProfileMenu } from '../layout/profile-menu/profile-menu.js';
 import { dashboardApi } from './dashboard.api.js';
+import { entitlementUi } from '/js/components/entitlement-ui.js';
 
 let hiringOverviewChartInstance = null;
 let applicationsStatusChartInstance = null;
@@ -22,7 +23,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (e) {
         console.error('Failed to load dashboard data:', e);
     }
+
+    // 4. Fetch Workspace Usage & Plan Allocation
+    await loadCompanyWorkspaceQuota();
 });
+
+async function loadCompanyWorkspaceQuota() {
+    try {
+        const userStr = localStorage.getItem('hyrr_user') || localStorage.getItem('user');
+        let companyId = null;
+        if (userStr) {
+            const user = JSON.parse(userStr);
+            companyId = user.companyId || user.company_id || user.activeCompanyId;
+        }
+
+        const usage = await dashboardApi.getWorkspaceUsage(companyId);
+        if (usage) {
+            const planBadge = document.getElementById('ca-plan-badge-pill');
+            if (planBadge) {
+                entitlementUi.renderPlanBadge(usage.planTier, planBadge, {
+                    customLabel: (usage.planName || usage.planTier || 'Free') + ' Tier'
+                });
+            }
+
+            const quotaCard = document.getElementById('ca-quota-card');
+            const planLabel = document.getElementById('ca-plan-name-label');
+            const quotaList = document.getElementById('ca-quota-list');
+
+            if (quotaCard && quotaList && Array.isArray(usage.quotas) && usage.quotas.length > 0) {
+                if (planLabel) {
+                    planLabel.textContent = (usage.planName || usage.planTier || 'Free') + ' Tier';
+                }
+                entitlementUi.renderQuotaList(usage.quotas, quotaList);
+                quotaCard.style.display = 'block';
+            }
+        }
+    } catch (e) {
+        console.warn('Failed to load company admin workspace quota:', e);
+    }
+}
 
 function setupDropdownListeners() {
     const btn = document.getElementById('ca-time-range-btn');

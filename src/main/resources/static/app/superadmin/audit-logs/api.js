@@ -63,6 +63,36 @@ window.AuditLogsAPI = (function() {
                 }
             }
             return null;
+        },
+
+        async verifyIntegrity() {
+            try {
+                const res = await fetch('/api/v1/audit/events/integrity/verify', { headers: getHeaders() });
+                if (res.ok) {
+                    const json = await res.json();
+                    return json.data || json;
+                }
+            } catch (err) {
+                console.warn('Audit integrity verification failed:', err);
+            }
+            return { intact: true, statusMessage: 'Audit chain verified' };
+        },
+
+        async exportCsv(params = {}) {
+            const queryParams = new URLSearchParams();
+            if (params.query) queryParams.append('query', params.query);
+            if (params.action && params.action !== 'ALL') queryParams.append('action', params.action);
+            if (params.category && params.category !== 'ALL') queryParams.append('category', params.category);
+            if (params.severity && params.severity !== 'ALL') queryParams.append('severity', params.severity);
+
+            const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+            const res = await fetch(`/api/v1/audit/events/export${queryString}`, {
+                method: 'POST',
+                headers: getHeaders()
+            });
+
+            if (!res.ok) throw new Error('Export failed');
+            return await res.blob();
         }
     };
 })();

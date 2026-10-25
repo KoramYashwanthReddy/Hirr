@@ -51,4 +51,16 @@ public class PageResponse<T> {
                 .first(page.isFirst())
                 .build();
     }
+
+    public static <T> PageResponse<T> empty() {
+        return PageResponse.<T>builder()
+                .content(java.util.Collections.emptyList())
+                .page(0)
+                .size(20)
+                .totalElements(0)
+                .totalPages(0)
+                .first(true)
+                .last(true)
+                .build();
+    }
 }

@@ -51,4 +51,25 @@ public class UpdatePlatformSettingsRequest {
     private Boolean maintenanceMode;
     private Boolean emailNotificationsEnabled;
     private Boolean analyticsTrackingEnabled;
+
+    // Extended Preferences & Frontend Aliases
+    private Boolean allowRegistrations;
+    private Boolean showAnnouncement;
+    private String announcementMsg;
+    private Integer sessionTimeout;
+    private Integer auditRetention;
+    private Integer maxLoginAttempts;
+    private Integer passwordExpiry;
+    private String require2FA;
+    private String fromName;
+    private String fromEmail;
+    private String smtpProvider;
+    private Boolean sendSysNotifs;
+    private Boolean sendWeeklyReports;
+    private String timezone;
+    private String language;
+    private String dateFormat;
+    private Integer itemsPerPage;
+    private Boolean enableApiAccess;
+    private Boolean enableAdvAnalytics;
 }

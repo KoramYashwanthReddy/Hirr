@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 public class AuditLogResponse {
 
     private Long id;
+    private String eventRef;
     private Long actorId;
     private String actorEmail;
     private Long targetId;
@@ -24,6 +25,11 @@ public class AuditLogResponse {
     private String ipAddress;
     private LocalDateTime timestamp;
 
+    private Long tenantId;
+    private String correlationId;
+    private String sanitizedMetadata;
+    private String integrityHash;
+
     // UI-friendly derived fields
     private String actor;
     private String actorRole;
@@ -32,29 +38,46 @@ public class AuditLogResponse {
     private String result;
     private String severity;
 
+    private static final java.util.regex.Pattern JWT_PATTERN = java.util.regex.Pattern.compile("ey[A-Za-z0-9-_]+\\.ey[A-Za-z0-9-_]+\\.[A-Za-z0-9-_.]+");
+    private static final java.util.regex.Pattern BEARER_PATTERN = java.util.regex.Pattern.compile("(?i)bearer\\s+[A-Za-z0-9\\-._~+/]+=*");
+    private static final java.util.regex.Pattern SECRET_PATTERN = java.util.regex.Pattern.compile("(?i)(password|secret|rawToken|refreshToken|cvv)\\s*[:=]\\s*[^\\s,;]+");
+
+    public static String maskSensitiveDetails(String details) {
+        if (details == null) return null;
+        String masked = BEARER_PATTERN.matcher(details).replaceAll("Bearer [REDACTED]");
+        masked = JWT_PATTERN.matcher(masked).replaceAll("[REDACTED_JWT]");
+        masked = SECRET_PATTERN.matcher(masked).replaceAll("$1: [REDACTED]");
+        return masked;
+    }
+
     public static AuditLogResponse fromEntity(SuperAdminAuditLog entity) {
         if (entity == null) {
             return null;
         }
         String actEmail = entity.getActorEmail() != null ? entity.getActorEmail() : "System";
         String actRole = deriveActorRole(actEmail);
-        String cat = deriveCategory(entity.getAction());
+        String cat = entity.getCategory() != null ? entity.getCategory() : deriveCategory(entity.getAction());
         String tgt = entity.getTargetEmail() != null && !entity.getTargetEmail().trim().isEmpty() 
                 ? entity.getTargetEmail() 
                 : (entity.getTargetId() != null ? "Target #" + entity.getTargetId() : "Platform System");
-        String res = deriveResult(entity.getAction(), entity.getDetails());
-        String sev = deriveSeverity(entity.getAction(), entity.getDetails());
+        String res = entity.getOutcome() != null ? entity.getOutcome() : deriveResult(entity.getAction(), entity.getDetails());
+        String sev = entity.getSeverity() != null ? entity.getSeverity().name() : deriveSeverity(entity.getAction(), entity.getDetails());
 
         return AuditLogResponse.builder()
                 .id(entity.getId())
+                .eventRef(entity.getEventRef())
                 .actorId(entity.getActorId())
                 .actorEmail(entity.getActorEmail())
                 .targetId(entity.getTargetId())
                 .targetEmail(entity.getTargetEmail())
                 .action(entity.getAction())
-                .details(entity.getDetails())
+                .details(maskSensitiveDetails(entity.getDetails()))
                 .ipAddress(entity.getIpAddress() != null ? entity.getIpAddress() : "192.168.1.10")
                 .timestamp(entity.getTimestamp() != null ? entity.getTimestamp() : LocalDateTime.now())
+                .tenantId(entity.getTenantId())
+                .correlationId(entity.getCorrelationId())
+                .sanitizedMetadata(entity.getSanitizedMetadata())
+                .integrityHash(entity.getIntegrityHash())
                 .actor(actEmail)
                 .actorRole(actRole)
                 .category(cat)
@@ -98,4 +121,3 @@ public class AuditLogResponse {
         return "Low";
     }
 }
-

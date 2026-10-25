@@ -78,6 +78,19 @@ function bindEducationEvents() {
             const activitiesVal = document.getElementById("edu-activities")?.value.trim() || "";
             const descVal = document.getElementById("edu-description")?.value.trim() || "";
 
+            if (startYearVal && endYearVal && parseInt(endYearVal, 10) < parseInt(startYearVal, 10)) {
+                if (window.showProfileToast) {
+                    window.showProfileToast("End year cannot be earlier than start year.", "error");
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Saving...";
+            }
+
             try {
                 await profileApi.saveEducation({
                     school: schoolVal,
@@ -96,14 +109,18 @@ function bindEducationEvents() {
                 if (window.showProfileToast) {
                     window.showProfileToast("Education saved successfully!", "success");
                 }
+                closeEducationModal();
             } catch (err) {
                 console.error("[Education Modal] Failed to save education:", err);
                 if (window.showProfileToast) {
-                    window.showProfileToast("Failed to save education. Please try again.", "error");
+                    window.showProfileToast(err.message || "Failed to save education. Please try again.", "error");
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Save";
                 }
             }
-
-            closeEducationModal();
         });
     }
 }

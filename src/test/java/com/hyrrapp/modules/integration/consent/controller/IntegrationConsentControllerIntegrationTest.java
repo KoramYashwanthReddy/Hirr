@@ -162,6 +162,7 @@ class IntegrationConsentControllerIntegrationTest {
                 .scope(IntegrationScope.COMPANY)
                 .companyId(companyA.getId())
                 .userId(companyAAdminUser.getId())
+                .createdBy(companyAAdminUser.getEmail())
                 .status(IntegrationLifecycleState.CONNECTED)
                 .enabled(true)
                 .build());

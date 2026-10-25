@@ -2,6 +2,7 @@ package com.hyrrapp.modules.application.controller;
 
 import com.hyrrapp.modules.application.dto.JobApplicationCreateRequest;
 import com.hyrrapp.modules.application.dto.JobApplicationUpdateRequest;
+import com.hyrrapp.modules.application.dto.JobApplicationSubmissionRequest;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import com.hyrrapp.modules.application.entity.EmploymentType;
 import com.hyrrapp.modules.application.entity.JobApplication;
@@ -50,6 +51,12 @@ class JobApplicationControllerIntegrationTest {
     private JobApplicationRepository jobApplicationRepository;
 
     @Autowired
+    private com.hyrrapp.modules.application.repository.JobApplicationSubmissionLedgerRepository submissionLedgerRepository;
+
+    @Autowired
+    private com.hyrrapp.modules.superadmin.repository.JobPostingRepository jobPostingRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -66,7 +73,9 @@ class JobApplicationControllerIntegrationTest {
                 .webAppContextSetup(webApplicationContext)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
+        submissionLedgerRepository.deleteAll();
         jobApplicationRepository.deleteAll();
+        jobPostingRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -119,6 +128,68 @@ class JobApplicationControllerIntegrationTest {
         JobApplication saved = jobApplicationRepository.findAll().get(0);
         assertThat(saved.getUser().getId()).isEqualTo(user.getId());
         assertThat(saved.getStatus()).isEqualTo(ApplicationStatus.APPLIED);
+    }
+
+    @Test
+    @DisplayName("Job submission idempotency key replays the original result and count")
+    void testJobSubmissionIdempotencyReplay() throws Exception {
+        User user = createUser("Alice", "alice-counter@example.com", "Password123", Role.USER);
+        String token = generateToken(user);
+        com.hyrrapp.modules.superadmin.entity.JobPosting job = jobPostingRepository.save(
+                com.hyrrapp.modules.superadmin.entity.JobPosting.builder()
+                        .company("Acme")
+                        .title("Backend Engineer")
+                        .status("ACTIVE")
+                        .requireResume(false)
+                        .applicationsCount(0)
+                        .build());
+        String key = java.util.UUID.randomUUID().toString();
+        JobApplicationSubmissionRequest submission = new JobApplicationSubmissionRequest();
+        submission.setFormAnswers(java.util.Map.of(
+                "full_name", "Alice Candidate",
+                "candidate_email", user.getEmail(),
+                "candidate_phone", "+1 555 0100",
+                "resume_doc", "resume.pdf",
+                "work_authorization", "Yes",
+                "sponsorship_needed", "No"));
+        String body = objectMapper.writeValueAsString(submission);
+
+        String firstResponse = mockMvc.perform(post("/api/jobs/{id}/apply", job.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andReturn().getResponse().getContentAsString();
+
+        mockMvc.perform(post("/api/jobs/{id}/apply", job.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.id").value(
+                        objectMapper.readTree(firstResponse).path("data").path("id").asLong()));
+
+        assertThat(jobApplicationRepository.countByJobId(job.getId())).isEqualTo(1);
+        assertThat(submissionLedgerRepository.findAll()).hasSize(1);
+        assertThat(jobPostingRepository.findById(job.getId()).orElseThrow().getApplicationsCount()).isEqualTo(1);
+
+        Long applicationId = objectMapper.readTree(firstResponse).path("data").path("id").asLong();
+        jobApplicationRepository.deleteById(applicationId);
+        jobApplicationRepository.flush();
+        assertThat(jobApplicationRepository.existsById(applicationId)).isFalse();
+        assertThat(submissionLedgerRepository.findAll()).hasSize(1);
+        assertThat(jobPostingRepository.findById(job.getId()).orElseThrow().getApplicationsCount()).isEqualTo(1);
+
+        mockMvc.perform(post("/api/jobs/{id}/apply", job.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .header("Idempotency-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.id").value(applicationId));
     }
 
     @Test

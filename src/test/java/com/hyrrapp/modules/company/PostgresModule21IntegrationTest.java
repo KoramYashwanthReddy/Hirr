@@ -10,7 +10,7 @@ import com.hyrrapp.modules.notification.entity.Notification;
 import com.hyrrapp.modules.notification.entity.NotificationStatus;
 import com.hyrrapp.modules.notification.entity.NotificationType;
 import com.hyrrapp.modules.notification.entity.RelatedResourceType;
-import com.zaxxer.hikari.HikariConfig;
+import com.hyrrapp.common.persistence.PostgresTestEnvironment;
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.*;
 import org.springframework.dao.DataAccessException;
@@ -42,31 +42,24 @@ public class PostgresModule21IntegrationTest {
 
     @BeforeAll
     void initDataSource() {
-        String url = System.getProperty("test.postgres.url",
-                System.getenv().getOrDefault("TEST_POSTGRES_URL", "jdbc:postgresql://localhost:5432/hyrrapp_m21_test"));
-        String username = System.getProperty("test.postgres.user",
-                System.getenv().getOrDefault("DB_USERNAME", "postgres"));
-        String password = System.getProperty("test.postgres.password",
-                System.getenv().getOrDefault("DB_PASSWORD", "Yashwanth.Koram@03082005"));
+        if (!PostgresTestEnvironment.isAvailable()) {
+            pgAvailable = false;
+            return;
+        }
 
         try {
-            HikariConfig config = new HikariConfig();
-            config.setJdbcUrl(url);
-            config.setUsername(username);
-            config.setPassword(password);
-            config.setMaximumPoolSize(10);
-            config.setMinimumIdle(2);
-            config.setConnectionTimeout(5000);
-            config.setAutoCommit(true);
-
-            dataSource = new HikariDataSource(config);
-            jdbcTemplate = new JdbcTemplate(dataSource);
+            dataSource = (HikariDataSource) PostgresTestEnvironment.getDataSource();
+            jdbcTemplate = PostgresTestEnvironment.getJdbcTemplate();
             idempotentInsert = new PostgresIdempotentInsert(jdbcTemplate);
 
             // Verify connection and database version
             String version = jdbcTemplate.queryForObject("SELECT version()", String.class);
             assertNotNull(version);
             assertTrue(version.toLowerCase().contains("postgresql"));
+
+            // Apply baseline schema and module 21 notification/email idempotency migration
+            PostgresTestEnvironment.ensureBaseSchema();
+            PostgresTestEnvironment.applyMigrationScripts("db/manual/V21_1__notification_email_idempotency.sql");
 
             // Create test user if not present
             String testEmail = "m21_pg_test_user@hyrrapp.com";
@@ -82,21 +75,19 @@ public class PostgresModule21IntegrationTest {
             }
             pgAvailable = true;
         } catch (Exception e) {
-            System.err.println("PostgreSQL integration database unavailable: " + e.getMessage());
+            System.err.println("PostgreSQL setup failed for PostgresModule21IntegrationTest: " + e.getMessage());
             pgAvailable = false;
         }
     }
 
     @AfterAll
     void tearDown() {
-        if (dataSource != null && !dataSource.isClosed()) {
-            dataSource.close();
-        }
+        // Shared datasource managed by PostgresTestEnvironment
     }
 
     @BeforeEach
     void checkPg() {
-        Assumptions.assumeTrue(pgAvailable, "PostgreSQL test instance must be available");
+        PostgresTestEnvironment.checkAvailability();
     }
 
     @Test

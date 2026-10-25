@@ -43,6 +43,10 @@ public class SecurityConfig {
     private final CorrelationFilter correlationFilter;
     private final RateLimitingFilter rateLimitingFilter;
     private final com.hyrrapp.modules.billing.security.protection.SafeHttpLoggingFilter safeHttpLoggingFilter;
+    private final com.hyrrapp.common.communication.InternalServiceSecurityFilter internalServiceSecurityFilter;
+    private final com.hyrrapp.gateway.GatewayHeaderSanitizationFilter gatewayHeaderSanitizationFilter;
+    private final com.hyrrapp.common.tenant.TenantContextFilter tenantContextFilter;
+    private final com.hyrrapp.modules.superadmin.security.PlatformMaintenanceFilter platformMaintenanceFilter;
 
     @Value("${hyrrapp.security.cors.allowed-origins:}")
     private String allowedOriginsConfig;
@@ -58,6 +62,7 @@ public class SecurityConfig {
                         .xssProtection(Customizer.withDefaults())
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .cacheControl(Customizer.withDefaults())
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:; font-src 'self' https: data:; frame-ancestors 'none'; connect-src 'self' https:;"))
                 )
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -87,6 +92,7 @@ public class SecurityConfig {
                                 "/favicon.ico",
                                 "/api/auth/register",
                                 "/api/auth/login",
+                                "/api/auth/refresh",
                                 "/api/auth/send-otp",
                                 "/api/auth/verify-otp",
                                 "/api/auth/forgot-password",
@@ -120,24 +126,45 @@ public class SecurityConfig {
                                 "/actuator/info",
                                 "/api/v1/webhooks/payments/**",
                                 "/api/webhooks/payments/**",
+                                "/api/v1/integrations/webhooks/inbound/*",
+                                "/api/v1/integrations/webhooks/inbound/instances/*",
                                 "/api/v1/plans/**",
                                 "/api/plans/**",
                                 "/api/companies/public/**",
-                                "/api/company/public/**"
+                                "/api/company/public/**",
+                                "/api/v1/gateway/info"
                         ).permitAll()
                         .requestMatchers(
                                 org.springframework.http.HttpMethod.GET,
                                 "/api/v1/network/profiles/**",
                                 "/api/v1/network/follows/**",
                                 "/api/v1/network/recommendations/**",
-                                "/api/follows/counts/**"
+                                "/api/follows/counts/**",
+                                "/api/profile/view/**",
+                                "/api/profile/user/**",
+                                "/api/profile/{userId:[0-9]+}",
+                                "/api/v1/profile/view/**",
+                                "/api/v1/profile/user/**",
+                                "/api/v1/profile/{userId:[0-9]+}",
+                                "/api/v1/jobs",
+                                "/api/v1/jobs/search",
+                                "/api/v1/jobs/search/**",
+                                "/api/v1/jobs/{id:[0-9]+}",
+                                "/api/jobs",
+                                "/api/jobs/search",
+                                "/api/jobs/search/**",
+                                "/api/jobs/top-companies",
+                                "/api/jobs/stats",
+                                "/api/jobs/{id:[0-9]+}"
                         ).permitAll()
+                        .requestMatchers("/internal/**").hasRole("INTERNAL_SERVICE")
+                        .requestMatchers("/api/v1/gateway/routes").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/admin/verifications/**", "/api/super-admin/verifications/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "MODERATOR")
                         .requestMatchers("/api/v1/verification/security/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/verification/operations/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/super-admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/api/super-admin/**").hasRole("SUPER_ADMIN")
+                        .requestMatchers("/api/admin/**", "/api/app/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/workflows/**").authenticated()
                         .requestMatchers("/api/v1/eventbus/**").authenticated()
                         .requestMatchers("/api/v1/integrations/health/**").authenticated()
@@ -166,9 +193,13 @@ public class SecurityConfig {
                 )
                 .addFilterBefore(safeHttpLoggingFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(correlationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(gatewayHeaderSanitizationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(internalServiceSecurityFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(apiKeyAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(tenantContextFilter, JwtAuthenticationFilter.class)
+                .addFilterAfter(platformMaintenanceFilter, com.hyrrapp.common.tenant.TenantContextFilter.class);
 
         return http.build();
     }

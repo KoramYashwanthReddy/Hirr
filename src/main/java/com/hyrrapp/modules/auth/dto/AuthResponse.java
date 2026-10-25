@@ -15,6 +15,8 @@ public class AuthResponse {
 
     private String accessToken;
 
+    private String refreshToken;
+
     @Builder.Default
     private String tokenType = "Bearer";
 
@@ -35,6 +37,16 @@ public class AuthResponse {
     public static AuthResponse of(String accessToken, long expiresIn, UserResponse user) {
         return AuthResponse.builder()
                 .accessToken(accessToken)
+                .tokenType("Bearer")
+                .expiresIn(expiresIn)
+                .user(user)
+                .build();
+    }
+
+    public static AuthResponse of(String accessToken, String refreshToken, long expiresIn, UserResponse user) {
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
                 .tokenType("Bearer")
                 .expiresIn(expiresIn)
                 .user(user)

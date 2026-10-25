@@ -4,10 +4,12 @@ import com.hyrrapp.modules.auth.dto.LoginRequest;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.repository.RefreshTokenRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.user.dto.ChangePasswordRequest;
 import com.hyrrapp.modules.user.dto.UpdateUserRequest;
+import com.hyrrapp.modules.user.repository.UserSkillRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +44,12 @@ class UserControllerIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private UserSkillRepository userSkillRepository;
+
     @Autowired(required = false)
     private com.hyrrapp.modules.interview.repository.InterviewStatusHistoryRepository interviewStatusHistoryRepository;
 
@@ -72,6 +80,8 @@ class UserControllerIntegrationTest {
         if (interviewRepository != null) interviewRepository.deleteAll();
         if (applicationStatusHistoryRepository != null) applicationStatusHistoryRepository.deleteAll();
         if (jobApplicationRepository != null) jobApplicationRepository.deleteAll();
+        userSkillRepository.deleteAll();
+        refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -177,7 +187,7 @@ class UserControllerIntegrationTest {
         String token = createAndAuthenticateUser("Alice Johnson", "alice@example.com", "Password123", Role.USER, true);
 
         UpdateUserRequest updateRequest = UpdateUserRequest.builder()
-                .name("")
+                .name("N".repeat(101))
                 .email("invalid-email-format")
                 .build();
 
@@ -188,8 +198,8 @@ class UserControllerIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.validationErrors.name").exists())
-                .andExpect(jsonPath("$.validationErrors.email").exists());
+                .andExpect(jsonPath("$.fieldErrors.name").exists())
+                .andExpect(jsonPath("$.fieldErrors.email").exists());
     }
 
     @Test

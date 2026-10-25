@@ -148,6 +148,16 @@ public class FollowController {
         return ResponseEntity.ok(ApiResponse.success("Follow counts retrieved successfully", response));
     }
 
+    @GetMapping({"/api/v1/network/counts/me", "/api/follows/counts/me"})
+    public ResponseEntity<ApiResponse<FollowCountsResponse>> getMyNetworkCounts(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        if (userPrincipal == null || userPrincipal.getId() == null) {
+            throw new UnauthorizedException("Authentication is required to view follow counts");
+        }
+        FollowCountsResponse response = followService.getCounts(userPrincipal.getId());
+        return ResponseEntity.ok(ApiResponse.success("Follow counts retrieved successfully", response));
+    }
+
     // ========================================================
     // Existing / Convenience /api/follows Endpoints
     // ========================================================

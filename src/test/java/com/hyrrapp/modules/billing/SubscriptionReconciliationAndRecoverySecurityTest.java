@@ -744,7 +744,7 @@ public class SubscriptionReconciliationAndRecoverySecurityTest {
             existing.setDetectionRule("RULE_STUCK_PROCESSING_PAYMENT");
             existing.setStatus(DiscrepancyStatus.DETECTED);
 
-            when(discrepancyRepository.findOpenDiscrepancy("PAYMENT_TRANSACTION", 1010L, "RULE_STUCK_PROCESSING_PAYMENT"))
+            when(discrepancyRepository.findActiveByFingerprint(anyString(), anyCollection()))
                     .thenReturn(Optional.of(existing));
 
             ReconciliationRunRequestDto request = ReconciliationRunRequestDto.builder()

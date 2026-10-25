@@ -23,7 +23,7 @@ function renderInterviews() {
     if (!tbody) return;
 
     const filtered = allInterviews.filter(i => {
-        if (activeTab !== 'ALL' && i.status !== activeTab) return false;
+        if (activeTab !== 'ALL' && (i.status || '').toUpperCase() !== activeTab.toUpperCase()) return false;
         return true;
     });
 

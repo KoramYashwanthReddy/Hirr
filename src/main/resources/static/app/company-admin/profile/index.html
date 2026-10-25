@@ -32,36 +32,194 @@
             <main class="ca-content-body">
                 <div class="ca-prof-header">
                     <div>
-                        <h1 class="ca-prof-title">Company Profile</h1>
-                        <p class="ca-prof-subtitle">Manage your organization details, branding, and career page presence.</p>
+                        <div class="ca-prof-title-row">
+                            <h1 class="ca-prof-title">Company Profile</h1>
+                            <span id="ca-verification-badge" class="ca-badge-pill gray">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                <span>Unverified Organization</span>
+                            </span>
+                        </div>
+                        <p class="ca-prof-subtitle">Manage canonical organization details, business identity, statutory identifiers, and social presence.</p>
                     </div>
-                    <div>
-                        <button type="button" id="ca-btn-save-prof" style="padding: 10px 18px; background: #2563EB; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                    <div class="ca-prof-header-actions">
+                        <button type="button" id="ca-btn-save-prof" class="ca-btn-primary">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                             <span>Save Changes</span>
                         </button>
                     </div>
                 </div>
 
-                <div class="ca-prof-card">
-                    <form class="ca-prof-form">
-                        <div class="ca-prof-group">
-                            <label class="ca-prof-label">Company Name</label>
-                            <input type="text" id="ca-prof-name" class="ca-prof-input">
+                <div class="ca-prof-container">
+                    <form id="ca-company-profile-form" class="ca-prof-form" novalidate>
+                        <!-- Section 1: Basic Organization Details -->
+                        <div class="ca-prof-card">
+                            <div class="ca-card-header">
+                                <h2 class="ca-card-title">Organization Information</h2>
+                                <p class="ca-card-desc">Core corporate identity and industry classification.</p>
+                            </div>
+                            <div class="ca-form-grid-2col">
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-name">Company Display Name <span class="req">*</span></label>
+                                    <input type="text" id="ca-prof-name" class="ca-prof-input" required maxlength="255" placeholder="e.g. Acme Innovations">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-legal-name">Legal Registered Name</label>
+                                    <input type="text" id="ca-prof-legal-name" class="ca-prof-input" maxlength="255" placeholder="e.g. Acme Innovations Private Limited">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-ind">Industry</label>
+                                    <input type="text" id="ca-prof-ind" class="ca-prof-input" maxlength="255" placeholder="e.g. Enterprise Software & AI">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-size">Company Size</label>
+                                    <input type="text" id="ca-prof-size" class="ca-prof-input" maxlength="255" placeholder="e.g. 51-200 employees">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-year">Founded Year</label>
+                                    <input type="number" id="ca-prof-year" class="ca-prof-input" min="1800" max="2100" placeholder="e.g. 2024">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-type">Company Type</label>
+                                    <input type="text" id="ca-prof-type" class="ca-prof-input" maxlength="100" placeholder="e.g. Private Limited, Public Corporation">
+                                </div>
+
+                                <div class="ca-prof-group full-width">
+                                    <label class="ca-prof-label" for="ca-prof-tagline">Company Tagline</label>
+                                    <input type="text" id="ca-prof-tagline" class="ca-prof-input" maxlength="500" placeholder="e.g. Transforming global talent acquisition through autonomous intelligence">
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="ca-prof-group">
-                            <label class="ca-prof-label">Industry</label>
-                            <input type="text" id="ca-prof-ind" class="ca-prof-input">
+                        <!-- Section 2: Contact & Address Details -->
+                        <div class="ca-prof-card">
+                            <div class="ca-card-header">
+                                <h2 class="ca-card-title">Contact &amp; Headquarters Address</h2>
+                                <p class="ca-card-desc">Official communication channels and headquarters location.</p>
+                            </div>
+                            <div class="ca-form-grid-2col">
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-web">Official Website URL</label>
+                                    <input type="url" id="ca-prof-web" class="ca-prof-input" maxlength="255" placeholder="https://example.com">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-email">Official Business Email</label>
+                                    <input type="email" id="ca-prof-email" class="ca-prof-input" maxlength="255" placeholder="contact@example.com">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-phone">Business Phone</label>
+                                    <input type="text" id="ca-prof-phone" class="ca-prof-input" maxlength="30" placeholder="+1 (555) 012-3456">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-postal">Postal / Zip Code</label>
+                                    <input type="text" id="ca-prof-postal" class="ca-prof-input" maxlength="50" placeholder="e.g. 560038 or 94107">
+                                </div>
+
+                                <div class="ca-prof-group full-width">
+                                    <label class="ca-prof-label" for="ca-prof-address">Street Address</label>
+                                    <input type="text" id="ca-prof-address" class="ca-prof-input" maxlength="255" placeholder="e.g. 100 Feet Road, Indiranagar">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-city">City</label>
+                                    <input type="text" id="ca-prof-city" class="ca-prof-input" maxlength="255" placeholder="e.g. Bangalore">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-state">State / Province / Region</label>
+                                    <input type="text" id="ca-prof-state" class="ca-prof-input" maxlength="255" placeholder="e.g. Karnataka">
+                                </div>
+
+                                <div class="ca-prof-group full-width">
+                                    <label class="ca-prof-label" for="ca-prof-country">Country</label>
+                                    <input type="text" id="ca-prof-country" class="ca-prof-input" maxlength="255" placeholder="e.g. India or United States">
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="ca-prof-group">
-                            <label class="ca-prof-label">Website</label>
-                            <input type="url" id="ca-prof-web" class="ca-prof-input">
+                        <!-- Section 3: Statutory & Corporate Identification -->
+                        <div class="ca-prof-card">
+                            <div class="ca-card-header">
+                                <h2 class="ca-card-title">Legal &amp; Statutory Identifiers</h2>
+                                <p class="ca-card-desc">Government registry numbers and tax identification records.</p>
+                            </div>
+                            <div class="ca-form-grid-2col">
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-cin">Business Registration / CIN</label>
+                                    <input type="text" id="ca-prof-cin" class="ca-prof-input" maxlength="100" placeholder="e.g. U72200KA2024PTC184920">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-taxid">Tax ID / EIN / GSTIN</label>
+                                    <input type="text" id="ca-prof-taxid" class="ca-prof-input" maxlength="100" placeholder="e.g. 29AAACH1234F1Z5">
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="ca-prof-group">
-                            <label class="ca-prof-label">About Organization</label>
-                            <textarea id="ca-prof-about" class="ca-prof-textarea" rows="4"></textarea>
+                        <!-- Section 4: Organization Summary -->
+                        <div class="ca-prof-card">
+                            <div class="ca-card-header">
+                                <h2 class="ca-card-title">About Organization</h2>
+                                <p class="ca-card-desc">Public description displayed on employer profile and job postings.</p>
+                            </div>
+                            <div class="ca-prof-group">
+                                <label class="ca-prof-label" for="ca-prof-about">Overview &amp; Mission</label>
+                                <textarea id="ca-prof-about" class="ca-prof-textarea" rows="5" maxlength="2000" placeholder="Provide a summary of your organization's mission, values, work culture, and key achievements..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Section 5: Official Social Links -->
+                        <div class="ca-prof-card">
+                            <div class="ca-card-header">
+                                <h2 class="ca-card-title">Official Social Presence</h2>
+                                <p class="ca-card-desc">Verified public profiles and brand media channels.</p>
+                            </div>
+                            <div class="ca-form-grid-2col">
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-linkedin">LinkedIn URL</label>
+                                    <input type="url" id="ca-prof-linkedin" class="ca-prof-input" maxlength="255" placeholder="https://www.linkedin.com/company/...">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-twitter">Twitter / X URL</label>
+                                    <input type="url" id="ca-prof-twitter" class="ca-prof-input" maxlength="255" placeholder="https://x.com/...">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-github">GitHub Organization</label>
+                                    <input type="url" id="ca-prof-github" class="ca-prof-input" maxlength="255" placeholder="https://github.com/...">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-instagram">Instagram Profile</label>
+                                    <input type="url" id="ca-prof-instagram" class="ca-prof-input" maxlength="255" placeholder="https://instagram.com/...">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-youtube">YouTube Channel</label>
+                                    <input type="url" id="ca-prof-youtube" class="ca-prof-input" maxlength="255" placeholder="https://youtube.com/@...">
+                                </div>
+
+                                <div class="ca-prof-group">
+                                    <label class="ca-prof-label" for="ca-prof-facebook">Facebook Page</label>
+                                    <input type="url" id="ca-prof-facebook" class="ca-prof-input" maxlength="255" placeholder="https://facebook.com/...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Bottom Actions -->
+                        <div class="ca-prof-footer-actions">
+                            <button type="submit" id="ca-btn-save-prof-bottom" class="ca-btn-primary">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                <span>Save Changes</span>
+                            </button>
                         </div>
                     </form>
                 </div>

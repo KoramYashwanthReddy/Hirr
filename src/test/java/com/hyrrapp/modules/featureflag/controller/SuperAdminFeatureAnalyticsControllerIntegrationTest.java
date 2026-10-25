@@ -16,6 +16,7 @@ import com.hyrrapp.modules.featureflag.dto.EvaluationOutcome;
 import com.hyrrapp.modules.featureflag.dto.EvaluationReasonCode;
 import com.hyrrapp.modules.featureflag.entity.*;
 import com.hyrrapp.modules.featureflag.repository.*;
+import com.hyrrapp.modules.featureflag.service.FeatureAnalyticsEventBuffer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -47,6 +48,9 @@ class SuperAdminFeatureAnalyticsControllerIntegrationTest {
 
     @Autowired
     private FeatureEvaluationDailyAggregateRepository aggregateRepository;
+
+    @Autowired
+    private FeatureAnalyticsEventBuffer analyticsEventBuffer;
 
     @Autowired
     private FeatureEvaluationEventRepository eventRepository;
@@ -231,6 +235,7 @@ class SuperAdminFeatureAnalyticsControllerIntegrationTest {
     }
 
     private void cleanupDatabase() {
+        analyticsEventBuffer.flushSync();
         aggregateRepository.deleteAll();
         eventRepository.deleteAll();
         dependencyHistoryRepository.deleteAll();

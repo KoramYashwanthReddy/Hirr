@@ -481,6 +481,8 @@ public class BusinessAddressVerificationTest {
     @DisplayName("13. Reviewer Workflow: Reject marks stage REJECTED")
     public void test13_reviewerRejectStage() {
         test09_validAddressSubmissionSyncsCompany();
+        caseA.setStatus(VerificationCaseStatus.UNDER_REVIEW);
+        caseRepository.save(caseA);
 
         StageDecisionRequest decision = StageDecisionRequest.builder()
                 .decision("REJECT_STAGE")

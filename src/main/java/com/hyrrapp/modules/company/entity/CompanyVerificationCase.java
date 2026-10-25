@@ -4,6 +4,8 @@ import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -40,14 +42,17 @@ public class CompanyVerificationCase {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "company_id", nullable = false, unique = true)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Company company;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_user_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private User ownerUser;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "assigned_reviewer_user_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private User assignedReviewer;
 
     @Enumerated(EnumType.STRING)

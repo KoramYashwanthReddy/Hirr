@@ -25,6 +25,14 @@ public class UserDocument {
     @EqualsAndHashCode.Exclude
     private User user;
 
+    @Column(name = "user_id", insertable = false, updatable = false)
+    private Long userId;
+
+    public Long getUserId() {
+        if (this.userId != null) return this.userId;
+        return this.user != null ? this.user.getId() : null;
+    }
+
     @Column(name = "original_filename", nullable = false, length = 255)
     private String originalFilename;
 
@@ -51,6 +59,21 @@ public class UserDocument {
     @Column(name = "description", length = 500)
     private String description;
 
+    @Column(name = "version", nullable = false)
+    @Builder.Default
+    private Integer version = 1;
+
+    @Column(name = "is_active", nullable = false)
+    @Builder.Default
+    private Boolean active = true;
+
+    @Column(name = "scan_status", nullable = false, length = 50)
+    @Builder.Default
+    private String scanStatus = "UNSCANNED";
+
+    @Column(name = "parent_document_id")
+    private Long parentDocumentId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -66,6 +89,15 @@ public class UserDocument {
         }
         if (this.primary == null) {
             this.primary = false;
+        }
+        if (this.version == null) {
+            this.version = 1;
+        }
+        if (this.active == null) {
+            this.active = true;
+        }
+        if (this.scanStatus == null) {
+            this.scanStatus = "UNSCANNED";
         }
     }
 

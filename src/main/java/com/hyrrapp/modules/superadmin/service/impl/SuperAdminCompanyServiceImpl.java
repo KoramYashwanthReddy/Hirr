@@ -1,6 +1,7 @@
 package com.hyrrapp.modules.superadmin.service.impl;
 
 import com.hyrrapp.common.api.PageResponse;
+import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.modules.superadmin.dto.*;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -88,6 +89,15 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
                     String docType = (docTypes != null && i < docTypes.length && docTypes[i] != null && !docTypes[i].isBlank())
                             ? docTypes[i] : "VERIFICATION_DOCUMENT";
                     String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "Uploaded_Document.pdf";
+
+                    // Path traversal and size check (10MB)
+                    if (fileName.contains("..") || fileName.contains("/") || fileName.contains("\\") || fileName.contains("\0")) {
+                        throw new BadRequestException("Invalid filename containing path traversal characters: " + fileName);
+                    }
+                    if (file.getSize() > 10L * 1024L * 1024L) {
+                        throw new BadRequestException("File exceeds maximum allowed size of 10 MB: " + fileName);
+                    }
+
                     double sizeInMb = (double) file.getSize() / (1024 * 1024);
                     String fileSizeStr = String.format("%.1f MB", sizeInMb < 0.1 ? 0.1 : sizeInMb);
 
@@ -102,6 +112,8 @@ public class SuperAdminCompanyServiceImpl implements SuperAdminCompanyService {
                                 .uploadedAt(java.time.LocalDateTime.now())
                                 .build();
                         companyDocumentRepository.save(doc);
+                    } catch (BadRequestException bre) {
+                        throw bre;
                     } catch (Exception e) {
                         log.error("Failed to save company document: {}", fileName, e);
                     }

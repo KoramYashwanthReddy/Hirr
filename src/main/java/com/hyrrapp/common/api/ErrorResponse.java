@@ -34,6 +34,10 @@ public class ErrorResponse {
     @JsonProperty("fieldErrors")
     private Map<String, String> fieldErrors;
 
+    private String correlationId;
+
+    private String requestId;
+
     @Builder.Default
     private LocalDateTime timestamp = LocalDateTime.now();
 
@@ -46,17 +50,23 @@ public class ErrorResponse {
     }
 
     public static ErrorResponse of(int status, String error, String message, String path) {
+        String cid = com.hyrrapp.config.CorrelationContext.getCorrelationId();
+        String rid = com.hyrrapp.config.CorrelationContext.getRequestId();
         return ErrorResponse.builder()
                 .success(false)
                 .status(status)
                 .error(error)
                 .message(message)
                 .path(path)
+                .correlationId(!cid.isBlank() ? cid : null)
+                .requestId(!rid.isBlank() ? rid : null)
                 .timestamp(LocalDateTime.now())
                 .build();
     }
 
     public static ErrorResponse of(int status, String error, ErrorCode code, String message, String path) {
+        String cid = com.hyrrapp.config.CorrelationContext.getCorrelationId();
+        String rid = com.hyrrapp.config.CorrelationContext.getRequestId();
         return ErrorResponse.builder()
                 .success(false)
                 .status(status)
@@ -64,11 +74,15 @@ public class ErrorResponse {
                 .code(code != null ? code.name() : null)
                 .message(message)
                 .path(path)
+                .correlationId(!cid.isBlank() ? cid : null)
+                .requestId(!rid.isBlank() ? rid : null)
                 .timestamp(LocalDateTime.now())
                 .build();
     }
 
     public static ErrorResponse ofValidation(int status, String error, String message, String path, Map<String, String> fieldErrors) {
+        String cid = com.hyrrapp.config.CorrelationContext.getCorrelationId();
+        String rid = com.hyrrapp.config.CorrelationContext.getRequestId();
         return ErrorResponse.builder()
                 .success(false)
                 .status(status)
@@ -77,11 +91,15 @@ public class ErrorResponse {
                 .message(message)
                 .path(path)
                 .fieldErrors(fieldErrors)
+                .correlationId(!cid.isBlank() ? cid : null)
+                .requestId(!rid.isBlank() ? rid : null)
                 .timestamp(LocalDateTime.now())
                 .build();
     }
 
     public static ErrorResponse ofValidation(int status, String error, ErrorCode code, String message, String path, Map<String, String> fieldErrors) {
+        String cid = com.hyrrapp.config.CorrelationContext.getCorrelationId();
+        String rid = com.hyrrapp.config.CorrelationContext.getRequestId();
         return ErrorResponse.builder()
                 .success(false)
                 .status(status)
@@ -90,6 +108,8 @@ public class ErrorResponse {
                 .message(message)
                 .path(path)
                 .fieldErrors(fieldErrors)
+                .correlationId(!cid.isBlank() ? cid : null)
+                .requestId(!rid.isBlank() ? rid : null)
                 .timestamp(LocalDateTime.now())
                 .build();
     }

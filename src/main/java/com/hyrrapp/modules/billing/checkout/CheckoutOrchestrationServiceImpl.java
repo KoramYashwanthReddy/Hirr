@@ -165,7 +165,7 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public CheckoutPreviewResponse previewCheckout(CheckoutPreviewRequest request, Authentication auth) {
         if (request == null || request.getPlanId() == null) {
             throw new IllegalArgumentException("Plan ID must not be null");
@@ -318,7 +318,7 @@ public class CheckoutOrchestrationServiceImpl implements CheckoutOrchestrationSe
                 var inv = invOpt.get();
                 invoiceId = inv.getId();
                 invoiceNumber = inv.getInvoiceNumber();
-                invoiceUrl = "/api/v1/billing/customer/invoices/" + inv.getId() + "/document/download";
+                invoiceUrl = "/api/v1/billing/customer/invoices/" + inv.getId() + "/download";
             }
         }
         if (invoiceNumber == null && session.getStatus() == CheckoutStatus.COMPLETED) {

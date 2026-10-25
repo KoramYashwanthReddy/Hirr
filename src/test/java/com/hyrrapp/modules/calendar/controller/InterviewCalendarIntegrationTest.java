@@ -120,6 +120,7 @@ class InterviewCalendarIntegrationTest {
                 .domain("acme.com")
                 .status("ACTIVE")
                 .verification("VERIFIED")
+                .verificationStatus("APPROVED")
                 .build());
 
         companyB = companyRepository.save(Company.builder()
@@ -127,6 +128,7 @@ class InterviewCalendarIntegrationTest {
                 .domain("beta.com")
                 .status("ACTIVE")
                 .verification("VERIFIED")
+                .verificationStatus("APPROVED")
                 .build());
 
         recruiterUser = userRepository.save(User.builder()
@@ -175,6 +177,7 @@ class InterviewCalendarIntegrationTest {
 
         applicationA = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Principal Software Engineer")
                 .status(ApplicationStatus.INTERVIEW)
@@ -182,6 +185,7 @@ class InterviewCalendarIntegrationTest {
 
         applicationB = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyB.getId())
                 .companyName(companyB.getName())
                 .jobTitle("Data Scientist")
                 .status(ApplicationStatus.INTERVIEW)

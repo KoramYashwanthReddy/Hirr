@@ -292,12 +292,8 @@ public class RecommendationPersistenceServiceImpl implements RecommendationPersi
 
         UserSavedJob persisted = savedJobRepository.save(savedJob);
 
-        // Increment saved count on JobPosting if present
-        jobPostingRepository.findById(jobId).ifPresent(job -> {
-            Integer current = job.getSavedCount() != null ? job.getSavedCount() : 0;
-            job.setSavedCount(current + 1);
-            jobPostingRepository.save(job);
-        });
+        // Atomically increment saved count on JobPosting directly in database
+        jobPostingRepository.incrementSavedCount(jobId);
 
         // Invalidate user dashboard cache
         cacheInvalidationService.invalidateUserDashboard(userId);
@@ -332,12 +328,8 @@ public class RecommendationPersistenceServiceImpl implements RecommendationPersi
         if (savedJobRepository.existsByUserIdAndJobId(userId, jobId)) {
             savedJobRepository.deleteByUserIdAndJobId(userId, jobId);
 
-            // Decrement saved count on JobPosting if present
-            jobPostingRepository.findById(jobId).ifPresent(job -> {
-                Integer current = job.getSavedCount() != null ? job.getSavedCount() : 0;
-                job.setSavedCount(Math.max(0, current - 1));
-                jobPostingRepository.save(job);
-            });
+            // Atomically decrement saved count on JobPosting directly in database
+            jobPostingRepository.decrementSavedCount(jobId);
 
             if (activityRepository != null) {
                 try {

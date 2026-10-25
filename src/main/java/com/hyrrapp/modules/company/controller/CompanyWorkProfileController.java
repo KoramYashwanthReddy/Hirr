@@ -98,6 +98,46 @@ public class CompanyWorkProfileController {
         return ResponseEntity.ok(ApiResponse.success("Recruiter profile updated successfully", response));
     }
 
+    @GetMapping("/api/interviewer/profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyWorkProfileResponse>> getInterviewerProfile(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = getCurrentUser(userPrincipal);
+        CompanyWorkProfileResponse response = workProfileService.getInterviewerDefaultWorkProfile(currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Interviewer profile retrieved successfully", response));
+    }
+
+    @PutMapping("/api/interviewer/profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyWorkProfileResponse>> updateInterviewerProfile(
+            @Valid @RequestBody UpdateMyCompanyWorkProfileRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = getCurrentUser(userPrincipal);
+        CompanyWorkProfileResponse defaultProfile = workProfileService.getInterviewerDefaultWorkProfile(currentUser);
+        CompanyWorkProfileResponse response = workProfileService.updateMyWorkProfile(defaultProfile.getCompanyId(), request, currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Interviewer profile updated successfully", response));
+    }
+
+    @GetMapping("/api/hiring-manager/profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyWorkProfileResponse>> getHiringManagerProfile(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = getCurrentUser(userPrincipal);
+        CompanyWorkProfileResponse response = workProfileService.getHiringManagerDefaultWorkProfile(currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Hiring Manager profile retrieved successfully", response));
+    }
+
+    @PutMapping("/api/hiring-manager/profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<CompanyWorkProfileResponse>> updateHiringManagerProfile(
+            @Valid @RequestBody UpdateMyCompanyWorkProfileRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        User currentUser = getCurrentUser(userPrincipal);
+        CompanyWorkProfileResponse defaultProfile = workProfileService.getHiringManagerDefaultWorkProfile(currentUser);
+        CompanyWorkProfileResponse response = workProfileService.updateMyWorkProfile(defaultProfile.getCompanyId(), request, currentUser);
+        return ResponseEntity.ok(ApiResponse.success("Hiring Manager profile updated successfully", response));
+    }
+
     private User getCurrentUser(UserPrincipal userPrincipal) {
         return userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userPrincipal.getId()));

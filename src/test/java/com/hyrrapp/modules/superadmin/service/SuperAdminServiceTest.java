@@ -78,9 +78,10 @@ class SuperAdminServiceTest {
     @Test
     @DisplayName("getDashboardMetrics should calculate correct counts from UserRepository")
     void getDashboardMetrics_ShouldReturnMetrics() {
-        when(userRepository.count()).thenReturn(100L);
-        when(userRepository.countByActive(true)).thenReturn(90L);
-        when(userRepository.countByActive(false)).thenReturn(10L);
+        when(userRepository.countByDeletedFalse()).thenReturn(100L);
+        when(userRepository.countByDeletedFalseAndActiveTrue()).thenReturn(90L);
+        when(userRepository.countByDeletedFalseAndActiveFalse()).thenReturn(10L);
+        when(userRepository.countByDeletedTrue()).thenReturn(0L);
         when(userRepository.countByRole(Role.ADMIN)).thenReturn(5L);
         when(userRepository.countByRoleAndActive(Role.ADMIN, true)).thenReturn(4L);
         when(userRepository.countByRole(Role.SUPER_ADMIN)).thenReturn(1L);

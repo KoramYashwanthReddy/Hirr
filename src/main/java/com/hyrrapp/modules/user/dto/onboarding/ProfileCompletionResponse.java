@@ -26,6 +26,21 @@ public class ProfileCompletionResponse {
         return foundationCompleted;
     }
 
+    public int getCompletedSections() {
+        return sections != null ? (int) sections.stream().filter(SectionScore::isCompleted).count() : 0;
+    }
+
+    public int getApplicableSections() {
+        return sections != null ? sections.size() : 0;
+    }
+
+    public String getProfileStrength() {
+        if (totalPercentage >= 85) return "ALL_STAR";
+        if (totalPercentage >= 70) return "EXPERT";
+        if (totalPercentage >= 50) return "INTERMEDIATE";
+        return "BEGINNER";
+    }
+
     @Data
     @Builder
     @NoArgsConstructor
@@ -45,7 +60,11 @@ public class ProfileCompletionResponse {
     @AllArgsConstructor
     public static class MissingSection {
         private String key;
+        private String code;
         private String title;
+        private String description;
+        private String priority;
+        private String action;
         private String actionUrl;
         private String tab;
         private int potentialPoints;

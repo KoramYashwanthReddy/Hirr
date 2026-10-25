@@ -51,6 +51,10 @@ public class SuperAdminServiceImpl implements SuperAdminService {
     private final com.hyrrapp.modules.application.repository.JobApplicationRepository jobApplicationRepository;
     private final com.hyrrapp.modules.email.service.EmailCommunicationService emailCommunicationService;
     private final jakarta.persistence.EntityManager entityManager;
+    private final com.hyrrapp.modules.company.repository.CompanyVerificationRepository verificationRepository;
+    private final com.hyrrapp.modules.user.repository.UserDeletionRequestRepository deletionRequestRepository;
+    private final com.hyrrapp.modules.user.repository.UserCorrectionRequestRepository correctionRequestRepository;
+    private final com.hyrrapp.modules.user.service.ProfileCompletionService profileCompletionService;
 
     @Override
     @Transactional(readOnly = true)
@@ -64,10 +68,32 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         long activeAdmins = userRepository.countByRoleAndActive(Role.ADMIN, true);
         long totalSuperAdmins = userRepository.countByRole(Role.SUPER_ADMIN);
 
+        long pendingVerifications = verificationRepository != null
+                ? verificationRepository.countByStatus(com.hyrrapp.modules.company.entity.VerificationStatus.VERIFICATION_PENDING)
+                : 0L;
+        long pendingDeletions = deletionRequestRepository != null
+                ? deletionRequestRepository.countByStatus(com.hyrrapp.modules.user.entity.DeletionRequestStatus.SCHEDULED)
+                : 0L;
+        long pendingCorrections = correctionRequestRepository != null
+                ? correctionRequestRepository.countByStatus(com.hyrrapp.modules.user.entity.CorrectionRequestStatus.PENDING)
+                : 0L;
+
         List<User> allUsers = userRepository.findAll();
         List<UserGrowthTrendDto> userGrowthTrend = calculate30DayGrowthTrend(allUsers);
         List<UserGrowthTrendDto> userGrowthTrend6m = calculate6MonthGrowthTrend(allUsers);
         List<UserGrowthTrendDto> userGrowthTrend9m = calculate9MonthGrowthTrend(allUsers);
+
+        int averageProfileCompletion = 65;
+        try {
+            if (profileCompletionService != null && !allUsers.isEmpty()) {
+                long totalScore = 0;
+                int count = Math.min(allUsers.size(), 20);
+                for (int i = 0; i < count; i++) {
+                    totalScore += profileCompletionService.getCompletionPercentage(allUsers.get(i).getId());
+                }
+                averageProfileCompletion = (int) (totalScore / count);
+            }
+        } catch (Exception ignored) {}
 
         List<AuditLogResponse> recentAuditLogs = new ArrayList<>();
         try {
@@ -87,6 +113,10 @@ public class SuperAdminServiceImpl implements SuperAdminService {
                 .totalAdmins(totalAdmins)
                 .activeAdmins(activeAdmins)
                 .totalSuperAdmins(totalSuperAdmins)
+                .pendingVerifications(pendingVerifications)
+                .pendingDeletions(pendingDeletions)
+                .pendingCorrections(pendingCorrections)
+                .averageProfileCompletion(averageProfileCompletion)
                 .userGrowthTrend(userGrowthTrend)
                 .userGrowthTrend6m(userGrowthTrend6m)
                 .userGrowthTrend9m(userGrowthTrend9m)
@@ -410,7 +440,15 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         long loginCount = auditLogRepository.countByTargetId(id);
         long appsCount = jobApplicationRepository != null ? jobApplicationRepository.countByUserId(id) : 0;
 
-        return UserDetailResponse.fromEntity(user, recentActivity, loginCount, appsCount, 0, 0, 0, 0, 0);
+        UserDetailResponse detail = UserDetailResponse.fromEntity(user, recentActivity, loginCount, appsCount, 0, 0, 0, 0, 0);
+        if (profileCompletionService != null && detail != null) {
+            try {
+                detail.setProfileCompletionPercentage(profileCompletionService.getCompletionPercentage(id));
+            } catch (Exception e) {
+                detail.setProfileCompletionPercentage(50);
+            }
+        }
+        return detail;
     }
 
     @Override
@@ -505,6 +543,14 @@ public class SuperAdminServiceImpl implements SuperAdminService {
         boolean newStatus = Boolean.TRUE.equals(request.getActive());
         Role newRole = request.getRole();
 
+        // Privilege Escalation Protection: Only SUPER_ADMIN can modify a SUPER_ADMIN account or grant SUPER_ADMIN role
+        if (user.getRole() == Role.SUPER_ADMIN && (actor == null || actor.getRole() != Role.SUPER_ADMIN)) {
+            throw new org.springframework.security.access.AccessDeniedException("Only Super Administrators can modify a Super Administrator account");
+        }
+        if (newRole == Role.SUPER_ADMIN && (actor == null || actor.getRole() != Role.SUPER_ADMIN)) {
+            throw new org.springframework.security.access.AccessDeniedException("Only Super Administrators can assign the SUPER_ADMIN role");
+        }
+
         // Self-Protection check: Cannot demote or deactivate the last active SUPER_ADMIN
         if (user.getRole() == Role.SUPER_ADMIN && (newRole != Role.SUPER_ADMIN || !newStatus)) {
             long activeSuperAdmins = userRepository.countByRoleAndActive(Role.SUPER_ADMIN, true);
@@ -543,6 +589,12 @@ public class SuperAdminServiceImpl implements SuperAdminService {
 
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         Role userRole = request.getRole() != null ? request.getRole() : Role.USER;
+
+        // Privilege Escalation Protection: Only SUPER_ADMIN can create a SUPER_ADMIN account
+        if (userRole == Role.SUPER_ADMIN && (actor == null || actor.getRole() != Role.SUPER_ADMIN)) {
+            throw new org.springframework.security.access.AccessDeniedException("Only Super Administrators can create Super Administrator accounts");
+        }
+
         String rawPassword = request.getPassword();
         if (rawPassword == null || rawPassword.isBlank()) {
             rawPassword = "Hyrr@" + java.util.UUID.randomUUID().toString().substring(0, 8);
@@ -869,6 +921,7 @@ public class SuperAdminServiceImpl implements SuperAdminService {
             "UPDATE super_admin_audit_logs SET actor_id = NULL WHERE actor_id = :id",
             "DELETE FROM moderation_reports WHERE target_id = :id OR LOWER(target_email) = :email OR LOWER(reporter) = :email",
             "DELETE FROM communication_messages WHERE LOWER(email) = :email",
+            "DELETE FROM api_idempotency_records WHERE LOWER(actor_email) = :email",
 
             // 8. Delete user record
             "DELETE FROM users WHERE id = :id"

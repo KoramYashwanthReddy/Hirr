@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/super-admin/billing/reconciliation")
+@RequestMapping({"/api/super-admin/billing/reconciliation", "/api/v1/admin/reconciliation"})
 @RequiredArgsConstructor
 @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'FINANCE_ADMIN', 'ADMIN')")
 public class ReconciliationAdminController {

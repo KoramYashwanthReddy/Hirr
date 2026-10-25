@@ -1,0 +1,32 @@
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+      roles: "ADMIN,SUPER_ADMIN"
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,gateway
+      probes:
+        enabled: true
+
+hyrrapp:
+  services:
+    internal-service-key: ${INTERNAL_SERVICE_KEY}
+    endpoints:
+      core:
+        baseUrl: ${CORE_SERVICE_URL}
+      notification:
+        baseUrl: ${NOTIFICATION_SERVICE_URL}
+      billing:
+        baseUrl: ${BILLING_SERVICE_URL}

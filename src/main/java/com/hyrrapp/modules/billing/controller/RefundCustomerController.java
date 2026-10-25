@@ -27,7 +27,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/billing/refunds")
+@RequestMapping({"/api/v1/billing/refunds", "/api/v1/refunds"})
 @RequiredArgsConstructor
 public class RefundCustomerController {
 

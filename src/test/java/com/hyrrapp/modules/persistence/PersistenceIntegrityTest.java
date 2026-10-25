@@ -188,15 +188,15 @@ class PersistenceIntegrityTest {
                 .status(ApplicationStatus.APPLIED)
                 .build());
 
-        applicationPipelineService.updateStatus(app.getId(), ApplicationStatus.SCREENING, user.getEmail());
+        applicationPipelineService.updateStatus(app.getId(), ApplicationStatus.WITHDRAWN, user.getEmail());
 
         JobApplication updatedApp = jobApplicationRepository.findById(app.getId()).orElseThrow();
-        assertThat(updatedApp.getStatus()).isEqualTo(ApplicationStatus.SCREENING);
+        assertThat(updatedApp.getStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
 
         var history = applicationStatusHistoryRepository.findByApplicationIdOrderByChangedAtAsc(app.getId());
         assertThat(history).hasSize(1);
         assertThat(history.get(0).getPreviousStatus()).isEqualTo(ApplicationStatus.APPLIED);
-        assertThat(history.get(0).getNewStatus()).isEqualTo(ApplicationStatus.SCREENING);
+        assertThat(history.get(0).getNewStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
         assertThat(history.get(0).getChangedBy().getEmail()).isEqualTo(user.getEmail());
     }
 }

@@ -311,7 +311,7 @@ class RecommendationIntegrationServiceTest {
         assertEquals(100L, overview.getCompanyId());
         assertEquals(30L, overview.getManagerUserId());
         assertEquals(1, overview.getPrioritizedCandidates().size());
-        verify(securityValidator).assertCompanyTenantAccess(hmPrincipal, 100L);
+        verify(securityValidator).assertCompanyRecruiterAccess(hmPrincipal, 100L);
     }
 
     @Test

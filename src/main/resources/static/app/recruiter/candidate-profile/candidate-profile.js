@@ -13,35 +13,45 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function loadCandidateProfile(id) {
-    const data = await candidateProfileApi.getCandidateProfile(id);
-    if (!data) return;
+    try {
+        const data = await candidateProfileApi.getCandidateProfile(id);
+        if (!data) return;
 
-    document.getElementById('cp-name').textContent = data.name;
-    document.getElementById('cp-sub').textContent = `${data.title} • ${data.exp} • ${data.location}`;
-    document.getElementById('cp-avatar').textContent = data.name.split(' ').map(n=>n[0]).join('');
+        document.getElementById('cp-name').textContent = data.name || 'Candidate';
+        document.getElementById('cp-sub').textContent = `${data.title || 'Professional'} • ${data.exp || 'Experienced'} • ${data.location || 'Flexible'}`;
+        document.getElementById('cp-avatar').textContent = (data.name || 'C').split(' ').map(n=>n[0]).join('').substring(0, 2);
 
-    document.getElementById('cp-email').textContent = data.email;
-    document.getElementById('cp-phone').textContent = data.phone;
-    document.getElementById('cp-loc').textContent = data.location;
-    document.getElementById('cp-summary').textContent = data.summary;
+        document.getElementById('cp-email').textContent = data.email || '—';
+        document.getElementById('cp-phone').textContent = data.phone || '—';
+        document.getElementById('cp-loc').textContent = data.location || '—';
+        document.getElementById('cp-summary').textContent = data.summary || 'No summary provided.';
 
-    const skillsContainer = document.getElementById('cp-skills');
-    if (skillsContainer && data.skills) {
-        skillsContainer.innerHTML = data.skills.map(s => `<span class="rc-skill-tag">${s}</span>`).join('');
+        const skillsContainer = document.getElementById('cp-skills');
+        if (skillsContainer && data.skills) {
+            skillsContainer.innerHTML = data.skills.map(s => `<span class="rc-skill-tag">${s}</span>`).join('');
+        }
+
+        const notesContainer = document.getElementById('cp-notes-list');
+        if (notesContainer && data.notes) {
+            notesContainer.innerHTML = data.notes.map(n => `
+                <div style="background:#F8FAFC; padding:10px; border-radius:8px; margin-bottom:8px; font-size:0.85rem;">
+                    <div style="font-weight:700; color:#0F172A;">${n.author}</div>
+                    <div style="font-size:0.75rem; color:#64748B;">${n.date}</div>
+                    <div style="margin-top:4px; color:#334155;">${n.text}</div>
+                </div>
+            `).join('');
+        }
+
+        await loadSimilarCandidates(id);
+    } catch (err) {
+        console.warn('Candidate profile load:', err);
+        const nameEl = document.getElementById('cp-name');
+        if (nameEl) nameEl.textContent = 'Restricted or Inactive Profile';
+        const subEl = document.getElementById('cp-sub');
+        if (subEl) subEl.textContent = 'This candidate profile is private or not discoverable under current privacy settings.';
+        const summaryEl = document.getElementById('cp-summary');
+        if (summaryEl) summaryEl.textContent = 'The candidate has chosen to keep their profile details private, or has opted out of recruiter discovery feeds.';
     }
-
-    const notesContainer = document.getElementById('cp-notes-list');
-    if (notesContainer && data.notes) {
-        notesContainer.innerHTML = data.notes.map(n => `
-            <div style="background:#F8FAFC; padding:10px; border-radius:8px; margin-bottom:8px; font-size:0.85rem;">
-                <div style="font-weight:700; color:#0F172A;">${n.author}</div>
-                <div style="font-size:0.75rem; color:#64748B;">${n.date}</div>
-                <div style="margin-top:4px; color:#334155;">${n.text}</div>
-            </div>
-        `).join('');
-    }
-
-    await loadSimilarCandidates(id);
 }
 
 async function loadSimilarCandidates(id) {

@@ -27,6 +27,14 @@ public class UserSkill {
     @EqualsAndHashCode.Exclude
     private User user;
 
+    @Column(name = "user_id", insertable = false, updatable = false)
+    private Long userId;
+
+    public Long getUserId() {
+        if (this.userId != null) return this.userId;
+        return this.user != null ? this.user.getId() : null;
+    }
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "skill_id", nullable = false)
     private Skill skill;

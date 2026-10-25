@@ -393,6 +393,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
+    @ExceptionHandler(com.hyrrapp.modules.jobs.exception.InvalidJobStatusTransitionException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidJobStatusTransitionException(
+            com.hyrrapp.modules.jobs.exception.InvalidJobStatusTransitionException ex, HttpServletRequest request) {
+        log.warn("Invalid job status transition: {}", ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ErrorCode.INVALID_STATUS_TRANSITION,
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
     @ExceptionHandler(com.hyrrapp.modules.integration.model.OwnershipInvariantException.class)
     public ResponseEntity<ErrorResponse> handleOwnershipInvariantException(
             com.hyrrapp.modules.integration.model.OwnershipInvariantException ex, HttpServletRequest request) {
@@ -829,6 +843,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 
+
+    @ExceptionHandler(com.hyrrapp.modules.billing.exception.FeatureNotEntitledException.class)
+    public ResponseEntity<ErrorResponse> handleFeatureNotEntitledException(
+            com.hyrrapp.modules.billing.exception.FeatureNotEntitledException ex, HttpServletRequest request) {
+        log.warn("Feature entitlement denied on path {}: {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.FORBIDDEN.value(),
+                HttpStatus.FORBIDDEN.getReasonPhrase(),
+                ErrorCode.ACCESS_DENIED,
+                ex.getMessage() != null ? ex.getMessage() : "Feature not entitled under your current subscription plan",
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneralException(

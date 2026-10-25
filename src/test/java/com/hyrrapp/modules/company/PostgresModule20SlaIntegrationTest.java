@@ -1,6 +1,6 @@
 package com.hyrrapp.modules.company;
 
-import com.zaxxer.hikari.HikariConfig;
+import com.hyrrapp.common.persistence.PostgresTestEnvironment;
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.*;
 import org.springframework.dao.DataAccessException;
@@ -32,30 +32,23 @@ public class PostgresModule20SlaIntegrationTest {
 
     @BeforeAll
     void initDataSource() {
-        String url = System.getProperty("test.postgres.url",
-                System.getenv().getOrDefault("TEST_POSTGRES_URL", "jdbc:postgresql://localhost:5432/hyrrapp_m21_test"));
-        String username = System.getProperty("test.postgres.user",
-                System.getenv().getOrDefault("DB_USERNAME", "postgres"));
-        String password = System.getProperty("test.postgres.password",
-                System.getenv().getOrDefault("DB_PASSWORD", "Yashwanth.Koram@03082005"));
+        if (!PostgresTestEnvironment.isAvailable()) {
+            pgAvailable = false;
+            return;
+        }
 
         try {
-            HikariConfig config = new HikariConfig();
-            config.setJdbcUrl(url);
-            config.setUsername(username);
-            config.setPassword(password);
-            config.setMaximumPoolSize(10);
-            config.setMinimumIdle(2);
-            config.setConnectionTimeout(5000);
-            config.setAutoCommit(true);
-
-            dataSource = new HikariDataSource(config);
-            jdbcTemplate = new JdbcTemplate(dataSource);
+            dataSource = (HikariDataSource) PostgresTestEnvironment.getDataSource();
+            jdbcTemplate = PostgresTestEnvironment.getJdbcTemplate();
 
             // Verify PostgreSQL connection
             String version = jdbcTemplate.queryForObject("SELECT version()", String.class);
             assertNotNull(version);
             assertTrue(version.toLowerCase().contains("postgresql"));
+
+            // Apply baseline schema and module 20 migration
+            PostgresTestEnvironment.ensureBaseSchema();
+            PostgresTestEnvironment.applyMigrationScripts("db/manual/V20_1__verification_sla_and_escalation.sql");
 
             // Create test user if not present
             String testEmail = "m20_pg_sla_user@hyrrapp.com";
@@ -96,14 +89,14 @@ public class PostgresModule20SlaIntegrationTest {
 
             pgAvailable = true;
         } catch (Exception e) {
-            System.err.println("PostgreSQL integration database unavailable: " + e.getMessage());
+            System.err.println("PostgreSQL integration database setup failed: " + e.getMessage());
             pgAvailable = false;
         }
     }
 
     @AfterAll
     void tearDown() {
-        if (dataSource != null && !dataSource.isClosed()) {
+        if (jdbcTemplate != null) {
             if (testCaseId != null) {
                 try {
                     jdbcTemplate.update("DELETE FROM verification_escalation_history WHERE verification_case_id = ?", testCaseId);
@@ -116,8 +109,12 @@ public class PostgresModule20SlaIntegrationTest {
                     jdbcTemplate.update("DELETE FROM companies WHERE id = ?", testCompanyId);
                 } catch (Exception ignored) {}
             }
-            dataSource.close();
         }
+    }
+
+    @BeforeEach
+    void checkPg() {
+        PostgresTestEnvironment.checkAvailability();
     }
 
     @Test

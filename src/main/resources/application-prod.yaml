@@ -35,6 +35,10 @@ hyrrapp:
     enabled: true
   jwt:
     secret: ${JWT_SECRET}
+  services:
+    internal-service-key: ${HYRRAPP_INTERNAL_SERVICE_KEY}
+  gateway:
+    block-direct-internal-access: true
   calendar:
     enabled: ${CALENDAR_ENABLED:true}
     google:

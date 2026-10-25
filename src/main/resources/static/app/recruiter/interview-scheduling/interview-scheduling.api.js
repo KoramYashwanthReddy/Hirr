@@ -3,7 +3,8 @@ import { apiClient } from '/js/core/api-client.js';
 export const interviewSchedulingApi = {
     async getAvailableInterviewers() {
         try {
-            return await apiClient.request('/api/recruiter/interviewers/available');
+            const res = await apiClient.request('/api/recruiter/interviewers/available');
+            return res.data || res || [];
         } catch (e) {
             return [
                 { id: 'u1', name: 'Koram Yashwanth Reddy', role: 'Lead Recruiter / Technical Panel' },
@@ -13,11 +14,19 @@ export const interviewSchedulingApi = {
         }
     },
 
-    async scheduleInterview(payload) {
+    async getSchedulableCandidates() {
         try {
-            return await apiClient.request('/api/recruiter/interviews/schedule', { method: 'POST', body: payload });
+            const res = await apiClient.request('/api/interviews/schedulable-applications');
+            return res.data || res || [];
         } catch (e) {
-            return { success: true, id: `int-${Date.now()}`, ...payload };
+            return [];
         }
+    },
+
+    async scheduleInterview(payload) {
+        return await apiClient.request('/api/recruiter/interviews/schedule', {
+            method: 'POST',
+            body: payload
+        });
     }
 };

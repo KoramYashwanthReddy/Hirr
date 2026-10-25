@@ -5,7 +5,10 @@ import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.company.dto.CompanyJobDto;
 import com.hyrrapp.modules.company.dto.CompanyJobStatsDto;
+import com.hyrrapp.modules.company.entity.CompanyRole;
 import com.hyrrapp.modules.company.service.CompanyJobService;
+import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
+import com.hyrrapp.modules.jobs.form.service.DynamicJobFormService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +25,8 @@ import java.util.Map;
 public class CompanyJobController {
 
     private final CompanyJobService companyJobService;
+    private final CompanyAccessPolicyService companyAccessPolicyService;
+    private final DynamicJobFormService dynamicJobFormService;
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'HIRING_MANAGER', 'INTERVIEWER')")
@@ -88,6 +93,50 @@ public class CompanyJobController {
         return ResponseEntity.ok(ApiResponse.success("Job status updated to " + status, updated));
     }
 
+    @PostMapping("/{jobId}/publish")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> publishJob(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        CompanyJobDto published = companyJobService.publishJob(companyId, jobId, username);
+        return ResponseEntity.ok(ApiResponse.success("Job requisition published successfully", published));
+    }
+
+    @PostMapping("/{jobId}/pause")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> pauseJob(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        CompanyJobDto paused = companyJobService.pauseJob(companyId, jobId, username);
+        return ResponseEntity.ok(ApiResponse.success("Job requisition paused", paused));
+    }
+
+    @PostMapping("/{jobId}/close")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> closeJob(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        CompanyJobDto closed = companyJobService.closeJob(companyId, jobId, username);
+        return ResponseEntity.ok(ApiResponse.success("Job requisition closed", closed));
+    }
+
+    @PostMapping("/{jobId}/archive")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> archiveJob(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        CompanyJobDto archived = companyJobService.archiveJob(companyId, jobId, username);
+        return ResponseEntity.ok(ApiResponse.success("Job requisition archived", archived));
+    }
+
     @DeleteMapping("/{jobId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
     public ResponseEntity<ApiResponse<Void>> deleteJob(
@@ -106,5 +155,16 @@ public class CompanyJobController {
         String channel = (body != null && body.containsKey("channel")) ? body.get("channel") : "DIRECT_LINK";
         Map<String, Object> shareData = companyJobService.generateJobShareLink(companyId, jobId, channel);
         return ResponseEntity.ok(ApiResponse.success("Job share link generated successfully", shareData));
+    }
+
+    @GetMapping("/{jobId}/form")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'HIRING_MANAGER', 'INTERVIEWER')")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.jobs.form.dto.JobFormDto>> getJobForm(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId, CompanyRole.values());
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, "VIEW_JOB_FORMS");
+        com.hyrrapp.modules.jobs.form.dto.JobFormDto form = dynamicJobFormService.getFormForJob(companyId, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Job application form retrieved", form));
     }
 }

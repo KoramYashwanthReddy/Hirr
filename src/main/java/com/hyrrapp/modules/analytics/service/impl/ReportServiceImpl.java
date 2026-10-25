@@ -145,7 +145,20 @@ public class ReportServiceImpl implements ReportService {
     }
 
     private String escapeCsv(String input) {
-        if (input == null) return "";
-        return input.replace("\"", "\"\"");
+        if (input == null || input.isEmpty()) return "";
+        char firstChar = input.charAt(0);
+        String result = input;
+        if (firstChar == '=' || firstChar == '+' || firstChar == '-' || firstChar == '@' || firstChar == '\t' || firstChar == '\r') {
+            result = "'" + input;
+        } else {
+            String trimmed = input.trim();
+            if (!trimmed.isEmpty()) {
+                char trimmedFirst = trimmed.charAt(0);
+                if (trimmedFirst == '=' || trimmedFirst == '+' || trimmedFirst == '-' || trimmedFirst == '@') {
+                    result = "'" + input;
+                }
+            }
+        }
+        return result.replace("\"", "\"\"");
     }
 }

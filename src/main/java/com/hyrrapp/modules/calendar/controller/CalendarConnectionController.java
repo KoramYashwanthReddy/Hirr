@@ -195,18 +195,4 @@ public class CalendarConnectionController {
         return ResponseEntity.ok(ApiResponse.success("Calendar provider connected successfully", response));
     }
 
-    @PostMapping("/webhooks/{provider}")
-    public ResponseEntity<?> handleWebhook(
-            @PathVariable String provider,
-            @RequestBody(required = false) String payload,
-            @RequestHeader(required = false) Map<String, String> headers,
-            @RequestParam(required = false) String validationToken
-    ) {
-        if (validationToken != null && !validationToken.isBlank()) {
-            return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(validationToken);
-        }
-        CalendarProvider calProvider = CalendarProvider.valueOf(provider.toUpperCase());
-        calendarIntegrationService.handleInboundWebhook(calProvider, payload, headers != null ? headers : Map.of());
-        return ResponseEntity.ok("Webhook processed successfully");
-    }
 }

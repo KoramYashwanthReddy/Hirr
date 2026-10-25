@@ -93,8 +93,11 @@ public class EntitlementService {
                 || planCode.contains("basic") || planName.contains("basic")) {
             return currentActiveJobs < 15;
         }
+        if (planCode.contains("premium") || planName.contains("premium")) {
+            return currentActiveJobs < 5; // Approved canonical limit: 5 (within 5–7 range)
+        }
         if (planCode.contains("pro") || planName.contains("pro")) {
-            return currentActiveJobs < 50;
+            return currentActiveJobs < 15; // Approved canonical limit: 15 (within 15–20 range)
         }
 
         // Active paid plans allow job posting; free/unspecified default to 5
@@ -102,23 +105,108 @@ public class EntitlementService {
     }
 
     /**
-     * Enforces job posting quota and throws UsageLimitExceededException if quota is reached.
+     * Resolves the maximum concurrent active job limit for a company.
+     */
+    @Transactional(readOnly = true)
+    public int getMaxConcurrentActiveJobs(Long companyId) {
+        if (companyId == null) return 5;
+        Optional<SubscriptionEntity> subOpt = subscriptionRepository.findByCompanyIdAndStatus(companyId, SubscriptionStatus.ACTIVE);
+        if (subOpt.isEmpty()) {
+            return 5; // Default free tier fallback
+        }
+        SubscriptionEntity sub = subOpt.get();
+        Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(sub.getPlanId());
+        if (planOpt.isEmpty()) return 5;
+
+        SubscriptionPlanEntity plan = planOpt.get();
+        Map<String, Object> limits = parsePlanLimits(plan);
+        if (limits.containsKey("jobPostings") || limits.containsKey("jobs")) {
+            Object val = limits.getOrDefault("jobPostings", limits.get("jobs"));
+            if (val != null) {
+                if ("unlimited".equalsIgnoreCase(String.valueOf(val))) return Integer.MAX_VALUE;
+                try { return Integer.parseInt(String.valueOf(val)); } catch (Exception ignored) {}
+            }
+        }
+        String planCode = plan.getCode() != null ? plan.getCode().toLowerCase() : "";
+        String planName = plan.getName() != null ? plan.getName().toLowerCase() : "";
+        if (planCode.contains("enterprise") || planName.contains("enterprise") || planCode.contains("business")) {
+            return Integer.MAX_VALUE;
+        }
+        if (planCode.contains("starter")) return 15;
+        if (planCode.contains("premium")) return 5;
+        if (planCode.contains("pro")) return 15;
+        return 5;
+    }
+
+    /**
+     * Resolves the total posting allowance (cumulative jobs allowed in billing cycle/lifetime).
+     */
+    @Transactional(readOnly = true)
+    public int getTotalPostingAllowance(Long companyId) {
+        if (companyId == null) return 1;
+        Optional<SubscriptionEntity> subOpt = subscriptionRepository.findByCompanyIdAndStatus(companyId, SubscriptionStatus.ACTIVE);
+        if (subOpt.isEmpty()) {
+            return 1; // Free tier total posting allowance is 1
+        }
+        SubscriptionEntity sub = subOpt.get();
+        Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(sub.getPlanId());
+        if (planOpt.isEmpty()) return 1;
+
+        SubscriptionPlanEntity plan = planOpt.get();
+        Map<String, Object> limits = parsePlanLimits(plan);
+        if (limits.containsKey("totalJobAllowance") || limits.containsKey("totalJobs") || limits.containsKey("postingAllowance")) {
+            Object val = limits.getOrDefault("totalJobAllowance", limits.getOrDefault("totalJobs", limits.get("postingAllowance")));
+            if (val != null) {
+                if ("unlimited".equalsIgnoreCase(String.valueOf(val))) return Integer.MAX_VALUE;
+                try { return Integer.parseInt(String.valueOf(val)); } catch (Exception ignored) {}
+            }
+        }
+        String planCode = plan.getCode() != null ? plan.getCode().toLowerCase() : "";
+        String planName = plan.getName() != null ? plan.getName().toLowerCase() : "";
+        if (planCode.contains("enterprise") || planName.contains("enterprise") || planCode.contains("business")) {
+            return Integer.MAX_VALUE;
+        }
+        if (planCode.contains("pro")) {
+            return 30; // Pro tier total posting allowance: 30
+        }
+        if (planCode.contains("premium") || planCode.contains("starter")) {
+            return 15; // Premium tier total posting allowance: 15
+        }
+        return 1;
+    }
+
+    /**
+     * Evaluates if a company can create a new job requisition against total posting allowance.
+     */
+    @Transactional(readOnly = true)
+    public boolean canCreateJob(Long companyId, int currentTotalJobs) {
+        int allowance = getTotalPostingAllowance(companyId);
+        return allowance == Integer.MAX_VALUE || currentTotalJobs < allowance;
+    }
+
+    /**
+     * Enforces total cumulative job posting allowance and throws UsageLimitExceededException if exceeded.
+     */
+    @Transactional(readOnly = true)
+    public void enforceTotalPostingAllowance(Long companyId, int currentTotalJobs) {
+        int allowance = getTotalPostingAllowance(companyId);
+        if (allowance != Integer.MAX_VALUE && currentTotalJobs >= allowance) {
+            throw new com.hyrrapp.modules.billing.exception.UsageLimitExceededException(
+                    "TOTAL_JOB_POSTING_ALLOWANCE",
+                    currentTotalJobs,
+                    allowance,
+                    "You have reached your total job posting allowance (" + allowance + ") for your subscription plan. Upgrade to post more jobs."
+            );
+        }
+    }
+
+    /**
+     * Enforces concurrent active job posting quota and throws UsageLimitExceededException if quota is reached.
      */
     @Transactional(readOnly = true)
     public void enforceJobPostingQuota(Long companyId, int currentActiveJobs) {
         if (!canPostJob(companyId, currentActiveJobs)) {
-            int limit = 5;
-            Optional<SubscriptionEntity> subOpt = subscriptionRepository.findByCompanyIdAndStatus(companyId, SubscriptionStatus.ACTIVE);
-            if (subOpt.isPresent()) {
-                Optional<SubscriptionPlanEntity> planOpt = planRepository.findById(subOpt.get().getPlanId());
-                if (planOpt.isPresent()) {
-                    Map<String, Object> limits = parsePlanLimits(planOpt.get());
-                    Object val = limits.getOrDefault("jobPostings", limits.get("jobs"));
-                    if (val != null) {
-                        try { limit = Integer.parseInt(String.valueOf(val)); } catch (Exception ignored) {}
-                    }
-                }
-            }
+            int limit = getMaxConcurrentActiveJobs(companyId);
             throw new com.hyrrapp.modules.billing.exception.UsageLimitExceededException(
                     "ACTIVE_JOB_POSTINGS",
                     currentActiveJobs,
@@ -126,6 +214,15 @@ public class EntitlementService {
                     "You have reached the active job-posting limit (" + limit + ") for your current plan. Upgrade your subscription to post more jobs."
             );
         }
+    }
+
+    /**
+     * Enforces both concurrent active job limit and cumulative posting allowance.
+     */
+    @Transactional(readOnly = true)
+    public void enforceDualPostingQuota(Long companyId, int currentActiveJobs, int currentTotalJobs) {
+        enforceTotalPostingAllowance(companyId, currentTotalJobs);
+        enforceJobPostingQuota(companyId, currentActiveJobs);
     }
 
     @Transactional(readOnly = true)

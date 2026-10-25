@@ -4,6 +4,7 @@ import { dashboardApi } from './dashboard.api.js';
 import { profileApi } from '../profile/profile.api.js';
 import { jobsApi } from '../jobs/jobs.api.js';
 import { storage } from '/js/core/storage.js';
+import { entitlementUi } from '/js/components/entitlement-ui.js';
 
 let allRealApplications = [];
 
@@ -11,6 +12,7 @@ async function initDashboard() {
     initTopbar();
     initFooter();
     populateUserInfo();
+    loadWorkspaceEntitlements();
 
     // Refresh profile from backend API to ensure left sidebar is 100% up-to-date
     try {
@@ -38,10 +40,20 @@ async function initDashboard() {
             if (ivEl) ivEl.textContent = data.upcomingInterviews !== undefined ? data.upcomingInterviews : '0';
             if (offersEl) offersEl.textContent = data.offersCount !== undefined ? data.offersCount : '0';
             if (scoreEl) {
-                const score = (data.profileScore !== undefined && data.profileScore !== null)
+                let score = (data.profileScore !== undefined && data.profileScore !== null)
                     ? data.profileScore
-                    : (data.profileCompletionPercentage !== undefined && data.profileCompletionPercentage !== null ? data.profileCompletionPercentage : 0);
-                scoreEl.textContent = score + '%';
+                    : (data.profileCompletionPercentage !== undefined && data.profileCompletionPercentage !== null ? data.profileCompletionPercentage : null);
+                if (score === null || score === 0) {
+                    try {
+                        const compRes = await profileApi.getProfileCompletion();
+                        if (compRes && compRes.data && compRes.data.percentage !== undefined) {
+                            score = compRes.data.percentage;
+                        }
+                    } catch (e) {
+                        // fallback to 0
+                    }
+                }
+                scoreEl.textContent = (score !== null ? score : 0) + '%';
             }
         }
     } catch (err) {
@@ -322,17 +334,17 @@ function populateUserInfo() {
     // Cover banner background
     const bannerEl = document.getElementById('dash-user-banner-el') || document.querySelector('.lk-profile-banner');
     if (bannerEl) {
-        const premiumTag = bannerEl.querySelector('.lk-premium-tag');
-        const tagHtml = premiumTag ? premiumTag.outerHTML : '<span class="lk-premium-tag">PREMIUM</span>';
+        const badgeContainer = bannerEl.querySelector('#dash-plan-badge-container');
+        const badgeHtml = badgeContainer ? badgeContainer.outerHTML : '<div id="dash-plan-badge-container" style="position: absolute; top: 12px; right: 12px; z-index: 5;"></div>';
 
         const coverUrl = extractImageUrl(user.coverPhotoUrl || user.coverPhoto || user.bannerUrl);
         if (coverUrl && coverUrl.length > 0) {
-            bannerEl.innerHTML = tagHtml;
+            bannerEl.innerHTML = badgeHtml;
             bannerEl.style.setProperty('background-image', `url("${coverUrl}")`, 'important');
             bannerEl.style.setProperty('background-size', 'cover', 'important');
             bannerEl.style.setProperty('background-position', 'center', 'important');
         } else {
-            bannerEl.innerHTML = tagHtml;
+            bannerEl.innerHTML = badgeHtml;
             bannerEl.style.setProperty('background', 'linear-gradient(135deg, #0A66C2 0%, #004182 100%)', 'important');
         }
     }
@@ -355,6 +367,36 @@ function populateUserInfo() {
             dashPostAvatar.textContent = initials;
             dashPostAvatar.innerHTML = initials;
         }
+    }
+}
+
+async function loadWorkspaceEntitlements() {
+    try {
+        const usage = await dashboardApi.getWorkspaceUsage();
+        if (usage) {
+            // 1. Dynamic Plan Badge
+            const badgeContainer = document.getElementById('dash-plan-badge-container');
+            if (badgeContainer) {
+                entitlementUi.renderPlanBadge(usage.planTier, badgeContainer, {
+                    showUpgradeLink: true,
+                    upgradeUrl: '/app/user/upgrade/upgrade.html'
+                });
+            }
+
+            // 2. Left Sidebar Quota Card
+            const usageCard = document.getElementById('dash-usage-card');
+            const planLabel = document.getElementById('dash-plan-name-label');
+            const quotaListEl = document.getElementById('dash-quota-list-container');
+            if (usageCard && quotaListEl && Array.isArray(usage.quotas) && usage.quotas.length > 0) {
+                if (planLabel) {
+                    planLabel.textContent = (usage.planName || usage.planTier || 'Free') + ' Plan';
+                }
+                entitlementUi.renderQuotaList(usage.quotas, quotaListEl);
+                usageCard.style.display = 'block';
+            }
+        }
+    } catch (e) {
+        console.warn('Workspace entitlement loading failed:', e);
     }
 }
 

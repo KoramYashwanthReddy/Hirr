@@ -14,6 +14,8 @@ public interface ApplicationPipelineService {
 
     JobApplicationResponse withdrawApplication(Long applicationId, String userEmail);
 
+    JobApplicationResponse withdrawApplication(Long applicationId, String reason, String userEmail);
+
     JobApplicationResponse reopenApplication(Long applicationId, String userEmail);
 
     List<ApplicationStatusHistoryResponse> getStatusHistory(Long applicationId, String userEmail);

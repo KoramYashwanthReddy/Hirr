@@ -77,6 +77,7 @@ public class NotificationActionHandler implements AutomationActionHandler {
                 .message(message)
                 .relatedResourceType(resourceType)
                 .relatedResourceId(event.getAggregateId())
+                .idempotencyKey("notif-action-" + event.getEventId())
                 .build();
 
         notificationService.createNotification(command);

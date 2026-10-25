@@ -51,6 +51,9 @@ public class UpdateWorkingHoursRequest {
         @Builder.Default
         private Boolean isActive = true;
 
+        @Builder.Default
+        private Boolean isOvernight = false;
+
         private Integer bufferBeforeMinutes;
         private Integer bufferAfterMinutes;
     }

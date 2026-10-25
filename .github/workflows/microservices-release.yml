@@ -1,0 +1,175 @@
+name: HirrApp Microservices Release Pipeline
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      target_service:
+        description: 'Microservice to build and publish'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - hyrrapp-gateway
+          - hyrrapp-notification-service
+          - hyrrapp-billing-service
+      image_tag:
+        description: 'Custom image tag (defaults to git SHA or release tag)'
+        required: false
+        default: ''
+        type: string
+      push_images:
+        description: 'Publish images to Container Registry (requires registry authorization)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ============================================================================
+  # Stage 1: Build, SBOM Generation, and Container Publishing
+  # ============================================================================
+  publish-microservices:
+    name: Publish Release Image (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - hyrrapp-gateway
+          - hyrrapp-notification-service
+          - hyrrapp-billing-service
+
+    steps:
+      - name: Filter Service Selection
+        if: ${{ inputs.target_service != 'all' && inputs.target_service != '' && inputs.target_service != matrix.service }}
+        run: |
+          echo "Skipping ${{ matrix.service }} because target_service=${{ inputs.target_service }}"
+          exit 0
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x ./mvnw
+
+      - name: Compile and Test Service Reactor
+        run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} -am clean test -B
+
+      - name: Package Service Executable Archive
+        run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} -am package -DskipTests -B
+
+      - name: Generate CycloneDX SBOM (1.6)
+        run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} cyclonedx:makeBom -DskipTests -B
+
+      - name: Compute Image Tags & References
+        id: meta
+        run: |
+          REGISTRY="ghcr.io/${{ github.repository_owner }}"
+          SERVICE="${{ matrix.service }}"
+          COMMIT_SHA="${{ github.sha }}"
+          VERSION="${{ inputs.image_tag }}"
+          if [ -z "$VERSION" ]; then
+            if [ "${{ github.event_name }}" = "release" ]; then
+              VERSION="${{ github.event.release.tag_name }}"
+            else
+              VERSION="${COMMIT_SHA:0:7}"
+            fi
+          fi
+          
+          IMAGE_URI="${REGISTRY}/${SERVICE}"
+          echo "image_uri=${IMAGE_URI}" >> $GITHUB_OUTPUT
+          echo "tag_version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "tag_sha=${COMMIT_SHA}" >> $GITHUB_OUTPUT
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (ghcr.io)
+        if: ${{ inputs.push_images == true || github.event_name == 'release' }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Optionally Publish OCI Container Image
+        id: docker_build
+        uses: docker/build-push-action@v5
+        with:
+          context: services/${{ matrix.service }}
+          file: services/${{ matrix.service }}/Dockerfile
+          push: ${{ inputs.push_images == true || github.event_name == 'release' }}
+          load: ${{ !(inputs.push_images == true || github.event_name == 'release') }}
+          tags: |
+            ${{ steps.meta.outputs.image_uri }}:${{ steps.meta.outputs.tag_version }}
+            ${{ steps.meta.outputs.image_uri }}:${{ steps.meta.outputs.tag_sha }}
+            ${{ steps.meta.outputs.image_uri }}:latest
+          labels: |
+            org.opencontainers.image.title=${{ matrix.service }}
+            org.opencontainers.image.description=HirrApp Microservice - ${{ matrix.service }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.tag_version }}
+            org.opencontainers.image.vendor=HirrApp Platform Engineering
+
+      - name: Capture Immutable Image Digest
+        id: capture_digest
+        run: |
+          if [ "${{ inputs.push_images == true || github.event_name == 'release' }}" = "true" ]; then
+            DIGEST="${{ steps.docker_build.outputs.digest }}"
+            echo "Captured published image digest: $DIGEST"
+          else
+            DIGEST=$(docker inspect --format='{{index .Id}}' ${{ matrix.service }}:${{ steps.meta.outputs.tag_sha }} 2>/dev/null || echo "local-build-${{ github.sha }}")
+            echo "Captured local image digest: $DIGEST"
+          fi
+          echo "digest=$DIGEST" >> $GITHUB_OUTPUT
+
+      - name: Scan Container Image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: '${{ steps.meta.outputs.image_uri }}:${{ steps.meta.outputs.tag_sha }}'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
+      - name: Upload Release SBOM Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-sbom-${{ matrix.service }}
+          path: |
+            services/${{ matrix.service }}/target/bom.json
+            services/${{ matrix.service }}/target/bom.xml
+          retention-days: 90
+
+      - name: Generate Build Summary
+        run: |
+          echo "### 🚀 Release Artifact Summary: ${{ matrix.service }}" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | \`${{ matrix.service }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Image URI | \`${{ steps.meta.outputs.image_uri }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Tag Version | \`${{ steps.meta.outputs.tag_version }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Commit SHA | \`${{ steps.meta.outputs.tag_sha }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Image Digest | \`${{ steps.capture_digest.outputs.digest }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Published | \`${{ inputs.push_images == true || github.event_name == 'release' }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| CycloneDX SBOM | \`services/${{ matrix.service }}/target/bom.json\` |" >> $GITHUB_STEP_SUMMARY

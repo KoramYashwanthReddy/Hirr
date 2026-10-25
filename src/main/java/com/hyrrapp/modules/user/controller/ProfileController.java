@@ -20,6 +20,23 @@ public class ProfileController {
 
     private final ProfileService profileService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.service.ProfileCompletionService profileCompletionService;
+
+    @GetMapping("/completion")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.user.dto.onboarding.ProfileCompletionResponse>> getMyProfileCompletion(
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        if (userPrincipal == null) {
+            throw new com.hyrrapp.common.exception.UnauthorizedException("Authentication is required");
+        }
+        if (profileCompletionService == null) {
+            return ResponseEntity.ok(ApiResponse.success("Profile completion service is currently unavailable", null));
+        }
+        com.hyrrapp.modules.user.dto.onboarding.ProfileCompletionResponse response =
+                profileCompletionService.calculateProfileCompletion(userPrincipal.getId());
+        return ResponseEntity.ok(ApiResponse.success("Profile completion calculated successfully", response));
+    }
+
     @GetMapping
     public ResponseEntity<ApiResponse<FullProfileResponse>> getFullProfile(
             @AuthenticationPrincipal UserPrincipal userPrincipal) {

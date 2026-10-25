@@ -74,6 +74,13 @@ function bindCauseEvents() {
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const checkedCauses = Array.from(modal.querySelectorAll('input[name="cause_option"]:checked')).map(cb => cb.value);
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+
             try {
                 const res = await profileApi.updateCauses(checkedCauses);
                 if (res && res.data) {
@@ -82,10 +89,21 @@ function bindCauseEvents() {
                     storage.setUser(updatedUser);
                     renderProfileAdditional(updatedUser);
                 }
+                if (window.showProfileToast) {
+                    window.showProfileToast('Causes updated successfully!', 'success');
+                }
+                closeCauseModal();
             } catch (err) {
                 console.error('[Cause Modal] Failed to save causes:', err);
+                if (window.showProfileToast) {
+                    window.showProfileToast(err.message || 'Failed to save causes.', 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save';
+                }
             }
-            closeCauseModal();
         });
     }
 }

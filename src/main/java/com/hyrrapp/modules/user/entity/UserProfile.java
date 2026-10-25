@@ -25,6 +25,14 @@ public class UserProfile {
     @EqualsAndHashCode.Exclude
     private User user;
 
+    @Column(name = "user_id", insertable = false, updatable = false)
+    private Long userId;
+
+    public Long getUserId() {
+        if (this.userId != null) return this.userId;
+        return this.user != null ? this.user.getId() : null;
+    }
+
     @Column(name = "first_name", nullable = false, length = 50)
     private String firstName;
 
@@ -124,8 +132,5 @@ public class UserProfile {
         this.updatedAt = LocalDateTime.now();
     }
 
-    @Transient
-    public Long getUserId() {
-        return user != null ? user.getId() : null;
-    }
 }
+

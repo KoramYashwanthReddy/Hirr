@@ -20,6 +20,10 @@ public class SuperAdminDashboardResponse {
     private long totalAdmins;
     private long activeAdmins;
     private long totalSuperAdmins;
+    private long pendingVerifications;
+    private long pendingDeletions;
+    private long pendingCorrections;
+    private Integer averageProfileCompletion;
     private List<UserGrowthTrendDto> userGrowthTrend;
     private List<UserGrowthTrendDto> userGrowthTrend6m;
     private List<UserGrowthTrendDto> userGrowthTrend9m;

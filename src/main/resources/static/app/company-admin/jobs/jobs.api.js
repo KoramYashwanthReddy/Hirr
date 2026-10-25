@@ -1,201 +1,100 @@
+import { apiClient } from '/js/core/api-client.js';
+
+/**
+ * Standardized Company Admin Jobs API Layer
+ * Connects Company Admin workspace directly to /api/company/{companyId}/jobs backend contracts.
+ */
 export const jobsApi = {
-    async getJobsMetrics() {
-        return {
-            totalJobs: 42,
-            totalJobsTrend: '↑ 12% vs last mo',
-            activeJobs: 28,
-            activeJobsTrend: '↑ 27% published',
-            drafts: 6,
-            draftsTrend: '↓ 14% unpublished',
-            pendingApproval: 3,
-            pendingTrend: 'Needs Review',
-            closedJobs: 5,
-            closedTrend: 'Archived positions',
-            totalApplications: '1,284',
-            totalApplicationsTrend: '↑ 36% talent pool'
-        };
+
+    async getActiveCompanyId() {
+        try {
+            const res = await apiClient.request('/api/company/my-memberships', { method: 'GET' });
+            const list = res?.data || res || [];
+            if (Array.isArray(list) && list.length > 0) {
+                return list[0].companyId || list[0].id || 1;
+            }
+        } catch (e) {
+            console.warn('Failed to resolve company from my-memberships, using default context', e);
+        }
+        return 1;
     },
 
-    async getJobs() {
-        return {
-            jobs: [
-                {
-                    id: 1,
-                    code: 'JOB-2026-001',
-                    title: 'Senior Software Engineer',
-                    department: 'Engineering',
-                    type: 'Full-time',
-                    mode: 'Hybrid',
-                    location: 'Hyderabad, TS',
-                    applications: 123,
-                    deadline: 'Oct 20, 2026',
-                    postedDate: 'Sep 20, 2026',
-                    statusText: '18 days left',
-                    statusClass: 'active',
-                    statusLabel: 'Active',
-                    progressPct: 70,
-                    progressColor: '#10B981',
-                    ownerAvatar: 'RM',
-                    ownerName: 'Rahul Mehta',
-                    ownerRole: 'Engineering Head',
-                    actionLabel: 'Manage >',
-                    actionType: 'primary'
-                },
-                {
-                    id: 2,
-                    code: 'JOB-2026-002',
-                    title: 'Product Manager',
-                    department: 'Product',
-                    type: 'Full-time',
-                    mode: 'On-site',
-                    location: 'Bangalore, KA',
-                    applications: 85,
-                    deadline: 'Oct 18, 2026',
-                    postedDate: 'Sep 18, 2026',
-                    statusText: '16 days left',
-                    statusClass: 'active',
-                    statusLabel: 'Active',
-                    progressPct: 55,
-                    progressColor: '#3B82F6',
-                    ownerAvatar: 'PS',
-                    ownerName: 'Priya Sharma',
-                    ownerRole: 'Product Head',
-                    actionLabel: 'Manage >',
-                    actionType: 'primary'
-                },
-                {
-                    id: 3,
-                    code: 'JOB-2026-003',
-                    title: 'UI/UX Designer',
-                    department: 'Design',
-                    type: 'Full-time',
-                    mode: 'Remote',
-                    location: 'Remote',
-                    applications: 64,
-                    deadline: 'Oct 15, 2026',
-                    postedDate: 'Sep 15, 2026',
-                    statusText: '13 days left',
-                    statusClass: 'active',
-                    statusLabel: 'Active',
-                    progressPct: 45,
-                    progressColor: '#8B5CF6',
-                    ownerAvatar: 'AK',
-                    ownerName: 'Arjun Kumar',
-                    ownerRole: 'Design Lead',
-                    actionLabel: 'Manage >',
-                    actionType: 'primary'
-                },
-                {
-                    id: 4,
-                    code: 'JOB-2026-004',
-                    title: 'DevOps Engineer',
-                    department: 'Engineering',
-                    type: 'Full-time',
-                    mode: 'Hybrid',
-                    location: 'Pune, MH',
-                    applications: 48,
-                    deadline: 'Oct 12, 2026',
-                    postedDate: 'Sep 12, 2026',
-                    statusText: 'Unpublished',
-                    statusClass: 'draft',
-                    statusLabel: 'Draft',
-                    progressPct: 30,
-                    progressColor: '#64748B',
-                    ownerAvatar: 'VS',
-                    ownerName: 'Vikram Singh',
-                    ownerRole: 'Engineering Head',
-                    actionLabel: 'Edit Draft >',
-                    actionType: 'secondary'
-                },
-                {
-                    id: 5,
-                    code: 'JOB-2026-005',
-                    title: 'HR Executive',
-                    department: 'Human Resources',
-                    type: 'Full-time',
-                    mode: 'On-site',
-                    location: 'Hyderabad, TS',
-                    applications: 32,
-                    deadline: 'Oct 10, 2026',
-                    postedDate: 'Sep 10, 2026',
-                    statusText: 'Needs Approval',
-                    statusClass: 'pending',
-                    statusLabel: 'Pending',
-                    progressPct: 20,
-                    progressColor: '#D97706',
-                    ownerAvatar: 'NP',
-                    ownerName: 'Neha Patel',
-                    ownerRole: 'HR Head',
-                    actionLabel: 'Review >',
-                    actionType: 'warning'
-                },
-                {
-                    id: 6,
-                    code: 'JOB-2026-006',
-                    title: 'Marketing Specialist',
-                    department: 'Marketing',
-                    type: 'Full-time',
-                    mode: 'Hybrid',
-                    location: 'Bangalore, KA',
-                    applications: 21,
-                    deadline: 'Oct 08, 2026',
-                    postedDate: 'Sep 08, 2026',
-                    statusText: '6 days left',
-                    statusClass: 'active',
-                    statusLabel: 'Active',
-                    progressPct: 80,
-                    progressColor: '#10B981',
-                    ownerAvatar: 'KJ',
-                    ownerName: 'Karan Joshi',
-                    ownerRole: 'Marketing Head',
-                    actionLabel: 'Manage >',
-                    actionType: 'primary'
-                },
-                {
-                    id: 7,
-                    code: 'JOB-2026-007',
-                    title: 'Business Analyst',
-                    department: 'Product',
-                    type: 'Contract',
-                    mode: 'Remote',
-                    location: 'Remote',
-                    applications: 18,
-                    deadline: 'Oct 05, 2026',
-                    postedDate: 'Sep 05, 2026',
-                    statusText: 'Position Filled',
-                    statusClass: 'closed',
-                    statusLabel: 'Closed',
-                    progressPct: 100,
-                    progressColor: '#EF4444',
-                    ownerAvatar: 'SK',
-                    ownerName: 'Sneha Kapoor',
-                    ownerRole: 'Product Head',
-                    actionLabel: 'Archive >',
-                    actionType: 'danger'
-                },
-                {
-                    id: 8,
-                    code: 'JOB-2026-008',
-                    title: 'Technical Writer',
-                    department: 'Engineering',
-                    type: 'Contract',
-                    mode: 'Remote',
-                    location: 'Hyderabad, TS',
-                    applications: 12,
-                    deadline: 'Oct 01, 2026',
-                    postedDate: 'Sep 01, 2026',
-                    statusText: 'Ends Today',
-                    statusClass: 'active',
-                    statusLabel: 'Active',
-                    progressPct: 95,
-                    progressColor: '#F59E0B',
-                    ownerAvatar: 'AV',
-                    ownerName: 'Aman Verma',
-                    ownerRole: 'Engineering Head',
-                    actionLabel: 'Manage >',
-                    actionType: 'primary'
-                }
-            ]
-        };
+    async getJobsMetrics() {
+        try {
+            const companyId = await this.getActiveCompanyId();
+            const res = await apiClient.request(`/api/company/${companyId}/jobs/stats`, { method: 'GET' });
+            const data = res?.data || res || {};
+            return {
+                totalJobs: data.totalJobs || 0,
+                totalJobsTrend: '↑ Active platform pipeline',
+                activeJobs: data.activeJobs || 0,
+                activeJobsTrend: 'Published & open',
+                drafts: data.draftJobs || 0,
+                draftsTrend: 'Unpublished drafts',
+                pendingApproval: data.pendingApprovalJobs || 0,
+                pendingTrend: 'Needs Review',
+                closedJobs: data.closedJobs || 0,
+                closedTrend: 'Archived positions',
+                totalApplications: String(data.totalApplications || 0),
+                totalApplicationsTrend: 'Talent submissions'
+            };
+        } catch (e) {
+            return {
+                totalJobs: 0,
+                totalJobsTrend: '—',
+                activeJobs: 0,
+                activeJobsTrend: '—',
+                drafts: 0,
+                draftsTrend: '—',
+                pendingApproval: 0,
+                pendingTrend: '—',
+                closedJobs: 0,
+                closedTrend: '—',
+                totalApplications: '0',
+                totalApplicationsTrend: '—'
+            };
+        }
+    },
+
+    async getJobs(params = {}) {
+        try {
+            const companyId = await this.getActiveCompanyId();
+            const query = new URLSearchParams(params).toString();
+            const res = await apiClient.request(`/api/company/${companyId}/jobs${query ? '?' + query : ''}`, { method: 'GET' });
+            const list = res?.data?.content || res?.data || (Array.isArray(res) ? res : []);
+
+            const mapped = list.map(j => {
+                const statusLower = (j.status || 'ACTIVE').toLowerCase();
+                const statusClass = statusLower === 'active' || statusLower === 'published' ? 'active'
+                        : statusLower === 'draft' ? 'draft' : 'closed';
+                const statusLabel = j.status ? (j.status.charAt(0).toUpperCase() + j.status.slice(1).toLowerCase()) : 'Active';
+
+                return {
+                    id: j.id,
+                    code: j.reqCode || `JOB-2026-${String(j.id).padStart(3, '0')}`,
+                    title: j.title || 'Untitled Role',
+                    department: j.department || 'General',
+                    type: j.employmentType || 'Full-time',
+                    mode: j.workMode || (j.location && j.location.toLowerCase().contains('remote') ? 'Remote' : 'On-site'),
+                    location: j.location || 'Remote',
+                    applications: j.applicationsCount || 0,
+                    deadline: j.applicationDeadline || 'Rolling',
+                    postedDate: j.createdOnFormatted || (j.createdAt ? String(j.createdAt).split('T')[0] : 'Recently'),
+                    statusText: statusClass === 'active' ? 'Active hiring' : statusLabel,
+                    statusClass: statusClass,
+                    statusLabel: statusLabel,
+                    progressPct: statusClass === 'active' ? 70 : statusClass === 'draft' ? 20 : 100,
+                    progressColor: statusClass === 'active' ? '#10B981' : statusClass === 'draft' ? '#F59E0B' : '#64748B',
+                    ownerAvatar: (j.postedBy || 'AC').substring(0, 2).toUpperCase(),
+                    ownerName: j.postedBy || 'Company Admin',
+                    ownerRole: 'Admin'
+                };
+            });
+
+            return { jobs: mapped };
+        } catch (e) {
+            console.error('Failed to fetch real company jobs:', e);
+            return { jobs: [] };
+        }
     }
 };

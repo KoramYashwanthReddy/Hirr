@@ -131,6 +131,23 @@ function initUserProfile() {
     if (logoutBtn) {
         logoutBtn.addEventListener('click', () => authApi.logout());
     }
+
+    const profileMenu = document.getElementById('user-profile-menu');
+    if (profileMenu) {
+        profileMenu.style.cursor = 'pointer';
+        profileMenu.addEventListener('click', (e) => {
+            if (e.target.closest('#btn-logout')) return;
+            window.location.href = '/app/hiring-manager/profile/';
+        });
+    }
+
+    const sidebarProfileCard = document.querySelector('.sidebar-profile-card');
+    if (sidebarProfileCard) {
+        sidebarProfileCard.style.cursor = 'pointer';
+        sidebarProfileCard.addEventListener('click', () => {
+            window.location.href = '/app/hiring-manager/profile/';
+        });
+    }
 }
 
 /**

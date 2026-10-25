@@ -47,6 +47,9 @@ class JobApplicationServiceTest {
     private com.hyrrapp.modules.application.repository.ApplicationStatusHistoryRepository statusHistoryRepository;
 
     @Mock
+    private com.hyrrapp.modules.application.repository.JobApplicationSubmissionLedgerRepository submissionLedgerRepository;
+
+    @Mock
     private UserRepository userRepository;
 
     @Mock

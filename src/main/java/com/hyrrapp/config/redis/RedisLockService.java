@@ -4,15 +4,31 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.UUID;
 
+/**
+ * Enterprise Redis Distributed Lock Service (Module 14).
+ * Enforces atomic release via canonical Lua script (Antirez Redlock protocol)
+ * preventing process A from deleting process B's lock following TTL expiration.
+ */
 @Slf4j
 @Service
 @ConditionalOnProperty(name = "app.redis.enabled", havingValue = "true")
 public class RedisLockService implements LockService {
+
+    private static final String UNLOCK_LUA =
+            "if redis.call('GET', KEYS[1]) == ARGV[1] then\n" +
+            "    return redis.call('DEL', KEYS[1])\n" +
+            "else\n" +
+            "    return 0\n" +
+            "end";
+    private static final RedisScript<Long> UNLOCK_SCRIPT = new DefaultRedisScript<>(UNLOCK_LUA, Long.class);
 
     private final StringRedisTemplate stringRedisTemplate;
     private final RedisKeyService keyService;
@@ -73,10 +89,15 @@ public class RedisLockService implements LockService {
         if (lockValue == null || !isOperational() || stringRedisTemplate == null) return;
         String lockKey = keyService.getLockKey(domain, resourceId);
         try {
-            String currentValue = stringRedisTemplate.opsForValue().get(lockKey);
-            if (lockValue.equals(currentValue)) {
-                stringRedisTemplate.delete(lockKey);
-                log.debug("Released Redis lock for key [{}]", lockKey);
+            Long result = stringRedisTemplate.execute(
+                    UNLOCK_SCRIPT,
+                    Collections.singletonList(lockKey),
+                    lockValue
+            );
+            if (result != null && result > 0) {
+                log.debug("Atomically released Redis lock for key [{}]", lockKey);
+            } else {
+                log.debug("Redis lock for key [{}] was already expired or owned by another process", lockKey);
             }
         } catch (Exception ex) {
             log.warn("Failed to release Redis lock for key [{}]: {}", lockKey, ex.getMessage());

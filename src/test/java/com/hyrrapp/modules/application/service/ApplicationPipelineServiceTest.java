@@ -3,6 +3,7 @@ package com.hyrrapp.modules.application.service;
 import com.hyrrapp.common.exception.BadRequestException;
 import com.hyrrapp.common.exception.InvalidApplicationStatusTransitionException;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import org.springframework.security.access.AccessDeniedException;
 import com.hyrrapp.modules.application.dto.ApplicationPipelineResponse;
 import com.hyrrapp.modules.application.dto.ApplicationPipelineSummaryResponse;
 import com.hyrrapp.modules.application.dto.ApplicationStatusHistoryResponse;
@@ -84,19 +85,9 @@ class ApplicationPipelineServiceTest {
 
     @ParameterizedTest
     @CsvSource({
-            "APPLIED, SCREENING",
-            "APPLIED, REJECTED",
             "APPLIED, WITHDRAWN",
-            "SCREENING, APPLIED",
-            "SCREENING, INTERVIEW",
-            "SCREENING, REJECTED",
             "SCREENING, WITHDRAWN",
-            "INTERVIEW, SCREENING",
-            "INTERVIEW, OFFER",
-            "INTERVIEW, REJECTED",
             "INTERVIEW, WITHDRAWN",
-            "OFFER, INTERVIEW",
-            "OFFER, REJECTED",
             "OFFER, WITHDRAWN"
     })
     @DisplayName("Should permit valid status transitions")
@@ -115,30 +106,43 @@ class ApplicationPipelineServiceTest {
         verify(statusHistoryRepository).save(any(ApplicationStatusHistory.class));
     }
 
-    @ParameterizedTest
-    @CsvSource({
-            "APPLIED, OFFER",
-            "APPLIED, INTERVIEW",
-            "SCREENING, OFFER",
-            "INTERVIEW, APPLIED",
-            "OFFER, APPLIED",
-            "REJECTED, SCREENING",
-            "REJECTED, INTERVIEW",
-            "REJECTED, OFFER",
-            "WITHDRAWN, SCREENING",
-            "WITHDRAWN, INTERVIEW",
-            "WITHDRAWN, OFFER"
-    })
-    @DisplayName("Should reject invalid status transitions")
-    void testInvalidStatusTransitions(ApplicationStatus initialStatus, ApplicationStatus targetStatus) {
-        sampleApplication.setStatus(initialStatus);
+    @Test
+    @DisplayName("Candidate cannot request a recruiter-only application status")
+    void candidateCannotSetRecruiterStatus() {
+        sampleApplication.setStatus(ApplicationStatus.APPLIED);
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
         when(jobApplicationRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(sampleApplication));
 
-        assertThatThrownBy(() -> pipelineService.updateStatus(100L, targetStatus, "jane.doe@example.com"))
-                .isInstanceOf(InvalidApplicationStatusTransitionException.class)
-                .hasMessageContaining("Invalid status transition");
+        assertThatThrownBy(() -> pipelineService.updateStatus(100L, ApplicationStatus.HIRED, "jane.doe@example.com"))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(jobApplicationRepository, never()).save(any());
+        verify(statusHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Candidate cannot request a nonterminal recruiter pipeline stage")
+    void candidateCannotSetShortlistedStatus() {
+        when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+        when(jobApplicationRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(sampleApplication));
+
+        assertThatThrownBy(() -> pipelineService.updateStatus(100L, ApplicationStatus.SHORTLISTED, "jane.doe@example.com"))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verify(jobApplicationRepository, never()).save(any());
+        verify(statusHistoryRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Reject candidate withdrawal when the application is rejected")
+    void candidateCannotWithdrawRejectedApplication() {
+        sampleApplication.setStatus(ApplicationStatus.REJECTED);
+        when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
+        when(jobApplicationRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(sampleApplication));
+
+        assertThatThrownBy(() -> pipelineService.updateStatus(100L, ApplicationStatus.WITHDRAWN, "jane.doe@example.com"))
+                .isInstanceOf(InvalidApplicationStatusTransitionException.class);
 
         verify(jobApplicationRepository, never()).save(any());
         verify(statusHistoryRepository, never()).save(any());
@@ -147,14 +151,14 @@ class ApplicationPipelineServiceTest {
     @Test
     @DisplayName("Should reject same status transition")
     void testSameStatusTransition() {
-        sampleApplication.setStatus(ApplicationStatus.SCREENING);
+        sampleApplication.setStatus(ApplicationStatus.WITHDRAWN);
 
         when(userRepository.findByEmail("jane.doe@example.com")).thenReturn(Optional.of(sampleUser));
         when(jobApplicationRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(sampleApplication));
 
-        assertThatThrownBy(() -> pipelineService.updateStatus(100L, ApplicationStatus.SCREENING, "jane.doe@example.com"))
+        assertThatThrownBy(() -> pipelineService.updateStatus(100L, ApplicationStatus.WITHDRAWN, "jane.doe@example.com"))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("already in SCREENING status");
+                .hasMessageContaining("already in WITHDRAWN status");
 
         verify(jobApplicationRepository, never()).save(any());
     }

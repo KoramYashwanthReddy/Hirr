@@ -14,12 +14,15 @@ public final class CorrelationContext {
 
     public static final String MDC_KEY_REQUEST_ID = "requestId";
     public static final String MDC_KEY_CORRELATION_ID = "correlationId";
+    public static final String MDC_KEY_TRACE_ID = "traceId";
+    public static final String MDC_KEY_SPAN_ID = "spanId";
     public static final String MDC_KEY_USER_EMAIL = "userEmail";
     public static final String MDC_KEY_JOB_ID = "jobId";
     public static final String MDC_KEY_JOB_TYPE = "jobType";
 
     public static final String HEADER_REQUEST_ID = "X-Request-ID";
     public static final String HEADER_CORRELATION_ID = "X-Correlation-ID";
+    public static final String HEADER_TRACEPARENT = "traceparent";
 
     private static final Pattern SAFE_ID_PATTERN = Pattern.compile("^[a-zA-Z0-9\\-_]{8,64}$");
 
@@ -53,6 +56,42 @@ public final class CorrelationContext {
     }
 
     /**
+     * Gets the current request ID from MDC.
+     */
+    public static String getRequestId() {
+        String rid = MDC.get(MDC_KEY_REQUEST_ID);
+        return (rid != null && !rid.isBlank()) ? rid : getCorrelationId();
+    }
+
+    /**
+     * Gets the current trace ID from MDC.
+     */
+    public static String getTraceId() {
+        String tid = MDC.get(MDC_KEY_TRACE_ID);
+        return (tid != null && !tid.isBlank()) ? tid : "";
+    }
+
+    /**
+     * Gets the current span ID from MDC.
+     */
+    public static String getSpanId() {
+        String sid = MDC.get(MDC_KEY_SPAN_ID);
+        return (sid != null && !sid.isBlank()) ? sid : "";
+    }
+
+    /**
+     * Formats current W3C traceparent string if traceId and spanId are present in MDC.
+     */
+    public static String getTraceparent() {
+        String tid = getTraceId();
+        String sid = getSpanId();
+        if (!tid.isBlank() && !sid.isBlank()) {
+            return String.format("00-%s-%s-01", tid, sid);
+        }
+        return "";
+    }
+
+    /**
      * Explicitly sets the correlation context in MDC.
      */
     public static void setCorrelationId(String id) {
@@ -62,11 +101,27 @@ public final class CorrelationContext {
     }
 
     /**
+     * Sets distinct request ID and correlation ID in MDC.
+     */
+    public static void setContext(String requestId, String correlationId, String traceId, String spanId) {
+        MDC.put(MDC_KEY_REQUEST_ID, sanitizeOrGenerate(requestId));
+        MDC.put(MDC_KEY_CORRELATION_ID, sanitizeOrGenerate(correlationId));
+        if (traceId != null && !traceId.isBlank()) {
+            MDC.put(MDC_KEY_TRACE_ID, traceId);
+        }
+        if (spanId != null && !spanId.isBlank()) {
+            MDC.put(MDC_KEY_SPAN_ID, spanId);
+        }
+    }
+
+    /**
      * Clears all MDC keys associated with correlation and security context.
      */
     public static void clear() {
         MDC.remove(MDC_KEY_CORRELATION_ID);
         MDC.remove(MDC_KEY_REQUEST_ID);
+        MDC.remove(MDC_KEY_TRACE_ID);
+        MDC.remove(MDC_KEY_SPAN_ID);
         MDC.remove(MDC_KEY_USER_EMAIL);
         MDC.remove(MDC_KEY_JOB_ID);
         MDC.remove(MDC_KEY_JOB_TYPE);

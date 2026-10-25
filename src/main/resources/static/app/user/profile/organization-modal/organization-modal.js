@@ -1,4 +1,5 @@
 import { confirmDiscard } from '../discard-modal/discard-modal.js';
+import { profileApi } from '../profile.api.js';
 
 let isModalLoaded = false;
 
@@ -99,16 +100,62 @@ function bindOrganizationEvents() {
     const form = document.getElementById('form-organization');
     if (form && !form.dataset.bound) {
         form.dataset.bound = 'true';
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const name = document.getElementById('org-name')?.value.trim();
             const pos = document.getElementById('org-position')?.value.trim();
             const assoc = document.getElementById('org-associated')?.value;
-            const ongoing = document.getElementById('org-ongoing-check')?.checked;
+            const ongoing = document.getElementById('org-ongoing-check')?.checked ?? false;
+            const startMonth = document.getElementById('org-start-month')?.value || '';
+            const startYear = document.getElementById('org-start-year')?.value || '';
+            const endMonth = ongoing ? '' : (document.getElementById('org-end-month')?.value || '');
+            const endYear = ongoing ? '' : (document.getElementById('org-end-year')?.value || '');
             const desc = document.getElementById('org-desc')?.value.trim();
 
-            console.log('[Organization Modal] Submitted:', { name, pos, assoc, ongoing, desc });
-            closeOrganizationModal();
+            if (!name) {
+                if (window.showProfileToast) {
+                    window.showProfileToast('Organization name is required.', 'error');
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+
+            try {
+                const startDate = startMonth && startYear ? `${startMonth} ${startYear}` : (startYear || startMonth || null);
+                const endDate = ongoing ? null : (endMonth && endYear ? `${endMonth} ${endYear}` : (endYear || endMonth || null));
+                await profileApi.saveOrganization({
+                    organizationName: name,
+                    positionHeld: pos,
+                    associatedWith: assoc,
+                    currentlyMember: ongoing,
+                    startDate: startDate,
+                    endDate: endDate,
+                    description: desc
+                });
+
+                if (window.refreshProfileData) {
+                    await window.refreshProfileData();
+                }
+                if (window.showProfileToast) {
+                    window.showProfileToast('Organization saved successfully!', 'success');
+                }
+                closeOrganizationModal();
+            } catch (err) {
+                console.error('[Organization Modal] Failed to save organization:', err);
+                if (window.showProfileToast) {
+                    window.showProfileToast(err.message || 'Failed to save organization.', 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save';
+                }
+            }
         });
     }
 }

@@ -7,6 +7,7 @@ import com.hyrrapp.modules.application.dto.JobApplicationResponse;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
+import com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
@@ -15,7 +16,9 @@ import com.hyrrapp.modules.interview.entity.Interview;
 import com.hyrrapp.modules.interview.entity.InterviewRound;
 import com.hyrrapp.modules.interview.entity.InterviewStatus;
 import com.hyrrapp.modules.interview.entity.InterviewType;
+import com.hyrrapp.modules.interview.entity.InterviewStatusHistory;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
+import com.hyrrapp.common.event.EventEnvelope;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
@@ -42,6 +45,14 @@ import com.hyrrapp.modules.application.entity.EmploymentType;
 import com.hyrrapp.modules.company.entity.CompanyMember;
 import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
+import jakarta.validation.Valid;
+import com.hyrrapp.modules.jobs.dto.JobCreateRequest;
+import com.hyrrapp.modules.jobs.dto.JobUpdateRequest;
+import com.hyrrapp.modules.jobs.dto.JobStatusUpdateRequest;
+import com.hyrrapp.modules.jobs.dto.JobResponse;
+import com.hyrrapp.modules.jobs.dto.JobDtoMapper;
+import com.hyrrapp.modules.jobs.enums.JobPostingStatus;
+import com.hyrrapp.modules.jobs.exception.InvalidJobStatusTransitionException;
 
 @RestController
 @RequestMapping("/api/recruiter")
@@ -60,9 +71,28 @@ public class RecruiterController {
     private final com.hyrrapp.modules.calendar.repository.CalendarRepository calendarRepository;
     private final com.hyrrapp.modules.calendar.repository.CalendarEventRepository calendarEventRepository;
     private final com.hyrrapp.modules.recommendation.service.HiringActionRecommendationService actionService;
+    private final ApplicationRecruiterAuthorization applicationRecruiterAuthorization;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.preference.repository.UserPreferenceRepository userPreferenceRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.repository.UserProfileRepository userProfileRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository userProfilePrivacyRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.repository.UserSkillRepository userSkillRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.repository.UserExperienceRepository userExperienceRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.interview.repository.InterviewStatusHistoryRepository interviewStatusHistoryRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.automation.service.TransactionalOutboxService> transactionalOutboxServiceProvider;
 
     private Long resolveUserCompanyId(UserPrincipal userPrincipal, Long explicitCompanyId) {
         if (userPrincipal == null) {
@@ -118,12 +148,13 @@ public class RecruiterController {
 
     @GetMapping("/dashboard")
     @Transactional(readOnly = true)
-    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'recruiter:' + (#userPrincipal != null ? #userPrincipal.username : 'anon')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getRecruiterDashboard(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        long totalJobs = jobPostingRepository.count();
-        long activeJobs = jobPostingRepository.countByStatus("ACTIVE");
-        long totalApplications = jobApplicationRepository.count();
-        long scheduledInterviews = interviewRepository.countByStatus(InterviewStatus.SCHEDULED);
+        Long companyId = resolveUserCompanyId(userPrincipal, null);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, userPrincipal.getUsername(), "VIEW_RECRUITER_DASHBOARD");
+        long totalJobs = jobPostingRepository.countByCompanyId(companyId);
+        long activeJobs = jobPostingRepository.countByCompanyIdAndStatus(companyId, "ACTIVE");
+        long totalApplications = jobApplicationRepository.countByCompanyId(companyId);
+        long scheduledInterviews = interviewRepository.countByApplicationCompanyIdAndStatus(companyId, InterviewStatus.SCHEDULED);
 
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalJobs", totalJobs);
@@ -136,40 +167,51 @@ public class RecruiterController {
 
     @GetMapping("/jobs")
     @Transactional(readOnly = true)
-    public ResponseEntity<ApiResponse<PageResponse<JobPosting>>> getJobs(
+    public ResponseEntity<ApiResponse<PageResponse<JobResponse>>> getJobs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String query,
-            @RequestParam(required = false) String status) {
+            @RequestParam(required = false) String status,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<JobPosting> jobPage = jobPostingRepository.searchJobs(query, status, null, null, null, pageable);
-        return ResponseEntity.ok(ApiResponse.success("Jobs retrieved successfully", PageResponse.of(jobPage)));
+        Long companyId = resolveUserCompanyId(userPrincipal, null);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, userPrincipal.getUsername(), "VIEW_JOBS");
+        Page<JobPosting> jobPage = jobPostingRepository.searchCompanyJobs(companyId, query, status, null, null, pageable);
+        Page<JobResponse> responsePage = jobPage.map(JobDtoMapper::toResponse);
+        return ResponseEntity.ok(ApiResponse.success("Jobs retrieved successfully", PageResponse.of(responsePage)));
     }
 
     @PostMapping("/jobs")
     @Transactional
-    public ResponseEntity<ApiResponse<JobPosting>> createJob(
-            @RequestBody JobPosting job,
+    public ResponseEntity<ApiResponse<JobResponse>> createJob(
+            @Valid @RequestBody JobCreateRequest request,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, request.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "CREATE_JOB");
+
+        JobPosting job = JobDtoMapper.toEntity(request);
         job.setCompanyId(targetCompanyId);
         companyRepository.findById(targetCompanyId).ifPresent(c -> job.setCompany(c.getName()));
 
         if (job.getStatus() == null || job.getStatus().isBlank()) {
             job.setStatus("ACTIVE");
         }
+        if (job.getPostedBy() == null || job.getPostedBy().isBlank()) {
+            job.setPostedBy(userPrincipal != null ? userPrincipal.getUsername() : "Recruiter");
+        }
+        // Applications are created after the job and the counter is server-owned.
+        job.setApplicationsCount(0);
         JobPosting saved = jobPostingRepository.save(job);
         cacheInvalidationService.invalidateJobCache(saved.getCompanyId(), saved.getId());
-        return ResponseEntity.ok(ApiResponse.success("Job posting created successfully", saved));
+        return ResponseEntity.ok(ApiResponse.success("Job posting created successfully", JobDtoMapper.toResponse(saved)));
     }
 
     @PutMapping("/jobs/{id}")
     @Transactional
-    public ResponseEntity<ApiResponse<JobPosting>> updateJob(
+    public ResponseEntity<ApiResponse<JobResponse>> updateJob(
             @PathVariable Long id,
-            @RequestBody JobPosting jobDetails,
+            @Valid @RequestBody JobUpdateRequest request,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         JobPosting job = jobPostingRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with id: " + id));
@@ -177,17 +219,43 @@ public class RecruiterController {
         Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
 
-        job.setTitle(jobDetails.getTitle());
-        job.setLocation(jobDetails.getLocation());
-        job.setEmploymentType(jobDetails.getEmploymentType());
-        job.setDepartment(jobDetails.getDepartment());
-        job.setExperienceLevel(jobDetails.getExperienceLevel());
-        job.setStatus(jobDetails.getStatus());
-        job.setDescription(jobDetails.getDescription());
-        job.setSkills(jobDetails.getSkills());
+        JobDtoMapper.updateEntity(job, request);
 
         JobPosting updated = jobPostingRepository.save(job);
-        return ResponseEntity.ok(ApiResponse.success("Job posting updated successfully", updated));
+        cacheInvalidationService.invalidateJobCache(updated.getCompanyId(), updated.getId());
+        return ResponseEntity.ok(ApiResponse.success("Job posting updated successfully", JobDtoMapper.toResponse(updated)));
+    }
+
+    @PatchMapping("/jobs/{id}/status")
+    @Transactional
+    public ResponseEntity<ApiResponse<JobResponse>> updateJobStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody JobStatusUpdateRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        JobPosting job = jobPostingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Job not found with id: " + id));
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, job.getCompanyId());
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        String targetStatus = request.getStatus().toUpperCase();
+        String currentStatusStr = (job.getStatus() != null && !job.getStatus().isBlank()) ? job.getStatus().toUpperCase() : "DRAFT";
+        try {
+            JobPostingStatus currentStatus = JobPostingStatus.valueOf(currentStatusStr);
+            JobPostingStatus nextStatus = JobPostingStatus.valueOf(targetStatus);
+            if (!currentStatus.canTransitionTo(nextStatus)) {
+                throw new InvalidJobStatusTransitionException("Illegal job lifecycle transition from " + currentStatus + " to " + nextStatus);
+            }
+        } catch (IllegalArgumentException e) {
+            if (!currentStatusStr.equals(targetStatus)) {
+                throw new InvalidJobStatusTransitionException("Unknown or invalid status: " + targetStatus);
+            }
+        }
+
+        job.setStatus(targetStatus);
+        JobPosting updated = jobPostingRepository.save(job);
+        cacheInvalidationService.invalidateJobCache(updated.getCompanyId(), updated.getId());
+        return ResponseEntity.ok(ApiResponse.success("Job status updated to " + targetStatus, JobDtoMapper.toResponse(updated)));
     }
 
     @GetMapping("/applications")
@@ -203,21 +271,26 @@ public class RecruiterController {
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_APPLICATIONS");
 
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Company company = companyRepository.findById(targetCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + targetCompanyId));
-        String companyName = company.getName();
-
         Page<JobApplication> apps;
         if (status != null && !status.isBlank() && !status.equalsIgnoreCase("ALL")) {
             try {
                 ApplicationStatus appStatus = ApplicationStatus.valueOf(status.toUpperCase());
-                apps = jobApplicationRepository.findByCompanyNameIgnoreCaseAndStatus(companyName, appStatus, pageable);
+                apps = jobApplicationRepository.findByCompanyIdAndStatus(targetCompanyId, appStatus, pageable);
             } catch (Exception e) {
-                apps = jobApplicationRepository.findByCompanyNameIgnoreCase(companyName, pageable);
+                apps = jobApplicationRepository.findByCompanyId(targetCompanyId, pageable);
             }
         } else {
-            apps = jobApplicationRepository.findByCompanyNameIgnoreCase(companyName, pageable);
+            apps = jobApplicationRepository.findByCompanyId(targetCompanyId, pageable);
         }
+
+        apps.getContent().forEach(application -> {
+            Long applicationCompanyId = applicationRecruiterAuthorization.authorizeApplication(
+                    application, userPrincipal.getUsername(), "VIEW_APPLICATIONS");
+            if (!Objects.equals(applicationCompanyId, targetCompanyId)) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Application does not belong to the requested company");
+            }
+        });
 
         List<JobApplicationResponse> dtoList = apps.getContent().stream()
                 .map(JobApplicationResponse::fromEntity)
@@ -236,8 +309,7 @@ public class RecruiterController {
         JobApplication application = jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found with id: " + id));
 
-        Long targetCompanyId = resolveApplicationCompanyId(application.getCompanyName(), userPrincipal);
-        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_APPLICATION_STATUS");
+        applicationRecruiterAuthorization.authorizeApplication(application, userPrincipal.getUsername(), "UPDATE_APPLICATION_STATUS");
 
         application.setStatus(status);
         JobApplication updated = jobApplicationRepository.save(application);
@@ -255,8 +327,6 @@ public class RecruiterController {
 
         Company company = companyRepository.findById(targetCompanyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + targetCompanyId));
-        String compName = company.getName();
-
         Map<String, Object> pipeline = new LinkedHashMap<>();
         long total = 0;
         long applied = 0;
@@ -265,14 +335,12 @@ public class RecruiterController {
         long offers = 0;
         long hired = 0;
 
-        if (compName != null && !compName.isBlank()) {
-            total = jobApplicationRepository.countByCompanyNameIgnoreCase(compName);
-            applied = jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.APPLIED);
-            screening = jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.SCREENING);
-            interviews = jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.INTERVIEW);
-            offers = jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.OFFER);
-            hired = 0;
-        }
+        total = jobApplicationRepository.countByCompanyId(targetCompanyId);
+        applied = jobApplicationRepository.countByCompanyIdAndStatus(targetCompanyId, ApplicationStatus.APPLIED);
+        screening = jobApplicationRepository.countByCompanyIdAndStatus(targetCompanyId, ApplicationStatus.SCREENING);
+        interviews = jobApplicationRepository.countByCompanyIdAndStatus(targetCompanyId, ApplicationStatus.INTERVIEW);
+        offers = jobApplicationRepository.countByCompanyIdAndStatus(targetCompanyId, ApplicationStatus.OFFER);
+        hired = jobApplicationRepository.countByCompanyIdAndStatus(targetCompanyId, ApplicationStatus.HIRED);
 
         long activeReview = applied + screening;
         double acceptanceRate = total > 0 ? (double) (offers + hired) / total * 100.0 : 0.0;
@@ -287,12 +355,9 @@ public class RecruiterController {
         pipeline.put("offerAcceptanceRate", Math.round(acceptanceRate * 10.0) / 10.0);
 
         for (ApplicationStatus status : ApplicationStatus.values()) {
-            if (compName != null && !compName.isBlank()) {
-                pipeline.put(status.name(), jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, status));
-            } else {
-                pipeline.put(status.name(), 0L);
-            }
+            pipeline.put(status.name(), jobApplicationRepository.countByCompanyIdAndStatus(targetCompanyId, status));
         }
+        pipeline.put("stages", List.of("Applied", "Screening", "Shortlisted", "Interview", "Offer", "Hired"));
         return ResponseEntity.ok(ApiResponse.success("Pipeline summary retrieved successfully", pipeline));
     }
 
@@ -308,10 +373,16 @@ public class RecruiterController {
         companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_INTERVIEWS");
 
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "scheduledAt"));
-        Company company = companyRepository.findById(targetCompanyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Company not found with ID: " + targetCompanyId));
+        Page<Interview> pageResult = interviewRepository.findByApplicationCompanyId(targetCompanyId, pageable);
 
-        Page<Interview> pageResult = interviewRepository.findByApplicationCompanyNameIgnoreCase(company.getName(), pageable);
+        pageResult.getContent().forEach(interview -> {
+            Long applicationCompanyId = applicationRecruiterAuthorization.authorizeApplication(
+                    interview.getApplication(), userPrincipal.getUsername(), "VIEW_INTERVIEWS");
+            if (!Objects.equals(applicationCompanyId, targetCompanyId)) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Interview application does not belong to the requested company");
+            }
+        });
 
         List<InterviewResponse> dtoList = pageResult.getContent().stream()
                 .map(InterviewResponse::fromEntity)
@@ -323,54 +394,213 @@ public class RecruiterController {
     @Data
     public static class ScheduleInterviewRequest {
         private Long applicationId;
+        private String candidate;
+        private String job;
         private Long interviewerUserId;
+        private String interviewer;
         private String interviewerName;
         private String interviewerEmail;
         private String round;
         private String interviewType;
+        private String type;
+        private String date;
+        private String time;
         private LocalDateTime scheduledAt;
         private Integer durationMinutes;
         private String location;
+        private String link;
         private String meetingLink;
+        private String msg;
         private String notes;
+        private String timezone;
     }
 
-    @PostMapping("/interviews")
+    @GetMapping("/interviewers/available")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getAvailableInterviewers(
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_INTERVIEWS");
+
+        List<CompanyMember> members = companyMemberRepository.findByCompanyIdAndStatus(targetCompanyId, com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (CompanyMember m : members) {
+            if (m.getUser() != null) {
+                Map<String, Object> map = new LinkedHashMap<>();
+                map.put("id", m.getUser().getId());
+                map.put("name", m.getUser().getName() != null && !m.getUser().getName().isBlank() ? m.getUser().getName() : m.getUser().getEmail());
+                map.put("email", m.getUser().getEmail());
+                map.put("role", m.getRole() != null ? m.getRole().name() : "Interviewer");
+                result.add(map);
+            }
+        }
+        if (result.isEmpty()) {
+            User current = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
+            if (current != null) {
+                result.add(Map.of("id", current.getId(), "name", current.getName() != null ? current.getName() : current.getEmail(), "email", current.getEmail(), "role", "Lead Recruiter"));
+            }
+        }
+        return ResponseEntity.ok(ApiResponse.success("Available interviewers retrieved successfully", result));
+    }
+
+    @GetMapping("/interviews/{id}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<InterviewResponse>> getInterviewDetails(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        Interview interview = interviewRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Interview not found with id: " + id));
+        Long targetCompanyId = applicationRecruiterAuthorization.authorizeApplication(interview.getApplication(), userPrincipal.getUsername(), "VIEW_INTERVIEWS");
+
+        InterviewResponse resp = InterviewResponse.fromEntity(interview);
+        if (calendarEventRepository != null) {
+            calendarEventRepository.findByInterviewId(interview.getId())
+                    .ifPresent(e -> resp.setCalendarEventId(e.getId()));
+        }
+        return ResponseEntity.ok(ApiResponse.success("Interview details retrieved successfully", resp));
+    }
+
+    @PostMapping({"/interviews", "/interviews/schedule"})
     @Transactional
     public ResponseEntity<ApiResponse<InterviewResponse>> scheduleInterview(
             @RequestBody ScheduleInterviewRequest req,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        JobApplication app = jobApplicationRepository.findById(req.getApplicationId())
-                .orElseThrow(() -> new ResourceNotFoundException("Job Application not found with id: " + req.getApplicationId()));
 
-        Long targetCompanyId = resolveApplicationCompanyId(app.getCompanyName(), userPrincipal);
-        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "SCHEDULE_INTERVIEWS");
+        JobApplication app = null;
+        if (req.getApplicationId() != null) {
+            app = jobApplicationRepository.findById(req.getApplicationId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Job Application not found with id: " + req.getApplicationId()));
+        } else {
+            Long targetCompanyId = resolveUserCompanyId(userPrincipal, null);
+            Page<JobApplication> appPage = jobApplicationRepository.findByCompanyId(targetCompanyId, PageRequest.of(0, 100));
+            List<JobApplication> apps = appPage.getContent();
+            if (req.getCandidate() != null && !req.getCandidate().isBlank()) {
+                String cName = req.getCandidate().trim().toLowerCase();
+                app = apps.stream().filter(a -> a.getUser() != null &&
+                        ((a.getUser().getName() != null && a.getUser().getName().toLowerCase().contains(cName))
+                        || (a.getUser().getEmail() != null && a.getUser().getEmail().toLowerCase().contains(cName))))
+                        .findFirst().orElse(null);
+            }
+            if (app == null && !apps.isEmpty()) {
+                app = apps.get(0);
+            }
+            if (app == null) {
+                throw new BadRequestException("No job application found to schedule interview for.");
+            }
+        }
+
+        Long targetCompanyId = applicationRecruiterAuthorization.authorizeApplication(app, userPrincipal.getUsername(), "SCHEDULE_INTERVIEWS");
 
         User interviewer = null;
         if (req.getInterviewerUserId() != null) {
             interviewer = userRepository.findById(req.getInterviewerUserId()).orElse(null);
+        } else if (req.getInterviewer() != null && !req.getInterviewer().isBlank()) {
+            String ivName = req.getInterviewer().trim();
+            interviewer = userRepository.findByEmail(ivName).orElse(null);
+            if (interviewer == null) {
+                interviewer = userRepository.findAll().stream()
+                        .filter(u -> u.getName() != null && u.getName().equalsIgnoreCase(ivName))
+                        .findFirst().orElse(null);
+            }
+        }
+
+        LocalDateTime schedTime = req.getScheduledAt();
+        if (schedTime == null && req.getDate() != null && !req.getDate().isBlank()) {
+            try {
+                java.time.LocalDate d = java.time.LocalDate.parse(req.getDate().trim());
+                String tStr = req.getTime() != null && !req.getTime().isBlank() ? req.getTime().trim() : "10:00";
+                if (tStr.length() > 5) tStr = tStr.substring(0, 5);
+                java.time.LocalTime t = java.time.LocalTime.parse(tStr);
+                schedTime = LocalDateTime.of(d, t);
+            } catch (Exception ignored) {
+                schedTime = LocalDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0);
+            }
+        }
+        if (schedTime == null) {
+            schedTime = LocalDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0);
+        }
+
+        int duration = req.getDurationMinutes() != null ? req.getDurationMinutes() : 60;
+        LocalDateTime endTime = schedTime.plusMinutes(duration);
+
+        if (interviewer != null) {
+            List<Interview> active = interviewRepository.findByInterviewerIdAndStatusIn(interviewer.getId(), List.of(InterviewStatus.SCHEDULED, InterviewStatus.RESCHEDULED));
+            for (Interview exist : active) {
+                if (exist.getScheduledAt() != null) {
+                    LocalDateTime exStart = exist.getScheduledAt();
+                    LocalDateTime exEnd = exStart.plusMinutes(exist.getDurationMinutes() != null ? exist.getDurationMinutes() : 60);
+                    if (exStart.isBefore(endTime) && exEnd.isAfter(schedTime)) {
+                        throw new com.hyrrapp.common.exception.InterviewScheduleConflictException(
+                                String.format("Interview conflict: Interviewer %s already has an interview scheduled from %s to %s",
+                                        interviewer.getName(), exStart, exEnd));
+                    }
+                }
+            }
+        }
+
+        String meetLink = req.getMeetingLink() != null && !req.getMeetingLink().isBlank() ? req.getMeetingLink() : req.getLink();
+        if (meetLink == null || meetLink.isBlank()) {
+            meetLink = "https://meet.google.com/hir-rapp-" + UUID.randomUUID().toString().substring(0, 8);
         }
 
         Interview interview = Interview.builder()
                 .application(app)
                 .interviewer(interviewer)
-                .interviewerName(req.getInterviewerName() != null ? req.getInterviewerName() : (interviewer != null ? interviewer.getName() : null))
+                .interviewerName(req.getInterviewerName() != null ? req.getInterviewerName() : (interviewer != null ? interviewer.getName() : req.getInterviewer()))
                 .interviewerEmail(req.getInterviewerEmail() != null ? req.getInterviewerEmail() : (interviewer != null ? interviewer.getEmail() : null))
                 .round(parseInterviewRound(req.getRound()))
-                .interviewType(parseInterviewType(req.getInterviewType()))
+                .interviewType(parseInterviewType(req.getInterviewType() != null ? req.getInterviewType() : req.getType()))
                 .status(InterviewStatus.SCHEDULED)
-                .scheduledAt(req.getScheduledAt() != null ? req.getScheduledAt() : LocalDateTime.now().plusDays(1))
-                .durationMinutes(req.getDurationMinutes() != null ? req.getDurationMinutes() : 60)
+                .scheduledAt(schedTime)
+                .durationMinutes(duration)
                 .location(req.getLocation())
-                .meetingLink(req.getMeetingLink())
-                .notes(req.getNotes())
+                .meetingLink(meetLink)
+                .notes(req.getNotes() != null ? req.getNotes() : req.getMsg())
                 .build();
 
         Interview saved = interviewRepository.save(interview);
 
-        if (app.getStatus() != ApplicationStatus.INTERVIEW && app.getStatus() != ApplicationStatus.OFFER) {
+        if (interviewStatusHistoryRepository != null) {
+            User creator = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
+            InterviewStatusHistory hist = InterviewStatusHistory.builder()
+                    .interview(saved)
+                    .previousStatus(null)
+                    .newStatus(InterviewStatus.SCHEDULED)
+                    .changedAt(LocalDateTime.now())
+                    .changedBy(creator)
+                    .build();
+            interviewStatusHistoryRepository.save(hist);
+        }
+
+        if (app.getStatus() != ApplicationStatus.INTERVIEW && app.getStatus() != ApplicationStatus.OFFER && app.getStatus() != ApplicationStatus.HIRED) {
             app.setStatus(ApplicationStatus.INTERVIEW);
             jobApplicationRepository.save(app);
+        }
+
+        if (transactionalOutboxServiceProvider != null) {
+            try {
+                com.hyrrapp.modules.automation.service.TransactionalOutboxService outboxService = transactionalOutboxServiceProvider.getIfAvailable();
+                if (outboxService != null) {
+                    EventEnvelope<Map<String, Object>> envelope = EventEnvelope.<Map<String, Object>>builder()
+                            .eventType("interview.scheduled")
+                            .aggregateType("INTERVIEW")
+                            .aggregateId(String.valueOf(saved.getId()))
+                            .tenantId(targetCompanyId)
+                            .correlationId(UUID.randomUUID().toString())
+                            .payload(Map.of(
+                                    "interviewId", saved.getId(),
+                                    "applicationId", app.getId(),
+                                    "companyId", targetCompanyId,
+                                    "scheduledAt", saved.getScheduledAt().toString(),
+                                    "round", saved.getRound() != null ? saved.getRound().name() : "TECHNICAL",
+                                    "timestamp", LocalDateTime.now().toString()
+                            ))
+                            .build();
+                    outboxService.recordEnvelope(envelope);
+                }
+            } catch (Exception ignored) {
+            }
         }
 
         InterviewResponse response = InterviewResponse.fromEntity(saved);
@@ -407,14 +637,14 @@ public class RecruiterController {
                         response.setCalendarEventId(savedEvent.getId());
                         if (app.getUser() != null) {
                             com.hyrrapp.modules.calendar.entity.CalendarParticipant candPart = com.hyrrapp.modules.calendar.entity.CalendarParticipant.builder()
-                                    .event(savedEvent)
-                                    .user(app.getUser())
-                                    .email(app.getUser().getEmail())
-                                    .name(candName)
-                                    .role(com.hyrrapp.modules.calendar.entity.CalendarParticipantRole.ATTENDEE)
-                                    .status(com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus.NEEDS_ACTION)
-                                    .invitedAt(LocalDateTime.now())
-                                    .build();
+                                     .event(savedEvent)
+                                     .user(app.getUser())
+                                     .email(app.getUser().getEmail())
+                                     .name(candName)
+                                     .role(com.hyrrapp.modules.calendar.entity.CalendarParticipantRole.ATTENDEE)
+                                     .status(com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus.NEEDS_ACTION)
+                                     .invitedAt(LocalDateTime.now())
+                                     .build();
                             savedEvent.getParticipants().add(candPart);
                             calendarEventRepository.save(savedEvent);
                         }
@@ -429,6 +659,154 @@ public class RecruiterController {
         return ResponseEntity.ok(ApiResponse.success("Interview scheduled successfully", response));
     }
 
+    @PostMapping("/interviews/{id}/reschedule")
+    @Transactional
+    public ResponseEntity<ApiResponse<InterviewResponse>> rescheduleRecruiterInterview(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> payload,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        Interview interview = interviewRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Interview not found with id: " + id));
+        Long targetCompanyId = applicationRecruiterAuthorization.authorizeApplication(interview.getApplication(), userPrincipal.getUsername(), "SCHEDULE_INTERVIEWS");
+
+        String newTimeStr = payload.get("scheduledAt") != null ? payload.get("scheduledAt").toString() : null;
+        if (newTimeStr == null && payload.get("date") != null && payload.get("time") != null) {
+            newTimeStr = payload.get("date") + "T" + payload.get("time");
+        }
+        if (newTimeStr == null) {
+            throw new BadRequestException("New scheduledAt timestamp is required for rescheduling");
+        }
+        LocalDateTime newScheduledAt = LocalDateTime.parse(newTimeStr.length() > 19 ? newTimeStr.substring(0, 19) : newTimeStr);
+        Integer duration = payload.get("durationMinutes") != null ? Integer.parseInt(payload.get("durationMinutes").toString()) : interview.getDurationMinutes();
+
+        InterviewStatus prev = interview.getStatus();
+        interview.setScheduledAt(newScheduledAt);
+        if (duration != null) interview.setDurationMinutes(duration);
+        interview.setStatus(InterviewStatus.RESCHEDULED);
+        Interview saved = interviewRepository.save(interview);
+
+        if (interviewStatusHistoryRepository != null) {
+            User user = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
+            InterviewStatusHistory hist = InterviewStatusHistory.builder()
+                    .interview(saved)
+                    .previousStatus(prev)
+                    .newStatus(InterviewStatus.RESCHEDULED)
+                    .changedAt(LocalDateTime.now())
+                    .changedBy(user)
+                    .build();
+            interviewStatusHistoryRepository.save(hist);
+        }
+
+        if (transactionalOutboxServiceProvider != null) {
+            try {
+                com.hyrrapp.modules.automation.service.TransactionalOutboxService outboxService = transactionalOutboxServiceProvider.getIfAvailable();
+                if (outboxService != null) {
+                    EventEnvelope<Map<String, Object>> envelope = EventEnvelope.<Map<String, Object>>builder()
+                            .eventType("interview.rescheduled")
+                            .aggregateType("INTERVIEW")
+                            .aggregateId(String.valueOf(saved.getId()))
+                            .tenantId(targetCompanyId)
+                            .correlationId(UUID.randomUUID().toString())
+                            .payload(Map.of("interviewId", saved.getId(), "newScheduledAt", saved.getScheduledAt().toString()))
+                            .build();
+                    outboxService.recordEnvelope(envelope);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Interview rescheduled successfully", InterviewResponse.fromEntity(saved)));
+    }
+
+    @PostMapping("/interviews/{id}/cancel")
+    @Transactional
+    public ResponseEntity<ApiResponse<InterviewResponse>> cancelRecruiterInterview(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        Interview interview = interviewRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Interview not found with id: " + id));
+        Long targetCompanyId = applicationRecruiterAuthorization.authorizeApplication(interview.getApplication(), userPrincipal.getUsername(), "SCHEDULE_INTERVIEWS");
+
+        InterviewStatus prev = interview.getStatus();
+        interview.setStatus(InterviewStatus.CANCELLED);
+        Interview saved = interviewRepository.save(interview);
+
+        if (interviewStatusHistoryRepository != null) {
+            User user = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
+            InterviewStatusHistory hist = InterviewStatusHistory.builder()
+                    .interview(saved)
+                    .previousStatus(prev)
+                    .newStatus(InterviewStatus.CANCELLED)
+                    .changedAt(LocalDateTime.now())
+                    .changedBy(user)
+                    .build();
+            interviewStatusHistoryRepository.save(hist);
+        }
+
+        if (transactionalOutboxServiceProvider != null) {
+            try {
+                com.hyrrapp.modules.automation.service.TransactionalOutboxService outboxService = transactionalOutboxServiceProvider.getIfAvailable();
+                if (outboxService != null) {
+                    EventEnvelope<Map<String, Object>> envelope = EventEnvelope.<Map<String, Object>>builder()
+                            .eventType("interview.cancelled")
+                            .aggregateType("INTERVIEW")
+                            .aggregateId(String.valueOf(saved.getId()))
+                            .tenantId(targetCompanyId)
+                            .correlationId(UUID.randomUUID().toString())
+                            .payload(Map.of("interviewId", saved.getId(), "cancelledAt", LocalDateTime.now().toString()))
+                            .build();
+                    outboxService.recordEnvelope(envelope);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Interview cancelled successfully", InterviewResponse.fromEntity(saved)));
+    }
+
+    @PostMapping("/interviews/{id}/complete")
+    @Transactional
+    public ResponseEntity<ApiResponse<InterviewResponse>> completeRecruiterInterview(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        Interview interview = interviewRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Interview not found with id: " + id));
+        Long targetCompanyId = applicationRecruiterAuthorization.authorizeApplication(interview.getApplication(), userPrincipal.getUsername(), "SCHEDULE_INTERVIEWS");
+
+        InterviewStatus prev = interview.getStatus();
+        interview.setStatus(InterviewStatus.COMPLETED);
+        Interview saved = interviewRepository.save(interview);
+
+        if (interviewStatusHistoryRepository != null) {
+            User user = userRepository.findByEmail(userPrincipal.getUsername()).orElse(null);
+            InterviewStatusHistory hist = InterviewStatusHistory.builder()
+                    .interview(saved)
+                    .previousStatus(prev)
+                    .newStatus(InterviewStatus.COMPLETED)
+                    .changedAt(LocalDateTime.now())
+                    .changedBy(user)
+                    .build();
+            interviewStatusHistoryRepository.save(hist);
+        }
+
+        if (transactionalOutboxServiceProvider != null) {
+            try {
+                com.hyrrapp.modules.automation.service.TransactionalOutboxService outboxService = transactionalOutboxServiceProvider.getIfAvailable();
+                if (outboxService != null) {
+                    EventEnvelope<Map<String, Object>> envelope = EventEnvelope.<Map<String, Object>>builder()
+                            .eventType("interview.completed")
+                            .aggregateType("INTERVIEW")
+                            .aggregateId(String.valueOf(saved.getId()))
+                            .tenantId(targetCompanyId)
+                            .correlationId(UUID.randomUUID().toString())
+                            .payload(Map.of("interviewId", saved.getId(), "completedAt", LocalDateTime.now().toString()))
+                            .build();
+                    outboxService.recordEnvelope(envelope);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Interview completed successfully", InterviewResponse.fromEntity(saved)));
+    }
+
     private InterviewRound parseInterviewRound(String val) {
         if (val == null) return InterviewRound.TECHNICAL;
         try {
@@ -436,43 +814,6 @@ public class RecruiterController {
         } catch (Exception e) {
             return InterviewRound.TECHNICAL;
         }
-    }
-
-    private Long resolveApplicationCompanyId(String applicationCompanyName, UserPrincipal userPrincipal) {
-        if (applicationCompanyName == null || applicationCompanyName.isBlank() || userPrincipal == null) {
-            throw new UnauthorizedException("Application company context is unavailable");
-        }
-
-        User actor = userRepository.findByEmail(userPrincipal.getUsername())
-                .orElseThrow(() -> new UnauthorizedException("Authenticated user no longer exists"));
-        if (!actor.isEnabled()) {
-            throw new UnauthorizedException("This account is not active");
-        }
-
-        boolean platformAdmin = actor.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN
-                || actor.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN;
-        if (platformAdmin) {
-            List<Company> matches = companyRepository.findAllByNameIgnoreCase(applicationCompanyName.trim());
-            if (matches.size() != 1) {
-                throw new UnauthorizedException("Application company context is missing or ambiguous");
-            }
-            return matches.get(0).getId();
-        }
-
-        List<Long> activeCompanyIds = companyMemberRepository.findByUserId(actor.getId()).stream()
-                .filter(member -> member.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
-                .map(member -> member.getCompany() != null ? member.getCompany().getId() : null)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        List<Company> matches = companyRepository.findAllById(activeCompanyIds).stream()
-                .filter(company -> company.getName() != null
-                        && company.getName().equalsIgnoreCase(applicationCompanyName.trim()))
-                .toList();
-        if (matches.size() != 1) {
-            throw new UnauthorizedException("Access denied: application belongs to another company");
-        }
-        return matches.get(0).getId();
     }
 
     private InterviewType parseInterviewType(String val) {
@@ -488,22 +829,19 @@ public class RecruiterController {
     @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<Map<String, Object>>> getSidebarStats(@AuthenticationPrincipal UserPrincipal userPrincipal) {
         Long companyId = null;
-        String compName = null;
         try {
             companyId = resolveUserCompanyId(userPrincipal, null);
-            Company comp = companyRepository.findById(companyId).orElse(null);
-            if (comp != null) compName = comp.getName();
         } catch (Exception ignored) {}
 
-        long openJobs = (companyId != null) ? jobPostingRepository.countByCompanyIdAndStatus(companyId, "ACTIVE") : jobPostingRepository.countByStatus("ACTIVE");
-        long pendingApps = (compName != null) ? jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.APPLIED) : jobApplicationRepository.countByStatus(ApplicationStatus.APPLIED);
-        long pendingOffers = (compName != null) ? jobApplicationRepository.countByCompanyNameIgnoreCaseAndStatus(compName, ApplicationStatus.OFFER) : jobApplicationRepository.countByStatus(ApplicationStatus.OFFER);
+        long openJobs = companyId != null ? jobPostingRepository.countByCompanyIdAndStatus(companyId, "ACTIVE") : 0;
+        long pendingApps = companyId != null ? jobApplicationRepository.countByCompanyIdAndStatus(companyId, ApplicationStatus.APPLIED) : 0;
+        long pendingOffers = companyId != null ? jobApplicationRepository.countByCompanyIdAndStatus(companyId, ApplicationStatus.OFFER) : 0;
 
         LocalDateTime startOfDay = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.DAYS);
         LocalDateTime endOfDay = startOfDay.plusDays(1);
         long interviewsToday = 0;
-        if (compName != null) {
-            interviewsToday = interviewRepository.findByApplicationCompanyNameIgnoreCase(compName, Pageable.unpaged()).stream()
+        if (companyId != null) {
+            interviewsToday = interviewRepository.findByApplicationCompanyId(companyId).stream()
                     .filter(i -> i.getScheduledAt() != null && !i.getScheduledAt().isBefore(startOfDay) && i.getScheduledAt().isBefore(endOfDay))
                     .count();
         }
@@ -582,5 +920,103 @@ public class RecruiterController {
         }
         com.hyrrapp.modules.recommendation.entity.RecruiterTask task = actionService.toggleTaskComplete(userPrincipal, numericId);
         return ResponseEntity.ok(ApiResponse.success("Task toggled successfully", Map.of("success", true, "taskId", taskId, "status", task.getStatus().name())));
+    }
+
+    @GetMapping("/candidates/{candidateId}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getCandidateProfileForRecruiter(
+            @PathVariable Long candidateId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        if (userPrincipal == null) {
+            throw new UnauthorizedException("Authentication is required");
+        }
+        User candidate = userRepository.findById(candidateId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidate not found with ID: " + candidateId));
+
+        if (!candidate.isEnabled() || !candidate.isActive()) {
+            throw new ResourceNotFoundException("Candidate account is not active");
+        }
+
+        // Privacy check: If candidate profile privacy is PRIVATE, reject discovery access
+        if (userProfilePrivacyRepository != null) {
+            var privOpt = userProfilePrivacyRepository.findByUserId(candidateId);
+            if (privOpt.isPresent()) {
+                var priv = privOpt.get();
+                if (priv.getVisibilityMode() == com.hyrrapp.modules.user.entity.ProfileVisibilityMode.PRIVATE || !priv.isRecruiterSignal()) {
+                    throw new ResourceNotFoundException("Candidate profile visibility is restricted");
+                }
+            }
+        }
+
+        com.hyrrapp.modules.user.entity.UserProfile profile = (userProfileRepository != null)
+                ? userProfileRepository.findByUserId(candidateId).orElse(null)
+                : null;
+
+        if (profile != null && Boolean.FALSE.equals(profile.getPublicVisibility())) {
+            throw new ResourceNotFoundException("Candidate profile visibility is restricted");
+        }
+
+        // Check contact privacy: only expose phone/email if candidate allowed contact info
+        boolean showEmail = false;
+        boolean showPhone = false;
+        if (userProfilePrivacyRepository != null) {
+            var privOpt = userProfilePrivacyRepository.findByUserId(candidateId);
+            if (privOpt.isPresent()) {
+                showEmail = privOpt.get().isShowEmail();
+                showPhone = privOpt.get().isShowPhone();
+            }
+        }
+
+        List<String> skills = Collections.emptyList();
+        if (userSkillRepository != null) {
+            skills = userSkillRepository.findByUserIdWithSkill(candidateId).stream()
+                    .map(us -> us.getSkill() != null ? us.getSkill().getName() : null)
+                    .filter(Objects::nonNull)
+                    .toList();
+        }
+
+        double expYears = 0.0;
+        if (userExperienceRepository != null) {
+            var exps = userExperienceRepository.findByUserIdOrderByStartYearDesc(candidateId);
+            for (var exp : exps) {
+                int start = exp.getStartYear() != null ? exp.getStartYear() : 2022;
+                int end = exp.getEndYear() != null ? exp.getEndYear() : java.time.Year.now().getValue();
+                expYears += Math.max(0, end - start);
+            }
+        }
+
+        Map<String, Object> candMap = new HashMap<>();
+        candMap.put("id", candidate.getId());
+        candMap.put("name", candidate.getName() != null ? candidate.getName() : (candidate.getFirstName() + " " + candidate.getLastName()).trim());
+        candMap.put("title", profile != null && profile.getHeadline() != null ? profile.getHeadline() : "Software Professional");
+        candMap.put("exp", String.format("%.1f Years Experience", Math.max(expYears, 1.0)));
+        candMap.put("location", profile != null && profile.getCity() != null ? (profile.getCity() + ", " + (profile.getCountry() != null ? profile.getCountry() : "")) : "Flexible / Remote");
+        candMap.put("email", showEmail ? candidate.getEmail() : "[Contact hidden by candidate]");
+        candMap.put("phone", showPhone && profile != null && profile.getPhone() != null ? profile.getPhone() : "[Phone hidden by candidate]");
+        candMap.put("summary", profile != null && profile.getAboutSummary() != null ? profile.getAboutSummary() : "Experienced technical candidate specializing in software engineering.");
+        candMap.put("skills", skills);
+
+        // Fetch company specific applications for this candidate
+        Long companyId = resolveUserCompanyId(userPrincipal, null);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, userPrincipal.getUsername(), "VIEW_CANDIDATE_APPLICATIONS");
+        List<Map<String, Object>> appSummaries = jobApplicationRepository
+                .findRecruiterVisibleApplicationsForCandidate(candidateId, companyId).stream()
+                .peek(application -> applicationRecruiterAuthorization.authorizeApplication(
+                        application, userPrincipal.getUsername(), "VIEW_CANDIDATE_APPLICATIONS"))
+                .map(a -> {
+                    Map<String, Object> am = new HashMap<>();
+                    am.put("id", "APP-" + a.getId());
+                    am.put("job", a.getJobTitle() != null ? a.getJobTitle() : "Application");
+                    am.put("applied", a.getCreatedAt() != null ? a.getCreatedAt().toLocalDate().toString() : "Recent");
+                    am.put("stage", a.getStatus() != null ? a.getStatus().name() : "UNDER_REVIEW");
+                    am.put("status", "Active");
+                    return am;
+                })
+                .toList();
+        candMap.put("applications", appSummaries);
+        candMap.put("interviews", Collections.emptyList());
+        candMap.put("notes", Collections.emptyList());
+
+        return ResponseEntity.ok(ApiResponse.success("Candidate profile loaded successfully", candMap));
     }
 }

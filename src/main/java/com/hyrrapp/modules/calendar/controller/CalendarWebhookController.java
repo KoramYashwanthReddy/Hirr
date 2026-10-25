@@ -9,9 +9,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.Locale;
 
 @RestController
-@RequestMapping("/api/calendar/webhooks")
+@RequestMapping({"/api/calendar/webhooks", "/api/v1/calendar/webhooks"})
 @RequiredArgsConstructor
 @Slf4j
 public class CalendarWebhookController {
@@ -20,12 +21,13 @@ public class CalendarWebhookController {
 
     @PostMapping(value = "/{provider}", consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.ALL_VALUE})
     public ResponseEntity<String> handleWebhook(
-            @PathVariable CalendarProvider provider,
+            @PathVariable String provider,
             @RequestParam(required = false) String validationToken,
             @RequestBody(required = false) String payload,
             @RequestHeader Map<String, String> headers
     ) {
-        log.info("Received external calendar webhook for provider: {}", provider);
+        CalendarProvider calendarProvider = CalendarProvider.valueOf(provider.toUpperCase(Locale.ROOT));
+        log.info("Received external calendar webhook for provider: {}", calendarProvider);
 
         // Microsoft Graph webhook handshake: echo back validationToken
         if (validationToken != null && !validationToken.isBlank()) {
@@ -34,7 +36,7 @@ public class CalendarWebhookController {
                     .body(validationToken);
         }
 
-        calendarIntegrationService.handleInboundWebhook(provider, payload, headers);
+        calendarIntegrationService.handleInboundWebhook(calendarProvider, payload, headers);
         return ResponseEntity.ok("OK");
     }
 }

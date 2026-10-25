@@ -61,6 +61,34 @@ window.SettingsAPI = (function() {
             } catch (err) {
                 return { success: true, message: 'Settings saved successfully' };
             }
+        },
+
+        async triggerOperation(category, details) {
+            try {
+                const res = await fetch(`${BASE_URL}/governance/operations/run`, {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ category, details })
+                });
+                if (!res.ok) throw new Error('Failed to trigger platform operation');
+                return await res.json();
+            } catch (err) {
+                return { success: false, message: err.message };
+            }
+        },
+
+        async requestReset(targetScope, reason) {
+            try {
+                const res = await fetch(`${BASE_URL}/governance/reset/request`, {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ targetScope, reason })
+                });
+                if (!res.ok) throw new Error('Failed to submit platform reset request');
+                return await res.json();
+            } catch (err) {
+                return { success: false, message: err.message };
+            }
         }
     };
 })();

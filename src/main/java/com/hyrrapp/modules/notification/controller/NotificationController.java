@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/notifications")
+@RequestMapping({"/api/notifications", "/api/v1/notifications"})
 @RequiredArgsConstructor
 public class NotificationController {
 
@@ -84,7 +84,7 @@ public class NotificationController {
         return ResponseEntity.ok(ApiResponse.success("Notification retrieved successfully", response));
     }
 
-    @PatchMapping("/{id}/read")
+    @org.springframework.web.bind.annotation.RequestMapping(value = "/{id}/read", method = {org.springframework.web.bind.annotation.RequestMethod.PATCH, org.springframework.web.bind.annotation.RequestMethod.POST})
     public ResponseEntity<ApiResponse<NotificationResponse>> markAsRead(
             @PathVariable Long id,
             @AuthenticationPrincipal UserDetails userDetails
@@ -93,12 +93,21 @@ public class NotificationController {
         return ResponseEntity.ok(ApiResponse.success("Notification marked as read", response));
     }
 
-    @PatchMapping("/read-all")
+    @org.springframework.web.bind.annotation.RequestMapping(value = "/read-all", method = {org.springframework.web.bind.annotation.RequestMethod.PATCH, org.springframework.web.bind.annotation.RequestMethod.POST})
     public ResponseEntity<ApiResponse<Map<String, Object>>> markAllAsRead(
             @AuthenticationPrincipal UserDetails userDetails
     ) {
         int updatedCount = notificationService.markAllAsRead(userDetails.getUsername());
         return ResponseEntity.ok(ApiResponse.success("All notifications marked as read", Map.of("markedCount", updatedCount)));
+    }
+
+    @org.springframework.web.bind.annotation.RequestMapping(value = "/{id}/dismiss", method = {org.springframework.web.bind.annotation.RequestMethod.POST, org.springframework.web.bind.annotation.RequestMethod.DELETE})
+    public ResponseEntity<ApiResponse<Void>> dismissNotification(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        notificationService.deleteNotification(id, userDetails.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Notification dismissed successfully", null));
     }
 
     @DeleteMapping("/{id}")

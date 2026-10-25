@@ -33,12 +33,16 @@ public enum EventType {
     CALENDAR_SYNC_FAILED,
     CALENDAR_SYNC_CONFLICT_DETECTED,
 
-    // Recommendation & Job Lifecycle Domain Events (Module 27)
+    // Recommendation & Job Lifecycle Domain Events (Module 27 & Module 19)
     JOB_POSTING_CREATED,
     JOB_POSTING_PUBLISHED,
     JOB_POSTING_UPDATED,
+    JOB_POSTING_PAUSED,
     JOB_POSTING_CLOSED,
+    JOB_POSTING_ARCHIVED,
     JOB_POSTING_DELETED,
+    JOB_FORM_PUBLISHED,
+    JOB_FORM_VERSION_CHANGED,
 
     // Candidate Profile & Skill Events
     CANDIDATE_SKILLS_UPDATED,
@@ -81,5 +85,15 @@ public enum EventType {
     COMPANY_SEAT_ALLOCATION_CHANGED,
 
     // Module 43: Billing Audit Trail & Administrative Accountability
-    BILLING_AUDIT_EVENT_RECORDED
+    BILLING_AUDIT_EVENT_RECORDED,
+
+    // Module 18: Company and Tenant Management Lifecycle Events
+    COMPANY_REGISTERED,
+    COMPANY_PROFILE_UPDATED,
+    COMPANY_ACTIVATED,
+    COMPANY_SUSPENDED,
+    COMPANY_DEACTIVATED,
+    COMPANY_MEMBER_JOINED,
+    COMPANY_MEMBER_REMOVED,
+    COMPANY_OWNER_TRANSFERRED
 }

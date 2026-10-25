@@ -24,6 +24,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.UUID;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -68,25 +70,23 @@ class RecommendationSecurityAndTenantIsolationTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
 
-        companyMemberRepository.deleteAll();
-        userRepository.deleteAll();
-        companyRepository.deleteAll();
+        String namespace = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
 
         // 1. Setup Companies (Tenants)
         companyA = companyRepository.save(Company.builder()
-                .name("Acme Corp")
-                .domain("acme.com")
+                .name("Acme Corp " + namespace)
+                .domain("acme-" + namespace + ".com")
                 .build());
 
         companyB = companyRepository.save(Company.builder()
-                .name("Beta Global")
-                .domain("betaglobal.com")
+                .name("Beta Global " + namespace)
+                .domain("betaglobal-" + namespace + ".com")
                 .build());
 
         // 2. Setup Users across Roles
         jobSeeker = userRepository.save(User.builder()
                 .firstName("Alice").lastName("JobSeeker")
-                .email("alice.seeker@example.com")
+                .email("alice.seeker+" + namespace + "@example.com")
                 .password("encoded_pass")
                 .role(Role.USER)
                 .active(true)
@@ -94,7 +94,7 @@ class RecommendationSecurityAndTenantIsolationTest {
 
         recruiter = userRepository.save(User.builder()
                 .firstName("Rachel").lastName("Recruiter")
-                .email("rachel.recruiter@acme.com")
+                .email("rachel.recruiter+" + namespace + "@acme.com")
                 .password("encoded_pass")
                 .role(Role.RECRUITER)
                 .active(true)
@@ -102,7 +102,7 @@ class RecommendationSecurityAndTenantIsolationTest {
 
         interviewer = userRepository.save(User.builder()
                 .firstName("Ian").lastName("Interviewer")
-                .email("ian.interviewer@acme.com")
+                .email("ian.interviewer+" + namespace + "@acme.com")
                 .password("encoded_pass")
                 .role(Role.INTERVIEWER)
                 .active(true)
@@ -110,7 +110,7 @@ class RecommendationSecurityAndTenantIsolationTest {
 
         companyOwnerA = userRepository.save(User.builder()
                 .firstName("Oscar").lastName("OwnerA")
-                .email("oscar.owner@acme.com")
+                .email("oscar.owner+" + namespace + "@acme.com")
                 .password("encoded_pass")
                 .role(Role.COMPANY_OWNER)
                 .active(true)
@@ -118,7 +118,7 @@ class RecommendationSecurityAndTenantIsolationTest {
 
         companyOwnerB = userRepository.save(User.builder()
                 .firstName("Bob").lastName("OwnerB")
-                .email("bob.owner@betaglobal.com")
+                .email("bob.owner+" + namespace + "@betaglobal.com")
                 .password("encoded_pass")
                 .role(Role.COMPANY_OWNER)
                 .active(true)
@@ -126,7 +126,7 @@ class RecommendationSecurityAndTenantIsolationTest {
 
         superAdmin = userRepository.save(User.builder()
                 .firstName("Sam").lastName("SuperAdmin")
-                .email("sam.superadmin@platform.com")
+                .email("sam.superadmin+" + namespace + "@platform.com")
                 .password("encoded_pass")
                 .role(Role.SUPER_ADMIN)
                 .active(true)

@@ -32,6 +32,11 @@ async function loadUserProfile(userIdParam) {
     // Fetch logged-in user details
     currentUser = await viewProfileApi.getCurrentUser();
 
+    if (!userIdParam && !currentUser) {
+        renderErrorState('No candidate profile specified. Please use a public profile link or sign in.');
+        return;
+    }
+
     let profileResponse = null;
     try {
         profileResponse = await viewProfileApi.getProfileByUserId(userIdParam);
@@ -42,7 +47,7 @@ async function loadUserProfile(userIdParam) {
     const rawData = profileResponse?.data || profileResponse;
 
     if (!rawData) {
-        renderErrorState('Unable to load profile data from the server.');
+        renderErrorState('Unable to load profile data from the server or profile not found.');
         return;
     }
 

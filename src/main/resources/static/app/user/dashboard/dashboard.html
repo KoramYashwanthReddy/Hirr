@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
     <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
     <link rel="stylesheet" href="/app/user/jobs/jobs.css">
+    <link rel="stylesheet" href="/css/entitlement.css">
     <link rel="stylesheet" href="dashboard.css">
 </head>
 <body class="lk-jobs-body">
@@ -70,8 +71,10 @@
         <aside class="lk-col-left">
             <!-- Card 1: User Profile Header Card -->
             <div class="lk-card lk-profile-card">
-                <div class="lk-profile-banner" id="dash-user-banner-el">
-                    <span class="lk-premium-tag">PREMIUM</span>
+                <div class="lk-profile-banner" id="dash-user-banner-el" style="position: relative;">
+                    <div id="dash-plan-badge-container" style="position: absolute; top: 12px; right: 12px; z-index: 5;">
+                        <span class="lk-premium-tag">PREMIUM</span>
+                    </div>
                 </div>
                 <div class="lk-profile-content">
                     <div class="lk-profile-avatar-wrapper">
@@ -124,12 +127,29 @@
                         </span>
                         <span style="background: #0A66C2; color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 6px; border-radius: 6px;">NEW</span>
                     </a>
-                    <a href="#" class="lk-sidebar-link-item highlight">
+                    <a href="/app/user/upgrade/upgrade.html" class="lk-sidebar-link-item highlight">
                         <span class="lk-sidebar-link-left">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="#D97706" stroke="#D97706" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                            <span style="color: #D97706; font-weight: 600;">Premium career insights</span>
+                            <span style="color: #D97706; font-weight: 600;">Premium Career Insights</span>
                         </span>
                     </a>
+                </div>
+            </div>
+
+            <!-- Card 3: Plan Usage & Quotas Card -->
+            <div class="lk-card entitlement-quota-card" id="dash-usage-card" style="margin-top: 12px; display: none;">
+                <div class="entitlement-quota-header">
+                    <span class="entitlement-quota-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                        Plan Usage &amp; Quotas
+                    </span>
+                    <span id="dash-plan-name-label" style="font-size: 0.72rem; font-weight: 700; color: #64748B; text-transform: uppercase;">FREE PLAN</span>
+                </div>
+                <div id="dash-quota-list-container">
+                    <!-- Rendered dynamically from /api/v1/workspace/usage -->
+                </div>
+                <div style="text-align: right; margin-top: 10px;">
+                    <a href="/app/user/upgrade/upgrade.html" style="font-size: 0.76rem; font-weight: 600; color: #2563EB; text-decoration: none;">View Plans &amp; Upgrades →</a>
                 </div>
             </div>
 

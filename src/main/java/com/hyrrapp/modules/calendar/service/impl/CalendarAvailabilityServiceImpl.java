@@ -48,6 +48,7 @@ public class CalendarAvailabilityServiceImpl implements CalendarAvailabilityServ
     private final UserRepository userRepository;
     private final CompanyMemberRepository companyMemberRepository;
     private final CalendarSecurityAuditService auditService;
+    private final AvailabilitySlotRepository availabilitySlotRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -90,6 +91,7 @@ public class CalendarAvailabilityServiceImpl implements CalendarAvailabilityServ
                         .endTime(p.getEndTime())
                         .timezone(effectiveTimezone)
                         .isActive(p.getIsActive() != null ? p.getIsActive() : true)
+                        .isOvernight(Boolean.TRUE.equals(p.getIsOvernight()))
                         .bufferBeforeMinutes(p.getBufferBeforeMinutes() != null ? p.getBufferBeforeMinutes() : defaultBufBefore)
                         .bufferAfterMinutes(p.getBufferAfterMinutes() != null ? p.getBufferAfterMinutes() : defaultBufAfter)
                         .build();
@@ -269,6 +271,9 @@ public class CalendarAvailabilityServiceImpl implements CalendarAvailabilityServ
                     actor,
                     conflicts
             );
+
+            // 4. Existing Reserved Availability Slots check
+            checkSlotConflicts(participant, utcStart, utcEnd, request.getExcludeInterviewId(), conflicts);
         }
 
         List<AvailabilityIntervalDto> suggestedSlots = new ArrayList<>();
@@ -717,6 +722,20 @@ public class CalendarAvailabilityServiceImpl implements CalendarAvailabilityServ
             }
         }
 
+        List<AvailabilitySlot> userSlots = availabilitySlotRepository.findByUserId(user.getId());
+        for (AvailabilitySlot s : userSlots) {
+            if (s.getStatus() == AvailabilityStatus.BUSY && s.getStartTime() != null && s.getEndTime() != null) {
+                if (s.getStartTime().isBefore(end) && s.getEndTime().isAfter(start)) {
+                    busy.add(AvailabilityIntervalDto.builder()
+                            .startTime(s.getStartTime())
+                            .endTime(s.getEndTime())
+                            .available(false)
+                            .reason(s.getSource() == AvailabilitySource.INTERVIEW_RESERVED ? "Interview Reservation" : "Busy Slot")
+                            .build());
+                }
+            }
+        }
+
         return busy;
     }
 
@@ -838,6 +857,7 @@ public class CalendarAvailabilityServiceImpl implements CalendarAvailabilityServ
                 .endTime(wh.getEndTime())
                 .timezone(wh.getTimezone())
                 .isActive(wh.isActive())
+                .isOvernight(wh.isOvernight())
                 .bufferBeforeMinutes(wh.getBufferBeforeMinutes())
                 .bufferAfterMinutes(wh.getBufferAfterMinutes())
                 .build()
@@ -875,18 +895,26 @@ public class CalendarAvailabilityServiceImpl implements CalendarAvailabilityServ
 
         for (Map.Entry<DayOfWeek, List<UpdateWorkingHoursRequest.PeriodRequest>> entry : byDay.entrySet()) {
             List<UpdateWorkingHoursRequest.PeriodRequest> dayPeriods = entry.getValue();
-            // Validate start < end
+            // Validate start < end unless isOvernight is true
             for (UpdateWorkingHoursRequest.PeriodRequest p : dayPeriods) {
-                if (!p.getStartTime().isBefore(p.getEndTime())) {
+                boolean overnight = Boolean.TRUE.equals(p.getIsOvernight());
+                if (!overnight && !p.getStartTime().isBefore(p.getEndTime())) {
                     throw new BadRequestException("Start time must be before end time for " + entry.getKey());
+                }
+                if (overnight && p.getStartTime().equals(p.getEndTime())) {
+                    throw new BadRequestException("Start time and end time cannot be identical for overnight schedule on " + entry.getKey());
                 }
             }
 
-            // Validate non-overlapping on the same day
-            dayPeriods.sort(Comparator.comparing(UpdateWorkingHoursRequest.PeriodRequest::getStartTime));
-            for (int i = 0; i < dayPeriods.size() - 1; i++) {
-                UpdateWorkingHoursRequest.PeriodRequest current = dayPeriods.get(i);
-                UpdateWorkingHoursRequest.PeriodRequest next = dayPeriods.get(i + 1);
+            // Validate non-overlapping on the same day for non-overnight periods
+            List<UpdateWorkingHoursRequest.PeriodRequest> regularPeriods = dayPeriods.stream()
+                    .filter(p -> !Boolean.TRUE.equals(p.getIsOvernight()))
+                    .sorted(Comparator.comparing(UpdateWorkingHoursRequest.PeriodRequest::getStartTime))
+                    .collect(Collectors.toList());
+
+            for (int i = 0; i < regularPeriods.size() - 1; i++) {
+                UpdateWorkingHoursRequest.PeriodRequest current = regularPeriods.get(i);
+                UpdateWorkingHoursRequest.PeriodRequest next = regularPeriods.get(i + 1);
                 if (current.getEndTime().isAfter(next.getStartTime())) {
                     throw new BadRequestException(String.format("Overlapping working periods on %s: %s - %s overlaps with %s - %s",
                             entry.getKey(), current.getStartTime(), current.getEndTime(), next.getStartTime(), next.getEndTime()));
@@ -1055,5 +1083,219 @@ public class CalendarAvailabilityServiceImpl implements CalendarAvailabilityServ
     private Collection<Long> getAccessibleCalendarIdsForUser(User user) {
         List<Calendar> calendars = calendarRepository.findByOwnerUserId(user.getId());
         return calendars.stream().map(Calendar::getId).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AvailabilitySlotDto> getSlots(Long userId, LocalDateTime from, LocalDateTime to, String actorEmail) {
+        User actor = findUserByEmail(actorEmail);
+        User targetUser = resolveTargetUser(userId, actor);
+        validateUserAccess(actor, targetUser, "VIEW_AVAILABILITY_SLOTS");
+
+        List<AvailabilitySlot> slots;
+        if (from != null && to != null) {
+            slots = availabilitySlotRepository.findByUserIdAndStartTimeGreaterThanEqualAndEndTimeLessThanEqual(targetUser.getId(), from, to);
+        } else {
+            slots = availabilitySlotRepository.findByUserId(targetUser.getId());
+        }
+        return slots.stream().map(this::toSlotDto).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public AvailabilitySlotDto createSlot(Long userId, CreateAvailabilitySlotRequest request, String actorEmail) {
+        User actor = findUserByEmail(actorEmail);
+        User targetUser = resolveTargetUser(userId, actor);
+        validateUserAccess(actor, targetUser, "MANAGE_AVAILABILITY_SLOTS");
+
+        if (!request.getStartTime().isBefore(request.getEndTime())) {
+            throw new BadRequestException("Slot start time must be strictly before end time");
+        }
+
+        String tz = request.getTimezone() != null && !request.getTimezone().isBlank()
+                ? request.getTimezone().trim()
+                : (targetUser.getTimezone() != null ? targetUser.getTimezone() : "UTC");
+        validateZoneId(tz);
+
+        AvailabilitySlot slot = AvailabilitySlot.builder()
+                .user(targetUser)
+                .source(request.getSource() != null ? request.getSource() : AvailabilitySource.MANUAL_OVERRIDE)
+                .status(request.getStatus() != null ? request.getStatus() : AvailabilityStatus.AVAILABLE)
+                .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
+                .timezone(tz)
+                .isRecurring(Boolean.TRUE.equals(request.getIsRecurring()))
+                .recurrenceRule(request.getRecurrenceRule())
+                .notes(request.getNotes())
+                .build();
+
+        AvailabilitySlot saved = availabilitySlotRepository.save(slot);
+        return toSlotDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public void deleteSlot(Long slotId, String actorEmail) {
+        User actor = findUserByEmail(actorEmail);
+        AvailabilitySlot slot = availabilitySlotRepository.findById(slotId)
+                .orElseThrow(() -> new ResourceNotFoundException("AvailabilitySlot", "id", slotId));
+        validateUserAccess(actor, slot.getUser(), "MANAGE_AVAILABILITY_SLOTS");
+        availabilitySlotRepository.delete(slot);
+    }
+
+    private void checkSlotConflicts(
+            User participant,
+            LocalDateTime reqStart,
+            LocalDateTime reqEnd,
+            Long excludeInterviewId,
+            List<ConflictDetailDto> conflicts
+    ) {
+        List<AvailabilitySlot> overlapSlots = availabilitySlotRepository.findOverlappingSlots(participant.getId(), reqStart, reqEnd);
+        String excludeRef = excludeInterviewId != null ? "INTERVIEW-" + excludeInterviewId : null;
+
+        for (AvailabilitySlot s : overlapSlots) {
+            if (s.getStatus() == AvailabilityStatus.BUSY) {
+                if (excludeRef != null && excludeRef.equals(s.getExternalEventId())) {
+                    continue;
+                }
+                conflicts.add(ConflictDetailDto.builder()
+                        .category(ConflictCategory.EVENT_OVERLAP)
+                        .userId(participant.getId())
+                        .userEmail(participant.getEmail())
+                        .userName(participant.getName())
+                        .conflictingStartTime(s.getStartTime())
+                        .conflictingEndTime(s.getEndTime())
+                        .message(String.format("Participant %s has an existing reserved slot or busy commitment (%s - %s)",
+                                participant.getName() != null ? participant.getName() : participant.getEmail(), s.getStartTime(), s.getEndTime()))
+                        .build());
+            }
+        }
+    }
+
+    @Override
+    @Transactional
+    public InterviewSlotReservationDto reserveInterviewSlot(ReserveInterviewSlotRequest request, String actorEmail) {
+        User actor = findUserByEmail(actorEmail);
+
+        if (request.getStartTime() == null || request.getEndTime() == null) {
+            throw new BadRequestException("Start time and end time are required");
+        }
+        if (!request.getStartTime().isBefore(request.getEndTime())) {
+            throw new BadRequestException("Start time must be strictly before end time");
+        }
+
+        String tz = request.getTimezone() != null && !request.getTimezone().isBlank() ? request.getTimezone().trim() : "UTC";
+        validateZoneId(tz);
+
+        List<Long> interviewerIds = request.getInterviewerUserIds();
+        if (interviewerIds == null || interviewerIds.isEmpty()) {
+            throw new BadRequestException("At least one interviewer user ID is required");
+        }
+
+        // Validate conflicts for all interviewers
+        CheckConflictRequest conflictReq = CheckConflictRequest.builder()
+                .participantUserIds(interviewerIds)
+                .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
+                .timezone(tz)
+                .bufferBeforeMinutes(request.getBufferBeforeMinutes() != null ? request.getBufferBeforeMinutes() : 0)
+                .bufferAfterMinutes(request.getBufferAfterMinutes() != null ? request.getBufferAfterMinutes() : 0)
+                .excludeInterviewId(request.getInterviewId())
+                .build();
+
+        validateNoConflicts(conflictReq, actorEmail);
+
+        String reservationRef = request.getInterviewId() != null 
+                ? "INTERVIEW-" + request.getInterviewId() 
+                : "RESERVATION-" + UUID.randomUUID();
+
+        List<Long> reservedSlotIds = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+
+        for (Long interviewerId : interviewerIds) {
+            User interviewer = userRepository.findById(interviewerId)
+                    .orElseThrow(() -> new ResourceNotFoundException("User", "id", interviewerId));
+            validateTenantIsolation(actor, interviewer);
+
+            AvailabilitySlot slot = AvailabilitySlot.builder()
+                    .user(interviewer)
+                    .source(AvailabilitySource.INTERVIEW_RESERVED)
+                    .status(AvailabilityStatus.BUSY)
+                    .startTime(request.getStartTime())
+                    .endTime(request.getEndTime())
+                    .timezone(tz)
+                    .externalEventId(reservationRef)
+                    .notes(request.getTitle() != null ? request.getTitle() : "Interview Slot Reservation")
+                    .build();
+
+            AvailabilitySlot saved = availabilitySlotRepository.save(slot);
+            reservedSlotIds.add(saved.getId());
+
+            auditService.recordAuditEvent(
+                    actor.getEmail(),
+                    actor.getRole().name(),
+                    "INTERVIEW_SLOT_RESERVED",
+                    "AVAILABILITY_SLOT",
+                    String.valueOf(saved.getId()),
+                    "ALLOWED",
+                    "LOW",
+                    "Reserved interview slot for " + interviewer.getEmail() + " (" + request.getStartTime() + " - " + request.getEndTime() + ")"
+            );
+        }
+
+        return InterviewSlotReservationDto.builder()
+                .interviewId(request.getInterviewId())
+                .reservedSlotIds(reservedSlotIds)
+                .interviewerUserIds(interviewerIds)
+                .startTime(request.getStartTime())
+                .endTime(request.getEndTime())
+                .timezone(tz)
+                .reservationStatus("CONFIRMED")
+                .notes(request.getTitle())
+                .reservedAt(now)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void releaseInterviewSlot(Long interviewId, String actorEmail) {
+        User actor = findUserByEmail(actorEmail);
+        String reservationRef = "INTERVIEW-" + interviewId;
+        List<AvailabilitySlot> slots = availabilitySlotRepository.findByExternalEventId(reservationRef);
+        for (AvailabilitySlot s : slots) {
+            validateTenantIsolation(actor, s.getUser());
+            availabilitySlotRepository.delete(s);
+            auditService.recordAuditEvent(
+                    actor.getEmail(),
+                    actor.getRole().name(),
+                    "INTERVIEW_SLOT_RELEASED",
+                    "AVAILABILITY_SLOT",
+                    String.valueOf(s.getId()),
+                    "ALLOWED",
+                    "LOW",
+                    "Released interview slot reservation for " + s.getUser().getEmail() + " interview ID " + interviewId
+            );
+        }
+    }
+
+    private AvailabilitySlotDto toSlotDto(AvailabilitySlot slot) {
+        return AvailabilitySlotDto.builder()
+                .id(slot.getId())
+                .userId(slot.getUser().getId())
+                .userEmail(slot.getUser().getEmail())
+                .userName(slot.getUser().getName())
+                .source(slot.getSource())
+                .status(slot.getStatus())
+                .startTime(slot.getStartTime())
+                .endTime(slot.getEndTime())
+                .timezone(slot.getTimezone())
+                .isRecurring(slot.isRecurring())
+                .recurrenceRule(slot.getRecurrenceRule())
+                .externalEventId(slot.getExternalEventId())
+                .provider(slot.getProvider())
+                .notes(slot.getNotes())
+                .version(slot.getVersion())
+                .createdAt(slot.getCreatedAt())
+                .build();
     }
 }

@@ -4,7 +4,32 @@ export const applicationsApi = {
     async getApplications(params = {}) {
         try {
             const query = new URLSearchParams(params).toString();
-            return await apiClient.request(`/api/recruiter/applications?${query}`);
+            const res = await apiClient.request(`/api/recruiter/applications?${query}`);
+            let list = [];
+            if (res && res.data) {
+                if (Array.isArray(res.data.content)) {
+                    list = res.data.content;
+                } else if (Array.isArray(res.data)) {
+                    list = res.data;
+                }
+            } else if (Array.isArray(res)) {
+                list = res;
+            }
+            if (list.length > 0) {
+                return list.map(a => ({
+                    id: String(a.id),
+                    candidate: a.userName || a.userEmail || `Candidate #${a.userId}`,
+                    job: a.jobTitle || 'Role',
+                    jobId: a.jobId ? String(a.jobId) : '',
+                    applied: a.createdAt ? new Date(a.createdAt).toISOString().split('T')[0] : 'N/A',
+                    exp: '2+ Y',
+                    stage: a.stage || a.status || 'Screening',
+                    status: a.status || 'APPLIED',
+                    recruiter: 'Hiring Team',
+                    raw: a
+                }));
+            }
+            return [];
         } catch (e) {
             return [
                 { id: 'HIR-10291', candidate: 'Rahul Kumar', job: 'Java Backend Developer', jobId: 'JOB-101', applied: '2026-10-02', exp: '2.4Y', stage: 'Screening', status: 'In Review', recruiter: 'Koram Yashwanth Reddy' },

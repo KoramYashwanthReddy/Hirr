@@ -223,6 +223,19 @@ function bindCertificationEvents() {
             const credId = document.getElementById("cert-cred-id")?.value.trim() || "";
             const credUrl = document.getElementById("cert-cred-url")?.value.trim() || "";
 
+            if (issueYear && expYear && parseInt(expYear, 10) < parseInt(issueYear, 10)) {
+                if (window.showProfileToast) {
+                    window.showProfileToast("Expiration year cannot be earlier than issue year.", "error");
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Saving...";
+            }
+
             try {
                 await profileApi.saveCertification({
                     name: nameVal,
@@ -241,14 +254,18 @@ function bindCertificationEvents() {
                 if (window.showProfileToast) {
                     window.showProfileToast("Certification saved successfully!", "success");
                 }
+                closeCertificationModal();
             } catch (err) {
                 console.error("[Certification Modal] Failed to save certification:", err);
                 if (window.showProfileToast) {
-                    window.showProfileToast("Failed to save certification. Please try again.", "error");
+                    window.showProfileToast(err.message || "Failed to save certification. Please try again.", "error");
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Save";
                 }
             }
-
-            closeCertificationModal();
         });
     }
 }

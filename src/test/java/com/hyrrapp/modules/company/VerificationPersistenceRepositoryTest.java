@@ -10,6 +10,7 @@ import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +36,15 @@ public class VerificationPersistenceRepositoryTest {
 
     @Autowired
     private CompanyVerificationCaseRepository caseRepository;
+
+    @Autowired
+    private DepartmentRepository departmentRepository;
+
+    @Autowired
+    private VerificationCaseSlaTrackerRepository slaTrackerRepository;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Autowired
     private VerificationStageRepository stageRepository;
@@ -125,6 +135,88 @@ public class VerificationPersistenceRepositoryTest {
                 .status("PUBLISHED")
                 .publishedAt(LocalDateTime.now().minusDays(1))
                 .build());
+    }
+
+    @Test
+    @DisplayName("Deleting an assigned reviewer keeps the case and clears its reviewer reference")
+    void deletingAssignedReviewerSetsReviewerReferenceNull() {
+        CompanyVerificationCase verificationCase = caseRepository.saveAndFlush(CompanyVerificationCase.builder()
+                .caseNumber("CASE-REVIEWER-" + UUID.randomUUID())
+                .company(companyA)
+                .ownerUser(ownerA)
+                .assignedReviewer(complianceReviewer)
+                .submittedAt(LocalDateTime.now())
+                .build());
+
+        Long reviewerId = complianceReviewer.getId();
+        entityManager.flush();
+        entityManager.clear();
+        userRepository.deleteById(reviewerId);
+        userRepository.flush();
+        entityManager.clear();
+
+        CompanyVerificationCase reloaded = caseRepository.findById(verificationCase.getId()).orElseThrow();
+        assertNull(reloaded.getAssignedReviewer(), "Deleting a reviewer must preserve the case and unassign the reviewer");
+    }
+
+    @Test
+    @DisplayName("Deleting a case owner removes the dependent company verification case")
+    void deletingCaseOwnerCascadesToVerificationCase() {
+        CompanyVerificationCase verificationCase = caseRepository.saveAndFlush(CompanyVerificationCase.builder()
+                .caseNumber("CASE-OWNER-" + UUID.randomUUID())
+                .company(companyA)
+                .ownerUser(ownerA)
+                .submittedAt(LocalDateTime.now())
+                .build());
+        VerificationCaseSlaTracker tracker = slaTrackerRepository.saveAndFlush(VerificationCaseSlaTracker.builder()
+                .verificationCase(verificationCase)
+                .slaStartTime(LocalDateTime.now())
+                .slaDeadline(LocalDateTime.now().plusHours(8))
+                .build());
+        Long caseId = verificationCase.getId();
+        Long trackerId = tracker.getId();
+        Long ownerId = ownerA.getId();
+
+        entityManager.flush();
+        entityManager.clear();
+        userRepository.deleteById(ownerId);
+        userRepository.flush();
+        entityManager.clear();
+
+        assertFalse(caseRepository.existsById(caseId), "The existing owner_user_id ON DELETE CASCADE constraint must remove the case");
+        assertFalse(slaTrackerRepository.existsById(trackerId), "Case-owned SLA tracking data must be removed with its case");
+    }
+
+    @Test
+    @DisplayName("Deleting a company removes its verification case and departments as declared by the schema")
+    void deletingCompanyCascadesToDependents() {
+        CompanyVerificationCase verificationCase = caseRepository.saveAndFlush(CompanyVerificationCase.builder()
+                .caseNumber("CASE-COMPANY-" + UUID.randomUUID())
+                .company(companyA)
+                .ownerUser(ownerA)
+                .submittedAt(LocalDateTime.now())
+                .build());
+        VerificationCaseSlaTracker tracker = slaTrackerRepository.saveAndFlush(VerificationCaseSlaTracker.builder()
+                .verificationCase(verificationCase)
+                .slaStartTime(LocalDateTime.now())
+                .slaDeadline(LocalDateTime.now().plusHours(8))
+                .build());
+        Department department = departmentRepository.saveAndFlush(Department.builder()
+                .company(companyA)
+                .name("Engineering")
+                .code("E" + UUID.randomUUID().toString().substring(0, 9))
+                .build());
+        Long caseId = verificationCase.getId();
+        Long trackerId = tracker.getId();
+
+        companyRepository.delete(companyA);
+        companyRepository.flush();
+        entityManager.clear();
+
+        assertFalse(caseRepository.existsById(caseId), "The existing company_id ON DELETE CASCADE constraint must remove the case");
+        assertFalse(slaTrackerRepository.existsById(trackerId), "Case-owned SLA tracking data must be removed with its case");
+        assertFalse(departmentRepository.existsById(department.getId()),
+                "The existing departments.company_id ON DELETE CASCADE constraint must remove dependent departments");
     }
 
     @Test

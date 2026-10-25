@@ -51,6 +51,12 @@ public class AuthServiceImpl implements AuthService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.auth.service.TokenBlacklistService tokenBlacklistService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.auth.service.RefreshTokenService refreshTokenService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger auditLogger;
+
     private static final int MAX_RESET_TOKENS = 10_000;
 
     private static class ResetTokenEntry {
@@ -131,13 +137,27 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse login(LoginRequest request) {
         String identifier = request.getEmail().trim();
 
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(identifier, request.getPassword())
-        );
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(identifier, request.getPassword())
+            );
+        } catch (Exception ex) {
+            if (auditLogger != null) {
+                auditLogger.logSecurityEvent(
+                        com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.AUTHENTICATION_FAILED,
+                        identifier,
+                        com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.FAILURE,
+                        "Authentication failed: invalid credentials",
+                        getCurrentHttpRequest()
+                );
+            }
+            throw ex;
+        }
 
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         User user = userRepository.findById(userPrincipal.getId())
@@ -169,7 +189,41 @@ public class AuthServiceImpl implements AuthService {
             tokenBlacklistService.clearRevocationsForUser(user.getEmail());
         }
 
-        return AuthResponse.of(token, tokenProvider.getExpirationMs(), userResponse);
+        String rawRefreshToken = null;
+        if (refreshTokenService != null) {
+            try {
+                com.hyrrapp.modules.auth.dto.RefreshTokenResult rtResult =
+                        refreshTokenService.createRefreshToken(user, getCurrentHttpRequest());
+                rawRefreshToken = rtResult.getRawToken();
+            } catch (Exception ex) {
+                log.warn("Could not issue refresh token for user {}: {}", user.getEmail(), ex.getMessage());
+            }
+        }
+
+        if (auditLogger != null) {
+            auditLogger.logSecurityEvent(
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.AUTHENTICATION_SUCCESS,
+                    user.getEmail(),
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SUCCESS,
+                    "User authenticated successfully",
+                    getCurrentHttpRequest()
+            );
+        }
+
+        return rawRefreshToken != null
+                ? AuthResponse.of(token, rawRefreshToken, tokenProvider.getExpirationMs(), userResponse)
+                : AuthResponse.of(token, tokenProvider.getExpirationMs(), userResponse);
+    }
+
+    private jakarta.servlet.http.HttpServletRequest getCurrentHttpRequest() {
+        try {
+            org.springframework.web.context.request.RequestAttributes attrs =
+                    org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes servletAttrs) {
+                return servletAttrs.getRequest();
+            }
+        } catch (Exception ignored) {}
+        return null;
     }
 
     @Override
@@ -254,6 +308,19 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
 
         resetTokenCache.remove(token);
+
+        if (refreshTokenService != null) {
+            refreshTokenService.revokeAllUserTokens(user.getId(), "PASSWORD_RESET");
+        }
+        if (auditLogger != null) {
+            auditLogger.logSecurityEvent(
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.EventType.PASSWORD_RESET_COMPLETED,
+                    user.getEmail(),
+                    com.hyrrapp.modules.auth.audit.AuthSecurityAuditLogger.Outcome.SUCCESS,
+                    "Password reset successfully completed",
+                    null
+            );
+        }
         log.info("Password reset successfully completed for user: {}", normalizedEmail);
     }
 }

@@ -150,6 +150,12 @@ export async function loadDashboardData() {
         if (data.systemInterviews !== undefined) setElText('stat-system-interviews', data.systemInterviews);
         if (data.automationRules !== undefined) setElText('stat-automation-rules', data.automationRules);
 
+        // Governance metrics
+        if (data.pendingVerifications !== undefined) setElText('stat-pending-verifications', data.pendingVerifications);
+        const pendingGov = (data.pendingDeletions || 0) + (data.pendingCorrections || 0);
+        setElText('stat-pending-governance', pendingGov);
+        if (data.averageProfileCompletion !== undefined) setElText('stat-profile-completion', data.averageProfileCompletion + '%');
+
         // 2. USER GROWTH TREND (LINE CHART)
         if (growthChart && data.userGrowthTrend && Array.isArray(data.userGrowthTrend) && data.userGrowthTrend.length > 0) {
             const labels = data.userGrowthTrend.map(item => item.date || item.label || '');

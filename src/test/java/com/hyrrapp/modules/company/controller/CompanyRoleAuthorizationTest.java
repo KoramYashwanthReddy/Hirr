@@ -12,6 +12,7 @@ import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
 import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -49,11 +53,9 @@ class CompanyRoleAuthorizationTest {
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
-    @Autowired(required = false)
-    private com.hyrrapp.modules.company.repository.CompanyDuplicateInvestigationRepository duplicateInvestigationRepository;
-
     private Company companyA;
     private Company companyB;
+    private final List<User> createdUsers = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -62,15 +64,29 @@ class CompanyRoleAuthorizationTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
 
-        if (duplicateInvestigationRepository != null) {
-            duplicateInvestigationRepository.deleteAll();
-        }
-        companyMemberRepository.deleteAll();
-        companyRepository.deleteAll();
-        userRepository.deleteAll();
+        String namespace = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        companyA = companyRepository.save(Company.builder()
+                .name("TechStax " + namespace)
+                .domain("techstax-" + namespace + ".com")
+                .build());
+        companyB = companyRepository.save(Company.builder()
+                .name("AcmeCorp " + namespace)
+                .domain("acme-" + namespace + ".com")
+                .build());
+        createdUsers.clear();
+    }
 
-        companyA = companyRepository.save(Company.builder().name("TechStax").domain("techstax.com").build());
-        companyB = companyRepository.save(Company.builder().name("AcmeCorp").domain("acme.com").build());
+    @AfterEach
+    void cleanUpOwnFixtures() {
+        if (companyA != null && companyA.getId() != null) {
+            companyMemberRepository.deleteAll(companyMemberRepository.findByCompanyId(companyA.getId()));
+        }
+        if (companyB != null && companyB.getId() != null) {
+            companyMemberRepository.deleteAll(companyMemberRepository.findByCompanyId(companyB.getId()));
+        }
+        userRepository.deleteAll(createdUsers);
+        if (companyA != null) companyRepository.delete(companyA);
+        if (companyB != null) companyRepository.delete(companyB);
     }
 
     @Test
@@ -79,6 +95,7 @@ class CompanyRoleAuthorizationTest {
         User owner = userRepository.save(User.builder()
                 .firstName("Owner").lastName("User").email("owner@techstax.com")
                 .password("password").role(Role.COMPANY_OWNER).active(true).build());
+        createdUsers.add(owner);
 
         companyMemberRepository.save(CompanyMember.builder()
                 .company(companyA).user(owner).role(CompanyRole.COMPANY_OWNER).status(CompanyMemberStatus.ACTIVE).build());
@@ -97,6 +114,7 @@ class CompanyRoleAuthorizationTest {
         User userB = userRepository.save(User.builder()
                 .firstName("UserB").lastName("Acme").email("userb@acme.com")
                 .password("password").role(Role.RECRUITER).active(true).build());
+        createdUsers.add(userB);
 
         companyMemberRepository.save(CompanyMember.builder()
                 .company(companyB).user(userB).role(CompanyRole.RECRUITER).status(CompanyMemberStatus.ACTIVE).build());
@@ -114,6 +132,7 @@ class CompanyRoleAuthorizationTest {
         User admin = userRepository.save(User.builder()
                 .firstName("CompAdmin").lastName("User").email("admin@techstax.com")
                 .password("password").role(Role.COMPANY_ADMIN).active(true).build());
+        createdUsers.add(admin);
 
         companyMemberRepository.save(CompanyMember.builder()
                 .company(companyA).user(admin).role(CompanyRole.COMPANY_ADMIN).status(CompanyMemberStatus.ACTIVE).build());

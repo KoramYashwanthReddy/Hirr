@@ -18,9 +18,15 @@ public class AdminDashboardStatsResponse {
 
     private long totalUsers;
     private long activeUsers;
+    private long suspendedUsers;
+    private long deletedUsers;
     private long systemApplications;
     private long systemInterviews;
     private long automationRules;
+    private long pendingVerifications;
+    private long pendingDeletions;
+    private long pendingCorrections;
+    private Integer averageProfileCompletion;
 
     private Map<String, Long> roleDistribution;
     private List<UserGrowthTrendDto> userGrowthTrend;

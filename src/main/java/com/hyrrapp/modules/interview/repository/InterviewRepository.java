@@ -68,6 +68,12 @@ public interface InterviewRepository extends JpaRepository<Interview, Long>, Jpa
 
     org.springframework.data.domain.Page<Interview> findByApplicationCompanyNameIgnoreCase(String companyName, org.springframework.data.domain.Pageable pageable);
 
+    org.springframework.data.domain.Page<Interview> findByApplicationCompanyId(Long companyId, org.springframework.data.domain.Pageable pageable);
+
+    List<Interview> findByApplicationCompanyId(Long companyId);
+
+    long countByApplicationCompanyIdAndStatus(Long companyId, InterviewStatus status);
+
     @Query("SELECT i FROM Interview i JOIN FETCH i.application app " +
            "WHERE i.status = 'COMPLETED' " +
            "AND i.scheduledAt <= :cutoff " +
@@ -82,4 +88,20 @@ public interface InterviewRepository extends JpaRepository<Interview, Long>, Jpa
            "WHERE app.status NOT IN ('REJECTED', 'OFFER', 'WITHDRAWN') " +
            "ORDER BY app.id ASC, i.scheduledAt ASC")
     List<Interview> findActiveInterviewsForPendingApplications();
+
+    // ─── MODULE 33 INTERVIEW ANALYTICS QUERIES ───
+    @Query("SELECT COUNT(i) FROM Interview i WHERE i.application.companyId = :companyId")
+    long countByCompanyId(@Param("companyId") Long companyId);
+
+    @Query("SELECT COUNT(i) FROM Interview i WHERE i.application.companyId = :companyId AND i.status = :status")
+    long countByCompanyIdAndStatus(@Param("companyId") Long companyId, @Param("status") InterviewStatus status);
+
+    @Query("SELECT COUNT(i) FROM Interview i WHERE i.application.companyId = :companyId AND i.status = :status AND i.scheduledAt BETWEEN :start AND :end")
+    long countByCompanyIdAndStatusAndScheduledAtBetween(@Param("companyId") Long companyId, @Param("status") InterviewStatus status, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT i.status, count(i) FROM Interview i WHERE i.application.companyId = :companyId GROUP BY i.status")
+    List<Object[]> findInterviewStatusDistributionByCompanyId(@Param("companyId") Long companyId);
+
+    @Query("SELECT i FROM Interview i JOIN FETCH i.application WHERE i.application.companyId = :companyId")
+    List<Interview> findByCompanyId(@Param("companyId") Long companyId);
 }

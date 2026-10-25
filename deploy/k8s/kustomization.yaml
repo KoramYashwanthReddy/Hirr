@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hirrapp
+
+resources:
+  - 00-namespace.yaml
+  - 01-serviceaccount-rbac.yaml
+  - 02-configmap.yaml
+  - 03-secret-template.yaml
+  - 04-backend-deployment.yaml
+  - 05-backend-service.yaml
+  - 06-backend-hpa.yaml
+  - 07-backend-pdb.yaml
+  - 08-network-policy.yaml
+  - 09-ingress.yaml
+  - 10-migration-job.yaml
+  - 11-backup-cronjob.yaml
+
+commonLabels:
+  app.kubernetes.io/part-of: hirrapp
+  app.kubernetes.io/managed-by: kustomize

@@ -127,7 +127,7 @@ public class InvoiceManagementTest {
     @Test
     @DisplayName("Test getFilteredInvoices invokes repository filterInvoices")
     void testGetFilteredInvoices() {
-        when(invoiceRepository.filterInvoices(InvoiceStatus.ISSUED, null, "Acme"))
+        when(invoiceRepository.filterInvoices(InvoiceStatus.ISSUED, null, "%acme%"))
                 .thenReturn(List.of(sampleInvoiceIssued));
 
         List<InvoiceEntity> results = billingService.getFilteredInvoices("ISSUED", null, "Acme");

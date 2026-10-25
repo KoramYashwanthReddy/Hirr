@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hyrrapp.com/events/job-published-v1.json",
+  "title": "JobPublishedEvent",
+  "description": "Domain event published when a job requisition is approved and published to the talent catalog",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "producer",
+    "tenantId",
+    "aggregateId",
+    "aggregateType",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "job.published"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "string",
+      "const": "hyrrapp-job-service"
+    },
+    "tenantId": {
+      "type": "integer"
+    },
+    "correlationId": {
+      "type": "string"
+    },
+    "causationId": {
+      "type": "string"
+    },
+    "aggregateType": {
+      "type": "string",
+      "const": "JobPosting"
+    },
+    "aggregateId": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "jobId",
+        "companyId",
+        "title",
+        "employmentType",
+        "locationType",
+        "publishedAt",
+        "recruiterUserId"
+      ],
+      "properties": {
+        "jobId": {
+          "type": "integer"
+        },
+        "companyId": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "employmentType": {
+          "type": "string",
+          "enum": ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP"]
+        },
+        "locationType": {
+          "type": "string",
+          "enum": ["REMOTE", "HYBRID", "ON_SITE"]
+        },
+        "city": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "minSalary": {
+          "type": "number"
+        },
+        "maxSalary": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "default": "USD"
+        },
+        "requiredSkills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "experienceYearsRequired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "formVersionId": {
+          "type": "integer",
+          "nullable": true
+        },
+        "recruiterUserId": {
+          "type": "integer"
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true
+}

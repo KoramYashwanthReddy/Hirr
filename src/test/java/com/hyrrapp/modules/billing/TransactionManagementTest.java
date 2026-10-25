@@ -113,7 +113,7 @@ public class TransactionManagementTest {
     @Test
     @DisplayName("Test getFilteredTransactions delegates parameters correctly to repository")
     void testGetFilteredTransactions() {
-        when(transactionRepository.filterTransactions(eq(TransactionStatus.SUCCEEDED), eq(PlanAudience.COMPANY), eq(PaymentProviderType.RAZORPAY), eq("TXN-1728")))
+        when(transactionRepository.filterTransactions(eq(TransactionStatus.SUCCEEDED), eq(PlanAudience.COMPANY), eq(PaymentProviderType.RAZORPAY), eq("%txn-1728%")))
                 .thenReturn(List.of(sampleTx));
 
         List<PaymentTransactionEntity> results = billingService.getFilteredTransactions("SUCCEEDED", "COMPANY", "RAZORPAY", "TXN-1728");
@@ -121,7 +121,7 @@ public class TransactionManagementTest {
         assertNotNull(results);
         assertEquals(1, results.size());
         assertEquals("TXN-1728550000", results.get(0).getTransactionNo());
-        verify(transactionRepository).filterTransactions(eq(TransactionStatus.SUCCEEDED), eq(PlanAudience.COMPANY), eq(PaymentProviderType.RAZORPAY), eq("TXN-1728"));
+        verify(transactionRepository).filterTransactions(eq(TransactionStatus.SUCCEEDED), eq(PlanAudience.COMPANY), eq(PaymentProviderType.RAZORPAY), eq("%txn-1728%"));
     }
 
     @Test

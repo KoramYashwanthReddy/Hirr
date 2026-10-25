@@ -5,6 +5,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.repository.RefreshTokenRepository;
 import com.hyrrapp.modules.auth.security.JwtTokenProvider;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.user.dto.onboarding.*;
@@ -41,6 +42,9 @@ class OnboardingControllerIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
 
     @Autowired
     private UserProfileRepository userProfileRepository;
@@ -81,6 +85,7 @@ class OnboardingControllerIntegrationTest {
         userSkillRepository.deleteAll();
         experienceProfileRepository.deleteAll();
         userProfileRepository.deleteAll();
+        refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
 

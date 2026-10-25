@@ -1,0 +1,35 @@
+# ==============================================================================
+# HirrApp Service Dockerignore
+# ==============================================================================
+.git/
+.gitignore
+.gitattributes
+.github/
+
+# IDE & Editor files
+.idea/
+*.iml
+.vscode/
+.eclipse/
+*.swp
+*.swo
+
+# Environment & Secrets (NEVER COPY SECRETS INTO IMAGE CONTEXT)
+.env
+.env.*
+*.pem
+*.key
+*.pkcs12
+
+# Documentation
+docs/
+*.md
+
+# Source files & tests when building from packaged artifact
+src/
+target/*
+!target/*.jar
+
+# Logs & temp
+logs/
+*.log

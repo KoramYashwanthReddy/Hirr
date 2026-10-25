@@ -1,0 +1,64 @@
+server:
+  port: ${SOCIAL_SERVICE_PORT:8090}
+  shutdown: graceful
+
+spring:
+  application:
+    name: hyrrapp-social-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  datasource:
+    url: ${SOCIAL_DB_URL:jdbc:h2:mem:social_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL}
+    driver-class-name: ${SOCIAL_DB_DRIVER:org.h2.Driver}
+    username: ${SOCIAL_DB_USERNAME:sa}
+    password: ${SOCIAL_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 3
+      connection-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 600000
+  jpa:
+    database-platform: ${SOCIAL_JPA_DIALECT:org.hibernate.dialect.H2Dialect}
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+
+hyrrapp:
+  services:
+    local-service-name: hirrapp-social-service
+    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    default-connect-timeout-ms: 3000
+    default-read-timeout-ms: 5000
+    endpoints:
+      identity:
+        baseUrl: ${IDENTITY_SERVICE_URL:http://localhost:8084}
+      gateway:
+        baseUrl: ${GATEWAY_URL:http://localhost:8080}
+      company:
+        baseUrl: ${COMPANY_SERVICE_URL:http://localhost:8086}
+      profile:
+        baseUrl: ${PROFILE_SERVICE_URL:http://localhost:8085}
+
+  jwt:
+    secret: ${JWT_SECRET:HIRRAPP_IDENTITY_SUPER_SECRET_SIGNING_KEY_MINIMUM_256_BITS_LONG_VALUE}
+    issuer: ${JWT_ISSUER:hyrrapp-identity-service}

@@ -115,6 +115,12 @@ function bindSkillEvents() {
                 if (inputErr) inputErr.style.display = "none";
             }
 
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Saving...";
+            }
+
             try {
                 for (const sk of selectedSkills) {
                     await profileApi.saveSkill({ skillName: sk, category: 'Technical', proficiency: 5 }).catch(() => {});
@@ -128,14 +134,18 @@ function bindSkillEvents() {
                 if (window.showProfileToast) {
                     window.showProfileToast("Skills saved successfully!", "success");
                 }
+                closeSkillModal();
             } catch (err) {
                 console.error("[Skill Modal] Failed to save skills:", err);
                 if (window.showProfileToast) {
-                    window.showProfileToast("Failed to save skills. Please try again.", "error");
+                    window.showProfileToast(err.message || "Failed to save skills. Please try again.", "error");
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Save";
                 }
             }
-
-            closeSkillModal();
         });
     }
 

@@ -35,6 +35,7 @@ hyrrapp:
   jwt:
     secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351
     expiration-ms: 3600000
+    refresh-token-expiration-ms: 604800000
   admin:
     email: ""
     password: ""
@@ -54,6 +55,34 @@ hyrrapp:
       client-id: "test-ms-client-id"
       client-secret: "test-ms-client-secret"
 
+  automation:
+    enabled: true
+    poll-interval-ms: 60000
+    batch-size: 50
+    max-attempts: 3
+    retry-delay-seconds: 1
+    max-retry-delay-seconds: 5
+  websocket:
+    enabled: true
+    endpoint: /ws
+    heartbeat-server-interval: 10000
+    heartbeat-client-interval: 10000
+    max-text-message-size-bytes: 65536
+    max-binary-message-size-bytes: 65536
+    max-sessions-per-user: 5
+  services:
+    local-service-name: hirrapp-test-monolith
+    internal-service-key: test-internal-service-secret-key-min-32-chars
+    default-connect-timeout-ms: 3000
+    default-read-timeout-ms: 5000
+  gateway:
+    enabled: true
+    public-api-prefix: /api
+    strip-untrusted-headers: true
+    block-direct-internal-access: false
+    default-connect-timeout-ms: 3000
+    default-read-timeout-ms: 5000
+
 management:
   health:
     redis:
@@ -64,20 +93,3 @@ management:
     health:
       probes:
         enabled: true
-  automation:
-    enabled: true
-    poll-interval-ms: 60000
-    batch-size: 50
-    max-attempts: 3
-    retry-delay-seconds: 1
-    max-retry-delay-seconds: 5
-
-
-  websocket:
-    enabled: true
-    endpoint: /ws
-    heartbeat-server-interval: 10000
-    heartbeat-client-interval: 10000
-    max-text-message-size-bytes: 65536
-    max-binary-message-size-bytes: 65536
-    max-sessions-per-user: 5

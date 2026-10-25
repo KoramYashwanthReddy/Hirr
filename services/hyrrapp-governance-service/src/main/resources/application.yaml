@@ -1,0 +1,52 @@
+server:
+  port: ${GOVERNANCE_SERVICE_PORT:8092}
+  shutdown: graceful
+
+spring:
+  application:
+    name: hyrrapp-governance-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 25
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+hyrrapp:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+  services:
+    local-service-name: hyrrapp-governance-service
+    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    endpoints:
+      gateway:
+        baseUrl: ${GATEWAY_SERVICE_URL:http://localhost:8080}
+      identity:
+        baseUrl: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+      company:
+        baseUrl: ${COMPANY_SERVICE_URL:http://localhost:8086}
+  governance:
+    audit:
+      integrity-secret: ${AUDIT_INTEGRITY_SECRET:super-admin-canonical-audit-salt-key-enterprise-grade}

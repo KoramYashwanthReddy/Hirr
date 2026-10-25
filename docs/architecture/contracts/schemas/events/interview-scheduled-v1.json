@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hyrrapp.com/events/interview-scheduled-v1.json",
+  "title": "InterviewScheduledEvent",
+  "description": "Domain event published when a candidate interview round is booked",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "producer",
+    "tenantId",
+    "aggregateId",
+    "aggregateType",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "interview.scheduled"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "string",
+      "const": "hyrrapp-interview-service"
+    },
+    "tenantId": {
+      "type": "integer"
+    },
+    "correlationId": {
+      "type": "string"
+    },
+    "causationId": {
+      "type": "string"
+    },
+    "aggregateType": {
+      "type": "string",
+      "const": "Interview"
+    },
+    "aggregateId": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "interviewId",
+        "applicationId",
+        "candidateUserId",
+        "companyId",
+        "roundType",
+        "scheduledStartTime",
+        "scheduledEndTime",
+        "interviewerUserIds"
+      ],
+      "properties": {
+        "interviewId": {
+          "type": "integer"
+        },
+        "applicationId": {
+          "type": "integer"
+        },
+        "candidateUserId": {
+          "type": "integer"
+        },
+        "companyId": {
+          "type": "integer"
+        },
+        "roundType": {
+          "type": "string",
+          "enum": ["SCREENING", "TECHNICAL", "SYSTEM_DESIGN", "BEHAVIORAL", "LEADERSHIP", "FINAL_ROUND"]
+        },
+        "scheduledStartTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "scheduledEndTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "meetingUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "interviewerUserIds": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true
+}

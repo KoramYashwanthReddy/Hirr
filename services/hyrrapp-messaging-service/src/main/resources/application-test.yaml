@@ -1,0 +1,36 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: hyrrapp-messaging-service-test
+  datasource:
+    url: jdbc:h2:mem:messaging_test_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+hyrrapp:
+  services:
+    local-service-name: hirrapp-messaging-service
+    internal-service-key: test-internal-service-secret-key-min-32-chars
+  jwt:
+    secret: TEST_SECRET_KEY_FOR_JWT_VALIDATION_IN_TESTS_MUST_BE_MINIMUM_256_BITS_LONG!
+    issuer: hyrrapp-identity-service
+  websocket:
+    enabled: true
+    endpoint: /ws
+    heartbeat-server-interval: 5000
+    heartbeat-client-interval: 5000
+    max-text-message-size-bytes: 65536
+    max-binary-message-size-bytes: 65536
+    max-sessions-per-user: 5
+  inmail:
+    default-free-quota: 5
+    default-pro-quota: 30
+    default-expiry-days: 14

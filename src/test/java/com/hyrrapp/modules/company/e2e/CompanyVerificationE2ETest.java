@@ -19,6 +19,7 @@ import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -108,6 +109,12 @@ public class CompanyVerificationE2ETest {
     private UserRepository userRepository;
 
     @Autowired
+    private VerificationBulkOperationRepository bulkOperationRepository;
+
+    @Autowired
+    private VerificationBulkItemResultRepository bulkItemResultRepository;
+
+    @Autowired
     private CompanyVerificationSyncEventRepository syncEventRepository;
 
     private User companyOwnerA;
@@ -118,6 +125,16 @@ public class CompanyVerificationE2ETest {
     private Company companyB;
     private CompanyVerificationCase caseA;
     private CompanyVerificationCase caseB;
+
+    @AfterEach
+    void cleanupBulkOperations() {
+        if (complianceReviewer == null || complianceReviewer.getId() == null) return;
+        for (VerificationBulkOperation operation : bulkOperationRepository
+                .findByInitiatedBy_IdOrderByCreatedAtDesc(complianceReviewer.getId())) {
+            bulkItemResultRepository.deleteAll(bulkItemResultRepository.findByBulkOperationId(operation.getId()));
+            bulkOperationRepository.delete(operation);
+        }
+    }
 
     @BeforeEach
     public void setup() {

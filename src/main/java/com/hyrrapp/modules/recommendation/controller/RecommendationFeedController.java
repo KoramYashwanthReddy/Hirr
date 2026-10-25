@@ -118,6 +118,64 @@ public class RecommendationFeedController {
     }
 
     /**
+     * Module 26: Retrieve single personalized job recommendation with match evaluation.
+     */
+    @GetMapping("/jobs/{jobId:[0-9]+}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<JobRecommendationDto>> getRecommendedJobDetail(
+            @PathVariable Long jobId,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new com.hyrrapp.common.exception.ResourceNotFoundException("Job posting not found with id: " + jobId));
+
+        boolean isSaved = (principal != null) && persistenceService.isJobSaved(principal.getId(), jobId);
+
+        JobRecommendationDto dto = recommendationMapper.toJobRecommendationDto(
+                job,
+                88,
+                "Recommended based on your career interests and profile qualifications",
+                List.of("Matches your skills", "Aligned with career interests"),
+                Collections.emptyList(),
+                isSaved,
+                false
+        );
+        return ResponseEntity.ok(ApiResponse.success("Job recommendation detail retrieved successfully", dto));
+    }
+
+    /**
+     * Module 26: Submit recommendation feedback (RELEVANT, NOT_RELEVANT, NOT_INTERESTED, HIDDEN, ALREADY_APPLIED).
+     */
+    @PostMapping("/jobs/{jobId:[0-9]+}/feedback")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> submitJobRecommendationFeedback(
+            @PathVariable Long jobId,
+            @RequestBody(required = false) Map<String, String> payload,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        String feedbackTypeStr = (payload != null && payload.containsKey("feedbackType"))
+                ? payload.get("feedbackType") : "RELEVANT";
+        String reason = (payload != null) ? payload.get("reason") : null;
+
+        com.hyrrapp.modules.recommendation.dto.request.RecommendationFeedbackRequest request =
+                com.hyrrapp.modules.recommendation.dto.request.RecommendationFeedbackRequest.builder()
+                        .category(com.hyrrapp.modules.recommendation.enums.RecommendationCategory.JOBS)
+                        .targetId(jobId)
+                        .feedbackType(com.hyrrapp.modules.recommendation.enums.FeedbackType.valueOf(feedbackTypeStr.toUpperCase()))
+                        .reason(reason)
+                        .build();
+
+        com.hyrrapp.modules.recommendation.entity.RecommendationFeedback feedback =
+                persistenceService.recordFeedback(principal, request);
+
+        return ResponseEntity.ok(ApiResponse.success("Recommendation feedback submitted successfully", Map.of(
+                "jobId", jobId,
+                "feedbackId", feedback != null ? feedback.getId() : 0L,
+                "status", "RECORDED"
+        )));
+    }
+
+    /**
      * Module 31 / Module 05: Save / bookmark a job recommendation for the authenticated user.
      */
     @PostMapping("/jobs/{jobId}/save")

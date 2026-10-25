@@ -787,19 +787,19 @@ export function handleUmAction(actionType, targetUserId) {
     umActiveUserId = userId;
     umActiveUserObj = user;
 
+    if (user && (user.role === 'SUPER_ADMIN' || user.role === 'ROLE_SUPER_ADMIN')) {
+        if (actionType === 'toggle-status' || actionType === 'delete' || actionType === 'reset-pass') {
+            alert('Security Policy: Super Administrator accounts cannot be modified or reset by Administrators.');
+            return;
+        }
+    }
+
     if (actionType === 'view') {
         openUmViewDetail(userId);
     } else if (actionType === 'edit') {
         openUmEditModal(userId);
     } else if (actionType === 'login-as') {
-        (async () => {
-            try {
-                const res = await adminUsersApi.impersonateUser(userId);
-                alert((res && res.message) ? res.message : `Impersonation session initiated for ${user.name || user.email}!`);
-            } catch (err) {
-                alert('Error initiating impersonation: ' + (err.message || 'Server error'));
-            }
-        })();
+        alert('Security Policy: Impersonation sessions require Super Administrator privileges.');
     } else if (actionType === 'reset-pass') {
         setElementText('um-confirm-reset-name', user.name || user.email || `User #${userId}`);
         const customPass = document.getElementById('um-reset-custom-pass');

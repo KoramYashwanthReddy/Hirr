@@ -189,6 +189,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
                 .domain("acme-" + suffix + ".com")
                 .status("ACTIVE")
                 .verification("VERIFIED")
+                .verificationStatus("APPROVED")
                 .build());
 
         companyB = companyRepository.save(Company.builder()
@@ -196,6 +197,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
                 .domain("globex-" + suffix + ".com")
                 .status("ACTIVE")
                 .verification("VERIFIED")
+                .verificationStatus("APPROVED")
                 .build());
 
         // 2. Seed Users Across Platform Roles
@@ -376,6 +378,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
     void testWorkflow1_ScheduleInterviewFromApplication() throws Exception {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Principal Architect")
                 .status(ApplicationStatus.INTERVIEW)
@@ -470,6 +473,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
     void testWorkflow3_RescheduleInterviewWorkflow() throws Exception {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Staff Cloud Engineer")
                 .status(ApplicationStatus.INTERVIEW)
@@ -528,6 +532,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
     void testWorkflow4_CancelInterviewWorkflow() throws Exception {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Principal Security Engineer")
                 .status(ApplicationStatus.INTERVIEW)
@@ -617,6 +622,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
     void testWorkflow6_MultiParticipantSchedulingWithMeetingLink() throws Exception {
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Distinguished Engineer")
                 .status(ApplicationStatus.INTERVIEW)
@@ -674,6 +680,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
         // Attempt 1: Recruiter B attempts to schedule interview on Tenant A application
         JobApplication appA = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Lead Cloud Architect")
                 .status(ApplicationStatus.INTERVIEW)
@@ -856,6 +863,7 @@ public class CalendarModule18FinalAcceptanceAndUatTest {
         // 2. ICS Export for interview
         JobApplication app = jobApplicationRepository.save(JobApplication.builder()
                 .user(candidateUser)
+                .companyId(companyA.getId())
                 .companyName(companyA.getName())
                 .jobTitle("Principal Engineer")
                 .status(ApplicationStatus.INTERVIEW)

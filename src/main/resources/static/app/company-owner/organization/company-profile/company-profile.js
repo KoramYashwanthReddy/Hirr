@@ -600,6 +600,9 @@ async function handleSaveModal() {
                 if (gstin !== undefined) payload.taxIdEin = gstin;
                 if (postal !== undefined) payload.postalCode = postal;
                 if (address !== undefined) payload.address = address;
+            } else if (currentEditSection === 'careers') {
+                const headline = document.getElementById('modal-car-headline')?.value?.trim();
+                if (headline !== undefined) payload.tagline = headline;
             }
 
             if (Object.keys(payload).length > 0) {
@@ -642,13 +645,19 @@ async function loadCompanyProfile() {
             return;
         }
 
-        const userStr = localStorage.getItem('hyrrapp_user') || localStorage.getItem('user');
-        let companyId = null;
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                companyId = user.companyId || user.company_id;
-            } catch (ignore) {}
+        // Try active context from server
+        const ctxRes = await companyProfileApi.getActiveContext();
+        let companyId = ctxRes?.data?.activeCompanyId || ctxRes?.data?.companyId;
+
+        // Fallback to local user session if server context was null
+        if (!companyId) {
+            const userStr = localStorage.getItem('hyrrapp_user') || localStorage.getItem('user');
+            if (userStr) {
+                try {
+                    const user = JSON.parse(userStr);
+                    companyId = user.companyId || user.company_id;
+                } catch (ignore) {}
+            }
         }
 
         if (companyId) {
@@ -661,7 +670,7 @@ async function loadCompanyProfile() {
             }
         }
     } catch (e) {
-        console.warn('Company profile API error or offline mode:', e);
+        console.warn('Company profile API error:', e);
     }
 }
 
@@ -732,6 +741,26 @@ function bindProfileData(data) {
     if (data.name) {
         const nameEl = document.querySelector('.co-hero-name');
         if (nameEl) nameEl.textContent = data.name;
+    }
+
+    // Dynamic Verification Badge
+    const badgeEl = document.getElementById('co-hero-verification-badge');
+    if (badgeEl && data.verificationStatus) {
+        const status = (data.verificationStatus || '').toUpperCase();
+        badgeEl.className = 'co-badge-pill';
+        if (status === 'VERIFIED') {
+            badgeEl.classList.add('green');
+            badgeEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Verified Organization`;
+        } else if (status === 'PENDING' || status === 'SUBMITTED' || status === 'UNDER_REVIEW') {
+            badgeEl.classList.add('amber');
+            badgeEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Verification Pending`;
+        } else if (status === 'REJECTED') {
+            badgeEl.classList.add('red');
+            badgeEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Verification Rejected`;
+        } else {
+            badgeEl.classList.add('gray');
+            badgeEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Unverified Organization`;
+        }
     }
 
     if (data.description) {
@@ -868,6 +897,11 @@ function bindProfileData(data) {
         } else if (data.domain) {
             portalInput.value = `https://hyrrapp.com/careers/${data.domain}`;
         }
+    }
+
+    const careersHeadline = document.getElementById('val-careers-headline');
+    if (careersHeadline && data.tagline) {
+        careersHeadline.textContent = data.tagline;
     }
 
     // Social Links Tab (Tab 5)

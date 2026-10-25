@@ -1,4 +1,5 @@
 import { confirmDiscard } from '../discard-modal/discard-modal.js';
+import { profileApi } from '../profile.api.js';
 
 let isModalLoaded = false;
 
@@ -90,7 +91,7 @@ function bindTestScoreEvents() {
     const form = document.getElementById('form-test-score');
     if (form && !form.dataset.bound) {
         form.dataset.bound = 'true';
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const title = document.getElementById('ts-title')?.value.trim();
             const assoc = document.getElementById('ts-associated')?.value;
@@ -99,8 +100,47 @@ function bindTestScoreEvents() {
             const year = document.getElementById('ts-year')?.value;
             const desc = document.getElementById('ts-desc')?.value.trim();
 
-            console.log('[Test Score Modal] Submitted:', { title, assoc, score, month, year, desc });
-            closeTestScoreModal();
+            if (!title) {
+                if (window.showProfileToast) {
+                    window.showProfileToast('Test score title is required.', 'error');
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+
+            try {
+                const testDate = month && year ? `${month} ${year}` : (year || month || null);
+                await profileApi.saveTestScore({
+                    title: title,
+                    score: score,
+                    associatedWith: assoc,
+                    testDate: testDate,
+                    description: desc
+                });
+
+                if (window.refreshProfileData) {
+                    await window.refreshProfileData();
+                }
+                if (window.showProfileToast) {
+                    window.showProfileToast('Test score saved successfully!', 'success');
+                }
+                closeTestScoreModal();
+            } catch (err) {
+                console.error('[Test Score Modal] Failed to save test score:', err);
+                if (window.showProfileToast) {
+                    window.showProfileToast(err.message || 'Failed to save test score.', 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save';
+                }
+            }
         });
     }
 }

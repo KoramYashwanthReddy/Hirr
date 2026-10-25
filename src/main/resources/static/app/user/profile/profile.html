@@ -1221,23 +1221,16 @@
 
         <!-- 14. Enhance Profile AI Modal -->
         <div class="pf-modal-backdrop" id="modal-enhance">
-            <div class="pf-modal-container">
+            <div class="pf-modal-container" style="max-width: 580px;">
                 <div class="pf-modal-header">
-                    <h3>Profile Enhancement & AI Optimization ✨</h3>
+                    <h3>Profile Enhancement & Completion ✨</h3>
                     <button class="pf-modal-close-btn">&times;</button>
                 </div>
-                <div class="pf-modal-body">
-                    <div class="pf-enhance-item">
-                        <span class="pf-enhance-badge">85% Complete</span>
-                        <h4>Add recent certifications to reach 100%</h4>
-                        <p>Profiles with 2+ active cloud certifications receive 3.4x more recruiter messages.</p>
+                <div class="pf-modal-body" id="modal-enhance-body">
+                    <div id="enhance-content-container">
+                        <!-- Dynamically populated from /api/profile/completion -->
                     </div>
-                    <div class="pf-enhance-item">
-                        <span class="pf-enhance-badge green">Top Candidate</span>
-                        <h4>Your profile strength ranks in top 5%</h4>
-                        <p>Your Go & Distributed Systems experience matches high priority openings at Google & Stripe.</p>
-                    </div>
-                    <div class="pf-modal-footer">
+                    <div class="pf-modal-footer" style="margin-top: 16px;">
                         <button type="button" class="pf-btn pf-btn-primary modal-cancel-btn">Close</button>
                     </div>
                 </div>

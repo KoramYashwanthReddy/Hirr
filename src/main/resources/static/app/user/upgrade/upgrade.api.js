@@ -29,6 +29,104 @@ export const upgradeApi = {
         return { success: true, message: '7-Day Free Trial activated successfully!' };
     },
 
+    async getAvailablePlans(audience = 'INDIVIDUAL_USER') {
+        try {
+            const cleanAud = audience === 'COMPANY' ? 'ORGANIZATION' : 'INDIVIDUAL_USER';
+            const res = await fetchWithAuth(`/api/v1/plans?audience=${encodeURIComponent(cleanAud)}`);
+            if (res && res.ok) {
+                const json = await res.json();
+                if (json && json.data && Array.isArray(json.data) && json.data.length > 0) {
+                    return json.data;
+                }
+            }
+        } catch (e) {
+            console.warn('[UpgradeApi] Get available plans fetch error:', e);
+        }
+        return this.getDefaultFallbackPlans(audience);
+    },
+
+    getDefaultFallbackPlans(audience = 'INDIVIDUAL_USER') {
+        if (audience === 'COMPANY') {
+            return [
+                {
+                    id: 21,
+                    code: 'TEAM-STANDARD',
+                    name: 'Hiring Team Pro',
+                    description: 'Accelerate team recruiting with pooled candidate sourcing and pipeline collaboration.',
+                    price: 4999.00,
+                    numericPrice: 4999.00,
+                    billingCycle: 'MONTHLY',
+                    audience: 'ORGANIZATION',
+                    badge: 'TEAM CHOICE',
+                    features: [
+                        'Up to 5 Recruiting Seats included',
+                        'Shared ATS Candidate Pipeline & Notes',
+                        '100 Verified Direct Candidate Outreach / mo',
+                        'Team Activity & Sourcing Analytics',
+                        'Dedicated Company Branded Career Page'
+                    ]
+                },
+                {
+                    id: 22,
+                    code: 'ENTERPRISE-UNLIMITED',
+                    name: 'Enterprise Scale',
+                    description: 'Full custom workflow automation, unlimited seat scaling, and dedicated SLA.',
+                    price: 9999.00,
+                    numericPrice: 9999.00,
+                    billingCycle: 'MONTHLY',
+                    audience: 'ORGANIZATION',
+                    badge: 'ENTERPRISE',
+                    features: [
+                        'Unlimited Recruiter & Hiring Manager Seats',
+                        'Advanced Custom Screening Assessment Pipelines',
+                        'Custom ATS Webhook & HRIS Integrations',
+                        'SOC-2 Compliant Security & Audit Logs',
+                        'Dedicated Account Manager & 99.99% SLA'
+                    ]
+                }
+            ];
+        }
+
+        return [
+            {
+                id: 11,
+                code: 'PRO-413',
+                name: 'Career Pro',
+                description: 'Supercharge your job search with unlimited messaging, AI profile intelligence, and recruiter reach.',
+                price: 1876.20,
+                numericPrice: 1876.20,
+                billingCycle: 'MONTHLY',
+                audience: 'INDIVIDUAL_USER',
+                badge: 'RECOMMENDED',
+                features: [
+                    'Unlimited Recruiter InMail messaging',
+                    'See who viewed your profile in last 90 days',
+                    'AI-powered ATS Resume score & suggestions',
+                    'Applicant Insights & salary benchmark comparisons',
+                    'Instant verification badge on applicant list'
+                ]
+            },
+            {
+                id: 12,
+                code: 'EXECUTIVE-500',
+                name: 'Executive Elite',
+                description: 'Full-spectrum career dominance for executives, leaders, and high-impact specialists.',
+                price: 3499.00,
+                numericPrice: 3499.00,
+                billingCycle: 'MONTHLY',
+                audience: 'INDIVIDUAL_USER',
+                badge: 'ELITE',
+                features: [
+                    'All Career Pro privileges included',
+                    'Direct 1:1 Executive Talent Matchmaking',
+                    'Priority Applicant Placement on Top 1% Jobs',
+                    'Private salary negotiation advisory reports',
+                    'Dedicated VIP Concierge Support'
+                ]
+            }
+        ];
+    },
+
     async getBillingAccountOptions() {
         try {
             const res = await fetchWithAuth('/api/v1/billing/account/options');
@@ -42,18 +140,33 @@ export const upgradeApi = {
         return [];
     },
 
-    async previewCheckout(planId, billingInterval = 'MONTHLY', couponCode = '', billingAccountId = null, seatQuantity = 1) {
+    async previewCheckout(planIdOrPayload, billingInterval = 'MONTHLY', couponCode = '', billingAccountId = null, seatQuantity = 1) {
         try {
-            const res = await fetchWithAuth('/api/v1/billing/checkouts/preview', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    planId,
+            let payload;
+            if (typeof planIdOrPayload === 'object' && planIdOrPayload !== null) {
+                payload = {
+                    planId: planIdOrPayload.planId,
+                    planVersionId: planIdOrPayload.planVersionId || null,
+                    billingInterval: planIdOrPayload.billingInterval || 'MONTHLY',
+                    couponCode: planIdOrPayload.couponCode ? planIdOrPayload.couponCode.trim().toUpperCase() : null,
+                    billingAccountId: planIdOrPayload.billingAccountId || null,
+                    seatQuantity: planIdOrPayload.seatQuantity || 1,
+                    currency: planIdOrPayload.currency || 'INR'
+                };
+            } else {
+                payload = {
+                    planId: planIdOrPayload,
                     billingInterval,
                     couponCode: couponCode ? couponCode.trim().toUpperCase() : null,
                     billingAccountId,
                     seatQuantity: seatQuantity || 1
-                })
+                };
+            }
+
+            const res = await fetchWithAuth('/api/v1/billing/checkouts/preview', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
             });
             const json = await res.json();
             return json;
@@ -63,19 +176,35 @@ export const upgradeApi = {
         }
     },
 
-    async createCheckoutSession(planId, billingInterval = 'MONTHLY', couponCode = '', idempotencyKey = null, billingAccountId = null, seatQuantity = 1) {
+    async createCheckoutSession(planIdOrPayload, billingInterval = 'MONTHLY', couponCode = '', idempotencyKey = null, billingAccountId = null, seatQuantity = 1) {
         try {
-            const res = await fetchWithAuth('/api/v1/billing/checkouts', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    planId,
+            let payload;
+            if (typeof planIdOrPayload === 'object' && planIdOrPayload !== null) {
+                payload = {
+                    planId: planIdOrPayload.planId,
+                    planVersionId: planIdOrPayload.planVersionId || null,
+                    billingInterval: planIdOrPayload.billingInterval || 'MONTHLY',
+                    couponCode: planIdOrPayload.couponCode ? planIdOrPayload.couponCode.trim().toUpperCase() : null,
+                    billingAccountId: planIdOrPayload.billingAccountId || null,
+                    seatQuantity: planIdOrPayload.seatQuantity || 1,
+                    provider: planIdOrPayload.provider || 'RAZORPAY',
+                    idempotencyKey: planIdOrPayload.idempotencyKey || ('chk_' + Date.now())
+                };
+            } else {
+                payload = {
+                    planId: planIdOrPayload,
                     billingInterval,
                     couponCode: couponCode ? couponCode.trim().toUpperCase() : null,
                     billingAccountId,
                     seatQuantity: seatQuantity || 1,
                     idempotencyKey: idempotencyKey || ('chk_' + Date.now())
-                })
+                };
+            }
+
+            const res = await fetchWithAuth('/api/v1/billing/checkouts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
             });
             return await res.json();
         } catch (e) {
@@ -304,6 +433,22 @@ export const upgradeApi = {
         return { success: false, data: { enabled: false } };
     },
 
+    async resolveEntitlements(companyId, audience) {
+        try {
+            const params = new URLSearchParams();
+            if (companyId) params.append('companyId', companyId);
+            if (audience) params.append('audience', audience);
+            const query = params.toString() ? `?${params.toString()}` : '';
+            const res = await fetchWithAuth(`/api/v1/billing/entitlements/resolution${query}`);
+            if (res.ok) {
+                return await res.json();
+            }
+        } catch (e) {
+            console.warn('[UpgradeApi] Resolve entitlements error:', e);
+        }
+        return { success: false, data: null };
+    },
+
     async getRenewalSummary() {
         try {
             const res = await fetchWithAuth('/api/v1/billing/renewals/summary');
@@ -403,17 +548,47 @@ export const upgradeApi = {
         }
     },
 
-    async reverseCancellation() {
+    async getFeatureMatrix() {
         try {
-            const res = await fetchWithAuth('/api/v1/billing/subscriptions/lifecycle/cancel/reverse', {
-                method: 'POST'
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.message || 'Failed to reverse cancellation');
-            return data;
+            const res = await fetchWithAuth('/api/v1/billing/matrix');
+            if (res.ok) {
+                return await res.json();
+            }
         } catch (e) {
-            console.warn('[UpgradeApi] Reverse cancellation error:', e);
-            throw e;
+            console.warn('[UpgradeApi] Get feature matrix error:', e);
         }
+        return { success: false, data: [] };
+    },
+
+    async getRoleFeatureMatrix(role, companyRole = null, plan = 'free') {
+        try {
+            let url = `/api/v1/billing/matrix/role/${encodeURIComponent(role)}?plan=${encodeURIComponent(plan)}`;
+            if (companyRole) {
+                url += `&companyRole=${encodeURIComponent(companyRole)}`;
+            }
+            const res = await fetchWithAuth(url);
+            if (res.ok) {
+                return await res.json();
+            }
+        } catch (e) {
+            console.warn('[UpgradeApi] Get role feature matrix error:', e);
+        }
+        return { success: false, data: [] };
+    },
+
+    async evaluateFeatureAccess(featureCode, companyId = null, resourceOwnerId = null) {
+        try {
+            let url = `/api/v1/billing/matrix/evaluate?featureCode=${encodeURIComponent(featureCode)}`;
+            if (companyId) url += `&companyId=${encodeURIComponent(companyId)}`;
+            if (resourceOwnerId) url += `&resourceOwnerId=${encodeURIComponent(resourceOwnerId)}`;
+            const res = await fetchWithAuth(url);
+            if (res.ok) {
+                return await res.json();
+            }
+        } catch (e) {
+            console.warn('[UpgradeApi] Evaluate feature access error:', e);
+        }
+        return { success: false, data: { overallAllowed: false, errorCode: 'EVALUATION_ERROR' } };
     }
 };
+

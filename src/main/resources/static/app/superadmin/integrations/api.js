@@ -168,7 +168,6 @@ window.IntegrationsAPI = (function() {
         }
     ];
 
-    return {
         async fetchIntegrations() {
             try {
                 const res = await fetch(`${BASE_URL}`, { headers: getHeaders() });
@@ -177,6 +176,47 @@ window.IntegrationsAPI = (function() {
                 return data.data || defaultIntegrations;
             } catch (err) {
                 return defaultIntegrations;
+            }
+        },
+
+        async fetchInboundWebhooks(page = 0, size = 20, provider = '', status = '') {
+            try {
+                const params = new URLSearchParams({ page: String(page), size: String(size) });
+                if (provider) params.set('provider', provider);
+                if (status) params.set('status', status);
+                const res = await fetch(`/api/v1/integrations/webhooks/inbound/events?${params.toString()}`, { headers: getHeaders() });
+                if (!res.ok) throw new Error('Failed to fetch inbound webhooks');
+                const json = await res.json();
+                return json.data || { content: [] };
+            } catch (err) {
+                console.warn('Failed fetching inbound webhooks:', err);
+                return { content: [] };
+            }
+        },
+
+        async fetchInboundWebhookStats() {
+            try {
+                const res = await fetch('/api/v1/integrations/webhooks/inbound/stats', { headers: getHeaders() });
+                if (!res.ok) throw new Error('Failed to fetch webhook stats');
+                const json = await res.json();
+                return json.data || null;
+            } catch (err) {
+                console.warn('Failed fetching inbound webhook stats:', err);
+                return null;
+            }
+        },
+
+        async replayInboundWebhook(id) {
+            try {
+                const res = await fetch(`/api/v1/integrations/webhooks/inbound/events/${id}/replay`, {
+                    method: 'POST',
+                    headers: getHeaders()
+                });
+                if (!res.ok) throw new Error('Failed to replay inbound webhook');
+                return await res.json();
+            } catch (err) {
+                console.warn('Failed replaying inbound webhook:', err);
+                return null;
             }
         }
     };

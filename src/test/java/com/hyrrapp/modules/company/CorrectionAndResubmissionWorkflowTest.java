@@ -274,7 +274,7 @@ public class CorrectionAndResubmissionWorkflowTest {
         assertFalse(req.getReason().contains(complianceReviewer.getEmail()));
 
         // Ordinary recruiter without verification permissions cannot view corrections
-        assertThrows(com.hyrrapp.common.exception.UnauthorizedException.class, () ->
+        assertThrows(AccessDeniedException.class, () ->
                 contractService.getCorrectionRequirements(companyA.getId(), recruiterA.getEmail())
         );
 

@@ -1,0 +1,66 @@
+server:
+  port: ${JOBS_SERVICE_PORT:8093}
+  shutdown: graceful
+
+spring:
+  application:
+    name: hyrrapp-jobs-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  datasource:
+    url: ${JOBS_DB_URL:jdbc:h2:mem:jobs_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL}
+    driver-class-name: ${JOBS_DB_DRIVER:org.h2.Driver}
+    username: ${JOBS_DB_USERNAME:sa}
+    password: ${JOBS_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 3
+      connection-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 600000
+  jpa:
+    database-platform: ${JOBS_JPA_DIALECT:org.hibernate.dialect.H2Dialect}
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+
+hyrrapp:
+  services:
+    local-service-name: hirrapp-jobs-service
+    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    default-connect-timeout-ms: 3000
+    default-read-timeout-ms: 5000
+    endpoints:
+      gateway:
+        baseUrl: ${GATEWAY_URL:http://localhost:8080}
+      company:
+        baseUrl: ${COMPANY_SERVICE_URL:http://localhost:8086}
+      billing:
+        baseUrl: ${BILLING_SERVICE_URL:http://localhost:8083}
+      search:
+        baseUrl: ${SEARCH_SERVICE_URL:http://localhost:8088}
+      recommendation:
+        baseUrl: ${RECOMMENDATION_SERVICE_URL:http://localhost:8087}
+
+  jwt:
+    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    expiration-ms: 86400000

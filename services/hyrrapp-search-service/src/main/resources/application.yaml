@@ -1,0 +1,60 @@
+server:
+  port: ${SEARCH_SERVICE_PORT:8088}
+  shutdown: graceful
+
+spring:
+  application:
+    name: hyrrapp-search-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 25
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+hyrrapp:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+  services:
+    local-service-name: hyrrapp-search-service
+    internal-service-key: ${INTERNAL_SERVICE_KEY:internal-service-secret-key-min-32-chars-long}
+    endpoints:
+      gateway:
+        baseUrl: ${GATEWAY_SERVICE_URL:http://localhost:8080}
+      jobs:
+        baseUrl: ${JOBS_SERVICE_URL:http://localhost:8081}
+      company:
+        baseUrl: ${COMPANY_SERVICE_URL:http://localhost:8086}
+      profile:
+        baseUrl: ${PROFILE_SERVICE_URL:http://localhost:8085}
+  search:
+    cache-ttl-seconds: 300
+    max-page-size: 50
+    default-page-size: 20
+    elasticsearch:
+      enabled: ${ELASTICSEARCH_ENABLED:false}
+      hosts: ${ELASTICSEARCH_HOSTS:http://localhost:9200}
+      connection-timeout-ms: 3000
+      socket-timeout-ms: 5000

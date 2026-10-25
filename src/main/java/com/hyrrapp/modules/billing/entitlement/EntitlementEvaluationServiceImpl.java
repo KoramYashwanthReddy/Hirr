@@ -158,16 +158,37 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
             if (planOpt.isPresent()) {
                 SubscriptionPlanEntity plan = planOpt.get();
                 String code = plan.getCode() != null ? plan.getCode().toLowerCase() : "";
+                // Candidate Pro & Premium Features
+                if ("AI_RESUME_INSIGHTS".equals(normalizedCode) || "UNLIMITED_RECRUITER_MESSAGING".equals(normalizedCode)
+                        || "PROFILE_VIEW_INSIGHTS".equals(normalizedCode) || "RESUME_PARSING".equals(normalizedCode)) {
+                    return recordEntitlementCache(billingAccountId, normalizedCode, code.contains("pro") || code.contains("premium"));
+                }
+                if ("CAREER_COACH".equals(normalizedCode) || "DIRECT_HIRING_MANAGER_INTRO".equals(normalizedCode)
+                        || "PRIORITY_APPLICATION".equals(normalizedCode) || "PROFILE_ANALYTICS_ADVANCED".equals(normalizedCode)
+                        || "PROFILE_OPTIMIZATION_ADVANCED".equals(normalizedCode) || "PROFILE_INSIGHTS_EXTENDED".equals(normalizedCode)
+                        || "FEATURED_PROFILE_BADGE".equals(normalizedCode)) {
+                    return recordEntitlementCache(billingAccountId, normalizedCode, code.contains("premium"));
+                }
+                if ("BASIC_APPLICATIONS".equals(normalizedCode) || "PUBLIC_PROFILE".equals(normalizedCode)
+                        || "PROFILE_MANAGEMENT".equals(normalizedCode) || "PROFILE_ANALYTICS_BASIC".equals(normalizedCode)
+                        || "PROFILE_OPTIMIZATION_BASIC".equals(normalizedCode)) {
+                    return recordEntitlementCache(billingAccountId, normalizedCode, true);
+                }
+
                 if ("CANDIDATE_SEARCH".equals(normalizedCode)) {
                     return recordEntitlementCache(billingAccountId, normalizedCode, plan.getPrice() != null && plan.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0);
                 }
                 if ("AI_MATCHING".equals(normalizedCode) || "ADVANCED_ANALYTICS".equals(normalizedCode)
-                        || "CUSTOM_BRANDING".equals(normalizedCode) || "AUTOMATION_WORKFLOWS".equals(normalizedCode)
-                        || "RESUME_PARSING".equals(normalizedCode)) {
+                        || "COMPANY_ANALYTICS_ADVANCED".equals(normalizedCode) || "RECRUITER_DISCOVERY_ADVANCED".equals(normalizedCode)
+                        || "WORKSPACE_FEATURES_ADVANCED".equals(normalizedCode) || "BULK_MESSAGING".equals(normalizedCode)
+                        || "CUSTOM_BRANDING".equals(normalizedCode) || "AUTOMATION_WORKFLOWS".equals(normalizedCode)) {
                     return recordEntitlementCache(billingAccountId, normalizedCode, code.contains("enterprise") || code.contains("pro") || code.contains("business"));
                 }
-                if ("API_ACCESS".equals(normalizedCode) || "DEDICATED_SUPPORT".equals(normalizedCode)) {
+                if ("API_ACCESS".equals(normalizedCode) || "DEDICATED_SUPPORT".equals(normalizedCode) || "ATS_INTEGRATION".equals(normalizedCode)) {
                     return recordEntitlementCache(billingAccountId, normalizedCode, code.contains("enterprise"));
+                }
+                if ("INTERVIEW_EVALUATION".equals(normalizedCode)) {
+                    return recordEntitlementCache(billingAccountId, normalizedCode, true);
                 }
             }
         }
@@ -236,9 +257,24 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
             if (planOpt.isPresent()) {
                 String code = planOpt.get().getCode() != null ? planOpt.get().getCode().toLowerCase() : "";
                 if (code.contains("enterprise")) return -1L;
-                if ("JOB_POSTINGS".equals(normalizedCode)) return code.contains("pro") ? 50L : 15L;
-                if ("RECRUITER_SEATS".equals(normalizedCode)) return code.contains("pro") ? 10L : 3L;
-                if ("RESUME_EXPORTS".equals(normalizedCode)) return code.contains("pro") ? 50L : 15L;
+                if ("JOB_POSTINGS".equals(normalizedCode)) {
+                    if (code.contains("enterprise")) return -1L;
+                    if (code.contains("pro")) return 50L;
+                    if (code.contains("free")) return 5L;
+                    return 15L;
+                }
+                if ("RECRUITER_SEATS".equals(normalizedCode)) {
+                    if (code.contains("enterprise")) return -1L;
+                    if (code.contains("pro")) return 10L;
+                    if (code.contains("free")) return 1L;
+                    return 3L;
+                }
+                if ("RESUME_EXPORTS".equals(normalizedCode)) {
+                    if (code.contains("enterprise")) return -1L;
+                    if (code.contains("pro")) return 50L;
+                    if (code.contains("free")) return 2L;
+                    return 15L;
+                }
             }
         }
 
@@ -319,7 +355,7 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
         }
 
         // 2. Resolve & Authorize Billing Account
-        BillingAccountEntity account = resolveAndAuthorizeAccount(billingAccountId, companyId, actor);
+        BillingAccountEntity account = resolveAndAuthorizeAccount(billingAccountId, companyId, actor, normalizedCode);
         if (account == null) {
             EntitlementDecisionDto decision = EntitlementDecisionDto.denied(
                     normalizedCode, featureDisplayName, "TENANT_ACCESS_DENIED",
@@ -625,7 +661,15 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
 
         // Boolean capability fallback
         boolean allowed = false;
-        if ("CANDIDATE_SEARCH".equals(code)) {
+        if ("AI_RESUME_INSIGHTS".equals(code) || "UNLIMITED_RECRUITER_MESSAGING".equals(code)
+                || "PROFILE_VIEW_INSIGHTS".equals(code)) {
+            allowed = isPro || planCode.contains("premium");
+        } else if ("CAREER_COACH".equals(code) || "DIRECT_HIRING_MANAGER_INTRO".equals(code)
+                || "PRIORITY_APPLICATION".equals(code)) {
+            allowed = planCode.contains("premium");
+        } else if ("BASIC_APPLICATIONS".equals(code) || "PUBLIC_PROFILE".equals(code)) {
+            allowed = true;
+        } else if ("CANDIDATE_SEARCH".equals(code)) {
             allowed = planOpt.map(p -> p.getPrice() != null && p.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0).orElse(false);
         } else if ("AI_MATCHING".equals(code) || "ADVANCED_ANALYTICS".equals(code)
                 || "CUSTOM_BRANDING".equals(code) || "AUTOMATION_WORKFLOWS".equals(code)
@@ -650,7 +694,20 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
         }
     }
 
+    private boolean isCandidateFeature(String code) {
+        if (code == null) return false;
+        String c = code.trim().toUpperCase();
+        return c.equals("AI_RESUME_INSIGHTS") || c.equals("UNLIMITED_RECRUITER_MESSAGING")
+                || c.equals("PROFILE_VIEW_INSIGHTS") || c.equals("CAREER_COACH")
+                || c.equals("DIRECT_HIRING_MANAGER_INTRO") || c.equals("PRIORITY_APPLICATION")
+                || c.equals("BASIC_APPLICATIONS");
+    }
+
     private BillingAccountEntity resolveAndAuthorizeAccount(Long billingAccountId, Long companyId, User actor) {
+        return resolveAndAuthorizeAccount(billingAccountId, companyId, actor, null);
+    }
+
+    private BillingAccountEntity resolveAndAuthorizeAccount(Long billingAccountId, Long companyId, User actor, String featureCode) {
         if (billingAccountId != null) {
             Optional<BillingAccountEntity> accountOpt = billingAccountRepository.findById(billingAccountId);
             if (accountOpt.isEmpty()) return null;
@@ -696,6 +753,10 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
         }
 
         if (actor != null && actor.getId() != null) {
+            // If requested feature is specifically a candidate personal feature, route to individual account
+            if (isCandidateFeature(featureCode)) {
+                return billingAccountRepository.findByUserIdAndAccountType(actor.getId(), BillingAccountType.INDIVIDUAL).orElse(null);
+            }
             // Check if user has an active company membership first
             List<CompanyMember> memberships = companyMemberRepository.findByUserId(actor.getId());
             for (CompanyMember cm : memberships) {
@@ -804,17 +865,26 @@ public class EntitlementEvaluationServiceImpl implements EntitlementEvaluationSe
         Map<String, Boolean> capabilities = new LinkedHashMap<>();
         Map<String, Long> numericLimits = new LinkedHashMap<>();
 
-        List<String> standardFeatures = List.of(
+        List<String> featureKeys = audience == PlanAudience.INDIVIDUAL_USER
+                ? List.of(
+                "BASIC_APPLICATIONS", "PUBLIC_PROFILE", "AI_RESUME_INSIGHTS",
+                "UNLIMITED_RECRUITER_MESSAGING", "PROFILE_VIEW_INSIGHTS",
+                "CAREER_COACH", "DIRECT_HIRING_MANAGER_INTRO", "PRIORITY_APPLICATION", "RESUME_PARSING"
+        )
+                : List.of(
                 "CANDIDATE_SEARCH", "AI_MATCHING", "ADVANCED_ANALYTICS", "CUSTOM_BRANDING",
                 "API_ACCESS", "DEDICATED_SUPPORT", "AUTOMATION_WORKFLOWS", "RESUME_PARSING"
         );
-        for (String feat : standardFeatures) {
+
+        for (String feat : featureKeys) {
             capabilities.put(feat, hasCapability(billingAccountId, feat));
         }
 
-        List<String> standardLimits = List.of("JOB_POSTINGS", "RECRUITER_SEATS", "RESUME_EXPORTS");
-        for (String lim : standardLimits) {
-            numericLimits.put(lim, getNumericLimit(billingAccountId, lim));
+        if (audience != PlanAudience.INDIVIDUAL_USER) {
+            List<String> standardLimits = List.of("JOB_POSTINGS", "RECRUITER_SEATS", "RESUME_EXPORTS");
+            for (String lim : standardLimits) {
+                numericLimits.put(lim, getNumericLimit(billingAccountId, lim));
+            }
         }
 
         // Available Add-on Credits

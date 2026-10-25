@@ -432,7 +432,7 @@ class IntegrationConsentServiceTest {
         assertEquals(ConsentStatus.PENDING, result.getStatus());
         assertTrue(result.getGrantedScopes() == null || result.getGrantedScopes().isEmpty());
         assertEquals(Set.of("read:user", "repo"), result.getRequestedScopes());
-        verify(historyRepository).save(argThat(h -> "CONSENT_RENEWAL_SCOPE_EXPANSION".equals(h.getAction())));
+        verify(historyRepository).save(argThat(h -> "CONSENT_RENEWAL_EXPANSION".equals(h.getAction())));
     }
 
     // ─── evaluateInstanceConsent ───────────────────────────────────────────────
@@ -441,7 +441,7 @@ class IntegrationConsentServiceTest {
     @DisplayName("evaluateInstanceConsent returns unauthorized when no active approved consent exists")
     void testEvaluateInstanceConsentNoActiveConsent() {
         when(instanceRepository.findById(100L)).thenReturn(Optional.of(companyInstance));
-        when(companyMemberRepository.findByUserIdAndCompanyId(2L, 50L)).thenReturn(Optional.of(activeAdminMember));
+        when(authorizationService.canAccessScope(companyAdminPrincipal, IntegrationScope.COMPANY, 50L)).thenReturn(true);
         when(consentRepository.findActiveApprovedByInstanceId(eq(100L), any(LocalDateTime.class)))
                 .thenReturn(List.of());
         when(consentRepository.findPendingByInstanceId(100L)).thenReturn(List.of());

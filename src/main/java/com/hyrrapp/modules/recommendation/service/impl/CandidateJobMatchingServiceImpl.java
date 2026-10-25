@@ -73,6 +73,13 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
     private final RedisKeyService redisKeyService;
     private final CacheInvalidationService cacheInvalidationService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository userProfilePrivacyRepository;
+
+    public void setUserProfilePrivacyRepository(com.hyrrapp.modules.user.repository.UserProfilePrivacyRepository repo) {
+        this.userProfilePrivacyRepository = repo;
+    }
+
     private static final long CACHE_TTL_SECONDS = 3600; // 60 minutes
     private static final Pattern DELIMITER_PATTERN = Pattern.compile("[,;|•\n]+");
 
@@ -181,6 +188,16 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
         Optional<UserProfile> profileOpt = userProfileRepository.findByUserId(candidateId);
         if (profileOpt.isPresent() && !Boolean.TRUE.equals(profileOpt.get().getPublicVisibility())) {
             throw new ResourceNotFoundException("Candidate profile visibility is restricted");
+        }
+
+        if (userProfilePrivacyRepository != null) {
+            var privOpt = userProfilePrivacyRepository.findByUserId(candidateId);
+            if (privOpt.isPresent()) {
+                var privacy = privOpt.get();
+                if (privacy.getVisibilityMode() == com.hyrrapp.modules.user.entity.ProfileVisibilityMode.PRIVATE || !privacy.isRecruiterSignal()) {
+                    throw new ResourceNotFoundException("Candidate profile visibility is restricted");
+                }
+            }
         }
 
         List<UserSkill> skills = userSkillRepository.findByUserIdWithSkill(candidateId);

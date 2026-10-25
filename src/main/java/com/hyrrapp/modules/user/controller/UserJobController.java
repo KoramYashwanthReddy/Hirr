@@ -1,30 +1,102 @@
 package com.hyrrapp.modules.user.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.common.api.PageResponse;
+import com.hyrrapp.modules.application.dto.JobApplicationResponse;
+import com.hyrrapp.modules.application.dto.JobApplicationSubmissionRequest;
+import com.hyrrapp.modules.application.service.JobApplicationService;
+import com.hyrrapp.modules.company.service.IdempotencyService;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
+import com.hyrrapp.modules.search.dto.JobSearchFilterSummaryDto;
+import com.hyrrapp.modules.search.dto.JobSearchResultDto;
+import com.hyrrapp.modules.search.dto.JobSearchSuggestionDto;
+import com.hyrrapp.modules.search.service.JobSearchService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import com.hyrrapp.modules.user.dto.TopCompanyResponse;
 
+import com.hyrrapp.common.versioning.ApiDeprecated;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @RestController
+@Slf4j
 @RequestMapping("/api/jobs")
+@ApiDeprecated(since = "2026-10-01", sunset = "Wed, 30 Jun 2027 00:00:00 GMT", successor = "/api/v1/jobs", docUrl = "https://hyrrapp.com/docs/api-governance/migration")
 @RequiredArgsConstructor
 public class UserJobController {
 
     private final JobPostingRepository jobPostingRepository;
+    private final JobApplicationService jobApplicationService;
+    private final JobSearchService jobSearchService;
+    private final IdempotencyService idempotencyService;
+    private final ObjectMapper objectMapper;
+
+    @PostMapping("/{id}/apply")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> applyForJob(
+            @PathVariable Long id,
+            @RequestBody(required = false) JobApplicationSubmissionRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        JobApplicationSubmissionRequest subRequest =
+                request != null ? request : new JobApplicationSubmissionRequest();
+        String actorEmail = userPrincipal.getUsername();
+        String operationType = "JOB_APPLICATION_SUBMISSION";
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            java.util.Optional<IdempotencyService.IdempotencyExecutionResult> cached = idempotencyService
+                    .startOrCheckOperation(idempotencyKey, operationType, actorEmail,
+                            java.util.Map.of("jobId", id, "request", subRequest));
+            if (cached.isPresent()) {
+                try {
+                    JobApplicationResponse cachedResponse = objectMapper.readValue(
+                            cached.get().getResponsePayload(), JobApplicationResponse.class);
+                    return ResponseEntity.status(cached.get().getStatusCode() != null
+                                    ? cached.get().getStatusCode() : HttpStatus.CREATED.value())
+                            .body(ApiResponse.success("Application submitted successfully", cachedResponse));
+                } catch (Exception ex) {
+                    // The durable submission ledger remains authoritative if
+                    // the cached response cannot be parsed.
+                    log.warn("Could not parse cached job application response for actor {}", actorEmail, ex);
+                }
+            }
+        }
+        JobApplicationResponse response;
+        try {
+            response = jobApplicationService.applyForJob(id, subRequest, actorEmail, idempotencyKey);
+        } catch (RuntimeException ex) {
+            if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+                idempotencyService.failOperation(idempotencyKey, operationType, actorEmail, ex.getMessage());
+            }
+            throw ex;
+        }
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            try {
+                idempotencyService.completeOperation(idempotencyKey, operationType, actorEmail, response,
+                        HttpStatus.CREATED.value(), String.valueOf(response.getId()));
+            } catch (RuntimeException ex) {
+                // The application and durable ledger have committed; retrying
+                // the request cannot increment the count again.
+                log.error("Could not cache completed job application idempotency response for actor {}", actorEmail, ex);
+            }
+        }
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Application submitted successfully", response));
+    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<JobPosting>>> searchJobs(
@@ -130,5 +202,56 @@ public class UserJobController {
         stats.put("activeJobs", activeJobs);
 
         return ResponseEntity.ok(ApiResponse.success("Job statistics retrieved successfully", stats));
+    }
+
+    @GetMapping("/search/filters")
+    public ResponseEntity<ApiResponse<JobSearchFilterSummaryDto>> getFilterSummary(
+            @RequestParam(required = false) Long companyId) {
+        JobSearchFilterSummaryDto summary = jobSearchService.getFilterSummary(companyId);
+        return ResponseEntity.ok(ApiResponse.success("Search filter facets retrieved successfully", summary));
+    }
+
+    @GetMapping("/search/suggestions")
+    public ResponseEntity<ApiResponse<List<JobSearchSuggestionDto>>> getSuggestions(
+            @RequestParam(required = false, defaultValue = "", name = "q") String q,
+            @RequestParam(required = false, defaultValue = "", name = "query") String query,
+            @RequestParam(required = false, defaultValue = "10") int limit) {
+        String searchTerm = (q != null && !q.isBlank()) ? q : query;
+        List<JobSearchSuggestionDto> suggestions = jobSearchService.getSuggestions(searchTerm, limit);
+        return ResponseEntity.ok(ApiResponse.success("Search suggestions retrieved successfully", suggestions));
+    }
+
+    @PostMapping("/{id:[0-9]+}/save")
+    public ResponseEntity<ApiResponse<Boolean>> saveJob(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        if (userPrincipal == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication required to save jobs");
+        }
+        boolean saved = jobSearchService.saveJob(id, userPrincipal.getId());
+        return ResponseEntity.ok(ApiResponse.success(saved ? "Job saved successfully" : "Job was already saved", saved));
+    }
+
+    @DeleteMapping("/{id:[0-9]+}/save")
+    public ResponseEntity<ApiResponse<Boolean>> unsaveJob(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        if (userPrincipal == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication required to unsave jobs");
+        }
+        boolean unsaved = jobSearchService.unsaveJob(id, userPrincipal.getId());
+        return ResponseEntity.ok(ApiResponse.success(unsaved ? "Job unsaved successfully" : "Job was not saved", unsaved));
+    }
+
+    @GetMapping("/saved")
+    public ResponseEntity<ApiResponse<PageResponse<JobSearchResultDto>>> getSavedJobs(
+            @RequestParam(required = false, defaultValue = "0") int page,
+            @RequestParam(required = false, defaultValue = "20") int size,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        if (userPrincipal == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication required to view saved jobs");
+        }
+        PageResponse<JobSearchResultDto> savedJobs = jobSearchService.getSavedJobs(userPrincipal.getId(), page, size);
+        return ResponseEntity.ok(ApiResponse.success("Saved jobs retrieved successfully", savedJobs));
     }
 }

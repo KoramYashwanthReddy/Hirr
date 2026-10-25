@@ -290,7 +290,6 @@ class FeatureDependencyServiceTest {
 
         when(featureFlagRepository.findById(3L)).thenReturn(Optional.of(flagC));
         when(featureFlagRepository.findById(1L)).thenReturn(Optional.of(flagA));
-        when(featureFlagRepository.findById(2L)).thenReturn(Optional.of(flagB));
         when(dependencyRepository.findByDependentFlagIdAndRequiredFlagId(3L, 1L)).thenReturn(Optional.empty());
 
         FeatureFlagDependency depAtoB = FeatureFlagDependency.builder()

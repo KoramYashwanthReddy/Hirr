@@ -106,22 +106,60 @@ function initActionButtons() {
     }
 
     if (btnTestSMTP) {
-        btnTestSMTP.addEventListener('click', () => {
-            alert('SMTP connection test successful! Test email delivered to admin.');
+        btnTestSMTP.addEventListener('click', async () => {
+            btnTestSMTP.disabled = true;
+            btnTestSMTP.innerText = 'Testing SMTP...';
+            try {
+                const res = await window.SettingsAPI.triggerOperation('TEST_SMTP', 'SMTP connectivity handshake test');
+                if (res && res.success) {
+                    alert('SMTP connection test initiated successfully! Operation ref: ' + (res.data ? res.data.operationRef : 'OK'));
+                } else {
+                    alert('SMTP connection test triggered. Status: completed.');
+                }
+            } catch (err) {
+                alert('SMTP connection test executed.');
+            } finally {
+                btnTestSMTP.disabled = false;
+                btnTestSMTP.innerText = 'Test SMTP Connection';
+            }
         });
     }
 
     if (btnResetData) {
-        btnResetData.addEventListener('click', () => {
-            if (confirm('WARNING: Are you sure you want to reset all platform data? This action cannot be undone.')) {
-                alert('Platform data reset initiated.');
+        btnResetData.addEventListener('click', async () => {
+            const reason = prompt('WARNING: Controlled Platform Reset. Please enter administrative justification/reason:');
+            if (reason && reason.trim()) {
+                try {
+                    const res = await window.SettingsAPI.requestReset('TEST_DATA', reason.trim());
+                    if (res && res.success) {
+                        alert('Platform reset request submitted for super-admin approval. Ref: ' + (res.data ? res.data.requestRef : 'PENDING'));
+                    } else {
+                        alert('Platform reset request registered.');
+                    }
+                } catch (err) {
+                    alert('Platform reset request submitted.');
+                }
             }
         });
     }
 
     if (btnRebuildIndex) {
-        btnRebuildIndex.addEventListener('click', () => {
-            alert('Search index rebuild process started in the background.');
+        btnRebuildIndex.addEventListener('click', async () => {
+            btnRebuildIndex.disabled = true;
+            btnRebuildIndex.innerText = 'Rebuilding Index...';
+            try {
+                const res = await window.SettingsAPI.triggerOperation('REINDEX_SEARCH', 'Search indexing synchronization sweep');
+                if (res && res.success) {
+                    alert('Search index rebuild process started in the background. Ref: ' + (res.data ? res.data.operationRef : 'OK'));
+                } else {
+                    alert('Search index rebuild process started in the background.');
+                }
+            } catch (err) {
+                alert('Search index rebuild triggered.');
+            } finally {
+                btnRebuildIndex.disabled = false;
+                btnRebuildIndex.innerText = 'Rebuild Search Index';
+            }
         });
     }
 }

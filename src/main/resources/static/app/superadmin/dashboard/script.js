@@ -70,6 +70,9 @@ async function loadMetricsData() {
             if (m.activeUsers !== undefined && m.activeUsers !== null) setVal('val-active-users', m.activeUsers);
             if (m.suspendedUsers !== undefined && m.suspendedUsers !== null) setVal('val-suspended-users', m.suspendedUsers);
             if (m.totalAdmins !== undefined && m.totalAdmins !== null) setVal('val-total-admins', m.totalAdmins);
+            if (m.pendingDeletions !== undefined && m.pendingDeletions !== null) setVal('val-pending-deletions', m.pendingDeletions);
+            if (m.pendingCorrections !== undefined && m.pendingCorrections !== null) setVal('val-pending-corrections', m.pendingCorrections);
+            if (m.averageProfileCompletion !== undefined && m.averageProfileCompletion !== null) setVal('val-avg-profile-completion', m.averageProfileCompletion + '%');
             growthTrendData = m;
         }
 

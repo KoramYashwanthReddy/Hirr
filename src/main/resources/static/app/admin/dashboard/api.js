@@ -19,6 +19,9 @@ export const adminDashboardApi = {
         } catch (e) {
             return null;
         }
+    },
+    async getProfileHealthAnalytics() {
+        return await apiClient.request('/api/v1/admin/analytics/profile-health', { method: 'GET' });
     }
 };
 

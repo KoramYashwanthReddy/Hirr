@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hirrapp-backend-pdb
+  namespace: hirrapp
+  labels:
+    app.kubernetes.io/name: hirrapp-backend
+    app.kubernetes.io/part-of: hirrapp
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hirrapp-backend

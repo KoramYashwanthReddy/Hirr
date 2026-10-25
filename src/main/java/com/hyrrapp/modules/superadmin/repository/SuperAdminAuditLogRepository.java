@@ -9,11 +9,22 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SuperAdminAuditLogRepository extends JpaRepository<SuperAdminAuditLog, Long> {
 
     Page<SuperAdminAuditLog> findAllByOrderByTimestampDesc(Pageable pageable);
+
+    Optional<SuperAdminAuditLog> findTopByOrderByTimestampDesc();
+
+    Optional<SuperAdminAuditLog> findByEventRef(String eventRef);
+
+    List<SuperAdminAuditLog> findByCorrelationIdOrderByTimestampDesc(String correlationId);
+
+    List<SuperAdminAuditLog> findByTenantIdOrderByTimestampDesc(Long tenantId);
+
+    Page<SuperAdminAuditLog> findByTenantIdOrderByTimestampDesc(Long tenantId, Pageable pageable);
 
     List<SuperAdminAuditLog> findTop5ByTargetIdOrderByTimestampDesc(Long targetId);
 

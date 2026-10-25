@@ -270,6 +270,19 @@ function bindProjectEvents() {
             const projectUrl = document.getElementById("prj-url")?.value.trim() || "";
             const description = document.getElementById("prj-desc")?.value.trim() || "";
 
+            if (!currentlyWorking && startYear && endYear && parseInt(endYear, 10) < parseInt(startYear, 10)) {
+                if (window.showProfileToast) {
+                    window.showProfileToast("End year cannot be earlier than start year.", "error");
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Saving...";
+            }
+
             try {
                 await profileApi.saveProject({
                     name: nameVal,
@@ -290,14 +303,18 @@ function bindProjectEvents() {
                 if (window.showProfileToast) {
                     window.showProfileToast("Project saved successfully!", "success");
                 }
+                closeProjectModal();
             } catch (err) {
                 console.error("[Project Modal] Failed to save project:", err);
                 if (window.showProfileToast) {
-                    window.showProfileToast("Failed to save project. Please try again.", "error");
+                    window.showProfileToast(err.message || "Failed to save project. Please try again.", "error");
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Save";
                 }
             }
-
-            closeProjectModal();
         });
     }
 }

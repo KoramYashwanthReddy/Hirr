@@ -45,6 +45,28 @@ export const candidatesApi = {
     },
 
     /**
+     * Retrieves ranked, compatible candidate talent pool for a specific requisition.
+     */
+    async getRecommendedCandidatesForJob(jobId, params = {}) {
+        try {
+            const cleanParams = {};
+            for (const [key, value] of Object.entries(params)) {
+                if (value !== undefined && value !== null && value !== '') {
+                    cleanParams[key] = value;
+                }
+            }
+            const query = new URLSearchParams(cleanParams).toString();
+            const url = `/api/v1/jobs/${jobId}/recommended-candidates${query ? '?' + query : ''}`;
+            const res = await apiClient.request(url);
+            if (res && res.data) return res.data;
+            return res;
+        } catch (e) {
+            console.error(`Failed to get recommended candidates for job #${jobId}:`, e);
+            throw e;
+        }
+    },
+
+    /**
      * Retrieves an in-depth compatibility and profile breakdown for a specific candidate.
      */
     async getCandidateDetail(candidateId, jobId = null) {

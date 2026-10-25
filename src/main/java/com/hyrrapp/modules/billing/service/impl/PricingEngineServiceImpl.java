@@ -202,6 +202,10 @@ public class PricingEngineServiceImpl implements PricingEngineService {
     @Override
     @Transactional
     public void activateScheduledPrices(LocalDateTime now) {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            return;
+        }
+
         List<PlanPriceHistoryEntity> dueScheduled = priceHistoryRepository
                 .findByStatusAndEffectiveStartDateLessThanEqual(PriceStatus.SCHEDULED, now);
 
@@ -260,8 +264,17 @@ public class PricingEngineServiceImpl implements PricingEngineService {
                 .updatedBy(plan.getUpdatedBy() != null ? plan.getUpdatedBy() : "system")
                 .build();
 
-        PlanPriceHistoryEntity saved = priceHistoryRepository.save(baseline);
-        return mapToSnapshot(saved, evalTime);
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            return mapToSnapshot(baseline, evalTime);
+        }
+
+        try {
+            PlanPriceHistoryEntity saved = priceHistoryRepository.save(baseline);
+            return mapToSnapshot(saved, evalTime);
+        } catch (Exception ex) {
+            log.warn("Could not persist bootstrapped baseline price entity: {}", ex.getMessage());
+            return mapToSnapshot(baseline, evalTime);
+        }
     }
 
     private String validateAndNormalizeCurrency(String currency) {

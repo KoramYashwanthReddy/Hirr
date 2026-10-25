@@ -1,4 +1,5 @@
 import { confirmDiscard } from '../discard-modal/discard-modal.js';
+import { profileApi } from '../profile.api.js';
 
 let isModalLoaded = false;
 let hnrMediaFiles = [];
@@ -170,7 +171,7 @@ function bindHonorEvents() {
     const form = document.getElementById('form-honor');
     if (form && !form.dataset.bound) {
         form.dataset.bound = 'true';
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const title = document.getElementById('hnr-title')?.value.trim();
             const assoc = document.getElementById('hnr-associated')?.value;
@@ -179,8 +180,47 @@ function bindHonorEvents() {
             const year = document.getElementById('hnr-year')?.value;
             const desc = document.getElementById('hnr-desc')?.value.trim();
 
-            console.log('[Honor Modal] Submitted:', { title, assoc, issuer, month, year, desc, media: hnrMediaFiles });
-            closeHonorModal();
+            if (!title) {
+                if (window.showProfileToast) {
+                    window.showProfileToast('Honor title is required.', 'error');
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+
+            try {
+                const issueDate = month && year ? `${month} ${year}` : (year || month || null);
+                await profileApi.saveHonor({
+                    title: title,
+                    associatedWith: assoc,
+                    issuer: issuer,
+                    issueDate: issueDate,
+                    description: desc
+                });
+
+                if (window.refreshProfileData) {
+                    await window.refreshProfileData();
+                }
+                if (window.showProfileToast) {
+                    window.showProfileToast('Honor saved successfully!', 'success');
+                }
+                closeHonorModal();
+            } catch (err) {
+                console.error('[Honor Modal] Failed to save honor:', err);
+                if (window.showProfileToast) {
+                    window.showProfileToast(err.message || 'Failed to save honor.', 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save';
+                }
+            }
         });
     }
 }

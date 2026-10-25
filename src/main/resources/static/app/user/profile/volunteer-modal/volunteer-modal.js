@@ -1,4 +1,5 @@
 import { confirmDiscard } from '../discard-modal/discard-modal.js';
+import { profileApi } from '../profile.api.js';
 
 let isModalLoaded = false;
 let volMediaFiles = [];
@@ -160,15 +161,52 @@ function bindVolunteerEvents() {
     const form = document.getElementById('form-volunteer');
     if (form && !form.dataset.bound) {
         form.dataset.bound = 'true';
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const org = document.getElementById('vol-org')?.value.trim();
             const role = document.getElementById('vol-role')?.value.trim();
             const cause = document.getElementById('vol-cause')?.value;
             const desc = document.getElementById('vol-desc')?.value.trim();
 
-            console.log('[Volunteer Modal] Submitted:', { org, role, cause, desc, media: volMediaFiles });
-            closeVolunteerModal();
+            if (!org) {
+                if (window.showProfileToast) {
+                    window.showProfileToast("Organization is required.", "error");
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+
+            try {
+                await profileApi.saveVolunteer({
+                    organization: org,
+                    role: role,
+                    cause: cause,
+                    description: desc
+                });
+
+                if (window.refreshProfileData) {
+                    await window.refreshProfileData();
+                }
+                if (window.showProfileToast) {
+                    window.showProfileToast('Volunteer experience saved successfully!', 'success');
+                }
+                closeVolunteerModal();
+            } catch (err) {
+                console.error('[Volunteer Modal] Failed to save volunteer:', err);
+                if (window.showProfileToast) {
+                    window.showProfileToast(err.message || 'Failed to save volunteer experience.', 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save';
+                }
+            }
         });
     }
 }

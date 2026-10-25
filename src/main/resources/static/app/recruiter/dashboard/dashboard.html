@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="/css/variables.css">
     <link rel="stylesheet" href="/app/recruiter/layout/sidebar/sidebar.css">
     <link rel="stylesheet" href="/app/recruiter/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/css/entitlement.css">
     <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
@@ -41,6 +42,21 @@
                     <div>
                         <h1 class="rc-page-title">Good morning, <span id="dash-greeting-name">Koram</span>! 👋</h1>
                         <p class="rc-page-subtitle">Here's what's happening across your recruitment pipeline today.</p>
+                    </div>
+                    <div id="rc-plan-badge-container" style="display: flex; align-items: center; gap: 8px;"></div>
+                </div>
+
+                <!-- Recruiter Workspace Capacity & Quota Bar -->
+                <div class="rc-kpi-card entitlement-quota-card" id="rc-quota-card" style="margin-bottom: 20px; display: none; padding: 16px 20px;">
+                    <div class="entitlement-quota-header" style="margin-bottom: 10px;">
+                        <span class="entitlement-quota-title" style="font-size: 0.92rem;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                            Workspace Quotas &amp; Plan Capacity
+                        </span>
+                        <span id="rc-plan-label" style="font-size: 0.75rem; font-weight: 700; color: #64748B; text-transform: uppercase;">FREE TIER</span>
+                    </div>
+                    <div id="rc-quota-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+                        <!-- Dynamic quota items -->
                     </div>
                 </div>
 

@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="/app/user/style.css">
     <link rel="stylesheet" href="/app/user/layout/topbar/topbar.css">
     <link rel="stylesheet" href="/app/user/layout/footer/footer.css">
-    <link rel="stylesheet" href="upgrade.css">
+    <link rel="stylesheet" href="upgrade.css?v=20261020_10">
 </head>
 <body class="upg-body">
 
@@ -264,10 +264,17 @@
             <!-- MODAL HEADER -->
             <div class="upg-modal-header">
                 <div class="upg-modal-title-row">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="#0A66C2" stroke="#0A66C2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    <h3 id="modal-plan-title">Subscription Checkout</h3>
+                    <div class="upg-modal-icon-badge">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </div>
+                    <div>
+                        <h3 id="modal-plan-title">Subscription Checkout</h3>
+                        <span class="upg-modal-subtitle">Secure checkout & instant activation</span>
+                    </div>
                 </div>
-                <button type="button" class="upg-modal-close-btn" onclick="window.closeCheckoutModal()" aria-label="Close checkout">&times;</button>
+                <button type="button" class="upg-modal-close-btn" onclick="window.closeCheckoutModal()" aria-label="Close checkout">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
 
             <!-- ============================================================= -->
@@ -278,20 +285,31 @@
                     
                     <!-- Billing Account Selector -->
                     <div class="upg-form-section">
-                        <label class="upg-form-label" for="upg-account-select">Billing Account</label>
-                        <select id="upg-account-select" class="upg-select-control" onchange="window.onBillingAccountChange()">
-                            <option value="">Loading eligible billing accounts...</option>
-                        </select>
-                        <div class="upg-form-hint" id="upg-account-hint">Invoices will be issued to this billing account.</div>
+                        <label class="upg-form-label" for="upg-account-select">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span>Billing Account</span>
+                        </label>
+                        <div class="upg-select-wrapper">
+                            <select id="upg-account-select" class="upg-select-control" onchange="window.onBillingAccountChange()">
+                                <option value="">Loading eligible billing accounts...</option>
+                            </select>
+                            <svg class="upg-select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                        <div class="upg-form-hint" id="upg-account-hint">Invoices and tax receipts will be issued to this billing entity.</div>
                     </div>
 
                     <!-- Company Seats Stepper (Visible for Company audience) -->
                     <div class="upg-form-section" id="upg-seats-section" style="display: none;">
-                        <label class="upg-form-label">Team Seats Allocation</label>
-                        <div class="upg-seats-stepper">
-                            <button type="button" class="upg-seat-btn" onclick="window.adjustSeats(-1)" aria-label="Decrease seats">&minus;</button>
-                            <input type="number" id="upg-seat-input" class="upg-seat-input" value="1" min="1" max="100" onchange="window.onSeatQuantityChange()">
-                            <button type="button" class="upg-seat-btn" onclick="window.adjustSeats(1)" aria-label="Increase seats">&plus;</button>
+                        <label class="upg-form-label">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <span>Team Member Seats</span>
+                        </label>
+                        <div class="upg-seats-row">
+                            <div class="upg-seats-stepper">
+                                <button type="button" class="upg-seat-btn" onclick="window.adjustSeats(-1)" aria-label="Decrease seats">&minus;</button>
+                                <input type="number" id="upg-seat-input" class="upg-seat-input" value="1" min="1" max="100" onchange="window.onSeatQuantityChange(this.value)">
+                                <button type="button" class="upg-seat-btn" onclick="window.adjustSeats(1)" aria-label="Increase seats">&plus;</button>
+                            </div>
                             <span class="upg-seat-unit-label" id="upg-seat-summary">1 seat included</span>
                         </div>
                     </div>
@@ -299,66 +317,88 @@
                     <!-- Authoritative Breakdown Card -->
                     <div class="upg-summary-card">
                         <div class="upg-summary-header">
-                            <div>
-                                <span class="upg-badge-pill" id="modal-plan-badge">PLAN</span>
-                                <strong id="modal-plan-name" style="font-size: 1rem; color: #0F172A; display: block; margin-top: 4px;">Selected Plan</strong>
+                            <div class="upg-summary-plan-meta">
+                                <span class="upg-badge-pill" id="modal-plan-badge">CAREER PRO</span>
+                                <h4 id="modal-plan-name" class="upg-plan-headline">Career Pro Plan</h4>
                             </div>
-                            <span class="upg-interval-badge" id="modal-interval-pill">Monthly</span>
+                            <span class="upg-interval-badge" id="modal-interval-pill">Monthly Billing</span>
                         </div>
 
                         <div class="upg-breakdown-table">
                             <div class="upg-breakdown-row">
                                 <span class="label">Base Plan Subtotal</span>
-                                <span class="val" id="modal-base-amount">₹0.00</span>
+                                <span class="val font-mono" id="modal-base-amount">₹1,590.00</span>
                             </div>
                             <div class="upg-breakdown-row" id="row-seat-addon" style="display: none;">
                                 <span class="label" id="label-seat-addon">Additional Team Seats</span>
-                                <span class="val" id="modal-seat-amount">₹0.00</span>
+                                <span class="val font-mono" id="modal-seat-amount">₹0.00</span>
                             </div>
                             <div class="upg-breakdown-row discount" id="row-discount" style="display: none;">
-                                <span class="label" id="label-discount">Promotional Discount</span>
-                                <span class="val" id="modal-discount-amount">-₹0.00</span>
+                                <span class="label" id="label-discount">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                                    Promotional Discount
+                                </span>
+                                <span class="val font-mono" id="modal-discount-amount">-₹0.00</span>
                             </div>
                             <div class="upg-breakdown-row">
                                 <span class="label" id="label-tax">Estimated Taxes (GST 18%)</span>
-                                <span class="val" id="modal-tax-amount">₹0.00</span>
+                                <span class="val font-mono" id="modal-tax-amount">₹286.20</span>
                             </div>
                             <div class="upg-breakdown-divider"></div>
                             <div class="upg-breakdown-row total">
-                                <span class="label">Total Payable Today</span>
-                                <span class="val highlight" id="modal-total-amount">₹0.00</span>
+                                <span class="total-label">Total Payable Today</span>
+                                <span class="val total-highlight" id="modal-total-amount">₹1,876.20</span>
                             </div>
                         </div>
 
                         <!-- Renewal / Trial Policy Note -->
                         <div class="upg-policy-note" id="modal-policy-note">
-                            Includes 7-day free trial. Then renews automatically. Cancel online anytime.
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            <span>Includes 7-day free trial. Then renews automatically. Cancel online anytime.</span>
                         </div>
                     </div>
 
                     <!-- Promo Code Entry Form -->
                     <div class="upg-promo-box">
-                        <label class="upg-form-label" for="upg-promo-input">Have a Promotional Code?</label>
+                        <label class="upg-form-label" for="upg-promo-input">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                            <span>Have a Promotional Code?</span>
+                        </label>
                         <div class="upg-promo-row">
-                            <input type="text" id="upg-promo-input" class="upg-promo-input" placeholder="Enter coupon (e.g. PRO20, WELCOME50)" autocomplete="off">
-                            <button type="button" class="upg-promo-btn" id="btn-apply-promo" onclick="window.applyPromoCode()">Apply Code</button>
+                            <input type="text" id="upg-promo-input" class="upg-promo-input" placeholder="e.g. PRO20, HIRR50" autocomplete="off">
+                            <button type="button" class="upg-promo-btn" id="btn-apply-promo" onclick="window.applyPromoCode()">Apply</button>
+                        </div>
+                        <div id="upg-promo-applied" class="upg-promo-applied" style="display:none;">
+                            <span class="upg-applied-tag" id="upg-applied-code-text">PRO20 applied</span>
+                            <button type="button" class="upg-applied-remove" onclick="window.removePromoCode()" aria-label="Remove promo code">&times;</button>
                         </div>
                         <div id="upg-promo-msg" class="upg-promo-feedback" style="display:none;" role="status"></div>
                     </div>
 
                     <!-- Payment Method Selector -->
                     <div class="upg-form-section">
-                        <label class="upg-form-label">Payment Gateway</label>
+                        <label class="upg-form-label">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                            <span>Payment Method</span>
+                        </label>
                         <div class="upg-payment-methods">
-                            <label class="upg-method-item selected">
+                            <label class="upg-method-item selected" onclick="window.selectPaymentProvider('RAZORPAY')">
                                 <input type="radio" name="payProvider" value="RAZORPAY" checked>
                                 <span class="upg-radio"></span>
-                                <span class="upg-method-name">Razorpay (Cards, UPI, Netbanking, Auto-Debit)</span>
+                                <div class="upg-method-info">
+                                    <span class="upg-method-name">Razorpay</span>
+                                    <span class="upg-method-desc">UPI, Credit/Debit Cards, Netbanking, Auto-Debit</span>
+                                </div>
+                                <span class="upg-method-badge">Instant</span>
                             </label>
-                            <label class="upg-method-item">
+                            <label class="upg-method-item" onclick="window.selectPaymentProvider('STRIPE')">
                                 <input type="radio" name="payProvider" value="STRIPE">
                                 <span class="upg-radio"></span>
-                                <span class="upg-method-name">Stripe (International Cards & Wire)</span>
+                                <div class="upg-method-info">
+                                    <span class="upg-method-name">Stripe</span>
+                                    <span class="upg-method-desc">International Cards & Wire Transfer</span>
+                                </div>
+                                <span class="upg-method-badge neutral">Global</span>
                             </label>
                         </div>
                     </div>
@@ -367,7 +407,7 @@
                     <div class="upg-terms-row">
                         <label class="upg-checkbox-label">
                             <input type="checkbox" id="upg-terms-checkbox" checked>
-                            <span>I agree to the <a href="/terms" target="_blank">Terms of Service</a>, recurring renewal terms, and understand I can cancel anytime.</span>
+                            <span>I agree to the <a href="/terms" target="_blank">Terms of Service</a> and recurring renewal terms. I understand I can cancel anytime.</span>
                         </label>
                     </div>
 
@@ -377,7 +417,8 @@
                 <div class="upg-modal-footer">
                     <button type="button" class="upg-btn-cancel" onclick="window.closeCheckoutModal()">Cancel</button>
                     <button type="button" class="upg-btn-subscribe" id="btn-confirm-subscribe" onclick="window.processUnifiedCheckout()">
-                        Proceed to Payment
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Proceed to Payment</span>
                     </button>
                 </div>
             </div>
@@ -386,17 +427,26 @@
             <!-- STAGE 2: PAYMENT PROCESSING & VERIFICATION -->
             <!-- ============================================================= -->
             <div id="upg-stage-processing" class="upg-checkout-stage" style="display: none;">
-                <div class="upg-modal-body text-center">
+                <div class="upg-modal-body upg-stage-centered">
                     <div class="upg-spinner-wrap">
                         <div class="upg-spinner"></div>
                     </div>
                     <h4 class="upg-proc-title" id="proc-title">Processing Checkout...</h4>
-                    <p class="upg-proc-desc" id="proc-desc">Contacting secure payment orchestration engine and verifying credentials.</p>
+                    <p class="upg-proc-desc" id="proc-desc">Securing server pricing snapshot and connecting to payment provider.</p>
                     
                     <div class="upg-proc-steps">
-                        <div class="proc-step active" id="pstep-1">1. Authoritative Pricing Snapshot</div>
-                        <div class="proc-step" id="pstep-2">2. Gateway Order Coordination</div>
-                        <div class="proc-step" id="pstep-3">3. Cryptographic Proof Verification</div>
+                        <div class="proc-step active" id="pstep-1">
+                            <span class="step-num">1</span>
+                            <span>Pricing Verification</span>
+                        </div>
+                        <div class="proc-step" id="pstep-2">
+                            <span class="step-num">2</span>
+                            <span>Gateway Order Coordination</span>
+                        </div>
+                        <div class="proc-step" id="pstep-3">
+                            <span class="step-num">3</span>
+                            <span>Entitlement Provisioning</span>
+                        </div>
                     </div>
 
                     <div id="upg-proc-error" class="upg-alert-error" style="display: none;"></div>
@@ -412,9 +462,9 @@
             <!-- STAGE 3: SUBSCRIPTION CONFIRMATION -->
             <!-- ============================================================= -->
             <div id="upg-stage-confirmation" class="upg-checkout-stage" style="display: none;">
-                <div class="upg-modal-body text-center">
+                <div class="upg-modal-body upg-stage-centered">
                     <div class="upg-success-icon-wrap">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/></svg>
+                        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 9"/></svg>
                     </div>
 
                     <h4 class="upg-success-title">Subscription Activated!</h4>
@@ -422,35 +472,35 @@
 
                     <div class="upg-receipt-box">
                         <div class="receipt-row">
-                            <span class="label">Plan Activated:</span>
+                            <span class="label">Plan Activated</span>
                             <strong class="val" id="receipt-plan-name">Career Pro</strong>
                         </div>
                         <div class="receipt-row">
-                            <span class="label">Subscription Reference:</span>
-                            <span class="val mono" id="receipt-sub-ref">SUB-2026-X01</span>
+                            <span class="label">Subscription Reference</span>
+                            <span class="val font-mono" id="receipt-sub-ref">SUB-2026-X01</span>
                         </div>
                         <div class="receipt-row">
-                            <span class="label">Transaction Number:</span>
-                            <span class="val mono" id="receipt-tx-no">TX-8001</span>
+                            <span class="label">Transaction Number</span>
+                            <span class="val font-mono" id="receipt-tx-no">TX-8001</span>
                         </div>
                         <div class="receipt-row">
-                            <span class="label">Amount Paid:</span>
-                            <span class="val" id="receipt-amount-paid">₹15,252.00</span>
+                            <span class="label">Amount Paid</span>
+                            <span class="val font-mono" id="receipt-amount-paid">₹1,876.20</span>
                         </div>
                         <div class="receipt-row">
-                            <span class="label">Next Billing Date:</span>
-                            <span class="val" id="receipt-next-date">2027-10-18</span>
+                            <span class="label">Next Billing Date</span>
+                            <span class="val font-mono" id="receipt-next-date">2027-10-18</span>
                         </div>
                         <div class="receipt-row" id="row-receipt-invoice">
-                            <span class="label">Tax Invoice:</span>
-                            <a href="#" target="_blank" class="val link" id="receipt-invoice-link">Download Invoice PDF</a>
+                            <span class="label">Tax Invoice</span>
+                            <a href="#" target="_blank" class="val link-action" id="receipt-invoice-link" onclick="window.downloadInvoice(event, this.href)">Download Invoice PDF</a>
                         </div>
                     </div>
                 </div>
 
                 <div class="upg-modal-footer">
-                    <button type="button" class="upg-btn-cancel" onclick="window.location.href='/app/user/dashboard/'">Go to Dashboard</button>
-                    <button type="button" class="upg-btn-subscribe" onclick="window.location.reload()">Manage Subscription</button>
+                    <button type="button" class="upg-btn-cancel" onclick="window.location.href='/app/user/dashboard/index.html'">Go to Dashboard</button>
+                    <button type="button" class="upg-btn-subscribe" onclick="window.location.href='/app/user/subscription/index.html'">Manage Subscription</button>
                 </div>
             </div>
 
@@ -479,6 +529,6 @@
         }
         window.addEventListener('load', renderHeaderAndFooter);
     </script>
-    <script type="module" src="upgrade.js"></script>
+    <script type="module" src="upgrade.js?v=20261020_10"></script>
 </body>
 </html>

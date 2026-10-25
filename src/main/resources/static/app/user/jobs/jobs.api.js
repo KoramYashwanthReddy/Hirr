@@ -1,11 +1,39 @@
 import { apiClient } from '/js/core/api-client.js';
 
 export const jobsApi = {
-    async searchJobs(query = '', location = '', page = 0, size = 50) {
-        let url = `/api/jobs?page=${page}&size=${size}`;
-        if (query) url += `&query=${encodeURIComponent(query)}`;
+    async searchJobs(query = '', location = '', page = 0, size = 50, filters = {}) {
+        let url = `/api/v1/jobs?page=${page}&size=${size}`;
+        if (typeof query === 'object' && query !== null) {
+            const p = query;
+            url = `/api/v1/jobs?page=${p.page || 0}&size=${p.size || size}`;
+            if (p.query || p.q) url += `&q=${encodeURIComponent(p.query || p.q)}`;
+            if (p.location) url += `&location=${encodeURIComponent(p.location)}`;
+            if (p.workplace && Array.isArray(p.workplace)) p.workplace.forEach(w => url += `&workplace=${encodeURIComponent(w)}`);
+            else if (p.workplace || p.workMode) url += `&workMode=${encodeURIComponent(p.workplace || p.workMode)}`;
+            if (p.experienceLevel) url += `&experienceLevel=${encodeURIComponent(p.experienceLevel)}`;
+            if (p.employmentType) url += `&employmentType=${encodeURIComponent(p.employmentType)}`;
+            if (p.sort) url += `&sort=${encodeURIComponent(p.sort)}`;
+            if (p.under10Applicants) url += `&under10Applicants=true`;
+            return await apiClient.request(url, { method: 'GET' });
+        }
+        if (query) url += `&q=${encodeURIComponent(query)}`;
         if (location) url += `&location=${encodeURIComponent(location)}`;
+        if (filters && typeof filters === 'object') {
+            if (filters.workplace && Array.isArray(filters.workplace)) filters.workplace.forEach(w => url += `&workplace=${encodeURIComponent(w)}`);
+            else if (filters.workplace || filters.workMode) url += `&workMode=${encodeURIComponent(filters.workplace || filters.workMode)}`;
+            if (filters.experienceLevel) url += `&experienceLevel=${encodeURIComponent(filters.experienceLevel)}`;
+            if (filters.sort) url += `&sort=${encodeURIComponent(filters.sort)}`;
+            if (filters.under10Applicants) url += `&under10Applicants=true`;
+        }
         return await apiClient.request(url, { method: 'GET' });
+    },
+    async getSearchFilterSummary(companyId = null) {
+        let url = '/api/v1/jobs/search/filters';
+        if (companyId) url += `?companyId=${companyId}`;
+        return await apiClient.request(url, { method: 'GET' });
+    },
+    async getSearchSuggestions(query = '', limit = 10) {
+        return await apiClient.request(`/api/v1/jobs/search/suggestions?q=${encodeURIComponent(query)}&limit=${limit}`, { method: 'GET' });
     },
     async getJobById(jobId) {
         return await apiClient.request(`/api/jobs/${jobId}`, { method: 'GET' });
@@ -14,9 +42,9 @@ export const jobsApi = {
         return await apiClient.request('/api/jobs/stats', { method: 'GET' });
     },
     async applyForJob(jobId, applicationData = {}) {
-        return await apiClient.request('/api/applications', {
+        return await apiClient.request(`/api/jobs/${jobId}/apply`, {
             method: 'POST',
-            body: { jobId, ...applicationData }
+            body: applicationData
         });
     },
     async getJobPreferences() {
@@ -73,6 +101,15 @@ export const jobsApi = {
             queryParams.append('size', 20);
         }
         return await apiClient.request(`/api/v1/recommendations/jobs?${queryParams.toString()}`, { method: 'GET' });
+    },
+    async getRecommendedJobDetail(jobId) {
+        return await apiClient.request(`/api/v1/recommendations/jobs/${jobId}`, { method: 'GET' });
+    },
+    async submitJobRecommendationFeedback(jobId, feedbackType = 'RELEVANT', reason = null) {
+        return await apiClient.request(`/api/v1/recommendations/jobs/${jobId}/feedback`, {
+            method: 'POST',
+            body: { feedbackType, reason }
+        });
     },
     async trackImpressions(impressions, batchId = null) {
         return await apiClient.request('/api/v1/recommendations/tracking/impressions/batch', {

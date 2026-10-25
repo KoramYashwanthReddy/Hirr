@@ -188,5 +188,31 @@ export const dashboardApi = {
                 }
             ]
         };
+    },
+
+    /**
+     * Get company workspace usage and plan quotas (Module 34 & 35)
+     */
+    async getWorkspaceUsage(companyId) {
+        try {
+            const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('token');
+            const url = companyId
+                ? `/api/v1/workspace/usage?companyId=${encodeURIComponent(companyId)}`
+                : '/api/v1/workspace/usage';
+            const res = await fetch(url, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            if (res.ok) {
+                const json = await res.json();
+                return json.data || null;
+            }
+            return null;
+        } catch (e) {
+            console.warn('[CompanyAdminDashboardApi] getWorkspaceUsage error:', e);
+            return null;
+        }
     }
 };

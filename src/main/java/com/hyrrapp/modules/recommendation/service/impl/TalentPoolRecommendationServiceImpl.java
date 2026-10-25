@@ -867,11 +867,10 @@ public class TalentPoolRecommendationServiceImpl implements TalentPoolRecommenda
     }
 
     private Set<Long> getCompanyApplicantUserIds(Company company) {
-        if (company == null || company.getName() == null) return Collections.emptySet();
-        Page<JobApplication> appsPage = jobApplicationRepository.findByCompanyNameIgnoreCase(company.getName(), Pageable.unpaged());
-        if (appsPage == null || appsPage.getContent() == null) return Collections.emptySet();
+        if (company == null || company.getId() == null) return Collections.emptySet();
+        List<JobApplication> applications = jobApplicationRepository.findRecruiterVisibleApplicationsForCompany(company.getId());
         Set<Long> applicantUserIds = new HashSet<>();
-        for (JobApplication app : appsPage.getContent()) {
+        for (JobApplication app : applications) {
             if (app.getUser() != null) {
                 applicantUserIds.add(app.getUser().getId());
             }

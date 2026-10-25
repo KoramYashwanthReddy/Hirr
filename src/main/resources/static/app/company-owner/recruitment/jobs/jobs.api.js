@@ -135,5 +135,77 @@ export const jobsApi = {
         } catch (error) {
             return null;
         }
+    },
+
+    /**
+     * Get company workspace usage limits and active quotas (Module 34)
+     */
+    async getWorkspaceUsage(companyId) {
+        try {
+            return await apiClient.request(`/api/v1/workspace/usage?companyId=${companyId}`, { method: 'GET' });
+        } catch (error) {
+            return null;
+        }
+    },
+
+    /**
+     * Evaluate specific feature entitlement and remaining quota (Module 34)
+     */
+    async evaluateFeatureQuota(companyId, featureCode) {
+        try {
+            return await apiClient.request(`/api/v1/workspace/usage/${featureCode}?companyId=${companyId}`, { method: 'GET' });
+        } catch (error) {
+            return null;
+        }
+    },
+
+    /**
+     * Dynamic Job Form Engine API methods (Module 43)
+     */
+    async getJobForm(companyId, formId) {
+        return await apiClient.request(`/api/company/${companyId}/forms/${formId}`, { method: 'GET' });
+    },
+
+    async getJobFormForJob(companyId, jobId) {
+        return await apiClient.request(`/api/jobs/${jobId}/application-form`, { method: 'GET' });
+    },
+
+    async createJobForm(companyId, jobId, formData) {
+        const url = jobId ? `/api/company/${companyId}/forms?jobId=${jobId}` : `/api/company/${companyId}/forms`;
+        return await apiClient.request(url, {
+            method: 'POST',
+            body: formData
+        });
+    },
+
+    async updateDraftForm(companyId, formId, fields) {
+        return await apiClient.request(`/api/company/${companyId}/forms/${formId}`, {
+            method: 'PUT',
+            body: fields
+        });
+    },
+
+    async publishJobForm(companyId, formId) {
+        return await apiClient.request(`/api/company/${companyId}/forms/${formId}/publish`, {
+            method: 'POST'
+        });
+    },
+
+    async getFormVersions(companyId, formId) {
+        return await apiClient.request(`/api/company/${companyId}/forms/${formId}/versions`, { method: 'GET' });
+    },
+
+    async getAvailableFormTemplates(companyId) {
+        return await apiClient.request(`/api/company/${companyId}/forms/templates`, { method: 'GET' });
+    },
+
+    async createFormFromTemplate(companyId, jobId, templateId, formName) {
+        const params = new URLSearchParams();
+        if (jobId) params.append('jobId', jobId);
+        params.append('templateId', templateId);
+        if (formName) params.append('formName', formName);
+        return await apiClient.request(`/api/company/${companyId}/forms/from-template?${params.toString()}`, {
+            method: 'POST'
+        });
     }
 };

@@ -14,15 +14,20 @@ import java.util.List;
 @Repository
 public interface UserWorkingHoursRepository extends JpaRepository<UserWorkingHours, Long> {
 
-    List<UserWorkingHours> findByUserId(Long userId);
+    @Query("SELECT u FROM UserWorkingHours u WHERE u.user.id = :userId")
+    List<UserWorkingHours> findByUserId(@Param("userId") Long userId);
 
-    List<UserWorkingHours> findByUserIdOrderByDayOfWeekAscStartTimeAsc(Long userId);
+    @Query("SELECT u FROM UserWorkingHours u WHERE u.user.id = :userId ORDER BY u.dayOfWeek ASC, u.startTime ASC")
+    List<UserWorkingHours> findByUserIdOrderByDayOfWeekAscStartTimeAsc(@Param("userId") Long userId);
 
-    List<UserWorkingHours> findByUserIdAndIsActiveTrueOrderByDayOfWeekAscStartTimeAsc(Long userId);
+    @Query("SELECT u FROM UserWorkingHours u WHERE u.user.id = :userId AND u.isActive = true ORDER BY u.dayOfWeek ASC, u.startTime ASC")
+    List<UserWorkingHours> findByUserIdAndIsActiveTrueOrderByDayOfWeekAscStartTimeAsc(@Param("userId") Long userId);
 
-    List<UserWorkingHours> findByUserIdAndDayOfWeekAndIsActiveTrueOrderByStartTimeAsc(Long userId, DayOfWeek dayOfWeek);
+    @Query("SELECT u FROM UserWorkingHours u WHERE u.user.id = :userId AND u.dayOfWeek = :dayOfWeek AND u.isActive = true ORDER BY u.startTime ASC")
+    List<UserWorkingHours> findByUserIdAndDayOfWeekAndIsActiveTrueOrderByStartTimeAsc(@Param("userId") Long userId, @Param("dayOfWeek") DayOfWeek dayOfWeek);
 
-    List<UserWorkingHours> findByUserIdInAndIsActiveTrue(Collection<Long> userIds);
+    @Query("SELECT u FROM UserWorkingHours u WHERE u.user.id IN :userIds AND u.isActive = true")
+    List<UserWorkingHours> findByUserIdInAndIsActiveTrue(@Param("userIds") Collection<Long> userIds);
 
     @Modifying
     @Query("DELETE FROM UserWorkingHours w WHERE w.user.id = :userId")

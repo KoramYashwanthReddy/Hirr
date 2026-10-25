@@ -52,6 +52,10 @@ public class UserWorkingHours {
     @Builder.Default
     private boolean isActive = true;
 
+    @Column(name = "is_overnight", nullable = false)
+    @Builder.Default
+    private boolean isOvernight = false;
+
     @Column(name = "buffer_before_minutes")
     @Builder.Default
     private Integer bufferBeforeMinutes = 0;
@@ -60,11 +64,20 @@ public class UserWorkingHours {
     @Builder.Default
     private Integer bufferAfterMinutes = 0;
 
+    @Version
+    @Column(name = "version")
+    private Long version;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @Transient
+    public Long getUserId() {
+        return user != null ? user.getId() : null;
+    }
 
     @PrePersist
     protected void onCreate() {

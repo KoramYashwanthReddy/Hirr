@@ -5,6 +5,7 @@ import com.hyrrapp.modules.auth.dto.RegisterRequest;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.repository.RefreshTokenRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -40,6 +41,9 @@ class AuthControllerIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
+
     @Autowired(required = false)
     private com.hyrrapp.modules.interview.repository.InterviewStatusHistoryRepository interviewStatusHistoryRepository;
 
@@ -67,6 +71,7 @@ class AuthControllerIntegrationTest {
         if (interviewRepository != null) interviewRepository.deleteAll();
         if (applicationStatusHistoryRepository != null) applicationStatusHistoryRepository.deleteAll();
         if (jobApplicationRepository != null) jobApplicationRepository.deleteAll();
+        refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
 

@@ -135,4 +135,74 @@ public class CalendarAvailabilityController {
         List<AvailabilityIntervalDto> slots = availabilityService.findAvailableSlots(request, userDetails.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Available slots retrieved successfully", slots));
     }
+
+    @GetMapping("/slots")
+    public ResponseEntity<ApiResponse<List<AvailabilitySlotDto>>> getMySlots(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime to,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        List<AvailabilitySlotDto> slots = availabilityService.getSlots(null, from, to, userDetails.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Availability slots retrieved successfully", slots));
+    }
+
+    @GetMapping("/slots/{userId}")
+    public ResponseEntity<ApiResponse<List<AvailabilitySlotDto>>> getUserSlots(
+            @PathVariable Long userId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) java.time.LocalDateTime to,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        List<AvailabilitySlotDto> slots = availabilityService.getSlots(userId, from, to, userDetails.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("User availability slots retrieved successfully", slots));
+    }
+
+    @PostMapping("/slots")
+    public ResponseEntity<ApiResponse<AvailabilitySlotDto>> createMySlot(
+            @Valid @RequestBody CreateAvailabilitySlotRequest request,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        AvailabilitySlotDto slot = availabilityService.createSlot(null, request, userDetails.getUsername());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Availability slot created successfully", slot));
+    }
+
+    @PostMapping("/slots/{userId}")
+    public ResponseEntity<ApiResponse<AvailabilitySlotDto>> createUserSlot(
+            @PathVariable Long userId,
+            @Valid @RequestBody CreateAvailabilitySlotRequest request,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        AvailabilitySlotDto slot = availabilityService.createSlot(userId, request, userDetails.getUsername());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("User availability slot created successfully", slot));
+    }
+
+    @DeleteMapping("/slots/{slotId}")
+    public ResponseEntity<ApiResponse<Void>> deleteSlot(
+            @PathVariable Long slotId,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        availabilityService.deleteSlot(slotId, userDetails.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Availability slot deleted successfully", null));
+    }
+
+    @PostMapping("/reserve")
+    public ResponseEntity<ApiResponse<InterviewSlotReservationDto>> reserveSlot(
+            @Valid @RequestBody ReserveInterviewSlotRequest request,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        InterviewSlotReservationDto result = availabilityService.reserveInterviewSlot(request, userDetails.getUsername());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Interview slot reserved successfully", result));
+    }
+
+    @PostMapping("/release/{interviewId}")
+    public ResponseEntity<ApiResponse<Void>> releaseSlot(
+            @PathVariable Long interviewId,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        availabilityService.releaseInterviewSlot(interviewId, userDetails.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Interview slot reservation released successfully", null));
+    }
 }

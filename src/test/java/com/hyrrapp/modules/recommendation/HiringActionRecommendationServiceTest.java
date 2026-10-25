@@ -143,10 +143,8 @@ class HiringActionRecommendationServiceTest {
                 .createdAt(LocalDateTime.now().minusDays(6))
                 .build();
 
-        when(jobApplicationRepository.findByCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(app)));
-        when(interviewRepository.findByApplicationCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(Collections.emptyList()));
+        when(jobApplicationRepository.findByCompanyId(10L)).thenReturn(List.of(app));
+        when(interviewRepository.findByApplicationCompanyId(10L)).thenReturn(Collections.emptyList());
         when(jobPostingRepository.findByCompanyId(10L)).thenReturn(Collections.emptyList());
         when(recruiterTaskRepository.findByCompanyIdAndStatusIn(eq(10L), any())).thenReturn(Collections.emptyList());
 
@@ -188,10 +186,8 @@ class HiringActionRecommendationServiceTest {
                 .durationMinutes(60)
                 .build();
 
-        when(jobApplicationRepository.findByCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(app)));
-        when(interviewRepository.findByApplicationCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(interview)));
+        when(jobApplicationRepository.findByCompanyId(10L)).thenReturn(List.of(app));
+        when(interviewRepository.findByApplicationCompanyId(10L)).thenReturn(List.of(interview));
         when(interviewEvaluationRepository.findByInterviewId(701L)).thenReturn(Collections.emptyList());
         when(jobPostingRepository.findByCompanyId(10L)).thenReturn(Collections.emptyList());
         when(recruiterTaskRepository.findByCompanyIdAndStatusIn(eq(10L), any())).thenReturn(Collections.emptyList());
@@ -226,10 +222,8 @@ class HiringActionRecommendationServiceTest {
                 .createdAt(LocalDateTime.now().minusDays(2))
                 .build();
 
-        when(jobApplicationRepository.findByCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(app)));
-        when(interviewRepository.findByApplicationCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(Collections.emptyList()));
+        when(jobApplicationRepository.findByCompanyId(10L)).thenReturn(List.of(app));
+        when(interviewRepository.findByApplicationCompanyId(10L)).thenReturn(Collections.emptyList());
         when(jobPostingRepository.findByCompanyId(10L)).thenReturn(Collections.emptyList());
         when(recruiterTaskRepository.findByCompanyIdAndStatusIn(eq(10L), any())).thenReturn(Collections.emptyList());
 
@@ -260,10 +254,8 @@ class HiringActionRecommendationServiceTest {
                 .createdAt(LocalDateTime.now().minusDays(3))
                 .build();
 
-        when(jobApplicationRepository.findByCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(app)));
-        when(interviewRepository.findByApplicationCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(Collections.emptyList()));
+        when(jobApplicationRepository.findByCompanyId(10L)).thenReturn(List.of(app));
+        when(interviewRepository.findByApplicationCompanyId(10L)).thenReturn(Collections.emptyList());
         when(jobPostingRepository.findByCompanyId(10L)).thenReturn(Collections.emptyList());
         when(recruiterTaskRepository.findByCompanyIdAndStatusIn(eq(10L), any())).thenReturn(Collections.emptyList());
 
@@ -290,10 +282,8 @@ class HiringActionRecommendationServiceTest {
                 .createdAt(LocalDateTime.now().minusDays(5))
                 .build();
 
-        when(jobApplicationRepository.findByCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(app1)));
-        when(interviewRepository.findByApplicationCompanyNameIgnoreCase(eq("Acme Corp"), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(Collections.emptyList()));
+        when(jobApplicationRepository.findByCompanyId(10L)).thenReturn(List.of(app1));
+        when(interviewRepository.findByApplicationCompanyId(10L)).thenReturn(Collections.emptyList());
         when(jobPostingRepository.findByCompanyId(10L)).thenReturn(Collections.emptyList());
         when(recruiterTaskRepository.findByCompanyIdAndStatusIn(eq(10L), any())).thenReturn(Collections.emptyList());
         when(recruiterTaskRepository.countCompletedSince(eq(10L), any(), any())).thenReturn(3L);

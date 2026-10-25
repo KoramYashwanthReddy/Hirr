@@ -1,5 +1,6 @@
 package com.hyrrapp.modules.webhook.delivery;
 
+import com.hyrrapp.common.persistence.PostgresTestEnvironment;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -11,15 +12,15 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * Opt-in verification of the PostgreSQL locking primitive used by the repository.
- * Run with WEBHOOK_PG_TEST_URL, WEBHOOK_PG_TEST_USER, and WEBHOOK_PG_TEST_PASSWORD.
+ * Configured via PostgresTestEnvironment (Testcontainers or TEST_POSTGRES_URL).
  */
 class WebhookDeliveryPostgresIntegrationTest {
     @Test
     void competingWorkersClaimDifferentRowsAndRollbackReleasesLock() throws Exception {
-        String url = System.getenv("WEBHOOK_PG_TEST_URL");
-        String user = System.getenv("WEBHOOK_PG_TEST_USER");
-        String password = System.getenv("WEBHOOK_PG_TEST_PASSWORD");
-        Assumptions.assumeTrue(url != null && user != null && password != null, "PostgreSQL integration environment is not configured");
+        PostgresTestEnvironment.checkAvailability();
+        String url = PostgresTestEnvironment.getJdbcUrl();
+        String user = PostgresTestEnvironment.getUsername();
+        String password = PostgresTestEnvironment.getPassword();
         String table = "webhook_claim_test_" + UUID.randomUUID().toString().replace('-', '_');
         try (Connection setup = DriverManager.getConnection(url, user, password)) {
             setup.createStatement().execute("CREATE TABLE " + table + " (id BIGSERIAL PRIMARY KEY, status VARCHAR(20) NOT NULL, claim_until TIMESTAMP NULL)");

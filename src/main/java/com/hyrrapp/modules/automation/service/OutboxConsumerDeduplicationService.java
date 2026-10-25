@@ -94,4 +94,54 @@ public class OutboxConsumerDeduplicationService {
                 .build();
         consumerInboxRepository.save(inboxRecord);
     }
+
+    /**
+     * Executes the given value-returning supplier idempotently.
+     * If the event was already processed, returns Optional.empty().
+     */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public <T> java.util.Optional<T> executeSupplierIfNew(String eventId, String consumerName, String tenantId, java.util.function.Supplier<T> action) {
+        if (eventId == null || consumerName == null) {
+            throw new IllegalArgumentException("eventId and consumerName are required for idempotent consumer execution");
+        }
+
+        if (consumerInboxRepository.existsByEventIdAndConsumerName(eventId, consumerName)) {
+            log.info("Duplicate event suppressed by Consumer Inbox: eventId={}, consumerName={}", eventId, consumerName);
+            return java.util.Optional.empty();
+        }
+
+        try {
+            T result = action.get();
+
+            ConsumerInboxEntity inboxRecord = ConsumerInboxEntity.builder()
+                    .eventId(eventId)
+                    .consumerName(consumerName)
+                    .tenantId(tenantId)
+                    .processedAt(LocalDateTime.now())
+                    .status("PROCESSED")
+                    .build();
+
+            consumerInboxRepository.save(inboxRecord);
+            log.info("Consumer Inbox recorded new delivery: eventId={}, consumerName={}", eventId, consumerName);
+            return java.util.Optional.ofNullable(result);
+        } catch (DataIntegrityViolationException ex) {
+            log.warn("Concurrent duplicate delivery caught by Consumer Inbox unique constraint: eventId={}, consumer={}",
+                    eventId, consumerName);
+            return java.util.Optional.empty();
+        }
+    }
+
+    /**
+     * Purges successfully PROCESSED consumer inbox records older than the specified retention window.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public int purgeCompletedInboxRecords(int retentionDays) {
+        if (retentionDays < 1) {
+            throw new IllegalArgumentException("Retention days must be at least 1");
+        }
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(retentionDays);
+        int deleted = consumerInboxRepository.deleteByStatusAndProcessedAtBefore(cutoff);
+        log.info("Purged {} PROCESSED consumer inbox records older than {} days (cutoff: {})", deleted, retentionDays, cutoff);
+        return deleted;
+    }
 }

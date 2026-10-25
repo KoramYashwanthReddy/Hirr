@@ -18,6 +18,12 @@ public class CandidateSearchController {
 
     private final CandidateSearchService searchService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.matrix.FeatureEntitlementMatrixService matrixService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.auth.repository.UserRepository userRepository;
+
     @GetMapping
     public ResponseEntity<ApiResponse<CandidateSearchResponse>> search(
             @RequestParam(required = false, defaultValue = "", name = "q") String q,
@@ -33,8 +39,31 @@ public class CandidateSearchController {
             @RequestParam(required = false, name = "salaryMin") Integer salaryMin,
             @RequestParam(required = false, name = "salaryMax") Integer salaryMax,
             @RequestParam(required = false, name = "company") String company,
+            @RequestParam(required = false, name = "companyId") Long companyId,
             @RequestParam(required = false, name = "industry") String industry,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        // Enforce CANDIDATE_SEARCH entitlement when searching in company/recruiter context
+        if (companyId != null && userPrincipal != null && matrixService != null && userRepository != null) {
+            com.hyrrapp.modules.auth.entity.User caller = userRepository.findById(userPrincipal.getId()).orElse(null);
+            if (caller != null) {
+                com.hyrrapp.modules.billing.matrix.FeatureAccessEvaluationDto evaluation = matrixService.evaluateAccess(
+                        caller, "CANDIDATE_SEARCH", companyId, null, null
+                );
+                if (!evaluation.isOverallAllowed()) {
+                    if (!evaluation.isRolePermissionGranted() || !evaluation.isResourceAuthorizationGranted()) {
+                        throw new org.springframework.security.access.AccessDeniedException(evaluation.getDenialReason());
+                    }
+                    if (!evaluation.isSubscriptionEntitlementGranted()) {
+                        throw new com.hyrrapp.modules.billing.exception.FeatureNotEntitledException(
+                                "CANDIDATE_SEARCH",
+                                null,
+                                "Access denied: Full Candidate Database Search requires a Pro or Enterprise subscription. Upgrade your plan to unlock."
+                        );
+                    }
+                }
+            }
+        }
 
         String searchTerm = (q != null && !q.isBlank()) ? q : query;
 

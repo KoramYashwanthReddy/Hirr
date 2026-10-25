@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
         indexes = {
                 @Index(name = "idx_status_history_app_id", columnList = "application_id"),
                 @Index(name = "idx_status_history_app_changed", columnList = "application_id, changed_at"),
-                @Index(name = "idx_status_history_changed_at", columnList = "changed_at")
+                @Index(name = "idx_status_history_changed_at", columnList = "changed_at"),
+                @Index(name = "idx_status_history_changed_by", columnList = "changed_by_user_id")
         }
 )
 @Getter
@@ -52,6 +53,12 @@ public class ApplicationStatusHistory {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "changed_by_user_id")
     private User changedBy;
+
+    @Column(name = "reason", length = 500)
+    private String reason;
+
+    @Column(name = "actor_role", length = 50)
+    private String actorRole;
 
     @PrePersist
     protected void onCreate() {

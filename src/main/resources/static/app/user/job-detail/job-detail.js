@@ -2,6 +2,7 @@ import { initTopbar } from '../layout/topbar/topbar.js';
 import { initFooter } from '../layout/footer/footer.js';
 import { apiClient } from '/js/core/api-client.js';
 import { openReportJobModal } from './report-job-modal/report-job-modal.js';
+import { openApplyJobModal } from './apply-job-modal/apply-job-modal.js';
 import { FollowButton, followApi } from '/js/components/follow/index.js';
 import { jobDetailApi } from './job-detail.api.js';
 
@@ -522,11 +523,28 @@ function renderFullJobDetailPage(job) {
 
     // Attach Event Listeners
     const applyBtn = document.getElementById('btn-full-apply');
-    if (applyBtn) {
-        applyBtn.addEventListener('click', () => {
-            if (confirm(`Submit 1-Click Easy Apply to ${companyName} for "${jobTitle}"?`)) {
-                showToast(`⚡ Application submitted successfully to ${companyName}!`);
+    if (applyBtn && job.id) {
+        // Check if user already applied
+        jobDetailApi.checkExistingApplication(job.id).then(existing => {
+            if (existing) {
+                applyBtn.innerHTML = '✓ Applied';
+                applyBtn.style.backgroundColor = '#057642';
+                applyBtn.style.color = '#FFFFFF';
+                applyBtn.style.cursor = 'default';
+                applyBtn.disabled = true;
+                applyBtn.title = `Applied on ${existing.createdAt ? new Date(existing.createdAt).toLocaleDateString() : 'earlier'}`;
             }
+        }).catch(() => {});
+
+        applyBtn.addEventListener('click', () => {
+            openApplyJobModal(job, (result) => {
+                applyBtn.innerHTML = '✓ Applied';
+                applyBtn.style.backgroundColor = '#057642';
+                applyBtn.style.color = '#FFFFFF';
+                applyBtn.style.cursor = 'default';
+                applyBtn.disabled = true;
+                showToast(`⚡ Application submitted successfully to ${companyName}!`);
+            });
         });
     }
 

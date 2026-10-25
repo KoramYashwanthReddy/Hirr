@@ -3,39 +3,55 @@ import { apiClient } from '/js/core/api-client.js';
 export const applicationDetailsApi = {
     async getApplicationDetails(id) {
         try {
-            return await apiClient.request(`/api/recruiter/applications/${id}`);
+            const res = await apiClient.request(`/api/recruiter/applications/${id}`);
+            return (res && res.data) ? res.data : res;
         } catch (e) {
+            console.warn('Falling back to local application details data:', e);
             return {
-                id: id || 'HIR-10291',
-                candidate: {
-                    id: 'c1',
-                    name: 'Rahul Kumar',
-                    email: 'rahul.kumar@gmail.com',
-                    phone: '+91 98765 43210',
-                    location: 'Hyderabad, India',
-                    experience: '2.4 Years'
-                },
-                job: {
-                    id: 'JOB-101',
-                    title: 'Java Backend Developer',
-                    department: 'Engineering'
-                },
-                stage: 'Technical Interview',
-                status: 'Scheduled',
+                id: id || 101,
+                applicantName: 'Rahul Kumar',
+                applicantEmail: 'rahul.kumar@gmail.com',
+                location: 'Hyderabad, India',
+                experienceYears: '2.4 Years',
+                jobTitle: 'Java Backend Developer',
+                department: 'Engineering',
+                stage: 'Interview',
+                status: 'INTERVIEW',
                 appliedDate: '2026-10-02',
-                screening: {
-                    matchScore: '87%',
-                    skills: ['Java', 'Spring Boot', 'SQL', 'PostgreSQL'],
-                    status: 'Passed',
-                    notes: 'Strong core Java fundamentals and database optimization knowledge.'
-                },
-                timeline: [
-                    { stage: 'Applied', date: '2026-10-02 10:15 AM', actor: 'Rahul Kumar', note: 'Application submitted online' },
-                    { stage: 'Reviewed', date: '2026-10-02 02:30 PM', actor: 'Koram Yashwanth Reddy', note: 'Resume shortlisted' },
-                    { stage: 'Screened', date: '2026-10-03 11:00 AM', actor: 'Koram Yashwanth Reddy', note: 'Initial screening call completed' },
-                    { stage: 'Interview Scheduled', date: '2026-10-04 09:00 AM', actor: 'Koram Yashwanth Reddy', note: 'Technical Round scheduled' }
-                ]
+                aiFitScore: 87,
+                skills: ['Java', 'Spring Boot', 'SQL', 'PostgreSQL'],
+                notes: 'Strong core Java fundamentals and database optimization knowledge.'
             };
+        }
+    },
+
+    async getStatusHistory(id) {
+        try {
+            const res = await apiClient.request(`/api/recruiter/applications/${id}/history`);
+            return (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
+        } catch (e) {
+            return [];
+        }
+    },
+
+    async getEvaluations(id) {
+        try {
+            const res = await apiClient.request(`/api/recruiter/pipeline/applications/${id}/evaluations`);
+            return (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
+        } catch (e) {
+            return [];
+        }
+    },
+
+    async submitEvaluation(id, evaluation) {
+        try {
+            return await apiClient.request(`/api/recruiter/pipeline/applications/${id}/evaluations`, {
+                method: 'POST',
+                body: evaluation
+            });
+        } catch (e) {
+            console.error('Error submitting evaluation:', e);
+            throw e;
         }
     }
 };

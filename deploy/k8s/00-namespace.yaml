@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hirrapp
+  labels:
+    app.kubernetes.io/part-of: hirrapp
+    app.kubernetes.io/managed-by: kustomize
+    environment: production
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

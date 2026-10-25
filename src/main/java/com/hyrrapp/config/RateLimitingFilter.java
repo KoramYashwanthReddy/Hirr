@@ -110,6 +110,18 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         } else if (path.startsWith("/api/v1/verification/reports")) {
             rateType = "verif_report";
             maxAllowed = properties.getVerificationReportRequestsPerMinute();
+        } else if (path.contains("/profile/analytics/") || path.contains("/profiles/insights") || path.contains("/profiles/recommendations")) {
+            rateType = "premium_insights";
+            maxAllowed = properties.getPremiumInsightsRequestsPerMinute();
+        } else if (path.contains("/workspace/usage/") && path.endsWith("/consume")) {
+            rateType = "quota_consume";
+            maxAllowed = properties.getWorkspaceQuotaConsumeRequestsPerMinute();
+        } else if (path.contains("/subscription/operations/reconciliation") || path.contains("/billing/reconciliation")) {
+            rateType = "admin_reconciliation";
+            maxAllowed = properties.getAdminReconciliationRequestsPerMinute();
+        } else if (path.contains("/subscription/lifecycle") || path.contains("/customer/checkout")) {
+            rateType = "subscription_lifecycle";
+            maxAllowed = properties.getSubscriptionLifecycleRequestsPerMinute();
         } else {
             rateType = "api";
             maxAllowed = properties.getRequestsPerMinute();
@@ -158,11 +170,21 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         return null;
     }
 
+    private static final java.util.regex.Pattern IP_V4_PATTERN = java.util.regex.Pattern.compile(
+            "^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.){3}(25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)$"
+    );
+
     private String getClientIp(HttpServletRequest request) {
         String xForwardedFor = request.getHeader("X-Forwarded-For");
         if (xForwardedFor != null && !xForwardedFor.isBlank()) {
-            return xForwardedFor.split(",")[0].trim();
+            String candidate = xForwardedFor.split(",")[0].trim();
+            // Reject any candidate containing control characters or whitespace
+            if (!candidate.contains(" ") && !candidate.contains("\r") && !candidate.contains("\n")) {
+                if (IP_V4_PATTERN.matcher(candidate).matches() || candidate.contains(":")) {
+                    return candidate;
+                }
+            }
         }
-        return request.getRemoteAddr();
+        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "127.0.0.1";
     }
 }

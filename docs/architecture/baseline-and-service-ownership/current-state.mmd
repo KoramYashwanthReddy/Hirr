@@ -1,0 +1,52 @@
+graph TD
+    subgraph External Clients [External Client Perimeter]
+        WebBrowser["Web Browser (Vanilla JS / CSS / HTML5)"]
+        MobileApp["Mobile / 3rd-Party API Clients"]
+        WebhookSenders["Payment Gateways (Razorpay / Stripe)"]
+    end
+
+    subgraph Edge Layer [Edge Ingress Layer]
+        Gateway["HirrApp Edge API Gateway (Port 8080)<br/>• Dynamic Catch-All Route Dispatcher<br/>• Ingress Header Sanitization<br/>• Blocks /internal/** Externally (HTTP 403)<br/>• Upstream Circuit Breaking & 502 Mapping"]
+    end
+
+    subgraph Extracted Services [Autonomous Extracted Microservices]
+        BillingService["Billing & Subscriptions Service (Port 8083)<br/>• Commercial Tiers (Free ₹1, Premium ₹5, Pro ₹15)<br/>• Payment Webhook Signature Validation<br/>• Idempotent Payment Deduplication Ledger<br/>• Authoritative Table Writes: billing_*"]
+        NotificationService["Notification Delivery Service (Port 8082)<br/>• Event-Driven Notification Dispatch<br/>• Multi-Channel Adapters (Email, SMS, Webhook)<br/>• Delivery Audit Ledger: notification_events, webhook_deliveries"]
+    end
+
+    subgraph Platform Kernel [Core Platform Kernel - Modular Monolith]
+        CoreBackend["Core Backend Platform (Port 8081)<br/>• Identity & Access Management (IAM)<br/>• Company & Tenant Governance<br/>• Job Management & Dynamic Form Engine<br/>• Candidate Profiles & Resume Storage<br/>• Application Lifecycle & Pipeline Engine<br/>• Interview Scheduling & Calendar Sync<br/>• Recommendations & Analytics Engines"]
+    end
+
+    subgraph InterService Security [Cryptographic Trust Boundary]
+        HmacSigner["HMAC-SHA256 Request Signing (InternalHmacSigner)<br/>• Canonical Payload: caller:timestamp:method:path<br/>• 5-Minute Skew Window (Replay Attack Defense)<br/>• Constant-Time Comparison (MessageDigest.isEqual)<br/>• Pre-Shared Key Fallback for Legacy Callers"]
+    end
+
+    subgraph Data Tier [Persistence & Storage Tier]
+        PostgresDev["Protected Developer PostgreSQL (Port 5432)<br/>• Database: HyrrApp (Developer DB - Untouched)"]
+        PostgresContainer["Container PostgreSQL (Port 5433)<br/>• Database: hyrrapp_services / hyrrapp_ci_isolated_test<br/>• Shared Database Instance across Services (Transitional)"]
+        RedisCluster["Redis Cache & Session Store (Port 6379 / 6380)<br/>• Token Store, Rate Limiting, Cache Invalidation"]
+    end
+
+    %% Ingress Traffic
+    WebBrowser -->|HTTP / HTTPS| Gateway
+    MobileApp -->|HTTP / HTTPS| Gateway
+    WebhookSenders -->|Payment Webhook POST| Gateway
+
+    %% Gateway Ingress Routing
+    Gateway -->|/api/v1/billing/**, /api/billing/**| BillingService
+    Gateway -->|/api/v1/notifications/**, /api/notifications/**| NotificationService
+    Gateway -->|/api/** (Auth, Jobs, Company, Profiles, etc.)| CoreBackend
+
+    %% Inter-Service Communication via HMAC
+    BillingService -.->|Signed HMAC-SHA256| HmacSigner
+    CoreBackend -.->|Signed HMAC-SHA256| HmacSigner
+    HmacSigner -.->|Verified /internal/**| NotificationService
+    HmacSigner -.->|Verified /internal/**| BillingService
+    HmacSigner -.->|Verified /internal/**| CoreBackend
+
+    %% Persistence Connections (Transitional Shared Instance)
+    CoreBackend --> PostgresContainer
+    BillingService --> PostgresContainer
+    NotificationService --> PostgresContainer
+    CoreBackend --> RedisCluster

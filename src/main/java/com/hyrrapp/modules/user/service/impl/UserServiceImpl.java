@@ -315,6 +315,7 @@ public class UserServiceImpl implements UserService {
             "UPDATE super_admin_audit_logs SET actor_id = NULL WHERE actor_id = :id",
             "DELETE FROM moderation_reports WHERE target_id = :id OR LOWER(target_email) = :email OR LOWER(reporter) = :email",
             "DELETE FROM communication_messages WHERE LOWER(email) = :email",
+            "DELETE FROM api_idempotency_records WHERE LOWER(actor_email) = :email",
 
             // 8. Delete user record
             "DELETE FROM users WHERE id = :id"

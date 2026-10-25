@@ -1,6 +1,6 @@
 package com.hyrrapp.modules.company;
 
-import com.zaxxer.hikari.HikariConfig;
+import com.hyrrapp.common.persistence.PostgresTestEnvironment;
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.*;
 import org.springframework.dao.DataAccessException;
@@ -33,30 +33,23 @@ public class PostgresModule21DuplicateDetectionIntegrationTest {
 
     @BeforeAll
     void initDataSource() {
-        String url = System.getProperty("test.postgres.url",
-                System.getenv().getOrDefault("TEST_POSTGRES_URL", "jdbc:postgresql://localhost:5432/hyrrapp_m21_test"));
-        String username = System.getProperty("test.postgres.user",
-                System.getenv().getOrDefault("DB_USERNAME", "postgres"));
-        String password = System.getProperty("test.postgres.password",
-                System.getenv().getOrDefault("DB_PASSWORD", "Yashwanth.Koram@03082005"));
+        if (!PostgresTestEnvironment.isAvailable()) {
+            pgAvailable = false;
+            return;
+        }
 
         try {
-            HikariConfig config = new HikariConfig();
-            config.setJdbcUrl(url);
-            config.setUsername(username);
-            config.setPassword(password);
-            config.setMaximumPoolSize(15);
-            config.setMinimumIdle(3);
-            config.setConnectionTimeout(5000);
-            config.setAutoCommit(true);
-
-            dataSource = new HikariDataSource(config);
-            jdbcTemplate = new JdbcTemplate(dataSource);
+            dataSource = (HikariDataSource) PostgresTestEnvironment.getDataSource();
+            jdbcTemplate = PostgresTestEnvironment.getJdbcTemplate();
 
             // Verify PostgreSQL connection and engine version
             String version = jdbcTemplate.queryForObject("SELECT version()", String.class);
             assertNotNull(version);
             assertTrue(version.toLowerCase().contains("postgresql"), "Must be connected to real PostgreSQL instance");
+
+            // Apply baseline schema and module 21 duplicate detection migration
+            PostgresTestEnvironment.ensureBaseSchema();
+            PostgresTestEnvironment.applyMigrationScripts("db/manual/V21_2__duplicate_detection_and_idempotency.sql");
 
             // Seed test companies
             String suffix = UUID.randomUUID().toString().substring(0, 8);
@@ -89,21 +82,28 @@ public class PostgresModule21DuplicateDetectionIntegrationTest {
 
             pgAvailable = true;
         } catch (Exception ex) {
-            System.err.println("PostgreSQL not available for PostgresModule21DuplicateDetectionIntegrationTest: " + ex.getMessage());
+            System.err.println("PostgreSQL setup failed for PostgresModule21DuplicateDetectionIntegrationTest: " + ex.getMessage());
             pgAvailable = false;
         }
     }
 
     @AfterAll
     void tearDown() {
-        if (dataSource != null && !dataSource.isClosed()) {
-            dataSource.close();
+        if (jdbcTemplate != null) {
+            try {
+                if (testCompanyIdA != null) {
+                    jdbcTemplate.update("DELETE FROM companies WHERE id = ?", testCompanyIdA);
+                }
+                if (testCompanyIdB != null) {
+                    jdbcTemplate.update("DELETE FROM companies WHERE id = ?", testCompanyIdB);
+                }
+            } catch (Exception ignored) {}
         }
     }
 
     @BeforeEach
     void checkPostgres() {
-        Assumptions.assumeTrue(pgAvailable, "PostgreSQL 18.4 is not reachable - skipping integration tests");
+        PostgresTestEnvironment.checkAvailability();
     }
 
     @Test

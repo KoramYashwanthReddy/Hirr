@@ -1,0 +1,539 @@
+package com.hyrrapp.search.engine;
+
+import com.hyrrapp.search.dto.*;
+import com.hyrrapp.search.model.CandidateSearchProjection;
+import com.hyrrapp.search.model.CompanySearchProjection;
+import com.hyrrapp.search.model.JobSearchProjection;
+import com.hyrrapp.search.repository.CandidateSearchProjectionRepository;
+import com.hyrrapp.search.repository.CompanySearchProjectionRepository;
+import com.hyrrapp.search.repository.JobSearchProjectionRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class LocalProjectionSearchEngine implements SearchEngine {
+
+    private final JobSearchProjectionRepository jobRepository;
+    private final CompanySearchProjectionRepository companyRepository;
+    private final CandidateSearchProjectionRepository candidateRepository;
+
+    @Override
+    public List<JobSearchResultDto> searchJobs(
+            String query,
+            String location,
+            String workMode,
+            String employmentType,
+            String experienceLevel,
+            String department,
+            String skills,
+            String company,
+            Long companyId,
+            Integer salaryMin,
+            Integer salaryMax,
+            Boolean easyApply,
+            String sort,
+            int page,
+            int size
+    ) {
+        List<JobSearchProjection> allActiveJobs = jobRepository.findByStatus("ACTIVE");
+
+        List<ScoredJob> filtered = allActiveJobs.stream()
+                .filter(job -> matchesFilter(job.getLocation(), location))
+                .filter(job -> matchesExact(job.getWorkMode(), workMode))
+                .filter(job -> matchesExact(job.getEmploymentType(), employmentType))
+                .filter(job -> matchesExact(job.getExperienceLevel(), experienceLevel))
+                .filter(job -> matchesFilter(job.getDepartment(), department))
+                .filter(job -> matchesSkills(job.getSkills(), skills))
+                .filter(job -> matchesCompany(job, company, companyId))
+                .filter(job -> matchesSalary(job, salaryMin, salaryMax))
+                .filter(job -> easyApply == null || easyApply.equals(job.getEasyApply()))
+                .map(job -> new ScoredJob(job, calculateJobRelevance(job, query)))
+                .filter(scored -> scored.score >= 0.0)
+                .collect(Collectors.toList());
+
+        // Sort
+        Comparator<ScoredJob> comparator = getJobComparator(sort);
+        filtered.sort(comparator);
+
+        // Paginate
+        int fromIndex = Math.min(page * size, filtered.size());
+        int toIndex = Math.min(fromIndex + size, filtered.size());
+
+        return filtered.subList(fromIndex, toIndex).stream()
+                .map(scored -> mapJobToDto(scored.job, scored.score))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public long countJobs(
+            String query,
+            String location,
+            String workMode,
+            String employmentType,
+            String experienceLevel,
+            String department,
+            String skills,
+            String company,
+            Long companyId,
+            Integer salaryMin,
+            Integer salaryMax,
+            Boolean easyApply
+    ) {
+        List<JobSearchProjection> allActiveJobs = jobRepository.findByStatus("ACTIVE");
+
+        return allActiveJobs.stream()
+                .filter(job -> matchesFilter(job.getLocation(), location))
+                .filter(job -> matchesExact(job.getWorkMode(), workMode))
+                .filter(job -> matchesExact(job.getEmploymentType(), employmentType))
+                .filter(job -> matchesExact(job.getExperienceLevel(), experienceLevel))
+                .filter(job -> matchesFilter(job.getDepartment(), department))
+                .filter(job -> matchesSkills(job.getSkills(), skills))
+                .filter(job -> matchesCompany(job, company, companyId))
+                .filter(job -> matchesSalary(job, salaryMin, salaryMax))
+                .filter(job -> easyApply == null || easyApply.equals(job.getEasyApply()))
+                .filter(job -> calculateJobRelevance(job, query) >= 0.0)
+                .count();
+    }
+
+    @Override
+    public List<CompanySearchResultDto> searchCompanies(
+            String query,
+            String industry,
+            String location,
+            int page,
+            int size
+    ) {
+        List<CompanySearchProjection> allActiveCompanies = companyRepository.findByStatus("ACTIVE");
+
+        List<ScoredCompany> filtered = allActiveCompanies.stream()
+                .filter(c -> matchesFilter(c.getIndustry(), industry))
+                .filter(c -> matchesFilter(c.getLocation(), location))
+                .map(c -> new ScoredCompany(c, calculateCompanyRelevance(c, query)))
+                .filter(scored -> scored.score >= 0.0)
+                .sorted(Comparator.comparingDouble((ScoredCompany sc) -> sc.score).reversed())
+                .collect(Collectors.toList());
+
+        int fromIndex = Math.min(page * size, filtered.size());
+        int toIndex = Math.min(fromIndex + size, filtered.size());
+
+        return filtered.subList(fromIndex, toIndex).stream()
+                .map(scored -> mapCompanyToDto(scored.company, scored.score))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public long countCompanies(String query, String industry, String location) {
+        return companyRepository.findByStatus("ACTIVE").stream()
+                .filter(c -> matchesFilter(c.getIndustry(), industry))
+                .filter(c -> matchesFilter(c.getLocation(), location))
+                .filter(c -> calculateCompanyRelevance(c, query) >= 0.0)
+                .count();
+    }
+
+    @Override
+    public List<CandidateSearchResultDto> searchCandidates(
+            String query,
+            String location,
+            String skills,
+            Integer minExperience,
+            int page,
+            int size
+    ) {
+        List<CandidateSearchProjection> allCandidates = candidateRepository.findAll();
+
+        List<ScoredCandidate> filtered = allCandidates.stream()
+                .filter(c -> Boolean.TRUE.equals(c.getSearchable()) && Boolean.TRUE.equals(c.getPublicProfile()))
+                .filter(c -> matchesFilter(c.getLocation(), location))
+                .filter(c -> matchesSkills(c.getSkills(), skills))
+                .filter(c -> minExperience == null || (c.getExperienceYears() != null && c.getExperienceYears() >= minExperience))
+                .map(c -> new ScoredCandidate(c, calculateCandidateRelevance(c, query)))
+                .filter(scored -> scored.score >= 0.0)
+                .sorted(Comparator.comparingDouble((ScoredCandidate sc) -> sc.score).reversed())
+                .collect(Collectors.toList());
+
+        int fromIndex = Math.min(page * size, filtered.size());
+        int toIndex = Math.min(fromIndex + size, filtered.size());
+
+        return filtered.subList(fromIndex, toIndex).stream()
+                .map(scored -> mapCandidateToDto(scored.candidate, scored.score))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public long countCandidates(String query, String location, String skills, Integer minExperience) {
+        return candidateRepository.findAll().stream()
+                .filter(c -> Boolean.TRUE.equals(c.getSearchable()) && Boolean.TRUE.equals(c.getPublicProfile()))
+                .filter(c -> matchesFilter(c.getLocation(), location))
+                .filter(c -> matchesSkills(c.getSkills(), skills))
+                .filter(c -> minExperience == null || (c.getExperienceYears() != null && c.getExperienceYears() >= minExperience))
+                .filter(c -> calculateCandidateRelevance(c, query) >= 0.0)
+                .count();
+    }
+
+    @Override
+    public FacetResponse getFacets(Long companyId) {
+        List<JobSearchProjection> activeJobs = jobRepository.findByStatus("ACTIVE").stream()
+                .filter(job -> companyId == null || companyId.equals(job.getCompanyId()))
+                .toList();
+
+        Map<String, Long> workModes = activeJobs.stream()
+                .filter(j -> j.getWorkMode() != null)
+                .collect(Collectors.groupingBy(JobSearchProjection::getWorkMode, Collectors.counting()));
+
+        Map<String, Long> employmentTypes = activeJobs.stream()
+                .filter(j -> j.getEmploymentType() != null)
+                .collect(Collectors.groupingBy(JobSearchProjection::getEmploymentType, Collectors.counting()));
+
+        Map<String, Long> experienceLevels = activeJobs.stream()
+                .filter(j -> j.getExperienceLevel() != null)
+                .collect(Collectors.groupingBy(JobSearchProjection::getExperienceLevel, Collectors.counting()));
+
+        Map<String, Long> locations = activeJobs.stream()
+                .filter(j -> j.getLocation() != null)
+                .collect(Collectors.groupingBy(JobSearchProjection::getLocation, Collectors.counting()));
+
+        Map<String, Long> departments = activeJobs.stream()
+                .filter(j -> j.getDepartment() != null)
+                .collect(Collectors.groupingBy(JobSearchProjection::getDepartment, Collectors.counting()));
+
+        Map<String, Long> companies = activeJobs.stream()
+                .filter(j -> j.getCompanyName() != null)
+                .collect(Collectors.groupingBy(JobSearchProjection::getCompanyName, Collectors.counting()));
+
+        Map<String, Long> industries = companyRepository.findByStatus("ACTIVE").stream()
+                .filter(c -> c.getIndustry() != null)
+                .collect(Collectors.groupingBy(CompanySearchProjection::getIndustry, Collectors.counting()));
+
+        int minSalary = activeJobs.stream()
+                .map(JobSearchProjection::getSalaryMin)
+                .filter(Objects::nonNull)
+                .min(Integer::compareTo)
+                .orElse(0);
+
+        int maxSalary = activeJobs.stream()
+                .map(JobSearchProjection::getSalaryMax)
+                .filter(Objects::nonNull)
+                .max(Integer::compareTo)
+                .orElse(1000000);
+
+        return FacetResponse.builder()
+                .workModes(toBuckets(workModes))
+                .employmentTypes(toBuckets(employmentTypes))
+                .experienceLevels(toBuckets(experienceLevels))
+                .locations(toBuckets(locations))
+                .departments(toBuckets(departments))
+                .companies(toBuckets(companies))
+                .industries(toBuckets(industries))
+                .salaryRange(Map.of("min", minSalary, "max", maxSalary))
+                .build();
+    }
+
+    @Override
+    public SearchSuggestionsResponse getSuggestions(String query, boolean includeCandidates) {
+        String q = (query != null) ? query.trim().toLowerCase() : "";
+        Map<String, List<?>> suggestions = new LinkedHashMap<>();
+
+        if (q.isBlank()) {
+            return SearchSuggestionsResponse.builder().query("").suggestions(suggestions).build();
+        }
+
+        // Top 5 Job titles
+        List<JobSearchResultDto> jobs = searchJobs(q, null, null, null, null, null, null, null, null, null, null, null, "RELEVANCE", 0, 5);
+        if (!jobs.isEmpty()) {
+            suggestions.put("JOBS", jobs);
+        }
+
+        // Top 3 Companies
+        List<CompanySearchResultDto> companies = searchCompanies(q, null, null, 0, 3);
+        if (!companies.isEmpty()) {
+            suggestions.put("COMPANIES", companies);
+        }
+
+        // Top 3 Candidates (only if authorized)
+        if (includeCandidates) {
+            List<CandidateSearchResultDto> candidates = searchCandidates(q, null, null, null, 0, 3);
+            if (!candidates.isEmpty()) {
+                suggestions.put("PEOPLE", candidates);
+            }
+        }
+
+        return SearchSuggestionsResponse.builder()
+                .query(query)
+                .suggestions(suggestions)
+                .build();
+    }
+
+    @Override
+    public void indexJob(JobSearchProjection job) {
+        job.setUpdatedAt(LocalDateTime.now());
+        jobRepository.save(job);
+    }
+
+    @Override
+    public void deleteJob(Long jobId) {
+        jobRepository.findById(jobId).ifPresent(job -> {
+            job.setStatus("CLOSED");
+            job.setUpdatedAt(LocalDateTime.now());
+            jobRepository.save(job);
+        });
+    }
+
+    @Override
+    public void indexCompany(CompanySearchProjection company) {
+        company.setUpdatedAt(LocalDateTime.now());
+        companyRepository.save(company);
+    }
+
+    @Override
+    public void deleteCompany(Long companyId) {
+        companyRepository.findById(companyId).ifPresent(c -> {
+            c.setStatus("INACTIVE");
+            c.setUpdatedAt(LocalDateTime.now());
+            companyRepository.save(c);
+        });
+    }
+
+    @Override
+    public void indexCandidate(CandidateSearchProjection candidate) {
+        candidate.setUpdatedAt(LocalDateTime.now());
+        candidateRepository.save(candidate);
+    }
+
+    @Override
+    public void deleteCandidate(Long candidateId) {
+        candidateRepository.findById(candidateId).ifPresent(c -> {
+            c.setSearchable(false);
+            c.setUpdatedAt(LocalDateTime.now());
+            candidateRepository.save(c);
+        });
+    }
+
+    // Helper relevance calculations
+    private double calculateJobRelevance(JobSearchProjection job, String query) {
+        if (query == null || query.isBlank()) {
+            return 1.0;
+        }
+        String[] tokens = query.toLowerCase().split("\\s+");
+        double score = 0.0;
+        String title = (job.getTitle() != null) ? job.getTitle().toLowerCase() : "";
+        String skills = (job.getSkills() != null) ? job.getSkills().toLowerCase() : "";
+        String company = (job.getCompanyName() != null) ? job.getCompanyName().toLowerCase() : "";
+        String desc = (job.getDescription() != null) ? job.getDescription().toLowerCase() : "";
+        String dept = (job.getDepartment() != null) ? job.getDepartment().toLowerCase() : "";
+
+        // Exact phrase matches
+        String fullQuery = query.toLowerCase();
+        if (title.contains(fullQuery)) score += 10.0;
+        if (skills.contains(fullQuery)) score += 6.0;
+        if (company.contains(fullQuery)) score += 5.0;
+
+        // Token matches
+        for (String token : tokens) {
+            if (token.isBlank()) continue;
+            if (title.contains(token)) score += 4.0;
+            if (skills.contains(token)) score += 3.0;
+            if (company.contains(token)) score += 2.0;
+            if (dept.contains(token)) score += 1.5;
+            if (desc.contains(token)) score += 0.5;
+        }
+
+        return score > 0 ? score : -1.0;
+    }
+
+    private double calculateCompanyRelevance(CompanySearchProjection company, String query) {
+        if (query == null || query.isBlank()) {
+            return 1.0;
+        }
+        String[] tokens = query.toLowerCase().split("\\s+");
+        double score = 0.0;
+        String name = (company.getName() != null) ? company.getName().toLowerCase() : "";
+        String industry = (company.getIndustry() != null) ? company.getIndustry().toLowerCase() : "";
+        String desc = (company.getDescription() != null) ? company.getDescription().toLowerCase() : "";
+
+        String fullQuery = query.toLowerCase();
+        if (name.contains(fullQuery)) score += 10.0;
+        if (industry.contains(fullQuery)) score += 5.0;
+
+        for (String token : tokens) {
+            if (token.isBlank()) continue;
+            if (name.contains(token)) score += 4.0;
+            if (industry.contains(token)) score += 2.0;
+            if (desc.contains(token)) score += 0.5;
+        }
+
+        return score > 0 ? score : -1.0;
+    }
+
+    private double calculateCandidateRelevance(CandidateSearchProjection candidate, String query) {
+        if (query == null || query.isBlank()) {
+            return 1.0;
+        }
+        String[] tokens = query.toLowerCase().split("\\s+");
+        double score = 0.0;
+        String name = (candidate.getFullName() != null) ? candidate.getFullName().toLowerCase() : "";
+        String headline = (candidate.getHeadline() != null) ? candidate.getHeadline().toLowerCase() : "";
+        String skills = (candidate.getSkills() != null) ? candidate.getSkills().toLowerCase() : "";
+        String currentCompany = (candidate.getCurrentCompany() != null) ? candidate.getCurrentCompany().toLowerCase() : "";
+
+        String fullQuery = query.toLowerCase();
+        if (name.contains(fullQuery)) score += 10.0;
+        if (skills.contains(fullQuery)) score += 7.0;
+
+        for (String token : tokens) {
+            if (token.isBlank()) continue;
+            if (name.contains(token)) score += 4.0;
+            if (skills.contains(token)) score += 3.0;
+            if (headline.contains(token)) score += 2.0;
+            if (currentCompany.contains(token)) score += 1.0;
+        }
+
+        return score > 0 ? score : -1.0;
+    }
+
+    private boolean matchesFilter(String value, String filter) {
+        if (filter == null || filter.isBlank()) return true;
+        if (value == null) return false;
+        return value.toLowerCase().contains(filter.trim().toLowerCase());
+    }
+
+    private boolean matchesExact(String value, String filter) {
+        if (filter == null || filter.isBlank()) return true;
+        if (value == null) return false;
+        return value.equalsIgnoreCase(filter.trim());
+    }
+
+    private boolean matchesSkills(String skillsString, String requiredSkills) {
+        if (requiredSkills == null || requiredSkills.isBlank()) return true;
+        if (skillsString == null) return false;
+        String lowerSkills = skillsString.toLowerCase();
+        String[] reqTokens = requiredSkills.toLowerCase().split("[,;|/\\s]+");
+        for (String req : reqTokens) {
+            if (!req.isBlank() && lowerSkills.contains(req)) {
+                return true; // Match at least one requested skill
+            }
+        }
+        return false;
+    }
+
+    private boolean matchesCompany(JobSearchProjection job, String companyName, Long companyId) {
+        if (companyId != null && !companyId.equals(job.getCompanyId())) {
+            return false;
+        }
+        if (companyName != null && !companyName.isBlank()) {
+            if (job.getCompanyName() == null || !job.getCompanyName().toLowerCase().contains(companyName.trim().toLowerCase())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean matchesSalary(JobSearchProjection job, Integer min, Integer max) {
+        if (min != null && job.getSalaryMax() != null && job.getSalaryMax() < min) {
+            return false;
+        }
+        if (max != null && job.getSalaryMin() != null && job.getSalaryMin() > max) {
+            return false;
+        }
+        return true;
+    }
+
+    private Comparator<ScoredJob> getJobComparator(String sort) {
+        if ("DATE".equalsIgnoreCase(sort) || "NEWEST".equalsIgnoreCase(sort)) {
+            return Comparator.comparing(
+                    (ScoredJob sj) -> sj.job.getPostedAt() != null ? sj.job.getPostedAt() : LocalDateTime.MIN
+            ).reversed();
+        } else if ("SALARY_HIGH".equalsIgnoreCase(sort)) {
+            return Comparator.comparing(
+                    (ScoredJob sj) -> sj.job.getSalaryMax() != null ? sj.job.getSalaryMax() : 0
+            ).reversed();
+        } else if ("SALARY_LOW".equalsIgnoreCase(sort)) {
+            return Comparator.comparing(
+                    (ScoredJob sj) -> sj.job.getSalaryMin() != null ? sj.job.getSalaryMin() : Integer.MAX_VALUE
+            );
+        } else {
+            // Default RELEVANCE
+            return Comparator.comparingDouble((ScoredJob sj) -> sj.score).reversed();
+        }
+    }
+
+    private List<FacetBucket> toBuckets(Map<String, Long> counts) {
+        return counts.entrySet().stream()
+                .map(e -> FacetBucket.builder().key(e.getKey()).label(e.getKey()).count(e.getValue()).build())
+                .sorted(Comparator.comparingLong(FacetBucket::getCount).reversed())
+                .collect(Collectors.toList());
+    }
+
+    private JobSearchResultDto mapJobToDto(JobSearchProjection job, double score) {
+        List<String> skillsList = (job.getSkills() != null)
+                ? Arrays.stream(job.getSkills().split("[,;|]")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toList())
+                : List.of();
+
+        return JobSearchResultDto.builder()
+                .id(job.getId())
+                .title(job.getTitle())
+                .companyName(job.getCompanyName())
+                .companyId(job.getCompanyId())
+                .location(job.getLocation())
+                .workMode(job.getWorkMode())
+                .employmentType(job.getEmploymentType())
+                .experienceLevel(job.getExperienceLevel())
+                .department(job.getDepartment())
+                .skills(skillsList)
+                .salaryMin(job.getSalaryMin())
+                .salaryMax(job.getSalaryMax())
+                .currency(job.getCurrency())
+                .description(job.getDescription())
+                .status(job.getStatus())
+                .postedAt(job.getPostedAt())
+                .easyApply(job.getEasyApply())
+                .applicantCount(job.getApplicantCount())
+                .score(score)
+                .build();
+    }
+
+    private CompanySearchResultDto mapCompanyToDto(CompanySearchProjection c, double score) {
+        return CompanySearchResultDto.builder()
+                .id(c.getId())
+                .name(c.getName())
+                .industry(c.getIndustry())
+                .location(c.getLocation())
+                .description(c.getDescription())
+                .website(c.getWebsite())
+                .sizeRange(c.getSizeRange())
+                .logoUrl(c.getLogoUrl())
+                .activeJobsCount(c.getActiveJobsCount())
+                .verified(c.getVerified())
+                .score(score)
+                .build();
+    }
+
+    private CandidateSearchResultDto mapCandidateToDto(CandidateSearchProjection c, double score) {
+        List<String> skillsList = (c.getSkills() != null)
+                ? Arrays.stream(c.getSkills().split("[,;|]")).map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toList())
+                : List.of();
+
+        return CandidateSearchResultDto.builder()
+                .id(c.getId())
+                .userId(c.getUserId())
+                .fullName(c.getFullName())
+                .headline(c.getHeadline())
+                .location(c.getLocation())
+                .skills(skillsList)
+                .experienceYears(c.getExperienceYears())
+                .currentCompany(c.getCurrentCompany())
+                .avatarUrl(c.getAvatarUrl())
+                .score(score)
+                .build();
+    }
+
+    private record ScoredJob(JobSearchProjection job, double score) {}
+    private record ScoredCompany(CompanySearchProjection company, double score) {}
+    private record ScoredCandidate(CandidateSearchProjection candidate, double score) {}
+}

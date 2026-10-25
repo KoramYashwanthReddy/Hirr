@@ -27,7 +27,11 @@ ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS sync_enabled BOOLEAN N
 ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS inbound_sync_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS sync_interval_minutes INT DEFAULT 30;
 ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS last_sync_error VARCHAR(1000);
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS last_sync_attempt_at TIMESTAMP WITHOUT TIME ZONE;
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS last_sync_error_category VARCHAR(100);
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS granted_scopes VARCHAR(500);
 ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS sync_cursor VARCHAR(500);
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0;
 
 -- 3. CREATE calendar_sync_history table
 CREATE TABLE IF NOT EXISTS calendar_sync_history (

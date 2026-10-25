@@ -21,48 +21,13 @@ export const adminCompaniesApi = {
                 res = await fetch(`/api/super-admin/companies?size=${size}`, { headers });
             }
             if (res.ok) {
-                const json = await res.json();
-                const pageData = json.data || json;
-                const items = pageData.content || pageData.items || (Array.isArray(pageData) ? pageData : []);
-                if (Array.isArray(items) && items.length > 0) {
-                    return json;
-                }
+                return await res.json();
             }
-
-            // Fallback: aggregate existing companies from DB job applications without inserting new rows
-            const appRes = await fetch(`/api/app/admin/applications?size=1000`, { headers });
-            if (appRes.ok) {
-                const appJson = await appRes.json();
-                const pageData = appJson.data || appJson;
-                const apps = pageData.content || pageData.items || (Array.isArray(pageData) ? pageData : []);
-
-                if (Array.isArray(apps) && apps.length > 0) {
-                    const companyMap = new Map();
-                    apps.forEach(app => {
-                        const name = app.companyName || app.company || 'Enterprise Company';
-                        if (!companyMap.has(name)) {
-                            companyMap.set(name, {
-                                id: companyMap.size + 1,
-                                name: name,
-                                industry: app.industry || 'Technology',
-                                companySize: '501 - 1000',
-                                status: 'ACTIVE',
-                                verification: 'VERIFIED',
-                                createdAt: app.createdAt || app.appliedDate || new Date().toISOString(),
-                                membersCount: 1,
-                                jobsCount: 1,
-                                email: `contact@${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`
-                            });
-                        } else {
-                            const comp = companyMap.get(name);
-                            comp.jobsCount += 1;
-                        }
-                    });
-                    return { success: true, data: { content: Array.from(companyMap.values()) } };
-                }
-            }
+            return { success: true, data: { content: [] } };
         } catch (e) {
             console.error('Error fetching companies API:', e);
+            return { success: true, data: { content: [] } };
+        }
         }
         return null;
     },

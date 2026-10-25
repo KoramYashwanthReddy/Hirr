@@ -28,7 +28,7 @@ import java.util.List;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/billing/customer/invoices")
+@RequestMapping({"/api/v1/billing/customer/invoices", "/api/v1/invoices"})
 @RequiredArgsConstructor
 public class InvoiceCustomerController {
 
@@ -130,7 +130,7 @@ public class InvoiceCustomerController {
     /**
      * Securely downloads or streams the official PDF invoice rendered from the immutable snapshot.
      */
-    @GetMapping("/{invoiceId}/download")
+    @GetMapping({"/{invoiceId}/download", "/{invoiceId}/document/download"})
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<byte[]> downloadInvoicePdf(
             @PathVariable Long invoiceId,

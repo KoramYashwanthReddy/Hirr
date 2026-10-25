@@ -43,6 +43,10 @@ public class CompanyWorkProfileServiceImpl implements CompanyWorkProfileService 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.preference.repository.UserPreferenceRepository userPreferenceRepository;
 
+    public void setUserPreferenceRepository(com.hyrrapp.modules.preference.repository.UserPreferenceRepository userPreferenceRepository) {
+        this.userPreferenceRepository = userPreferenceRepository;
+    }
+
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("MMM dd, yyyy");
 
     @Override
@@ -411,6 +415,84 @@ public class CompanyWorkProfileServiceImpl implements CompanyWorkProfileService 
         }
 
         return mapToWorkProfileResponse(recruiterMember, true);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CompanyWorkProfileResponse getInterviewerDefaultWorkProfile(User currentUser) {
+        if (currentUser == null) {
+            throw new BadRequestException("User context required");
+        }
+
+        List<CompanyMember> memberships = companyMemberRepository.findByUserId(currentUser.getId()).stream()
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
+                .toList();
+
+        if (memberships.isEmpty()) {
+            throw new ResourceNotFoundException("No active company memberships found for current user");
+        }
+
+        // Prefer membership in active company context if set, else prefer INTERVIEWER role
+        CompanyMember interviewerMember = null;
+        if (userPreferenceRepository != null) {
+            Long activeCompanyId = userPreferenceRepository.findByUserId(currentUser.getId())
+                    .map(com.hyrrapp.modules.preference.entity.UserPreference::getActiveCompanyId)
+                    .orElse(null);
+            if (activeCompanyId != null) {
+                interviewerMember = memberships.stream()
+                        .filter(m -> m.getCompany().getId().equals(activeCompanyId))
+                        .findFirst()
+                        .orElse(null);
+            }
+        }
+
+        if (interviewerMember == null) {
+            interviewerMember = memberships.stream()
+                    .filter(m -> m.getRole() == CompanyRole.INTERVIEWER)
+                    .findFirst()
+                    .orElse(memberships.get(0));
+        }
+
+        return mapToWorkProfileResponse(interviewerMember, true);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CompanyWorkProfileResponse getHiringManagerDefaultWorkProfile(User currentUser) {
+        if (currentUser == null) {
+            throw new BadRequestException("User context required");
+        }
+
+        List<CompanyMember> memberships = companyMemberRepository.findByUserId(currentUser.getId()).stream()
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
+                .toList();
+
+        if (memberships.isEmpty()) {
+            throw new ResourceNotFoundException("No active company memberships found for current user");
+        }
+
+        // Prefer membership in active company context if set, else prefer HIRING_MANAGER role
+        CompanyMember hmMember = null;
+        if (userPreferenceRepository != null) {
+            Long activeCompanyId = userPreferenceRepository.findByUserId(currentUser.getId())
+                    .map(com.hyrrapp.modules.preference.entity.UserPreference::getActiveCompanyId)
+                    .orElse(null);
+            if (activeCompanyId != null) {
+                hmMember = memberships.stream()
+                        .filter(m -> m.getCompany().getId().equals(activeCompanyId))
+                        .findFirst()
+                        .orElse(null);
+            }
+        }
+
+        if (hmMember == null) {
+            hmMember = memberships.stream()
+                    .filter(m -> m.getRole() == CompanyRole.HIRING_MANAGER)
+                    .findFirst()
+                    .orElse(memberships.get(0));
+        }
+
+        return mapToWorkProfileResponse(hmMember, true);
     }
 
     private CompanyWorkProfileResponse mapToWorkProfileResponse(CompanyMember member, boolean includeEmergencyContacts) {

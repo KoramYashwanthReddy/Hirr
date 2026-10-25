@@ -162,6 +162,14 @@ function renderSidebar() {
                                     </span>
                                 </a>
                             </li>
+                            <li class="rc-nav-item" data-path="/workflows/">
+                                <a href="/app/recruiter/workflows/workflows.html" class="rc-nav-link">
+                                    <span class="rc-nav-link-left">
+                                        <span class="rc-nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg></span>
+                                        <span class="rc-nav-label">Workflows</span>
+                                    </span>
+                                </a>
+                            </li>
                         </ul>
                     </div>
 

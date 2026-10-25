@@ -375,6 +375,8 @@ class UnifiedRecommendationRankingServiceTest {
     @DisplayName("Should reject unauthorized user from updating ranking configuration")
     void testRejectUnauthorizedConfigUpdate() {
         RankingConfigDto newConfig = RankingConfigDto.builder().rankingEnabled(false).build();
+        doThrow(new AccessDeniedException("Administrative privileges required"))
+                .when(securityValidator).assertCompanyTenantAccess(jobSeekerPrincipal, 10L);
 
         assertThatThrownBy(() -> rankingService.updateRankingConfig(jobSeekerPrincipal, 10L, newConfig))
                 .isInstanceOf(AccessDeniedException.class)

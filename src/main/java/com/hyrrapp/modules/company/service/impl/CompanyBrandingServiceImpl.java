@@ -44,6 +44,12 @@ public class CompanyBrandingServiceImpl implements CompanyBrandingService {
     private final CompanyBrandingStorageService storageService;
     private final CompanyProfileService companyProfileService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.auth.repository.UserRepository userRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.matrix.FeatureEntitlementMatrixService matrixService;
+
     @Override
     @Transactional
     public BrandingAssetUploadResponse uploadLogo(Long companyId, MultipartFile file, UserPrincipal principal) {
@@ -319,6 +325,23 @@ public class CompanyBrandingServiceImpl implements CompanyBrandingService {
         if (role != com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER
                 && role != com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN) {
             throw new AccessDeniedException("Only company owners and administrators can manage company branding");
+        }
+
+        // Verify CUSTOM_BRANDING entitlement
+        if (matrixService != null && userRepository != null) {
+            com.hyrrapp.modules.auth.entity.User caller = userRepository.findById(principal.getId()).orElse(null);
+            if (caller != null) {
+                com.hyrrapp.modules.billing.matrix.FeatureAccessEvaluationDto evaluation = matrixService.evaluateAccess(
+                        caller, "CUSTOM_BRANDING", companyId, null, null
+                );
+                if (!evaluation.isSubscriptionEntitlementGranted()) {
+                    throw new com.hyrrapp.modules.billing.exception.FeatureNotEntitledException(
+                            "CUSTOM_BRANDING",
+                            null,
+                            "Access denied: Custom Employer Branding requires a Pro or Enterprise subscription. Upgrade your plan to unlock."
+                    );
+                }
+            }
         }
     }
 

@@ -207,7 +207,7 @@
         <div class="card-header-flex">
             <h2 class="card-main-title">Candidate Directory</h2>
             <div style="display:flex; gap:10px;">
-                <input type="text" class="search-input" placeholder="Filter candidates by name, email..." style="width:260px;">
+                <input type="text" id="candidate-filter-input" class="search-input" placeholder="Filter candidates by name, email..." style="width:260px;">
             </div>
         </div>
         <table class="custom-table">
@@ -221,71 +221,12 @@
                     <th>ACTION</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="candidates-table-body">
                 <tr>
-                    <td>
-                        <div class="candidate-cell">
-                            <div class="candidate-avatar">RS</div>
-                            <div><div class="candidate-name">Rahul Sharma</div><div class="candidate-sub">rahul.sharma@example.com • 5 yrs exp</div></div>
-                        </div>
+                    <td colspan="6" style="text-align:center; padding:32px; color:var(--text-secondary);">
+                        <div style="display:inline-block; width:22px; height:22px; border:3px solid #E2E8F0; border-top-color:#2563EB; border-radius:50%; animation:spin 1s linear infinite; margin-bottom:8px;"></div>
+                        <div>Loading candidate pipeline...</div>
                     </td>
-                    <td>Senior Java Developer</td>
-                    <td>Core Platform</td>
-                    <td><span class="status-pill completed">Interview Completed</span></td>
-                    <td><span class="result-tag strong-hire">✓ Strong Hire</span></td>
-                    <td><button class="btn-toolbar-primary">Review Profile</button></td>
-                </tr>
-                <tr>
-                    <td>
-                        <div class="candidate-cell">
-                            <div class="candidate-avatar" style="background:#2563EB;">PM</div>
-                            <div><div class="candidate-name">Priya Mehta</div><div class="candidate-sub">priya.m@example.com • 4 yrs exp</div></div>
-                        </div>
-                    </td>
-                    <td>Frontend Developer</td>
-                    <td>Web Platform</td>
-                    <td><span class="status-pill final">Final Round</span></td>
-                    <td><span class="result-tag recommended">👍 Recommended</span></td>
-                    <td><button class="btn-toolbar-primary">Review Profile</button></td>
-                </tr>
-                <tr>
-                    <td>
-                        <div class="candidate-cell">
-                            <div class="candidate-avatar" style="background:#64748B;">AS</div>
-                            <div><div class="candidate-name">Amit Singh</div><div class="candidate-sub">amit.singh@example.com • 6 yrs exp</div></div>
-                        </div>
-                    </td>
-                    <td>DevOps Engineer</td>
-                    <td>Infrastructure</td>
-                    <td><span class="status-pill completed">Interview Completed</span></td>
-                    <td><span class="result-tag no-rec">⚠ No Recommendation</span></td>
-                    <td><button class="btn-toolbar-primary">Review Profile</button></td>
-                </tr>
-                <tr>
-                    <td>
-                        <div class="candidate-cell">
-                            <div class="candidate-avatar" style="background:#D97706;">SR</div>
-                            <div><div class="candidate-name">Sneha Reddy</div><div class="candidate-sub">sneha.r@example.com • 3 yrs exp</div></div>
-                        </div>
-                    </td>
-                    <td>QA Engineer</td>
-                    <td>QA Team</td>
-                    <td><span class="status-pill final">Final Round</span></td>
-                    <td><span class="result-tag strong-hire">✓ Strong Hire</span></td>
-                    <td><button class="btn-toolbar-primary">Review Profile</button></td>
-                </tr>
-                <tr>
-                    <td>
-                        <div class="candidate-cell">
-                            <div class="candidate-avatar" style="background:#4F46E5;">KV</div>
-                            <div><div class="candidate-name">Karan Verma</div><div class="candidate-sub">karan.v@example.com • 5 yrs exp</div></div>
-                        </div>
-                    </td>
-                    <td>Product Manager</td>
-                    <td>Product Core</td>
-                    <td><span class="status-pill completed">Interview Completed</span></td>
-                    <td><span class="result-tag recommended">👍 Recommended</span></td>
-                    <td><button class="btn-toolbar-primary">Review Profile</button></td>
                 </tr>
             </tbody>
         </table>
@@ -294,5 +235,6 @@
             </div>
         </div>
     </div>
+    <script type="module" src="/app/hiring-manager/candidates/candidates.js"></script>
 </body>
 </html>

@@ -857,8 +857,14 @@ public class CalendarIntegrationServiceImpl implements CalendarIntegrationServic
         Interview interview = interviewRepository.findById(interviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("Interview not found with ID: " + interviewId));
 
-        if (interview.getApplication() == null || interview.getApplication().getUser() == null
-                || !interview.getApplication().getUser().getId().equals(userId)) {
+        boolean isCandidate = interview.getApplication() != null
+                && interview.getApplication().getUser() != null
+                && interview.getApplication().getUser().getId().equals(userId);
+
+        boolean isInterviewer = interview.getInterviewer() != null
+                && interview.getInterviewer().getId().equals(userId);
+
+        if (!isCandidate && !isInterviewer) {
             throw new ResourceNotFoundException("Interview not found with ID: " + interviewId);
         }
         return interview;

@@ -1,0 +1,98 @@
+package com.hyrrapp.common.tenant;
+
+import com.hyrrapp.modules.auth.security.UserPrincipal;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+
+/**
+ * Spring Security filter that resolves, validates, and manages the lifecycle of the
+ * verified tenant context across incoming HTTP request threads.
+ *
+ * Guarantees zero ThreadLocal context leakage via try-finally cleanup blocks.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class TenantContextFilter extends OncePerRequestFilter {
+
+    private final TenantAuthorizationService tenantAuthorizationService;
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String method = request.getMethod();
+        if ("OPTIONS".equalsIgnoreCase(method)) {
+            return true;
+        }
+        String uri = request.getRequestURI();
+        return uri.startsWith("/assets/") ||
+               uri.startsWith("/landing/") ||
+               uri.startsWith("/css/") ||
+               uri.startsWith("/js/") ||
+               uri.equals("/favicon.ico");
+    }
+
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain) throws ServletException, IOException {
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof UserPrincipal principal) {
+            try {
+                TenantContextDescriptor descriptor = tenantAuthorizationService.resolveAndValidateTenant(principal, request);
+                if (descriptor != null && descriptor.getTenantId() != null) {
+                    TenantContextHolder.setContext(descriptor);
+                    MDC.put("tenantId", String.valueOf(descriptor.getTenantId()));
+                }
+            } catch (Exception ex) {
+                // If the request was explicitly targeted at a tenant-scoped endpoint and failed authorization,
+                // reject immediately to prevent cross-tenant data leakage or spoofing.
+                if (isStrictTenantScopedPath(request.getRequestURI())) {
+                    log.warn("Blocked unauthorized tenant request for URI: {} by user: {} - {}",
+                            request.getRequestURI(), principal.getUsername(), ex.getMessage());
+                    response.setStatus(HttpStatus.FORBIDDEN.value());
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.getWriter().write("{\"success\":false,\"message\":\"" + ex.getMessage().replace("\"", "\\\"") + "\"}");
+                    return;
+                }
+            }
+        }
+
+        try {
+            filterChain.doFilter(request, response);
+        } finally {
+            TenantContextHolder.clear();
+            MDC.remove("tenantId");
+        }
+    }
+
+    private boolean isStrictTenantScopedPath(String uri) {
+        if (uri == null) return false;
+        if (uri.startsWith("/api/company/public/") || uri.startsWith("/api/companies/public/")
+                || uri.startsWith("/api/company/register") || uri.startsWith("/api/company/invitations/")) {
+            return false;
+        }
+        return uri.startsWith("/api/recruiter/") ||
+               uri.startsWith("/api/hiring-manager/") ||
+               uri.startsWith("/api/interviewer/") ||
+               uri.startsWith("/api/company/") ||
+               uri.startsWith("/api/v1/company/") ||
+               uri.startsWith("/api/company-verification/") ||
+               uri.startsWith("/api/v1/company-verification/");
+    }
+}

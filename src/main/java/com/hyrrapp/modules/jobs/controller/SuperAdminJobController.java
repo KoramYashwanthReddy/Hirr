@@ -30,7 +30,7 @@ import java.util.Map;
  */
 @Slf4j
 @RestController
-@RequestMapping({"/api/v1/admin/jobs", "/api/super-admin/jobs"})
+@RequestMapping({"/api/v1/admin/background-jobs", "/api/super-admin/background-jobs"})
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('SUPER_ADMIN')")
 public class SuperAdminJobController {

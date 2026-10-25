@@ -87,5 +87,18 @@ export const dashboardApi = {
                 recentApplications: []
             };
         }
+    },
+
+    /**
+     * Get workspace usage limits and active quotas (Module 34)
+     */
+    async getWorkspaceUsage(companyId) {
+        try {
+            const url = companyId ? `/api/v1/workspace/usage?companyId=${companyId}` : '/api/v1/workspace/usage';
+            const res = await apiClient.request(url, { method: 'GET' });
+            return res?.data || null;
+        } catch (error) {
+            return null;
+        }
     }
 };

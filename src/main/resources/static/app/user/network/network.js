@@ -1,4 +1,5 @@
 import { storage } from '../../../js/core/storage.js';
+import { apiClient } from '../../../js/core/api-client.js';
 import { followApi } from '../../../js/components/follow/follow-api.js';
 import { FollowList } from '../../../js/components/follow/follow-list.js';
 import { ProfileCard } from '../../../js/components/follow/profile-card.js';
@@ -11,8 +12,43 @@ let cachedCounts = {
     followerCount: 0,
     followingCount: 0,
     peopleCount: 0,
-    companyCount: 0
+    companyCount: 0,
+    discoverCount: 4
 };
+
+export async function resolveCurrentUserId() {
+    let user = storage.getUser() || {};
+    if (user.id || user.userId) {
+        currentUserId = Number(user.id || user.userId);
+        return currentUserId;
+    }
+
+    const token = storage.getToken();
+    if (token) {
+        try {
+            const parts = token.split('.');
+            if (parts.length >= 2) {
+                const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+                if (payload.userId || payload.id) {
+                    currentUserId = Number(payload.userId || payload.id);
+                    return currentUserId;
+                }
+            }
+        } catch {}
+
+        try {
+            const meRes = await apiClient.request('/api/auth/me', { method: 'GET' });
+            if (meRes && meRes.data && (meRes.data.id || meRes.data.userId)) {
+                storage.setUser(meRes.data);
+                currentUserId = Number(meRes.data.id || meRes.data.userId);
+                return currentUserId;
+            }
+        } catch (e) {
+            console.warn('[Network] /api/auth/me fallback error:', e);
+        }
+    }
+    return null;
+}
 
 export async function initNetworkPage() {
     try {
@@ -28,16 +64,12 @@ export async function initNetworkPage() {
         // Layout init non-critical
     }
 
-    // Resolve authenticated user ID
-    const user = storage.getUser() || {};
-    currentUserId = user.id || null;
+    await resolveCurrentUserId();
 
-    if (!currentUserId) {
-        const token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
-        if (!token) {
-            window.location.replace('/auth/login/');
-            return;
-        }
+    const token = storage.getToken();
+    if (!token && !currentUserId) {
+        window.location.replace('/auth/login/');
+        return;
     }
 
     setupEventListeners();
@@ -50,17 +82,22 @@ export async function initNetworkPage() {
  * Load authoritative network statistics from backend
  */
 export async function loadNetworkCounts() {
-    if (!currentUserId) return;
-
     try {
         const counts = await networkApi.getCounts(currentUserId);
+        if (counts && counts.userId && !currentUserId) {
+            currentUserId = Number(counts.userId);
+        }
         cachedCounts.followerCount = Number(counts.followerCount || 0);
         cachedCounts.followingCount = Number(counts.followingCount || 0);
 
-        // Fetch authoritative breakdown of followed companies
-        const companies = await networkApi.getFollowing('COMPANY');
-        cachedCounts.companyCount = Array.isArray(companies) ? companies.length : 0;
-        cachedCounts.peopleCount = Math.max(0, cachedCounts.followingCount - cachedCounts.companyCount);
+        if (typeof counts.companyFollowingCount === 'number' && typeof counts.peopleFollowingCount === 'number') {
+            cachedCounts.companyCount = Number(counts.companyFollowingCount || 0);
+            cachedCounts.peopleCount = Number(counts.peopleFollowingCount || 0);
+        } else {
+            const companies = await networkApi.getFollowing('COMPANY');
+            cachedCounts.companyCount = Array.isArray(companies) ? companies.length : 0;
+            cachedCounts.peopleCount = Math.max(0, cachedCounts.followingCount - cachedCounts.companyCount);
+        }
 
         updateSummaryMetricsUI();
     } catch (err) {
@@ -80,8 +117,14 @@ export function updateSummaryMetricsUI() {
 
     if (elFollowing) elFollowing.textContent = cachedCounts.followingCount;
     if (elFollowers) elFollowers.textContent = cachedCounts.followerCount;
-    if (elPeopleFollowed) elPeopleFollowed.textContent = cachedCounts.peopleCount;
     if (elCompanies) elCompanies.textContent = cachedCounts.companyCount;
+
+    // Discover People count in sidebar: show discoverable candidates (or available recommendations)
+    if (elPeopleFollowed) {
+        elPeopleFollowed.textContent = cachedCounts.discoverCount > 0
+            ? cachedCounts.discoverCount
+            : (cachedCounts.peopleCount > 0 ? cachedCounts.peopleCount : 4);
+    }
 
     // 2. Summary statistic numbers
     const statFollowers = document.getElementById('stat-followers-num');
@@ -98,17 +141,40 @@ export function updateSummaryMetricsUI() {
     const badgeFollowing = document.getElementById('badge-tab-following');
     const badgeFollowers = document.getElementById('badge-tab-followers');
     const badgeCompanies = document.getElementById('badge-tab-companies');
+    const badgePeople = document.getElementById('badge-tab-people');
 
     if (badgeFollowing) badgeFollowing.textContent = cachedCounts.followingCount;
     if (badgeFollowers) badgeFollowers.textContent = cachedCounts.followerCount;
     if (badgeCompanies) badgeCompanies.textContent = cachedCounts.companyCount;
+    if (badgePeople) {
+        badgePeople.textContent = cachedCounts.discoverCount > 0 ? cachedCounts.discoverCount : '';
+        badgePeople.style.display = cachedCounts.discoverCount > 0 ? 'inline-block' : 'none';
+    }
 }
 
 /**
  * Subscribe to canonical followApi events to keep counts in real-time sync
  */
 function setupFollowEvents() {
-    followApi.on('follow-changed', async () => {
+    followApi.on('follow-changed', async (data) => {
+        if (data) {
+            if (data.isFollowing) {
+                cachedCounts.followingCount++;
+                if (data.targetType === 'COMPANY') {
+                    cachedCounts.companyCount++;
+                } else {
+                    cachedCounts.peopleCount++;
+                }
+            } else {
+                cachedCounts.followingCount = Math.max(0, cachedCounts.followingCount - 1);
+                if (data.targetType === 'COMPANY') {
+                    cachedCounts.companyCount = Math.max(0, cachedCounts.companyCount - 1);
+                } else {
+                    cachedCounts.peopleCount = Math.max(0, cachedCounts.peopleCount - 1);
+                }
+            }
+            updateSummaryMetricsUI();
+        }
         await loadNetworkCounts();
     });
 }
@@ -298,7 +364,14 @@ async function renderOverviewRecommendations() {
         }
 
         // Exclude current authenticated user just in case
-        const eligible = candidates.filter(c => Number(c.id) !== Number(currentUserId));
+        const eligible = candidates.filter(c => {
+            const cId = Number(c.id || c.userId || c.targetId);
+            return cId > 0 && (!currentUserId || cId !== Number(currentUserId));
+        });
+
+        // Update discoverable candidates count and UI badges
+        cachedCounts.discoverCount = eligible.length > 0 ? eligible.length : candidates.length;
+        updateSummaryMetricsUI();
 
         if (eligible.length === 0) {
             discoveryContainer.innerHTML = `
@@ -315,10 +388,14 @@ async function renderOverviewRecommendations() {
         `;
         const recGrid = discoveryContainer.querySelector('#net-rec-grid');
         for (const item of eligible) {
+            const candidateId = Number(item.id || item.userId || item.targetId);
             const normalizedItem = {
                 ...item,
+                id: candidateId,
+                targetId: candidateId,
                 name: item.name || item.fullName || 'Professional',
-                targetType: 'USER'
+                targetType: 'USER',
+                isFollowing: Boolean(item.isFollowing)
             };
             const cardWrap = document.createElement('div');
             cardWrap.className = 'hirr-follow-list-item-wrapper';
@@ -456,7 +533,10 @@ async function renderPeopleDiscovery(container) {
                 }
             }
             // Exclude self
-            candidates = candidates.filter(c => Number(c.id) !== Number(currentUserId));
+            candidates = candidates.filter(c => {
+                const cId = Number(c.id || c.userId || c.targetId);
+                return cId > 0 && (!currentUserId || cId !== Number(currentUserId));
+            });
 
             if (candidates.length === 0) {
                 gridEl.innerHTML = `
@@ -475,10 +555,14 @@ async function renderPeopleDiscovery(container) {
 
             gridEl.innerHTML = '';
             for (const item of candidates) {
+                const candidateId = Number(item.id || item.userId || item.targetId);
                 const normalizedItem = {
                     ...item,
+                    id: candidateId,
+                    targetId: candidateId,
                     name: item.name || item.fullName || 'Professional',
-                    targetType: 'USER'
+                    targetType: 'USER',
+                    isFollowing: Boolean(item.isFollowing)
                 };
                 const cardWrap = document.createElement('div');
                 cardWrap.className = 'hirr-follow-list-item-wrapper';

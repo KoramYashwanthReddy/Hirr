@@ -1,0 +1,204 @@
+name: HirrApp Microservices CI Pipeline
+
+on:
+  push:
+    branches: [ main, master, develop ]
+    paths:
+      - 'services/**'
+      - '.github/workflows/microservices-ci.yml'
+      - 'pom.xml'
+  pull_request:
+    branches: [ main, master, develop ]
+    paths:
+      - 'services/**'
+      - '.github/workflows/microservices-ci.yml'
+      - 'pom.xml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ============================================================================
+  # Stage 1: Fast Reactor Validation & Dockerfile Linting
+  # ============================================================================
+  validate-services-config:
+    name: 1. Validate Reactor & Dockerfiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x ./mvnw
+
+      - name: Validate Services Reactor Maven Configuration
+        run: ./mvnw -f services/pom.xml validate -B
+
+      - name: Lint Service Dockerfiles
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          recursive: true
+          dockerfile: 'services/*/Dockerfile'
+          failure-threshold: warning
+          ignore: DL3018,DL3059
+
+  # ============================================================================
+  # Stage 2: Independent Service Build, Test, SBOM, and Dependency Scan Matrix
+  # ============================================================================
+  test-and-package-services:
+    name: 2. Test & Package (${{ matrix.service }})
+    needs: validate-services-config
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: hyrrapp-common
+            is_deployable: false
+            expected_tests: 0
+          - service: hyrrapp-gateway
+            is_deployable: true
+            expected_tests: 6
+          - service: hyrrapp-notification-service
+            is_deployable: true
+            expected_tests: 2
+          - service: hyrrapp-billing-service
+            is_deployable: true
+            expected_tests: 2
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x ./mvnw
+
+      - name: Run Independent Service Tests (with Dependent Modules)
+        run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} -am clean test -B
+
+      - name: Package Service Executable Artifact
+        run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} -am package -DskipTests -B
+
+      - name: Generate CycloneDX SBOM (1.6)
+        run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} cyclonedx:makeBom -DskipTests -B
+
+      - name: Verify Service Artifact Output
+        run: |
+          if [ "${{ matrix.is_deployable }}" = "true" ]; then
+            JAR_PATH="services/${{ matrix.service }}/target/${{ matrix.service }}-0.0.1-SNAPSHOT.jar"
+            test -f "$JAR_PATH" || (echo "Deployable artifact $JAR_PATH not found!" && exit 1)
+            echo "Deployable JAR verified: $(ls -lh $JAR_PATH)"
+          fi
+          test -f "services/${{ matrix.service }}/target/bom.json" || (echo "SBOM bom.json not found!" && exit 1)
+          echo "CycloneDX SBOM verified for ${{ matrix.service }}"
+
+      - name: Run Trivy Vulnerability Scan on Dependencies (FS Mode)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'services/${{ matrix.service }}'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
+      - name: Upload Surefire Test Reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surefire-${{ matrix.service }}
+          path: services/${{ matrix.service }}/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload CycloneDX SBOM Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ matrix.service }}
+          path: |
+            services/${{ matrix.service }}/target/bom.json
+            services/${{ matrix.service }}/target/bom.xml
+          retention-days: 14
+
+  # ============================================================================
+  # Stage 3: Container Build & Hardening Verification Matrix (Dry-Run / No Push)
+  # ============================================================================
+  container-build-verify:
+    name: 3. Container Hardening (${{ matrix.service }})
+    needs: test-and-package-services
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - hyrrapp-gateway
+          - hyrrapp-notification-service
+          - hyrrapp-billing-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x ./mvnw
+
+      - name: Package Service for Containerization
+        run: ./mvnw -f services/pom.xml -pl ${{ matrix.service }} -am package -DskipTests -B
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Container Image (No Push)
+        uses: docker/build-push-action@v5
+        with:
+          context: services/${{ matrix.service }}
+          file: services/${{ matrix.service }}/Dockerfile
+          push: false
+          load: true
+          tags: ${{ matrix.service }}:${{ github.sha }}
+
+      - name: Verify Non-Root Runtime User & Healthcheck
+        run: |
+          IMAGE_USER=$(docker inspect --format '{{.Config.User}}' ${{ matrix.service }}:${{ github.sha }})
+          echo "Runtime user for ${{ matrix.service }}: $IMAGE_USER"
+          if [ "$IMAGE_USER" != "10001:10001" ] && [ "$IMAGE_USER" != "hyrrapp:hyrrapp" ]; then
+            echo "Security violation: Image does not run as non-root user 10001:10001!"
+            exit 1
+          fi
+
+      - name: Scan Container Image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: '${{ matrix.service }}:${{ github.sha }}'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'

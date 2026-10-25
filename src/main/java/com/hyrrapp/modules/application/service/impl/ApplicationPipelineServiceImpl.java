@@ -18,6 +18,7 @@ import com.hyrrapp.modules.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -34,25 +35,39 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     private static final Map<ApplicationStatus, Set<ApplicationStatus>> ALLOWED_TRANSITIONS = Map.of(
             ApplicationStatus.APPLIED, Set.of(
                     ApplicationStatus.SCREENING,
+                    ApplicationStatus.SHORTLISTED,
                     ApplicationStatus.REJECTED,
                     ApplicationStatus.WITHDRAWN
             ),
             ApplicationStatus.SCREENING, Set.of(
                     ApplicationStatus.APPLIED,
+                    ApplicationStatus.SHORTLISTED,
                     ApplicationStatus.INTERVIEW,
+                    ApplicationStatus.REJECTED,
+                    ApplicationStatus.WITHDRAWN
+            ),
+            ApplicationStatus.SHORTLISTED, Set.of(
+                    ApplicationStatus.SCREENING,
+                    ApplicationStatus.INTERVIEW,
+                    ApplicationStatus.OFFER,
                     ApplicationStatus.REJECTED,
                     ApplicationStatus.WITHDRAWN
             ),
             ApplicationStatus.INTERVIEW, Set.of(
                     ApplicationStatus.SCREENING,
+                    ApplicationStatus.SHORTLISTED,
                     ApplicationStatus.OFFER,
                     ApplicationStatus.REJECTED,
                     ApplicationStatus.WITHDRAWN
             ),
             ApplicationStatus.OFFER, Set.of(
                     ApplicationStatus.INTERVIEW,
+                    ApplicationStatus.HIRED,
                     ApplicationStatus.REJECTED,
                     ApplicationStatus.WITHDRAWN
+            ),
+            ApplicationStatus.HIRED, Set.of(
+                    ApplicationStatus.REJECTED
             ),
             ApplicationStatus.REJECTED, Set.of(),
             ApplicationStatus.WITHDRAWN, Set.of()
@@ -69,6 +84,13 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     public JobApplicationResponse updateStatus(Long applicationId, ApplicationStatus newStatus, String userEmail) {
         User user = findUserByEmail(userEmail);
         JobApplication application = findApplicationByIdAndUser(applicationId, user.getId());
+
+        // This endpoint is candidate-owned. Recruiter status changes go through
+        // RecruiterJobApplicationController, which applies role and company checks.
+        if (user.getRole() != com.hyrrapp.modules.auth.entity.Role.USER
+                || newStatus != ApplicationStatus.WITHDRAWN) {
+            throw new AccessDeniedException("Candidates may only withdraw their own applications");
+        }
 
         ApplicationStatus currentStatus = application.getStatus();
 
@@ -110,6 +132,12 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     @Override
     @Transactional
     public JobApplicationResponse withdrawApplication(Long applicationId, String userEmail) {
+        return withdrawApplication(applicationId, "Withdrawn by candidate", userEmail);
+    }
+
+    @Override
+    @Transactional
+    public JobApplicationResponse withdrawApplication(Long applicationId, String reason, String userEmail) {
         User user = findUserByEmail(userEmail);
         JobApplication application = findApplicationByIdAndUser(applicationId, user.getId());
 
@@ -123,10 +151,16 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
             throw new BadRequestException("Cannot withdraw a rejected application");
         }
 
+        if (currentStatus == ApplicationStatus.HIRED) {
+            throw new BadRequestException("Cannot withdraw an application that has reached hired status");
+        }
+
         application.setStatus(ApplicationStatus.WITHDRAWN);
+        application.setWithdrawnAt(LocalDateTime.now());
         JobApplication savedApplication = jobApplicationRepository.save(application);
 
-        recordHistory(savedApplication, currentStatus, ApplicationStatus.WITHDRAWN, user);
+        String effectiveReason = (reason != null && !reason.isBlank()) ? reason.trim() : "Withdrawn by candidate";
+        recordHistory(savedApplication, currentStatus, ApplicationStatus.WITHDRAWN, user, effectiveReason, "CANDIDATE");
         log.info("User {} withdrew application ID {}", user.getId(), applicationId);
 
         return JobApplicationResponse.fromEntity(savedApplication);
@@ -145,9 +179,10 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         }
 
         application.setStatus(ApplicationStatus.APPLIED);
+        application.setWithdrawnAt(null);
         JobApplication savedApplication = jobApplicationRepository.save(application);
 
-        recordHistory(savedApplication, currentStatus, ApplicationStatus.APPLIED, user);
+        recordHistory(savedApplication, currentStatus, ApplicationStatus.APPLIED, user, "Reopened by candidate", "CANDIDATE");
         log.info("User {} reopened application ID {} from {}", user.getId(), applicationId, currentStatus);
 
         return JobApplicationResponse.fromEntity(savedApplication);
@@ -248,12 +283,18 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     }
 
     private void recordHistory(JobApplication application, ApplicationStatus previousStatus, ApplicationStatus newStatus, User user) {
+        recordHistory(application, previousStatus, newStatus, user, null, "USER");
+    }
+
+    private void recordHistory(JobApplication application, ApplicationStatus previousStatus, ApplicationStatus newStatus, User user, String reason, String actorRole) {
         ApplicationStatusHistory history = ApplicationStatusHistory.builder()
                 .application(application)
                 .previousStatus(previousStatus)
                 .newStatus(newStatus)
                 .changedBy(user)
                 .changedAt(LocalDateTime.now())
+                .reason(reason)
+                .actorRole(actorRole)
                 .build();
         statusHistoryRepository.save(history);
 
@@ -264,6 +305,8 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         payload.put("previousStatus", previousStatus != null ? previousStatus.name() : null);
         payload.put("newStatus", newStatus.name());
         payload.put("status", newStatus.name());
+        payload.put("reason", reason);
+        payload.put("actorRole", actorRole);
         payload.put("userEmail", user.getEmail());
         payload.put("userName", user.getFirstName() + " " + user.getLastName());
 

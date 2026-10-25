@@ -89,7 +89,7 @@ class ApplicationPipelineControllerIntegrationTest {
     }
 
     @Test
-    @DisplayName("Should successfully patch status from APPLIED to SCREENING and record history")
+    @DisplayName("Candidate can use the status endpoint to withdraw their own application")
     void testPatchStatusSuccess() throws Exception {
         User user = createUser("Alice", "alice@example.com", "Password123", Role.USER);
         String token = generateToken(user);
@@ -103,7 +103,7 @@ class ApplicationPipelineControllerIntegrationTest {
                 .build());
 
         ApplicationStatusUpdateRequest request = ApplicationStatusUpdateRequest.builder()
-                .status(ApplicationStatus.SCREENING)
+                .status(ApplicationStatus.WITHDRAWN)
                 .build();
 
         mockMvc.perform(patch("/api/applications/" + app.getId() + "/status")
@@ -112,16 +112,64 @@ class ApplicationPipelineControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.status").value("SCREENING"));
+                .andExpect(jsonPath("$.data.status").value("WITHDRAWN"));
 
         JobApplication updated = jobApplicationRepository.findById(app.getId()).orElse(null);
         assertThat(updated).isNotNull();
-        assertThat(updated.getStatus()).isEqualTo(ApplicationStatus.SCREENING);
+        assertThat(updated.getStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
         assertThat(statusHistoryRepository.findByApplicationIdOrderByChangedAtAsc(app.getId())).hasSize(1);
     }
 
     @Test
-    @DisplayName("Should reject invalid jump APPLIED to OFFER with 400 Bad Request")
+    @DisplayName("Candidate cannot promote their own application to HIRED")
+    void candidateCannotPromoteOwnApplicationToHired() throws Exception {
+        User user = createUser("Alice", "alice@example.com", "Password123", Role.USER);
+        String token = generateToken(user);
+        JobApplication app = jobApplicationRepository.save(JobApplication.builder()
+                .user(user).companyName("Amazon").jobTitle("SDE I")
+                .appliedDate(LocalDate.now()).status(ApplicationStatus.OFFER).build());
+
+        mockMvc.perform(patch("/api/applications/" + app.getId() + "/status")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ApplicationStatusUpdateRequest(ApplicationStatus.HIRED))))
+                .andExpect(status().isForbidden());
+
+        assertThat(jobApplicationRepository.findById(app.getId()).orElseThrow().getStatus())
+                .isEqualTo(ApplicationStatus.OFFER);
+        assertThat(statusHistoryRepository.findByApplicationIdOrderByChangedAtAsc(app.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Candidate cannot move their own application to a recruiter pipeline stage")
+    void candidateCannotPromoteOwnApplicationToShortlisted() throws Exception {
+        User user = createUser("Alice", "alice@example.com", "Password123", Role.USER);
+        String token = generateToken(user);
+        JobApplication app = jobApplicationRepository.save(JobApplication.builder()
+                .user(user).companyName("Amazon").jobTitle("SDE I")
+                .appliedDate(LocalDate.now()).status(ApplicationStatus.APPLIED).build());
+
+        mockMvc.perform(patch("/api/applications/" + app.getId() + "/status")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ApplicationStatusUpdateRequest(ApplicationStatus.SHORTLISTED))))
+                .andExpect(status().isForbidden());
+
+        assertThat(jobApplicationRepository.findById(app.getId()).orElseThrow().getStatus())
+                .isEqualTo(ApplicationStatus.APPLIED);
+    }
+
+    @Test
+    @DisplayName("Unauthenticated callers cannot update application status")
+    void unauthenticatedCallerCannotUpdateStatus() throws Exception {
+        mockMvc.perform(patch("/api/applications/100/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ApplicationStatusUpdateRequest(ApplicationStatus.WITHDRAWN))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Candidate receives authorization denial for an OFFER transition")
     void testInvalidStatusJumpRejected() throws Exception {
         User user = createUser("Alice", "alice@example.com", "Password123", Role.USER);
         String token = generateToken(user);
@@ -142,9 +190,7 @@ class ApplicationPipelineControllerIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value("Invalid status transition: Cannot transition application from APPLIED to OFFER"));
+                .andExpect(status().isForbidden());
 
         JobApplication checkApp = jobApplicationRepository.findById(app.getId()).orElse(null);
         assertThat(checkApp).isNotNull();
@@ -215,17 +261,12 @@ class ApplicationPipelineControllerIntegrationTest {
                 .status(ApplicationStatus.APPLIED)
                 .build());
 
-        // 1. Move APPLIED -> SCREENING
+        // Candidate status mutation is limited to withdrawal.
         mockMvc.perform(patch("/api/applications/" + app.getId() + "/status")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new ApplicationStatusUpdateRequest(ApplicationStatus.SCREENING))));
-
-        // 2. Move SCREENING -> INTERVIEW
-        mockMvc.perform(patch("/api/applications/" + app.getId() + "/status")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new ApplicationStatusUpdateRequest(ApplicationStatus.INTERVIEW))));
+                .content(objectMapper.writeValueAsString(new ApplicationStatusUpdateRequest(ApplicationStatus.WITHDRAWN))))
+                .andExpect(status().isOk());
 
         // 3. Query history
         mockMvc.perform(get("/api/applications/" + app.getId() + "/status-history")
@@ -233,11 +274,9 @@ class ApplicationPipelineControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data.length()").value(1))
                 .andExpect(jsonPath("$.data[0].previousStatus").value("APPLIED"))
-                .andExpect(jsonPath("$.data[0].newStatus").value("SCREENING"))
-                .andExpect(jsonPath("$.data[1].previousStatus").value("SCREENING"))
-                .andExpect(jsonPath("$.data[1].newStatus").value("INTERVIEW"));
+                .andExpect(jsonPath("$.data[0].newStatus").value("WITHDRAWN"));
     }
 
     @Test

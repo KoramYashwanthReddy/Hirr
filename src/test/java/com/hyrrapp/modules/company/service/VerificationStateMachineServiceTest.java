@@ -74,6 +74,12 @@ class VerificationStateMachineServiceTest {
     @Mock
     private NotificationService notificationService;
 
+    @Mock
+    private CompanyVerificationNotificationService verificationNotificationService;
+
+    @Mock
+    private CompanyVerificationStatusSynchronizationService synchronizationService;
+
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
 
@@ -222,6 +228,12 @@ class VerificationStateMachineServiceTest {
         when(caseRepository.findByCompanyId(100L)).thenReturn(Optional.of(testCase));
         when(stageRepository.findByVerificationCaseIdAndStageKey(50L, "COMPANY_IDENTITY")).thenReturn(Optional.of(stage1));
         when(workflowConfigService.getActiveWorkflowVersionEntity()).thenReturn(workflowVersion);
+        when(synchronizationService.synchronizeStatus(any(CompanyVerificationCase.class), any(VerificationCaseStatus.class),
+                anyString(), anyString(), any())).thenAnswer(invocation -> {
+            CompanyVerificationCase verificationCase = invocation.getArgument(0);
+            verificationCase.setStatus(invocation.getArgument(1));
+            return verificationCase;
+        });
 
         stage1.setStatus(VerificationStageStatus.IN_PROGRESS);
         stage1.setStageData("{\"legalName\":\"Acme Technologies Inc\", \"registrationNumber\":\"REG-9999\"}");
@@ -234,11 +246,7 @@ class VerificationStateMachineServiceTest {
         assertNotNull(result.getSubmittedAt());
         verify(stageRepository).save(stage1);
         verify(auditEventRepository).save(any(VerificationAuditEvent.class));
-        verify(notificationService).createNotification(argThat(command ->
-                command.getUserId().equals(reviewerUser.getId())
-                        && command.getType() == NotificationType.VERIFICATION_STAGE_SUBMITTED
-                        && command.getRelatedResourceId().equals(testCase.getId())
-                        && command.getIdempotencyKey().contains("recipient:" + reviewerUser.getId())));
+        verify(verificationNotificationService).notifyApplicationSubmitted(testCase, "COMPANY_IDENTITY", ownerUser);
     }
 
     @Test

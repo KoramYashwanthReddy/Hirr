@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hyrrapp.com/events/job-form-version-published-v1.json",
+  "title": "JobFormVersionPublishedEvent",
+  "description": "Domain event published when a dynamic job form version is published and frozen as immutable",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "producer",
+    "tenantId",
+    "aggregateId",
+    "aggregateType",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "job.form.version.published"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "type": "string",
+      "const": "hyrrapp-job-service"
+    },
+    "tenantId": {
+      "type": "integer"
+    },
+    "correlationId": {
+      "type": "string"
+    },
+    "causationId": {
+      "type": "string"
+    },
+    "aggregateType": {
+      "type": "string",
+      "const": "JobFormVersion"
+    },
+    "aggregateId": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "formId",
+        "formVersionId",
+        "versionNumber",
+        "jobId",
+        "companyId",
+        "publishedAt"
+      ],
+      "properties": {
+        "formId": {
+          "type": "integer"
+        },
+        "formVersionId": {
+          "type": "integer"
+        },
+        "versionNumber": {
+          "type": "integer"
+        },
+        "jobId": {
+          "type": "integer"
+        },
+        "companyId": {
+          "type": "integer"
+        },
+        "publishedByUserId": {
+          "type": "integer"
+        },
+        "fieldCount": {
+          "type": "integer"
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true
+}

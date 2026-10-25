@@ -35,6 +35,7 @@ public class CompanyDuplicateInvestigation {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "verification_case_id")
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.SET_NULL)
     private CompanyVerificationCase verificationCase;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -47,6 +48,7 @@ public class CompanyDuplicateInvestigation {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "matched_case_id")
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.SET_NULL)
     private CompanyVerificationCase matchedCase;
 
     @Enumerated(EnumType.STRING)

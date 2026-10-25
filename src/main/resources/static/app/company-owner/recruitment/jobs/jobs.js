@@ -2210,6 +2210,18 @@ async function publishRequisition() {
         showSuccessModal({ title: jobData.title, reqCode: jobData.reqCode, isDraft: false });
     } catch(err) {
         console.error('Failed to publish job requisition:', err);
+        const publishBtn = document.getElementById('btn-publish-final');
+        if (publishBtn) {
+            publishBtn.disabled = false;
+            publishBtn.textContent = '🚀 Publish Requisition Now';
+        }
+        if (err?.status === 402 || err?.data?.error === 'USAGE_LIMIT_EXCEEDED' || err?.message?.includes('limit exceeded')) {
+            const limit = err.data?.configuredLimit || 5;
+            if (confirm(`⚠️ Active Job Posting Limit Reached!\n\nYour organization has reached the limit of ${limit} active job requisitions on your current plan.\n\nWould you like to upgrade your subscription now?`)) {
+                window.location.href = err.data?.upgradeUrl || '/app/company-owner/business/subscription-billing/';
+            }
+            return;
+        }
         showToast('Failed to publish requisition. Please try again.', 'error');
     }
 }

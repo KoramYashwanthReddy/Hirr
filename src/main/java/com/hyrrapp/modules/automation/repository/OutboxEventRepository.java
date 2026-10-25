@@ -68,4 +68,10 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
     List<OutboxEvent> findByStatusAndAvailableAtBeforeAndClaimUntilIsNullOrderByAvailableAtAsc(OutboxStatus status, LocalDateTime availableAt, Pageable pageable);
 
     List<OutboxEvent> findByStatusAndAvailableAtBeforeAndClaimUntilBeforeOrderByAvailableAtAsc(OutboxStatus status, LocalDateTime availableAt, LocalDateTime claimUntil, Pageable pageable);
+
+    // Module 16 — Outbox Retention Purge (Strictly deletes only PROCESSED events older than cutoff)
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("DELETE FROM OutboxEvent o WHERE o.status = :status AND o.processedAt < :cutoff")
+    int deleteByStatusAndProcessedAtBefore(@org.springframework.data.repository.query.Param("status") OutboxStatus status,
+                                          @org.springframework.data.repository.query.Param("cutoff") LocalDateTime cutoff);
 }

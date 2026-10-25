@@ -9,14 +9,30 @@ import { apiClient } from '../../../js/core/api-client.js';
 export const networkApi = {
     /**
      * Get follow counts (following count and followers count) for a user
-     * @param {number|string} userId
+     * @param {number|string} [userId]
      */
-    async getCounts(userId) {
+    async getCounts(userId = null) {
         try {
-            return await followApi.getCounts('USER', userId);
+            // Priority 1: Direct authenticated endpoint
+            try {
+                const meRes = await apiClient.request('/api/v1/network/counts/me', { method: 'GET' });
+                const meData = meRes && meRes.data ? meRes.data : meRes;
+                if (meData && (typeof meData.followerCount === 'number' || typeof meData.followingCount === 'number')) {
+                    return meData;
+                }
+            } catch (meErr) {
+                // Endpoint unavailable or fallback
+            }
+
+            // Priority 2: Query by explicit userId if available
+            if (userId && Number(userId) > 0) {
+                const res = await followApi.getCounts('USER', userId);
+                return res && res.data ? res.data : (res || { followerCount: 0, followingCount: 0 });
+            }
+            return { followerCount: 0, followingCount: 0, peopleFollowingCount: 0, companyFollowingCount: 0 };
         } catch (err) {
             console.warn('[NetworkAPI] Failed to get counts:', err);
-            return { followerCount: 0, followingCount: 0 };
+            return { followerCount: 0, followingCount: 0, peopleFollowingCount: 0, companyFollowingCount: 0 };
         }
     },
 
@@ -26,15 +42,23 @@ export const networkApi = {
      */
     async getFollowing(targetType = null) {
         try {
-            const user = followApi.getCurrentUser();
-            if (!user || !user.id) return [];
-            const res = await followApi.getFollowing('USER', user.id, {
-                filterType: targetType,
-                size: 50
-            });
-            return res && res.content ? res.content : (Array.isArray(res) ? res : []);
+            let url = `/api/v1/network/following?size=100`;
+            if (targetType) {
+                url += `&filterType=${encodeURIComponent(targetType)}`;
+            }
+            const res = await apiClient.request(url, { method: 'GET' });
+            const pageData = res && res.data ? res.data : res;
+            return pageData && pageData.content ? pageData.content : (Array.isArray(pageData) ? pageData : []);
         } catch (err) {
-            console.warn('[NetworkAPI] Failed to get following:', err);
+            console.warn('[NetworkAPI] Failed to get following via /api/v1/network/following:', err);
+            try {
+                const user = followApi.getCurrentUser();
+                if (user && (user.id || user.userId)) {
+                    const uId = user.id || user.userId;
+                    const res = await followApi.getFollowing('USER', uId, { filterType: targetType, size: 50 });
+                    return res && res.content ? res.content : (Array.isArray(res) ? res : []);
+                }
+            } catch {}
             return [];
         }
     },

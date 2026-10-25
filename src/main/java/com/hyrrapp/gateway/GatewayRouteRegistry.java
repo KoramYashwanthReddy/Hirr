@@ -1,0 +1,98 @@
+package com.hyrrapp.gateway;
+
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.util.AntPathMatcher;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Registry holding authoritative route configurations for HirrApp API Gateway.
+ * Supports path matching, destination resolution (local in-process vs. remote microservice),
+ * authentication rules, and rate limit tiers.
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class GatewayRouteRegistry {
+
+    private final GatewayProperties properties;
+    private final AntPathMatcher pathMatcher = new AntPathMatcher();
+    private final Map<String, GatewayRouteDefinition> routeMap = new ConcurrentHashMap<>();
+
+    @PostConstruct
+    public void init() {
+        registerDefaultRoutes();
+        // Overlay any user/environment custom routes from properties
+        if (properties.getRoutes() != null && !properties.getRoutes().isEmpty()) {
+            properties.getRoutes().forEach(this::registerRoute);
+        }
+        log.info("Initialized GatewayRouteRegistry with {} registered routes", routeMap.size());
+    }
+
+    public void registerRoute(String id, GatewayRouteDefinition route) {
+        route.setId(id);
+        routeMap.put(id, route);
+    }
+
+    public Optional<GatewayRouteDefinition> findRoute(String id) {
+        return Optional.ofNullable(routeMap.get(id));
+    }
+
+    public List<GatewayRouteDefinition> getAllRoutes() {
+        return new ArrayList<>(routeMap.values());
+    }
+
+    public Optional<GatewayRouteDefinition> matchRoute(String path) {
+        if (path == null) {
+            return Optional.empty();
+        }
+        for (GatewayRouteDefinition route : routeMap.values()) {
+            if (route.isEnabled() && pathMatcher.match(route.getPathPattern(), path)) {
+                return Optional.of(route);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private void registerDefaultRoutes() {
+        addDefault("auth", "/api/auth/**", "local", false, List.of(), "auth");
+        addDefault("users", "/api/users/**", "local", true, List.of(), "api");
+        addDefault("profile", "/api/profile/**", "local", false, List.of(), "api");
+        addDefault("profile-v1", "/api/v1/profile/**", "local", false, List.of(), "api");
+        addDefault("company", "/api/company/**", "local", true, List.of(), "api");
+        addDefault("company-verification", "/api/company-verification/**", "local", true, List.of(), "verif_submit");
+        addDefault("verification-v1", "/api/v1/verification/**", "local", true, List.of(), "verif_submit");
+        addDefault("jobs", "/api/jobs/**", "local", true, List.of(), "api");
+        addDefault("applications", "/api/applications/**", "local", true, List.of(), "api");
+        addDefault("interviews", "/api/interviews/**", "local", true, List.of(), "api");
+        addDefault("recommendations-v1", "/api/v1/recommendations/**", "local", true, List.of(), "premium_insights");
+        addDefault("billing", "/api/billing/**", "local", true, List.of(), "api");
+        addDefault("subscription", "/api/subscription/**", "local", true, List.of(), "subscription_lifecycle");
+        addDefault("superadmin", "/api/super-admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
+        addDefault("admin", "/api/admin/**", "local", true, List.of("ADMIN", "SUPER_ADMIN"), "api");
+        addDefault("integrations-v1", "/api/v1/integrations/**", "local", true, List.of(), "api");
+        addDefault("search-v1", "/api/v1/search/**", "local", false, List.of(), "api");
+        addDefault("actuator-health", "/actuator/health/**", "local", false, List.of(), "api");
+        addDefault("internal", "/internal/**", "local", true, List.of("INTERNAL_SERVICE"), "api");
+    }
+
+    private void addDefault(String id, String pattern, String target, boolean authRequired,
+                            List<String> roles, String rateTier) {
+        GatewayRouteDefinition route = GatewayRouteDefinition.builder()
+                .id(id)
+                .pathPattern(pattern)
+                .target(target)
+                .authRequired(authRequired)
+                .rolesAllowed(roles != null ? roles : List.of())
+                .rateLimitTier(rateTier)
+                .timeoutMs(3000)
+                .enabled(true)
+                .internalOnly("internal".equals(id))
+                .build();
+        routeMap.put(id, route);
+    }
+}

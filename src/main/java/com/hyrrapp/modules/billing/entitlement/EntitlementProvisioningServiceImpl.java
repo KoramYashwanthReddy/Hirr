@@ -30,6 +30,19 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
     private final PlanCapabilityRepository planCapabilityRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService;
+
+    public void setSubscriptionCacheService(com.hyrrapp.modules.billing.cache.SubscriptionCacheService subscriptionCacheService) {
+        this.subscriptionCacheService = subscriptionCacheService;
+    }
+
+    private void invalidateEntitlementCache(SubscriptionEntity subscription, String reason, String actor) {
+        if (subscriptionCacheService != null && subscription != null && subscription.getBillingAccountId() != null) {
+            subscriptionCacheService.invalidateEntitlements(subscription.getBillingAccountId(), reason, actor != null ? actor : "system");
+        }
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     public EntitlementProvisioningServiceImpl(
             SubscriptionEntitlementRepository entitlementRepository,
@@ -123,6 +136,8 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
         log.info("Provisioned {} entitlements for subscription {} (plan: {}, version: {})",
                 results.size(), subscription.getId(), plan.getCode(), version != null ? version.getVersionNumber() : "N/A");
 
+        invalidateEntitlementCache(subscription, "Provisioned entitlements (" + operationRef + ")", "provisioning-engine");
+
         return results;
     }
 
@@ -131,6 +146,7 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
     public void onSubscriptionActivated(SubscriptionEntity subscription, String operationRef) {
         log.info("Handling subscription activated hook for subId: {}", subscription.getId());
         provisionForSubscription(subscription, operationRef);
+        invalidateEntitlementCache(subscription, "Subscription activated", "lifecycle-hook");
     }
 
     @Override
@@ -146,6 +162,7 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
             ent.setProvisionedOperationRef(operationRef);
             entitlementRepository.save(ent);
         }
+        invalidateEntitlementCache(subscription, "Subscription renewed until " + newPeriodEnd, "lifecycle-hook");
     }
 
     @Override
@@ -156,6 +173,7 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
         subscription.setPlanId(newPlanId);
         subscription.setPlanVersionId(newPlanVersionId);
         provisionForSubscription(subscription, operationRef);
+        invalidateEntitlementCache(subscription, "Subscription upgraded/downgraded to plan " + newPlanId, "lifecycle-hook");
     }
 
     @Override
@@ -178,6 +196,7 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
             log.info("Subscription {} cancelled at period end. Entitlements remain active until {}",
                     subscription.getId(), subscription.getRenewalDate());
         }
+        invalidateEntitlementCache(subscription, "Subscription cancelled (immediate=" + immediate + ")", "lifecycle-hook");
     }
 
     @Override
@@ -193,6 +212,7 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
             ent.setEffectiveTo(LocalDateTime.now());
             entitlementRepository.save(ent);
         }
+        invalidateEntitlementCache(subscription, "Subscription expired", "lifecycle-hook");
     }
 
     @Override
@@ -269,51 +289,125 @@ public class EntitlementProvisioningServiceImpl implements EntitlementProvisioni
                 || planCode.contains("business") || planName.contains("business");
         boolean isPaid = plan.getPrice() != null && plan.getPrice().compareTo(BigDecimal.ZERO) > 0;
 
-        // A. Numeric Limits
-        // Job Postings
-        Object jobVal = limitsMap.getOrDefault("jobPostings", limitsMap.get("jobs"));
-        specs.put("JOB_POSTINGS", resolveNumericOrUnlimitedSpec("JOB_POSTINGS", "Active Job Postings", jobVal, isEnterprise, isProOrBusiness ? 50L : (isPaid ? 15L : 5L)));
+        if (plan.getAudience() == PlanAudience.INDIVIDUAL_USER) {
+            boolean isCandidatePro = isPaid && (planCode.contains("pro") || planName.contains("pro") || planCode.contains("premium") || planName.contains("premium"));
+            boolean isCandidatePremium = isPaid && (planCode.contains("premium") || planName.contains("premium"));
 
-        // Recruiter Seats
-        Object seatVal = limitsMap.getOrDefault("recruiterSeats", limitsMap.get("seats"));
-        specs.put("RECRUITER_SEATS", resolveNumericOrUnlimitedSpec("RECRUITER_SEATS", "Recruiter Seats", seatVal, isEnterprise, isProOrBusiness ? 10L : (isPaid ? 3L : 1L)));
+            specs.put("BASIC_APPLICATIONS", new FeatureEntitlementSpec(
+                    "BASIC_APPLICATIONS", "Standard Job Applications", EntitlementValueType.BOOLEAN, true, null
+            ));
+            specs.put("PUBLIC_PROFILE", new FeatureEntitlementSpec(
+                    "PUBLIC_PROFILE", "Public Searchable Profile", EntitlementValueType.BOOLEAN, true, null
+            ));
+            specs.put("AI_RESUME_INSIGHTS", new FeatureEntitlementSpec(
+                    "AI_RESUME_INSIGHTS", "AI Resume Optimization & Keyword Insights", EntitlementValueType.BOOLEAN, isCandidatePro, null
+            ));
+            specs.put("UNLIMITED_RECRUITER_MESSAGING", new FeatureEntitlementSpec(
+                    "UNLIMITED_RECRUITER_MESSAGING", "Direct InMail & Recruiter Messaging", EntitlementValueType.BOOLEAN, isCandidatePro, null
+            ));
+            specs.put("PROFILE_VIEW_INSIGHTS", new FeatureEntitlementSpec(
+                    "PROFILE_VIEW_INSIGHTS", "Who Viewed My Profile Analytics", EntitlementValueType.BOOLEAN, isCandidatePro, null
+            ));
+            specs.put("RESUME_PARSING", new FeatureEntitlementSpec(
+                    "RESUME_PARSING", "Automated Resume Parsing & Auto-fill", EntitlementValueType.BOOLEAN, isCandidatePro, null
+            ));
+            specs.put("PROFILE_ANALYTICS_BASIC", new FeatureEntitlementSpec(
+                    "PROFILE_ANALYTICS_BASIC", "Basic Profile Health & Completeness Analytics", EntitlementValueType.BOOLEAN, true, null
+            ));
+            specs.put("PROFILE_OPTIMIZATION_BASIC", new FeatureEntitlementSpec(
+                    "PROFILE_OPTIMIZATION_BASIC", "Basic Profile Optimization Recommendations", EntitlementValueType.BOOLEAN, true, null
+            ));
+            specs.put("PROFILE_MANAGEMENT", new FeatureEntitlementSpec(
+                    "PROFILE_MANAGEMENT", "Profile Creation & Editing", EntitlementValueType.BOOLEAN, true, null
+            ));
+            specs.put("PROFILE_ANALYTICS_ADVANCED", new FeatureEntitlementSpec(
+                    "PROFILE_ANALYTICS_ADVANCED", "Advanced Recruiter Interaction & Cohort Percentile Analytics", EntitlementValueType.BOOLEAN, isCandidatePremium, null
+            ));
+            specs.put("PROFILE_OPTIMIZATION_ADVANCED", new FeatureEntitlementSpec(
+                    "PROFILE_OPTIMIZATION_ADVANCED", "AI Section Rewriter & Competitive Benchmark", EntitlementValueType.BOOLEAN, isCandidatePremium, null
+            ));
+            specs.put("PROFILE_INSIGHTS_EXTENDED", new FeatureEntitlementSpec(
+                    "PROFILE_INSIGHTS_EXTENDED", "Extended Recruiter Search Query Match Distribution", EntitlementValueType.BOOLEAN, isCandidatePremium, null
+            ));
+            specs.put("FEATURED_PROFILE_BADGE", new FeatureEntitlementSpec(
+                    "FEATURED_PROFILE_BADGE", "Featured Talent Profile Badge", EntitlementValueType.BOOLEAN, isCandidatePremium, null
+            ));
+            specs.put("CAREER_COACH", new FeatureEntitlementSpec(
+                    "CAREER_COACH", "1-on-1 Dedicated Career Coaching Consultation", EntitlementValueType.BOOLEAN, isCandidatePremium, null
+            ));
+            specs.put("DIRECT_HIRING_MANAGER_INTRO", new FeatureEntitlementSpec(
+                    "DIRECT_HIRING_MANAGER_INTRO", "Direct Hiring Manager Warm Introductions", EntitlementValueType.BOOLEAN, isCandidatePremium, null
+            ));
+            specs.put("PRIORITY_APPLICATION", new FeatureEntitlementSpec(
+                    "PRIORITY_APPLICATION", "Top of Recruiter Applicant Inbox Placement", EntitlementValueType.BOOLEAN, isCandidatePremium, null
+            ));
+        } else {
+            // A. Numeric Limits
+            // Job Postings
+            Object jobVal = limitsMap.getOrDefault("jobPostings", limitsMap.get("jobs"));
+            specs.put("JOB_POSTINGS", resolveNumericOrUnlimitedSpec("JOB_POSTINGS", "Active Job Postings", jobVal, isEnterprise, isProOrBusiness ? 50L : (isPaid ? 15L : 5L)));
 
-        // Resume Exports
-        Object exportVal = limitsMap.getOrDefault("resumeExports", limitsMap.get("exports"));
-        specs.put("RESUME_EXPORTS", resolveNumericOrUnlimitedSpec("RESUME_EXPORTS", "Resume Downloads/Exports", exportVal, isEnterprise, isProOrBusiness ? 50L : (isPaid ? 15L : 2L)));
+            // Recruiter Seats
+            Object seatVal = limitsMap.getOrDefault("recruiterSeats", limitsMap.get("seats"));
+            specs.put("RECRUITER_SEATS", resolveNumericOrUnlimitedSpec("RECRUITER_SEATS", "Recruiter Seats", seatVal, isEnterprise, isProOrBusiness ? 10L : (isPaid ? 3L : 1L)));
 
-        // B. Boolean Capabilities
-        specs.put("CANDIDATE_SEARCH", new FeatureEntitlementSpec(
-                "CANDIDATE_SEARCH", "Full Candidate Database Search", EntitlementValueType.BOOLEAN, isPaid, null
-        ));
+            // Resume Exports
+            Object exportVal = limitsMap.getOrDefault("resumeExports", limitsMap.get("exports"));
+            specs.put("RESUME_EXPORTS", resolveNumericOrUnlimitedSpec("RESUME_EXPORTS", "Resume Downloads/Exports", exportVal, isEnterprise, isProOrBusiness ? 50L : (isPaid ? 15L : 2L)));
 
-        specs.put("AI_MATCHING", new FeatureEntitlementSpec(
-                "AI_MATCHING", "AI-Powered Candidate Match Scoring", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
-        ));
+            // B. Boolean Capabilities
+            specs.put("CANDIDATE_SEARCH", new FeatureEntitlementSpec(
+                    "CANDIDATE_SEARCH", "Full Candidate Database Search", EntitlementValueType.BOOLEAN, isPaid, null
+            ));
 
-        specs.put("ADVANCED_ANALYTICS", new FeatureEntitlementSpec(
-                "ADVANCED_ANALYTICS", "Advanced Recruitment & Hiring Analytics", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
-        ));
+            specs.put("AI_MATCHING", new FeatureEntitlementSpec(
+                    "AI_MATCHING", "AI-Powered Candidate Match Scoring", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
+            ));
 
-        specs.put("CUSTOM_BRANDING", new FeatureEntitlementSpec(
-                "CUSTOM_BRANDING", "Custom Career Page & Email Branding", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
-        ));
+            specs.put("ADVANCED_ANALYTICS", new FeatureEntitlementSpec(
+                    "ADVANCED_ANALYTICS", "Advanced Recruitment & Hiring Analytics", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
+            ));
 
-        specs.put("API_ACCESS", new FeatureEntitlementSpec(
-                "API_ACCESS", "Public REST API & Webhook Integrations", EntitlementValueType.BOOLEAN, isEnterprise, null
-        ));
+            specs.put("COMPANY_ANALYTICS_ADVANCED", new FeatureEntitlementSpec(
+                    "COMPANY_ANALYTICS_ADVANCED", "Organization-Wide Talent Pipeline Analytics", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
+            ));
 
-        specs.put("DEDICATED_SUPPORT", new FeatureEntitlementSpec(
-                "DEDICATED_SUPPORT", "24/7 Priority SLA & Dedicated Account Manager", EntitlementValueType.BOOLEAN, isEnterprise, null
-        ));
+            specs.put("RECRUITER_DISCOVERY_ADVANCED", new FeatureEntitlementSpec(
+                    "RECRUITER_DISCOVERY_ADVANCED", "Predictive Talent Availability & Market Insights", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
+            ));
 
-        specs.put("AUTOMATION_WORKFLOWS", new FeatureEntitlementSpec(
-                "AUTOMATION_WORKFLOWS", "Workflow Automation Rules", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
-        ));
+            specs.put("WORKSPACE_FEATURES_ADVANCED", new FeatureEntitlementSpec(
+                    "WORKSPACE_FEATURES_ADVANCED", "Collaborative Requisition Workflows", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
+            ));
 
-        specs.put("RESUME_PARSING", new FeatureEntitlementSpec(
-                "RESUME_PARSING", "Automated Resume Parsing", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
-        ));
+            specs.put("BULK_MESSAGING", new FeatureEntitlementSpec(
+                    "BULK_MESSAGING", "Bulk Candidate Outreach", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
+            ));
+
+            specs.put("CUSTOM_BRANDING", new FeatureEntitlementSpec(
+                    "CUSTOM_BRANDING", "Custom Career Page & Email Branding", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
+            ));
+
+            specs.put("API_ACCESS", new FeatureEntitlementSpec(
+                    "API_ACCESS", "Public REST API & Webhook Integrations", EntitlementValueType.BOOLEAN, isEnterprise, null
+            ));
+
+            specs.put("DEDICATED_SUPPORT", new FeatureEntitlementSpec(
+                    "DEDICATED_SUPPORT", "24/7 Priority SLA & Dedicated Account Manager", EntitlementValueType.BOOLEAN, isEnterprise, null
+            ));
+
+            specs.put("AUTOMATION_WORKFLOWS", new FeatureEntitlementSpec(
+                    "AUTOMATION_WORKFLOWS", "Workflow Automation Rules", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
+            ));
+
+            specs.put("RESUME_PARSING", new FeatureEntitlementSpec(
+                    "RESUME_PARSING", "Automated Resume Parsing", EntitlementValueType.BOOLEAN, isEnterprise || isProOrBusiness, null
+            ));
+
+            specs.put("INTERVIEW_EVALUATION", new FeatureEntitlementSpec(
+                    "INTERVIEW_EVALUATION", "Interview Scorecards & Feedback Submission", EntitlementValueType.BOOLEAN, true, null
+            ));
+        }
 
         // C. Include any explicit custom or enabled features in featuresJson
         for (String f : featuresList) {

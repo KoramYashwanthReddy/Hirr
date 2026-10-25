@@ -1,0 +1,86 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: hirrapp-backup-cronjob
+  namespace: hirrapp
+  labels:
+    app.kubernetes.io/name: hirrapp-backup-cronjob
+    app.kubernetes.io/part-of: hirrapp
+    app.kubernetes.io/component: backup-engine
+spec:
+  schedule: "0 2 * * *"  # Run daily at 02:00 UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800  # 30 minute timeout
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: hirrapp-backup-cronjob
+            app.kubernetes.io/component: backup-engine
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: hirrapp-backend-sa
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup-worker
+              image: hyrrapp:0.0.1-SNAPSHOT
+              imagePullPolicy: IfNotPresent
+              command:
+                - "/bin/bash"
+                - "-c"
+                - "/scripts/backup/backup-all.sh"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: false
+                capabilities:
+                  drop:
+                    - ALL
+              envFrom:
+                - configMapRef:
+                    name: hirrapp-backend-config
+                - secretRef:
+                    name: hirrapp-backend-secrets
+              env:
+                - name: BACKUP_ROOT_DIR
+                  value: "/app/data/backups"
+                - name: DOC_STORAGE_DIR
+                  value: "/app/data/storage"
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 256Mi
+                limits:
+                  cpu: 1000m
+                  memory: 1024Mi
+              volumeMounts:
+                - name: backup-storage
+                  mountPath: /app/data
+          volumes:
+            - name: backup-storage
+              persistentVolumeClaim:
+                claimName: hirrapp-backup-pvc
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hirrapp-backup-pvc
+  namespace: hirrapp
+  labels:
+    app.kubernetes.io/name: hirrapp-backup-pvc
+    app.kubernetes.io/part-of: hirrapp
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi

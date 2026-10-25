@@ -1,0 +1,148 @@
+package com.hyrrapp.modules.notification.service;
+
+import com.hyrrapp.modules.automation.enums.EventType;
+import com.hyrrapp.modules.automation.event.DomainEvent;
+import com.hyrrapp.modules.notification.dto.CreateNotificationCommand;
+import com.hyrrapp.modules.notification.entity.NotificationType;
+import com.hyrrapp.modules.notification.entity.RelatedResourceType;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+
+import java.util.Map;
+
+/**
+ * Consumes internal domain events and persists in-app/email notifications
+ * effectively-once through idempotent keying.
+ */
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class NotificationEventConsumer {
+
+    private final NotificationService notificationService;
+
+    @EventListener
+    public void handleDomainEvent(DomainEvent event) {
+        if (event == null || event.getUserId() == null || event.getEventType() == null) {
+            return;
+        }
+
+        NotificationType notificationType = mapEventType(event.getEventType());
+        if (notificationType == null) {
+            return;
+        }
+
+        Map<String, Object> payload = event.getPayload();
+        String title = resolveTitle(event, notificationType, payload);
+        String message = resolveMessage(event, notificationType, payload);
+        RelatedResourceType resourceType = resolveResourceType(event.getAggregateType());
+
+        String idempotencyKey = "notif-domain-" + event.getEventId();
+
+        CreateNotificationCommand command = CreateNotificationCommand.builder()
+                .userId(event.getUserId())
+                .type(notificationType)
+                .title(title)
+                .message(message)
+                .relatedResourceType(resourceType)
+                .relatedResourceId(event.getAggregateId())
+                .idempotencyKey(idempotencyKey)
+                .build();
+
+        try {
+            notificationService.createNotification(command);
+            log.debug("Consumed domain event [{}] and created notification for user ID: {}",
+                    event.getEventType(), event.getUserId());
+        } catch (Exception ex) {
+            log.warn("Failed to create notification for event {}: {}", event.getEventId(), ex.getMessage());
+        }
+    }
+
+    private NotificationType mapEventType(EventType eventType) {
+        return switch (eventType) {
+            case APPLICATION_CREATED, APPLICATION_SUBMITTED -> NotificationType.APPLICATION_CREATED;
+            case APPLICATION_STATUS_CHANGED, STAGE_CHANGED -> NotificationType.APPLICATION_STATUS_CHANGED;
+            case INTERVIEW_CREATED -> NotificationType.INTERVIEW_CREATED;
+            case INTERVIEW_RESCHEDULED -> NotificationType.INTERVIEW_RESCHEDULED;
+            case INTERVIEW_CANCELLED -> NotificationType.INTERVIEW_CANCELLED;
+            case INTERVIEW_COMPLETED -> NotificationType.INTERVIEW_COMPLETED;
+            case INTERVIEW_NO_SHOW -> NotificationType.INTERVIEW_NO_SHOW;
+            case INTERVIEW_REMINDER_DUE, INTERVIEW_FEEDBACK_OVERDUE, INTERVIEW_FOLLOWUP_REQUIRED ->
+                    NotificationType.INTERVIEW_REMINDER;
+            case CALENDAR_EVENT_CREATED -> NotificationType.CALENDAR_EVENT_CREATED;
+            case CALENDAR_EVENT_UPDATED -> NotificationType.CALENDAR_EVENT_UPDATED;
+            case CALENDAR_EVENT_RESCHEDULED -> NotificationType.CALENDAR_EVENT_RESCHEDULED;
+            case CALENDAR_EVENT_CANCELLED, CALENDAR_EVENT_DELETED -> NotificationType.CALENDAR_EVENT_CANCELLED;
+            case CALENDAR_REMINDER_DUE, CALENDAR_FOLLOWUP_DUE -> NotificationType.CALENDAR_EVENT_REMINDER;
+            case CALENDAR_PARTICIPANT_ADDED -> NotificationType.CALENDAR_PARTICIPANT_INVITED;
+            case CALENDAR_INVITATION_ACCEPTED -> NotificationType.CALENDAR_INVITATION_ACCEPTED;
+            case CALENDAR_INVITATION_DECLINED -> NotificationType.CALENDAR_INVITATION_DECLINED;
+            case COMPANY_ACTIVATED -> NotificationType.COMPANY_APPROVED;
+            case COMPANY_SUSPENDED -> NotificationType.COMPANY_SUSPENDED;
+            case COMPANY_VERIFICATION_STATUS_CHANGED -> NotificationType.COMPANY_STATUS_CHANGED;
+            default -> null;
+        };
+    }
+
+    private RelatedResourceType resolveResourceType(String aggregateType) {
+        if (aggregateType == null) return RelatedResourceType.APPLICATION;
+        String upper = aggregateType.toUpperCase();
+        if (upper.contains("CALENDAR")) return RelatedResourceType.CALENDAR_EVENT;
+        if (upper.contains("INTERVIEW")) return RelatedResourceType.INTERVIEW;
+        if (upper.contains("VERIFICATION")) return RelatedResourceType.VERIFICATION_CASE;
+        if (upper.contains("PROFILE")) return RelatedResourceType.NETWORK_PROFILE;
+        if (upper.contains("APPLICATION")) return RelatedResourceType.APPLICATION;
+        return RelatedResourceType.GENERAL;
+    }
+
+    private String resolveTitle(DomainEvent event, NotificationType type, Map<String, Object> payload) {
+        String customTitle = (String) payload.get("title");
+        if (customTitle != null && !customTitle.isBlank()) {
+            return customTitle;
+        }
+        return switch (type) {
+            case APPLICATION_CREATED -> "Application Submitted Successfully";
+            case APPLICATION_STATUS_CHANGED -> "Application Status Updated";
+            case INTERVIEW_CREATED -> "New Interview Scheduled";
+            case INTERVIEW_RESCHEDULED -> "Interview Rescheduled";
+            case INTERVIEW_CANCELLED -> "Interview Cancelled";
+            case INTERVIEW_REMINDER -> "Upcoming Interview Reminder";
+            case CALENDAR_EVENT_CREATED -> "Calendar Event Added";
+            case CALENDAR_EVENT_UPDATED -> "Calendar Event Modified";
+            case CALENDAR_EVENT_RESCHEDULED -> "Calendar Event Rescheduled";
+            case CALENDAR_EVENT_CANCELLED -> "Calendar Event Cancelled";
+            case CALENDAR_EVENT_REMINDER -> "Calendar Reminder";
+            case COMPANY_APPROVED -> "Company Verification Approved";
+            case COMPANY_SUSPENDED -> "Company Account Status Alert";
+            default -> "HirrApp Notification";
+        };
+    }
+
+    private String resolveMessage(DomainEvent event, NotificationType type, Map<String, Object> payload) {
+        String customMsg = (String) payload.get("message");
+        if (customMsg != null && !customMsg.isBlank()) {
+            return customMsg;
+        }
+        String company = (String) payload.getOrDefault("company", "the recruiting team");
+        String position = (String) payload.getOrDefault("jobTitle", "the role");
+        String status = (String) payload.getOrDefault("status", "in review");
+
+        return switch (type) {
+            case APPLICATION_CREATED -> String.format("Your application for %s at %s has been received.", position, company);
+            case APPLICATION_STATUS_CHANGED -> String.format("Your application for %s at %s has moved to status: %s.", position, company, status);
+            case INTERVIEW_CREATED -> String.format("An interview has been scheduled for %s at %s.", position, company);
+            case INTERVIEW_RESCHEDULED -> String.format("Your interview for %s at %s has been rescheduled.", position, company);
+            case INTERVIEW_CANCELLED -> String.format("Your interview for %s at %s has been cancelled.", position, company);
+            case INTERVIEW_REMINDER -> String.format("Reminder: You have an upcoming interview for %s.", position);
+            case CALENDAR_EVENT_CREATED, CALENDAR_EVENT_UPDATED, CALENDAR_EVENT_RESCHEDULED -> "Your recruitment calendar schedule has been updated.";
+            case CALENDAR_EVENT_CANCELLED -> "A calendar event on your schedule has been cancelled.";
+            case CALENDAR_EVENT_REMINDER -> "You have an upcoming event scheduled shortly.";
+            case COMPANY_APPROVED -> "Your company account verification has been approved. You now have full access.";
+            case COMPANY_SUSPENDED -> "Your company account status has been updated. Please contact support.";
+            default -> "You have a new update regarding your recruitment activity.";
+        };
+    }
+}

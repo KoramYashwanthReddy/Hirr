@@ -34,51 +34,64 @@
             <div id="rc-topbar"></div>
 
             <main class="rc-content">
-                <a href="/app/recruiter/applications/applications.html" style="color:#64748B; text-decoration:none; font-weight:600; font-size:0.85rem; display:inline-block; margin-bottom:16px;">← Back to Applications</a>
+                <a href="/app/recruiter/pipeline/pipeline.html" style="color:#64748B; text-decoration:none; font-weight:600; font-size:0.85rem; display:inline-block; margin-bottom:16px;">← Back to Pipeline Board</a>
 
                 <div class="rc-card" style="margin-bottom:24px;">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
                         <div>
-                            <span class="rc-status-pill blue" id="ad-stage">● Technical Interview</span>
-                            <h1 class="rc-page-title" style="margin-top:8px;" id="ad-candidate-name">Rahul Kumar</h1>
-                            <p style="font-size:0.9rem; color:#64748B;" id="ad-job-title">Java Backend Developer • Application #<span id="ad-id">HIR-10291</span></p>
+                            <span class="rc-status-pill blue" id="ad-stage">● Applied</span>
+                            <h1 class="rc-page-title" style="margin-top:8px;" id="ad-candidate-name">Loading...</h1>
+                            <p style="font-size:0.9rem; color:#64748B;" id="ad-job-title">Application #<span id="ad-id">-</span></p>
+                            <div style="margin-top:6px; font-size:0.8rem; color:#475569;">
+                                <span>Assigned Recruiter: <strong id="ad-assigned-recruiter" style="color:#0F172A;">Unassigned</strong></span>
+                            </div>
                         </div>
 
-                        <div style="display:flex; gap:10px;">
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <a id="ad-resume-btn" href="#" target="_blank" class="rc-btn-sm rc-btn-secondary" style="display:none;">📄 Download Resume</a>
+                            <button type="button" id="btn-open-eval-modal" class="rc-btn-sm rc-btn-secondary">⭐ Add Evaluation</button>
                             <a href="/app/recruiter/interview-scheduling/interview-scheduling.html" class="rc-btn-sm rc-btn-primary">Schedule Interview</a>
-                            <a href="/app/recruiter/communications/communications.html" class="rc-btn-sm rc-btn-secondary">Contact Candidate</a>
                         </div>
                     </div>
                 </div>
 
                 <div class="rc-dashboard-dual">
                     <div>
+                        <!-- Candidate Contact Information -->
                         <div class="rc-card" style="margin-bottom:20px;">
                             <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">Candidate Information</h3>
                             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:0.875rem;">
-                                <div><span style="color:#64748B;">Email:</span> <strong id="ad-email">rahul.kumar@gmail.com</strong></div>
-                                <div><span style="color:#64748B;">Phone:</span> <strong id="ad-phone">+91 98765 43210</strong></div>
-                                <div><span style="color:#64748B;">Location:</span> <strong id="ad-loc">Hyderabad, India</strong></div>
-                                <div><span style="color:#64748B;">Experience:</span> <strong id="ad-exp">2.4 Years</strong></div>
+                                <div><span style="color:#64748B;">Email:</span> <strong id="ad-email">-</strong></div>
+                                <div><span style="color:#64748B;">Location:</span> <strong id="ad-loc">-</strong></div>
+                                <div><span style="color:#64748B;">Experience:</span> <strong id="ad-exp">-</strong></div>
+                                <div><span style="color:#64748B;">Applied Date:</span> <strong id="ad-applied-date">-</strong></div>
                             </div>
                         </div>
 
-                        <div class="rc-card" style="margin-bottom:20px;">
-                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">Screening Match & Notes</h3>
-                            <div style="display:flex; align-items:center; gap:14px; margin-bottom:12px;">
-                                <div style="background:#DBEAFE; color:#2563EB; font-weight:800; font-size:1.2rem; padding:8px 14px; border-radius:8px;" id="ad-score">87% Match</div>
-                                <div>
-                                    <div style="font-weight:700; color:#0F172A;">Resume Match Passed</div>
-                                    <div style="font-size:0.8rem; color:#64748B;" id="ad-skills">Java, Spring Boot, SQL, PostgreSQL</div>
-                                </div>
+                        <!-- Submitted Dynamic Screening Answers -->
+                        <div class="rc-card" id="ad-answers-card" style="margin-bottom:20px; display:none;">
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">Submitted Screening Answers</h3>
+                            <div id="ad-form-answers" style="display:flex; flex-direction:column; gap:10px; font-size:0.875rem;">
+                                <!-- Dynamically filled -->
                             </div>
-                            <p style="font-size:0.875rem; color:#334155;" id="ad-screening-notes">Strong core Java fundamentals and database optimization knowledge.</p>
+                        </div>
+
+                        <!-- Confidential Evaluations & Recruiter Feedback -->
+                        <div class="rc-card" style="margin-bottom:20px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                                <h3 style="font-size:1rem; font-weight:700;">Confidential Evaluations (Recruiter Only)</h3>
+                                <span style="font-size:0.75rem; color:#64748B; background:#F1F5F9; padding:2px 8px; border-radius:4px;">🔒 Internal</span>
+                            </div>
+                            <div id="ad-evaluations-list" style="display:flex; flex-direction:column; gap:12px;">
+                                <div style="font-size:0.82rem; color:#94A3B8; font-style:italic;">No evaluations recorded yet. Click "Add Evaluation" above to submit feedback.</div>
+                            </div>
                         </div>
                     </div>
 
                     <div>
+                        <!-- Application Stage Timeline -->
                         <div class="rc-card">
-                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">Application Timeline</h3>
+                            <h3 style="font-size:1rem; font-weight:700; margin-bottom:14px;">Application Stage Timeline</h3>
                             <div class="rc-timeline-list" id="ad-timeline">
                                 <!-- Loaded dynamically -->
                             </div>
@@ -87,6 +100,61 @@
                 </div>
 
             </main>
+        </div>
+    </div>
+
+    <!-- Add Evaluation Modal -->
+    <div class="rc-modal-backdrop" id="modal-add-evaluation" style="display:none;">
+        <div class="rc-modal-box" style="max-width:540px;">
+            <h2 style="font-size:1.15rem; font-weight:700; margin-bottom:12px; color:#0F172A;">Submit Candidate Evaluation</h2>
+            <form id="form-add-evaluation">
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Overall Rating (1 to 5 Stars) *</label>
+                    <select class="rc-select-input" id="eval-rating" style="width:100%;" required>
+                        <option value="5">★★★★★ — 5 (Outstanding)</option>
+                        <option value="4" selected>★★★★☆ — 4 (Strong Hire)</option>
+                        <option value="3">★★★☆☆ — 3 (Meets Bar / Neutral)</option>
+                        <option value="2">★★☆☆☆ — 2 (Below Bar)</option>
+                        <option value="1">★☆☆☆☆ — 1 (Strong No)</option>
+                    </select>
+                </div>
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Recommendation *</label>
+                    <select class="rc-select-input" id="eval-recommendation" style="width:100%;" required>
+                        <option value="STRONG_HIRE">Strong Hire</option>
+                        <option value="HIRE" selected>Hire</option>
+                        <option value="NEUTRAL">Neutral / Needs Further Loop</option>
+                        <option value="DO_NOT_HIRE">Do Not Hire</option>
+                        <option value="STRONG_NO">Strong No</option>
+                    </select>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="rc-form-group">
+                        <label class="rc-form-label">Technical Score (0-100)</label>
+                        <input type="number" min="0" max="100" class="rc-text-input" id="eval-tech-score" placeholder="e.g. 85" style="width:100%;">
+                    </div>
+                    <div class="rc-form-group">
+                        <label class="rc-form-label">Cultural Score (0-100)</label>
+                        <input type="number" min="0" max="100" class="rc-text-input" id="eval-cult-score" placeholder="e.g. 90" style="width:100%;">
+                    </div>
+                </div>
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Summary Notes & Recommendation *</label>
+                    <textarea class="rc-text-input" id="eval-summary" rows="3" placeholder="Detailed feedback and hiring recommendation..." style="width:100%;" required></textarea>
+                </div>
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Observed Strengths</label>
+                    <input type="text" class="rc-text-input" id="eval-strengths" placeholder="Key technical competencies, architecture skills..." style="width:100%;">
+                </div>
+                <div class="rc-form-group">
+                    <label class="rc-form-label">Areas for Improvement / Weaknesses</label>
+                    <input type="text" class="rc-text-input" id="eval-weaknesses" placeholder="Gaps, missing experience..." style="width:100%;">
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+                    <button type="button" class="rc-btn-sm rc-btn-secondary" id="btn-close-eval-modal">Cancel</button>
+                    <button type="submit" class="rc-btn-sm rc-btn-primary">Submit Evaluation</button>
+                </div>
+            </form>
         </div>
     </div>
 

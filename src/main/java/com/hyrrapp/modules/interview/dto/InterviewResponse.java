@@ -235,7 +235,7 @@ public class InterviewResponse {
 
         return InterviewResponse.builder()
                 .id(interview.getId())
-                .applicationId(interview.getApplication() != null ? interview.getApplication().getId() : null)
+                .applicationId(interview.getApplicationId())
                 .round(interview.getRound())
                 .interviewType(interview.getInterviewType())
                 .status(interview.getStatus())

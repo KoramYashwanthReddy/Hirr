@@ -1,12 +1,42 @@
-.git
+# Git & Version Control
+.git/
 .gitignore
-.idea
+.gitattributes
+.github/
+
+# IDE & Editor Configurations
+.idea/
 *.iml
-target
-logs
-*.log
+.vscode/
+.eclipse/
+*.swp
+*.swo
+
+# Local Build Outputs & Caches
+target/
+*.class
+.mvn/
+
+# Environment & Secrets (NEVER INCLUDE IN DOCKER CONTEXT)
 .env
-Dockerfile
-docker-compose.yml
-README.md
+.env.*
+!.env.example
+*.pem
+*.key
+*.pkcs12
+
+# Documentation & Specifications
 docs/
+*.md
+HELP.md
+LICENSE
+
+# Testing & Performance Suites
+performance/
+src/test/
+scripts/
+
+# Local Logs & Data
+logs/
+*.log
+data/

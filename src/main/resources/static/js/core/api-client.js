@@ -1,78 +1,45 @@
-import { CONFIG } from '../config.js';
+/**
+ * HirrApp Core API Client (Compatibility Bridge)
+ * Module 34 — Delegates to the centralized, production-grade HttpClient
+ */
+
+import { httpClient } from '../api/http-client.js';
 import { storage } from './storage.js';
 
 export const apiClient = {
     async request(endpoint, options = {}) {
-        const url = `${CONFIG.API_BASE_URL}${endpoint}`;
-        
-        const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
-        const headers = {
-            'Accept': 'application/json',
-            ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
-            ...options.headers
-        };
-
-        const token = storage.getToken();
-        if (token) {
-            headers['Authorization'] = `Bearer ${token}`;
-        }
-
-        const config = {
-            ...options,
-            headers
-        };
-
-        if (options.body && typeof options.body === 'object' && !isFormData) {
-            config.body = JSON.stringify(options.body);
-        }
-
-        try {
-            const response = await fetch(url, config);
-            const data = await response.json().catch(() => null);
-
-            if (!response.ok) {
-                const errorMessage = (data && data.message) 
-                    ? data.message 
-                    : `Request failed with status ${response.status}`;
-                
-                if (response.status === 401) {
-                    storage.clearAuth();
-                }
-
-                throw {
-                    status: response.status,
-                    message: errorMessage,
-                    data: data
-                };
-            }
-
-            return data;
-        } catch (error) {
-            if (error.status) throw error;
-            throw {
-                status: 0,
-                message: 'Unable to connect to server. Please ensure the backend is running.'
-            };
-        }
+        return await httpClient.request(endpoint, options);
     },
 
     get(endpoint, options = {}) {
-        return this.request(endpoint, { ...options, method: 'GET' });
+        return httpClient.get(endpoint, options);
     },
 
     post(endpoint, body, options = {}) {
-        return this.request(endpoint, { ...options, method: 'POST', body });
+        return httpClient.post(endpoint, body, options);
     },
 
     put(endpoint, body, options = {}) {
-        return this.request(endpoint, { ...options, method: 'PUT', body });
+        return httpClient.put(endpoint, body, options);
     },
 
     patch(endpoint, body, options = {}) {
-        return this.request(endpoint, { ...options, method: 'PATCH', body });
+        return httpClient.patch(endpoint, body, options);
     },
 
     delete(endpoint, options = {}) {
-        return this.request(endpoint, { ...options, method: 'DELETE' });
+        return httpClient.delete(endpoint, options);
+    },
+
+    upload(endpoint, formData, options = {}) {
+        return httpClient.upload(endpoint, formData, options);
+    },
+
+    download(endpoint, options = {}) {
+        return httpClient.download(endpoint, options);
     }
 };
+
+if (typeof window !== 'undefined') {
+    window.apiClient = apiClient;
+}

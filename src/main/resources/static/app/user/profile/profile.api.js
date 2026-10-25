@@ -5,6 +5,9 @@ export const profileApi = {
     async getProfile() {
         return await apiClient.request('/api/profile', { method: 'GET' });
     },
+    async getProfileCompletion() {
+        return await apiClient.request('/api/profile/completion', { method: 'GET' });
+    },
     async updateProfile(profileData) {
         return await apiClient.request('/api/profile/header-intro', {
             method: 'PUT',
@@ -275,5 +278,84 @@ export const profileApi = {
     },
     async deleteDocument(id) {
         return await apiClient.request(`/api/profile/documents/${id}`, { method: 'DELETE' });
+    },
+    // Module 33: Premium Profile Insights & Optimization
+    async getProfileHealth(userId) {
+        const query = userId ? `?userId=${userId}` : '';
+        return await apiClient.request(`/api/v1/profile/analytics/health${query}`, { method: 'GET' });
+    },
+    async getProfileCompleteness(userId) {
+        const query = userId ? `?userId=${userId}` : '';
+        return await apiClient.request(`/api/v1/profile/analytics/completeness${query}`, { method: 'GET' });
+    },
+    async getOptimizationRecommendations(userId) {
+        const query = userId ? `?userId=${userId}` : '';
+        return await apiClient.request(`/api/v1/profile/analytics/optimization${query}`, { method: 'GET' });
+    },
+    async getResumeConsistency(userId) {
+        const query = userId ? `?userId=${userId}` : '';
+        return await apiClient.request(`/api/v1/profile/analytics/resume-consistency${query}`, { method: 'GET' });
+    },
+    async getProfileViewsAnalytics(userId) {
+        const query = userId ? `?userId=${userId}` : '';
+        return await apiClient.request(`/api/v1/profile/analytics/views${query}`, { method: 'GET' });
+    },
+    async getProfileHistoricalTrends(days = 30, userId) {
+        const queryParams = new URLSearchParams({ days: days.toString() });
+        if (userId) queryParams.append('userId', userId.toString());
+        return await apiClient.request(`/api/v1/profile/analytics/history?${queryParams.toString()}`, { method: 'GET' });
+    },
+    async updateRecommendationStatus(code, status, userId) {
+        const query = userId ? `?userId=${userId}` : '';
+        return await apiClient.request(`/api/v1/profile/analytics/recommendations/${encodeURIComponent(code)}/status${query}`, {
+            method: 'POST',
+            body: { status }
+        });
+    },
+    // Module 20: Candidate Domain Methods
+    async getCandidateProfile() {
+        return await apiClient.request('/api/v1/candidates/me/profile', { method: 'GET' });
+    },
+    async updateCandidateProfile(data) {
+        return await apiClient.request('/api/v1/candidates/me/profile', { method: 'PUT', body: data });
+    },
+    async getCandidateCompleteness() {
+        return await apiClient.request('/api/v1/candidates/me/completeness', { method: 'GET' });
+    },
+    async updateCandidateVisibility(mode) {
+        return await apiClient.request('/api/v1/candidates/me/visibility', {
+            method: 'PUT',
+            body: { visibilityMode: mode }
+        });
+    },
+    async getCandidateResumes() {
+        return await apiClient.request('/api/v1/candidates/me/resumes', { method: 'GET' });
+    },
+    async uploadCandidateResume(formData) {
+        return await apiClient.upload('/api/v1/candidates/me/resumes', formData);
+    },
+    async uploadCandidateResumeVersion(parentResumeId, formData) {
+        return await apiClient.upload(`/api/v1/candidates/me/resumes/${parentResumeId}/version`, formData);
+    },
+    async getCandidateResumeVersions(resumeId) {
+        return await apiClient.request(`/api/v1/candidates/me/resumes/${resumeId}/versions`, { method: 'GET' });
+    },
+    async setDefaultCandidateResume(resumeId) {
+        return await apiClient.request(`/api/v1/candidates/me/resumes/${resumeId}/default`, { method: 'PUT' });
+    },
+    async deactivateCandidateResume(resumeId) {
+        return await apiClient.request(`/api/v1/candidates/me/resumes/${resumeId}`, { method: 'DELETE' });
+    },
+    async updateCandidateResume(resumeId, data) {
+        return await apiClient.request(`/api/v1/candidates/me/resumes/${resumeId}`, { method: 'PATCH', body: data });
+    },
+    async createResumeShareToken(resumeId, durationMinutes = 60) {
+        return await apiClient.request(`/api/v1/candidates/me/resumes/${resumeId}/share?durationMinutes=${durationMinutes}`, { method: 'POST' });
+    },
+    getResumePreviewUrl(resumeId) {
+        return `/api/v1/candidates/me/resumes/${resumeId}/preview`;
+    },
+    getResumeDownloadUrl(resumeId) {
+        return `/api/v1/candidates/me/resumes/${resumeId}/download`;
     }
 };

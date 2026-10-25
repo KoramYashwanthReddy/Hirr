@@ -1,0 +1,245 @@
+package com.hyrrapp.gateway;
+
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.util.AntPathMatcher;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class GatewayRouteRegistry {
+
+    private final GatewayProperties properties;
+    private final AntPathMatcher pathMatcher = new AntPathMatcher();
+    private final Map<String, GatewayRouteDefinition> routeMap = new ConcurrentHashMap<>();
+
+    @PostConstruct
+    public void init() {
+        registerDefaultRoutes();
+        applyCutoverOverrides();
+        if (properties.getRoutes() != null && !properties.getRoutes().isEmpty()) {
+            properties.getRoutes().forEach(this::registerRoute);
+        }
+        log.info("Initialized GatewayRouteRegistry with {} registered routes", routeMap.size());
+    }
+
+    public void applyCutoverOverrides() {
+        if (properties.isCutoverIdentity()) {
+            addDefault("auth", "/api/auth/**", "identity", false, List.of(), "auth", "FAST_API", "AUTH");
+            log.info("Applied Gateway Cutover Override: Route 'auth' redirected to 'identity'");
+        } else {
+            addDefault("auth", "/api/auth/**", "core", false, List.of(), "auth", "FAST_API", "AUTH");
+        }
+        if (properties.isCutoverProfile()) {
+            addDefault("profile", "/api/profile/**", "profile", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+            addDefault("profile-v1", "/api/v1/profile/**", "profile", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+            log.info("Applied Gateway Cutover Override: Routes 'profile' and 'profile-v1' redirected to 'profile'");
+        } else {
+            addDefault("profile", "/api/profile/**", "core", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+            addDefault("profile-v1", "/api/v1/profile/**", "core", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+        }
+        if (properties.isCutoverCompany()) {
+            addDefault("company", "/api/company/**", "company", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+            addDefault("company-v1", "/api/v1/company/**", "company", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+            addDefault("workspaces-v1", "/api/v1/workspaces/**", "company", false, List.of(), "api", "STANDARD_API", "STANDARD");
+            log.info("Applied Gateway Cutover Override: Routes 'company', 'company-v1', and 'workspaces-v1' redirected to 'company'");
+        } else {
+            addDefault("company", "/api/company/**", "core", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+            addDefault("company-v1", "/api/v1/company/**", "core", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+            addDefault("workspaces-v1", "/api/v1/workspaces/**", "core", false, List.of(), "api", "STANDARD_API", "STANDARD");
+        }
+        if (properties.isCutoverInterview()) {
+            addDefault("interviews", "/api/interviews/**", "interview", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("interviews-v1", "/api/v1/interviews/**", "interview", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            log.info("Applied Gateway Cutover Override: Routes 'interviews' and 'interviews-v1' redirected to 'interview'");
+        } else {
+            addDefault("interviews", "/api/interviews/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("interviews-v1", "/api/v1/interviews/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        }
+        if (properties.isCutoverSocial()) {
+            addDefault("network-v1", "/api/v1/network/**", "social", false, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("follows", "/api/follows/**", "social", false, List.of(), "api", "STANDARD_API", "STANDARD");
+            log.info("Applied Gateway Cutover Override: Routes 'network-v1' and 'follows' redirected to 'social'");
+        } else {
+            addDefault("network-v1", "/api/v1/network/**", "core", false, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("follows", "/api/follows/**", "core", false, List.of(), "api", "STANDARD_API", "STANDARD");
+        }
+        if (properties.isCutoverMessaging()) {
+            addDefault("conversations-v1", "/api/v1/conversations/**", "messaging", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("messages-v1", "/api/v1/messages/**", "messaging", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("inmail-v1", "/api/v1/inmail/**", "messaging", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("messaging-ws", "/ws/**", "messaging", false, List.of(), "api", "STANDARD_API", "STANDARD");
+            log.info("Applied Gateway Cutover Override: Routes 'conversations-v1', 'messages-v1', 'inmail-v1', and 'messaging-ws' redirected to 'messaging'");
+        } else {
+            addDefault("conversations-v1", "/api/v1/conversations/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("messages-v1", "/api/v1/messages/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("inmail-v1", "/api/v1/inmail/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("messaging-ws", "/ws/**", "core", false, List.of(), "api", "STANDARD_API", "STANDARD");
+        }
+        if (properties.isCutoverNotification()) {
+            addDefault("notifications", "/api/notifications/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("notifications-v1", "/api/v1/notifications/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("notification-preferences", "/api/notification-preferences/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("notification-preferences-v1", "/api/v1/notification-preferences/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
+            addDefault("notification-deliveries", "/api/admin/notification-deliveries/**", "notification", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+            addDefault("notification-deliveries-v1", "/api/v1/admin/notification-deliveries/**", "notification", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+            log.info("Applied Gateway Cutover Override: Notification routes redirected to 'notification'");
+        }
+        if (properties.isCutoverRecommendation()) {
+            addDefault("recommendations-v1", "/api/v1/recommendations/**", "recommendation", true, List.of(), "premium_insights", "COMPLEX_API", "STANDARD");
+            addDefault("career-intelligence-v1", "/api/v1/career-intelligence/**", "recommendation", true, List.of(), "premium_insights", "COMPLEX_API", "STANDARD");
+            addDefault("recommendation-internal", "/internal/v1/recommendations/**", "recommendation", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+            log.info("Applied Gateway Cutover Override: Routes 'recommendations-v1' and 'career-intelligence-v1' redirected to 'recommendation'");
+        } else {
+            addDefault("career-intelligence-v1", "/api/v1/career-intelligence/**", "core", true, List.of(), "premium_insights", "COMPLEX_API", "STANDARD");
+        }
+        if (properties.isCutoverSearch()) {
+            addDefault("search-v1", "/api/v1/search/**", "search", false, List.of(), "search", "COMPLEX_API", "STANDARD");
+            addDefault("search-internal", "/internal/v1/search/**", "search", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+            log.info("Applied Gateway Cutover Override: Route 'search-v1' redirected to 'search'");
+        }
+        if (properties.isCutoverGovernance()) {
+            addDefault("audit-v1", "/api/v1/audit/**", "governance", true, List.of("ADMIN", "SUPER_ADMIN", "INTERNAL_SERVICE"), "api", "STANDARD_API", "STANDARD");
+            addDefault("feature-flags-v1", "/api/v1/admin/feature-flags/**", "governance", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+            addDefault("features-evaluate-v1", "/api/v1/features/evaluate/**", "governance", false, List.of(), "api", "FAST_API", "STANDARD");
+            addDefault("platform-governance-v1", "/api/v1/admin/platform/**", "governance", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+            addDefault("system-health-v1", "/api/v1/admin/system-health/**", "governance", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+            addDefault("superadmin-governance", "/api/super-admin/governance/**", "governance", true, List.of("SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+            addDefault("governance-internal", "/internal/v1/governance/**", "governance", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+            log.info("Applied Gateway Cutover Override: Governance routes redirected to 'governance'");
+        }
+        if (properties.isCutoverJobs()) {
+            addDefault("jobs", "/api/jobs/**", "jobs", true, List.of(), "api", "STANDARD_API", "FORM");
+            addDefault("jobs-v1", "/api/v1/jobs/**", "jobs", true, List.of(), "api", "STANDARD_API", "FORM");
+            addDefault("jobs-internal", "/internal/v1/jobs/**", "jobs", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+            addDefault("company-forms", "/api/company/*/forms/**", "jobs", true, List.of(), "api", "STANDARD_API", "FORM");
+            addDefault("company-forms-v1", "/api/v1/company/*/forms/**", "jobs", true, List.of(), "api", "STANDARD_API", "FORM");
+            log.info("Applied Gateway Cutover Override: Jobs and Forms routes redirected to 'jobs'");
+        }
+        if (properties.isCutoverApplications()) {
+            addDefault("applications", "/api/applications/**", "application", true, List.of(), "api", "STANDARD_API", "FORM");
+            addDefault("applications-v1", "/api/v1/applications/**", "application", true, List.of(), "api", "STANDARD_API", "FORM");
+            addDefault("recruiter-applications", "/api/recruiter/applications/**", "application", true, List.of(), "api", "STANDARD_API", "FORM");
+            addDefault("recruiter-applications-v1", "/api/v1/recruiter/applications/**", "application", true, List.of(), "api", "STANDARD_API", "FORM");
+            addDefault("applications-internal", "/internal/v1/applications/**", "application", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+            log.info("Applied Gateway Cutover Override: Applications routes redirected to 'application'");
+        }
+    }
+
+    public void registerRoute(String id, GatewayRouteDefinition route) {
+        route.setId(id);
+        routeMap.put(id, route);
+    }
+
+    public Optional<GatewayRouteDefinition> findRoute(String id) {
+        return Optional.ofNullable(routeMap.get(id));
+    }
+
+    public List<GatewayRouteDefinition> getAllRoutes() {
+        return new ArrayList<>(routeMap.values());
+    }
+
+    public Optional<GatewayRouteDefinition> matchRoute(String path) {
+        if (path == null) {
+            return Optional.empty();
+        }
+        return routeMap.values().stream()
+                .filter(route -> route.isEnabled() && pathMatcher.match(route.getPathPattern(), path))
+                .min((r1, r2) -> pathMatcher.getPatternComparator(path).compare(r1.getPathPattern(), r2.getPathPattern()));
+    }
+
+    private void registerDefaultRoutes() {
+        addDefault("auth", "/api/auth/**", "core", false, List.of(), "auth", "FAST_API", "AUTH");
+        addDefault("identity-v1", "/api/v1/identity/**", "identity", false, List.of(), "auth", "FAST_API", "AUTH");
+        addDefault("identity-internal", "/internal/v1/identity/**", "identity", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+        addDefault("users", "/api/users/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("profile", "/api/profile/**", "core", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+        addDefault("profile-v1", "/api/v1/profile/**", "core", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+        addDefault("profile-service-v1", "/api/v1/profile-service/**", "profile", false, List.of(), "api", "STANDARD_API", "UPLOAD");
+        addDefault("profile-internal", "/internal/v1/profile/**", "profile", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+        addDefault("resumes", "/api/resumes/**", "core", true, List.of(), "upload", "UPLOAD", "UPLOAD");
+        addDefault("documents", "/api/documents/**", "core", true, List.of(), "upload", "UPLOAD", "UPLOAD");
+        addDefault("files", "/api/files/**", "core", true, List.of(), "upload", "UPLOAD", "UPLOAD");
+        addDefault("company", "/api/company/**", "core", true, List.of(), "api", "STANDARD_API", "UPLOAD");
+        addDefault("company-v1", "/api/v1/company/**", "core", true, List.of(), "api", "STANDARD_API", "UPLOAD");
+        addDefault("company-verification", "/api/company-verification/**", "core", true, List.of(), "verif_submit", "UPLOAD", "UPLOAD");
+        addDefault("verification-v1", "/api/v1/verification/**", "core", true, List.of(), "verif_submit", "UPLOAD", "UPLOAD");
+        addDefault("jobs", "/api/jobs/**", "core", true, List.of(), "api", "STANDARD_API", "FORM");
+        addDefault("jobs-v1", "/api/v1/jobs/**", "core", true, List.of(), "api", "STANDARD_API", "FORM");
+        addDefault("applications", "/api/applications/**", "core", true, List.of(), "api", "STANDARD_API", "FORM");
+        addDefault("applications-v1", "/api/v1/applications/**", "core", true, List.of(), "api", "STANDARD_API", "FORM");
+        addDefault("interviews", "/api/interviews/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("interviews-v1", "/api/v1/interviews/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("calendar", "/api/calendar/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("calendar-v1", "/api/v1/calendar/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("calendars-v1", "/api/v1/calendars/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("availability-v1", "/api/v1/availability/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("recommendations-v1", "/api/v1/recommendations/**", "core", true, List.of(), "premium_insights", "COMPLEX_API", "STANDARD");
+        addDefault("billing", "/api/billing/**", "billing", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("billing-v1", "/api/v1/billing/**", "billing", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("subscription", "/api/subscription/**", "billing", true, List.of(), "subscription_lifecycle", "STANDARD_API", "STANDARD");
+        addDefault("subscriptions", "/api/subscriptions/**", "billing", true, List.of(), "subscription_lifecycle", "STANDARD_API", "STANDARD");
+        addDefault("subscriptions-v1", "/api/v1/subscriptions/**", "billing", true, List.of(), "subscription_lifecycle", "STANDARD_API", "STANDARD");
+        addDefault("notifications", "/api/notifications/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("notifications-v1", "/api/v1/notifications/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("notification-preferences", "/api/notification-preferences/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("notification-preferences-v1", "/api/v1/notification-preferences/**", "notification", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("notification-deliveries", "/api/admin/notification-deliveries/**", "notification", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+        addDefault("notification-deliveries-v1", "/api/v1/admin/notification-deliveries/**", "notification", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+        addDefault("notification-internal", "/internal/v1/notifications/**", "notification", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+        addDefault("companies", "/api/companies/**", "core", true, List.of(), "api", "STANDARD_API", "UPLOAD");
+        addDefault("companies-v1", "/api/v1/companies/**", "core", true, List.of(), "api", "STANDARD_API", "UPLOAD");
+        addDefault("analytics", "/api/analytics/**", "core", true, List.of(), "api", "COMPLEX_API", "STANDARD");
+        addDefault("analytics-v1", "/api/v1/analytics/**", "core", true, List.of(), "api", "COMPLEX_API", "STANDARD");
+        addDefault("superadmin", "/api/super-admin/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "UPLOAD");
+        addDefault("superadmin-v1", "/api/v1/superadmin/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "UPLOAD");
+        addDefault("admin", "/api/admin/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "UPLOAD");
+        addDefault("webhooks", "/api/webhooks/**", "core", true, List.of(), "api", "WEBHOOK", "STANDARD");
+        addDefault("webhooks-v1", "/api/v1/webhooks/**", "core", true, List.of(), "api", "WEBHOOK", "STANDARD");
+        addDefault("integrations-v1", "/api/v1/integrations/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("search-v1", "/api/v1/search/**", "core", false, List.of(), "api", "COMPLEX_API", "STANDARD");
+        addDefault("actuator-health", "/actuator/health/**", "local", false, List.of(), "api", "FAST_API", "AUTH");
+        addDefault("internal", "/internal/**", "local", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+        addDefault("social-internal", "/internal/v1/social/**", "social", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+        addDefault("conversations-v1", "/api/v1/conversations/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("messages-v1", "/api/v1/messages/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("inmail-v1", "/api/v1/inmail/**", "core", true, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("messaging-ws", "/ws/**", "core", false, List.of(), "api", "STANDARD_API", "STANDARD");
+        addDefault("messaging-internal", "/internal/v1/messaging/**", "messaging", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+        addDefault("audit-v1", "/api/v1/audit/**", "core", true, List.of("ADMIN", "SUPER_ADMIN", "INTERNAL_SERVICE"), "api", "STANDARD_API", "STANDARD");
+        addDefault("feature-flags-v1", "/api/v1/admin/feature-flags/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+        addDefault("features-evaluate-v1", "/api/v1/features/evaluate/**", "core", false, List.of(), "api", "FAST_API", "STANDARD");
+        addDefault("platform-governance-v1", "/api/v1/admin/platform/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+        addDefault("system-health-v1", "/api/v1/admin/system-health/**", "core", true, List.of("ADMIN", "SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+        addDefault("superadmin-governance", "/api/super-admin/governance/**", "core", true, List.of("SUPER_ADMIN"), "api", "STANDARD_API", "STANDARD");
+        addDefault("governance-internal", "/internal/v1/governance/**", "governance", true, List.of("INTERNAL_SERVICE"), "api", "FAST_API", "STANDARD");
+    }
+
+    private void addDefault(String id, String pattern, String target, boolean authRequired,
+                            List<String> roles, String rateTier) {
+        addDefault(id, pattern, target, authRequired, roles, rateTier, "STANDARD_API", "STANDARD");
+    }
+
+    private void addDefault(String id, String pattern, String target, boolean authRequired,
+                            List<String> roles, String rateTier, String timeoutProfile, String bodyLimitProfile) {
+        GatewayRouteDefinition route = GatewayRouteDefinition.builder()
+                .id(id)
+                .pathPattern(pattern)
+                .target(target)
+                .authRequired(authRequired)
+                .rolesAllowed(roles != null ? roles : List.of())
+                .rateLimitTier(rateTier)
+                .timeoutProfile(timeoutProfile != null ? timeoutProfile : "STANDARD_API")
+                .bodyLimitProfile(bodyLimitProfile != null ? bodyLimitProfile : "STANDARD")
+                .timeoutMs(3000)
+                .enabled(true)
+                .internalOnly("internal".equals(id))
+                .build();
+        routeMap.put(id, route);
+    }
+}

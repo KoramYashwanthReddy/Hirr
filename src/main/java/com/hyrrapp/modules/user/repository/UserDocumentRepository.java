@@ -18,7 +18,19 @@ public interface UserDocumentRepository extends JpaRepository<UserDocument, Long
 
     Optional<UserDocument> findByIdAndUserId(Long id, Long userId);
 
+    List<UserDocument> findByUserIdAndActiveTrueOrderByCreatedAtDesc(Long userId);
+
+    List<UserDocument> findByUserIdAndCategoryAndActiveTrueOrderByCreatedAtDesc(Long userId, String category);
+
+    Optional<UserDocument> findByUserIdAndPrimaryTrueAndActiveTrue(Long userId);
+
+    Optional<UserDocument> findByIdAndUserIdAndActiveTrue(Long id, Long userId);
+
+    List<UserDocument> findByParentDocumentIdOrIdOrderByVersionAsc(Long parentDocumentId, Long id);
+
     boolean existsByUserIdAndPrimaryTrue(Long userId);
+
+    long countByUserIdAndActiveTrueAndCategory(Long userId, String category);
 
     void deleteByUserId(Long userId);
 }

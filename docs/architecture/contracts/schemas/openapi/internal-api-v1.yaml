@@ -1,0 +1,338 @@
+openapi: 3.1.0
+info:
+  title: HirrApp Internal Microservices Synchronous REST API
+  description: Authoritative OpenAPI 3.1 contract specification for private service-to-service communication via OpenFeign.
+  version: 1.0.0
+servers:
+  - url: http://internal.hyrrapp.local
+    description: Private Internal Microservices VPC Gateway
+
+paths:
+  /internal/v1/jobs/{jobId}/form-schema:
+    get:
+      summary: Retrieve Published Dynamic Form Schema
+      description: Fetches the immutable published form question schema for an active job requisition.
+      operationId: getPublishedFormSchema
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Form schema retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobFormVersionDto'
+        '404':
+          description: Job or published form version not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/v1/jobs/{jobId}/form-schema/validate:
+    post:
+      summary: Authoritatively Validate Dynamic Form Submission
+      description: Validates candidate submitted dynamic question answers against published schema rules and regex constraints.
+      operationId: validateFormSubmission
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobFormSubmissionValidationRequest'
+      responses:
+        '200':
+          description: Validation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobFormValidationResultDto'
+        '400':
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/v1/companies/{companyId}/status:
+    get:
+      summary: Verify Company Account Status
+      description: Verifies whether a company account is active, verified, and eligible to post jobs.
+      operationId: getCompanyStatus
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Company status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompanyStatusDto'
+        '404':
+          description: Company not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/v1/billing/quotas/jobs/check-and-reserve:
+    post:
+      summary: Check and Reserve Job Posting Quota
+      description: Verifies company entitlement quota before permitting publication of a new job requisition.
+      operationId: checkAndReserveJobQuota
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuotaReservationRequest'
+      responses:
+        '200':
+          description: Quota reservation evaluated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotaReservationResultDto'
+        '403':
+          description: Quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/v1/applications/{id}/summary:
+    get:
+      summary: Retrieve Job Application Summary
+      description: Fetches candidate summary and pipeline stage for interview scheduling verification.
+      operationId: getApplicationSummary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Application summary retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationSummaryDto'
+        '404':
+          description: Application not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/v1/users/{userId}/status:
+    get:
+      summary: Verify User Account Status
+      description: Checks user account existence and active standing for company invitations.
+      operationId: getUserStatus
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: User status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAccountStatusDto'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    InternalServiceKey:
+      type: apiKey
+      in: header
+      name: X-Internal-Service-Key
+
+  security:
+    - InternalServiceKey: []
+
+  schemas:
+    JobFormVersionDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        formId:
+          type: integer
+          format: int64
+        versionNumber:
+          type: integer
+        status:
+          type: string
+          enum: [DRAFT, PUBLISHED, ARCHIVED]
+        schemaJson:
+          type: string
+          description: Serialized JSON array of JobFormFieldDto
+        publishedAt:
+          type: string
+          format: date-time
+
+    JobFormSubmissionValidationRequest:
+      type: object
+      required:
+        - jobId
+        - formVersionId
+        - answers
+      properties:
+        jobId:
+          type: integer
+          format: int64
+        formVersionId:
+          type: integer
+          format: int64
+        answers:
+          type: object
+          additionalProperties: true
+
+    JobFormValidationResultDto:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+        sanitizedAnswers:
+          type: object
+          additionalProperties: true
+
+    CompanyStatusDto:
+      type: object
+      properties:
+        companyId:
+          type: integer
+          format: int64
+        active:
+          type: boolean
+        verified:
+          type: boolean
+        suspensionReason:
+          type: string
+          nullable: true
+
+    QuotaReservationRequest:
+      type: object
+      required:
+        - companyId
+        - requestedSlots
+      properties:
+        companyId:
+          type: integer
+          format: int64
+        requestedSlots:
+          type: integer
+          default: 1
+
+    QuotaReservationResultDto:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+        remainingQuota:
+          type: integer
+        reservationId:
+          type: string
+          nullable: true
+
+    ApplicationSummaryDto:
+      type: object
+      properties:
+        applicationId:
+          type: integer
+          format: int64
+        candidateUserId:
+          type: integer
+          format: int64
+        jobId:
+          type: integer
+          format: int64
+        companyId:
+          type: integer
+          format: int64
+        status:
+          type: string
+        withdrawn:
+          type: boolean
+
+    UserAccountStatusDto:
+      type: object
+      properties:
+        userId:
+          type: integer
+          format: int64
+        email:
+          type: string
+        enabled:
+          type: boolean
+        role:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - status
+        - error
+        - code
+        - message
+        - correlationId
+      properties:
+        success:
+          type: boolean
+          default: false
+        status:
+          type: integer
+        error:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
+        fieldErrors:
+          type: object
+          additionalProperties:
+            type: string
+        correlationId:
+          type: string
+        requestId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

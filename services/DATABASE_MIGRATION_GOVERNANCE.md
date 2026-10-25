@@ -1,0 +1,54 @@
+# HirrApp Microservices Database Migration Governance and Schema Ownership
+
+## 1. Executive Summary & Policy
+
+In the HirrApp microservices architecture, each domain microservice possesses **exclusive, authoritative single-writer ownership** over its database tables and schemas. Cross-domain data access through direct SQL queries or shared-table manipulation is strictly prohibited. All cross-service data queries and mutations must flow through explicit REST APIs or event contracts secured with internal service tokens and tenant correlation context.
+
+---
+
+## 2. Service Schema Ownership Matrix
+
+| Service | Primary Port | Authoritative Tables Owned | Data Classification | Shared Tables Permitted |
+| :--- | :--- | :--- | :--- | :--- |
+| **`hyrrapp-notification-service`** | `8082` | `notification_events`, `webhook_deliveries` | Operational & Event Delivery Audit | **NONE** (Zero cross-domain writes) |
+| **`hyrrapp-billing-service`** | `8083` | `billing_plans`, `company_subscriptions`, `billing_invoices`, `payment_records` | Financial Ledger & Entitlements | **NONE** (Zero cross-domain writes) |
+| **`hyrrapp-gateway`** | `8080` | *(Stateless reverse proxy)* | Edge Ingress Routing | **NONE** (No persistence layer) |
+| **`hyrrapp-core-backend`** (Monolith Kernel) | `8081` | `users`, `companies`, `job_postings`, `job_applications`, `interviews` | Core Monolith Kernel | Transitional ownership awaiting extraction |
+
+---
+
+## 3. Migration and Baseline Strategy
+
+### 3.1 Service-Owned DDL Baseline
+Each extracted microservice defines its own DDL schema under `src/main/resources/schema.sql`:
+- **`hyrrapp-notification-service/src/main/resources/schema.sql`**:
+  - `notification_events`: Event UUID, tenant ID, recipient email, template code, status (`PENDING`, `SENT`, `FAILED`), retry counter, timestamps.
+  - `webhook_deliveries`: Delivery UUID, target URL, payload, HTTP status code, delivered flag.
+- **`hyrrapp-billing-service/src/main/resources/schema.sql`**:
+  - `billing_plans`: Invariant tier codes (`FREE` ₹1, `PREMIUM` ₹5, `PRO` ₹15), billing cycles, quotas.
+  - `company_subscriptions`: Company tenant ID, plan code, status (`ACTIVE`, `EXPIRED`, `CANCELLED`), period timestamps.
+  - `billing_invoices`: Invoice number, company tenant ID, currency (`INR`), amounts, payment status.
+  - `payment_records`: Transaction reference, payment provider (`RAZORPAY`, `STRIPE`), idempotency key unique index, gateway status.
+
+### 3.2 Backward and Forward Compatibility
+- **Expand-Contract Pattern**: When adding fields, column additions must default to nullable or have safe defaults before application code references them.
+- **Idempotent Webhooks**: All payment and webhook records enforce unique constraints on `idempotency_key` preventing double-charging or duplicate message dispatch.
+- **Zero Cross-Table Foreign Keys across Services**: Services do not define SQL foreign keys pointing to tables owned by other services (e.g., `company_subscriptions.company_id` is a logical foreign key enforced via internal REST validation against Core Backend, not a physical SQL constraint).
+
+---
+
+## 4. Local & Production Isolation Rules
+
+1. **Host Port Protection**: The developer's local host PostgreSQL instance on `localhost:5432` (`hyrrapp`) must **NEVER** be bound or mutated by microservices test suites or containers.
+2. **Container Orchestration**: The multi-service local environment (`docker-compose.microservices.yml`) binds the isolated container PostgreSQL instance to port **5433** (`hyrrapp_services`), maintaining strict isolation.
+3. **CI/CD Isolated Testcontainers**: In CI pipelines, dynamic random ports and ephemeral disposable containers ensure zero interference with external or shared databases.
+
+---
+
+## 5. Rollback and Disaster Recovery Runbook
+
+1. **Forward Fix Preference**: Microservices prefer forward migration scripts with additive non-breaking changes.
+2. **Rollback Pre-requisites**:
+   - Stop ingress traffic via Gateway route blacklisting or returning HTTP 503 Maintenance.
+   - Revert application container to previous tag.
+   - Execute forward-compensating DDL/DML scripts if necessary.

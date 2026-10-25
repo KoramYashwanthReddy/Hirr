@@ -23,20 +23,54 @@ public interface CalendarParticipantRepository extends JpaRepository<CalendarPar
 
     List<CalendarParticipant> findByEmailIgnoreCase(String email);
 
-    @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM CalendarParticipant p WHERE (:companyId IS NULL OR p.event.calendar.company.id = :companyId)")
-    long countParticipantsByCompany(@org.springframework.data.repository.query.Param("companyId") Long companyId);
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM CalendarParticipant p WHERE p.event.calendar.company.id = :companyId")
+    long countParticipantsByCompanyId(@org.springframework.data.repository.query.Param("companyId") Long companyId);
 
-    @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM CalendarParticipant p WHERE (:companyId IS NULL OR p.event.calendar.company.id = :companyId) AND p.status = :status")
-    long countParticipantsByCompanyAndStatus(
+    default long countParticipantsByCompany(Long companyId) {
+        return companyId != null ? countParticipantsByCompanyId(companyId) : count();
+    }
+
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM CalendarParticipant p WHERE p.event.calendar.company.id = :companyId AND p.status = :status")
+    long countParticipantsByCompanyIdAndStatus(
             @org.springframework.data.repository.query.Param("companyId") Long companyId,
             @org.springframework.data.repository.query.Param("status") com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus status
     );
 
-    @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM CalendarParticipant p WHERE (:companyId IS NULL OR p.event.calendar.company.id = :companyId) AND p.status = :status AND p.invitedAt >= :start AND p.invitedAt <= :end")
-    long countParticipantsByCompanyAndStatusAndDateRange(
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM CalendarParticipant p WHERE p.status = :status")
+    long countParticipantsByStatusOnly(
+            @org.springframework.data.repository.query.Param("status") com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus status
+    );
+
+    default long countParticipantsByCompanyAndStatus(
+            Long companyId,
+            com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus status
+    ) {
+        return companyId != null ? countParticipantsByCompanyIdAndStatus(companyId, status) : countParticipantsByStatusOnly(status);
+    }
+
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM CalendarParticipant p WHERE p.event.calendar.company.id = :companyId AND p.status = :status AND p.invitedAt >= :start AND p.invitedAt <= :end")
+    long countParticipantsByCompanyIdAndStatusAndDateRange(
             @org.springframework.data.repository.query.Param("companyId") Long companyId,
             @org.springframework.data.repository.query.Param("status") com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus status,
             @org.springframework.data.repository.query.Param("start") java.time.LocalDateTime start,
             @org.springframework.data.repository.query.Param("end") java.time.LocalDateTime end
     );
+
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM CalendarParticipant p WHERE p.status = :status AND p.invitedAt >= :start AND p.invitedAt <= :end")
+    long countParticipantsByStatusAndDateRangeOnly(
+            @org.springframework.data.repository.query.Param("status") com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus status,
+            @org.springframework.data.repository.query.Param("start") java.time.LocalDateTime start,
+            @org.springframework.data.repository.query.Param("end") java.time.LocalDateTime end
+    );
+
+    default long countParticipantsByCompanyAndStatusAndDateRange(
+            Long companyId,
+            com.hyrrapp.modules.calendar.entity.CalendarParticipantStatus status,
+            java.time.LocalDateTime start,
+            java.time.LocalDateTime end
+    ) {
+        return companyId != null
+                ? countParticipantsByCompanyIdAndStatusAndDateRange(companyId, status, start, end)
+                : countParticipantsByStatusAndDateRangeOnly(status, start, end);
+    }
 }

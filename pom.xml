@@ -162,6 +162,20 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- Testcontainers for isolated PostgreSQL integration testing -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>postgresql</artifactId>
+			<version>1.20.4</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>1.20.4</version>
+			<scope>test</scope>
+		</dependency>
+
 		<!-- WebSocket / STOMP -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -170,6 +184,7 @@
 	</dependencies>
 
 	<build>
+		<finalName>hyrrapp</finalName>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
@@ -193,6 +208,18 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<forkCount>0</forkCount>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.cyclonedx</groupId>
+				<artifactId>cyclonedx-maven-plugin</artifactId>
+				<version>2.9.1</version>
+				<configuration>
+					<projectType>application</projectType>
+					<schemaVersion>1.6</schemaVersion>
+					<includeBomSerialNumber>true</includeBomSerialNumber>
+					<outputFormat>all</outputFormat>
+					<outputName>bom</outputName>
 				</configuration>
 			</plugin>
 		</plugins>

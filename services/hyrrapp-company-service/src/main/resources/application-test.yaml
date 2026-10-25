@@ -1,0 +1,32 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: hyrrapp-company-service
+  datasource:
+    url: jdbc:h2:mem:company_db;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+hyrrapp:
+  services:
+    local-service-name: hirrapp-company-service
+    internal-service-key: internal-service-secret-key-min-32-chars-long
+    default-connect-timeout-ms: 1000
+    default-read-timeout-ms: 2000
+    endpoints:
+      identity:
+        baseUrl: http://localhost:8084
+      gateway:
+        baseUrl: http://localhost:8080
+
+  jwt:
+    secret: HIRRAPP_IDENTITY_SUPER_SECRET_SIGNING_KEY_MINIMUM_256_BITS_LONG_VALUE
+    issuer: hyrrapp-identity-service

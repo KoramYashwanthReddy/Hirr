@@ -51,7 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
-                if (userDetails.isEnabled()) {
+                if (userDetails.isEnabled() && userDetails.isAccountNonLocked()) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -62,11 +62,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     // Register/update active session
                     userSessionService.registerSession(email, request);
                 } else {
-                    log.warn("User account '{}' is disabled. Rejecting authentication.", email);
+                    log.warn("User account '{}' is disabled or locked. Rejecting authentication.", email);
                 }
             }
         } catch (Exception ex) {
-            log.error("Could not establish authentication; request will continue unauthenticated");
+            SecurityContextHolder.clearContext();
+            log.error("Could not establish authentication; request will continue unauthenticated ({})",
+                    ex.getClass().getSimpleName());
         }
 
         filterChain.doFilter(request, response);

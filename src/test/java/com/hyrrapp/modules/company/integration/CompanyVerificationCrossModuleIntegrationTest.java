@@ -15,6 +15,7 @@ import com.hyrrapp.modules.superadmin.entity.JobPosting;
 import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,6 +71,12 @@ public class CompanyVerificationCrossModuleIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private VerificationBulkOperationRepository bulkOperationRepository;
+
+    @Autowired
+    private VerificationBulkItemResultRepository bulkItemResultRepository;
+
+    @Autowired
     private CompanyVerificationCaseRepository caseRepository;
 
     @Autowired
@@ -84,6 +91,16 @@ public class CompanyVerificationCrossModuleIntegrationTest {
     private User companyOwnerA;
     private User companyOwnerB;
     private User superAdmin;
+
+    @AfterEach
+    void cleanupBulkOperations() {
+        if (superAdmin == null || superAdmin.getId() == null) return;
+        for (VerificationBulkOperation operation : bulkOperationRepository
+                .findByInitiatedBy_IdOrderByCreatedAtDesc(superAdmin.getId())) {
+            bulkItemResultRepository.deleteAll(bulkItemResultRepository.findByBulkOperationId(operation.getId()));
+            bulkOperationRepository.delete(operation);
+        }
+    }
     private Company companyA;
     private Company companyB;
     private CompanyVerificationCase caseA;

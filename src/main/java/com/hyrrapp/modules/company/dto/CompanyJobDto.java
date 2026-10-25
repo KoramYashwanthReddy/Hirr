@@ -39,5 +39,7 @@ public class CompanyJobDto {
     private String requirements;
     private String postedBy;
     private String contactEmail;
+    private Long dynamicFormId;
+    private Integer formVersion;
     private Map<String, Integer> statusBreakdown;
 }

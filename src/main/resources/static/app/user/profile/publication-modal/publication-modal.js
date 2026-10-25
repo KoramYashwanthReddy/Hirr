@@ -4,6 +4,7 @@
  */
 
 import { confirmDiscard } from '../discard-modal/discard-modal.js';
+import { profileApi } from '../profile.api.js';
 
 let isModalLoaded = false;
 
@@ -65,7 +66,7 @@ function bindPublicationEvents() {
     const form = document.getElementById('form-publication');
     if (form && !form.dataset.bound) {
         form.dataset.bound = 'true';
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const title = document.getElementById('pub-title')?.value.trim();
             const publisher = document.getElementById('pub-publisher')?.value.trim();
@@ -73,8 +74,46 @@ function bindPublicationEvents() {
             const url = document.getElementById('pub-url')?.value.trim();
             const desc = document.getElementById('pub-desc')?.value.trim();
 
-            console.log('[Publication Modal] Submitted:', { title, publisher, date, url, desc });
-            closePublicationModal();
+            if (!title) {
+                if (window.showProfileToast) {
+                    window.showProfileToast('Publication title is required.', 'error');
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+
+            try {
+                await profileApi.savePublication({
+                    title: title,
+                    publisher: publisher,
+                    publicationDate: date,
+                    publicationUrl: url,
+                    description: desc
+                });
+
+                if (window.refreshProfileData) {
+                    await window.refreshProfileData();
+                }
+                if (window.showProfileToast) {
+                    window.showProfileToast('Publication saved successfully!', 'success');
+                }
+                closePublicationModal();
+            } catch (err) {
+                console.error('[Publication Modal] Failed to save publication:', err);
+                if (window.showProfileToast) {
+                    window.showProfileToast(err.message || 'Failed to save publication.', 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save';
+                }
+            }
         });
     }
 }

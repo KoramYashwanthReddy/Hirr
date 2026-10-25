@@ -1,4 +1,5 @@
 import { confirmDiscard } from '../discard-modal/discard-modal.js';
+import { profileApi } from '../profile.api.js';
 
 let isModalLoaded = false;
 let cbMediaFiles = [];
@@ -222,9 +223,73 @@ function bindCareerBreakEvents() {
     const form = document.getElementById('form-career-break');
     if (form && !form.dataset.bound) {
         form.dataset.bound = 'true';
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            closeCareerBreakModal();
+            const breakType = document.getElementById('cb-type')?.value;
+            const location = document.getElementById('cb-location')?.value.trim();
+            const isCurrent = document.getElementById('cb-current-check')?.checked ?? false;
+            const startMonth = document.getElementById('cb-start-month')?.value || '';
+            const startYear = document.getElementById('cb-start-year')?.value || '';
+            const endMonth = isCurrent ? '' : (document.getElementById('cb-end-month')?.value || '');
+            const endYear = isCurrent ? '' : (document.getElementById('cb-end-year')?.value || '');
+            const highlights = document.getElementById('cb-highlights')?.value.trim();
+
+            if (!breakType) {
+                if (window.showProfileToast) {
+                    window.showProfileToast('Please select a type of break.', 'error');
+                }
+                return;
+            }
+
+            if (!startYear) {
+                if (window.showProfileToast) {
+                    window.showProfileToast('Start year is required.', 'error');
+                }
+                return;
+            }
+
+            if (!isCurrent && startYear && endYear && parseInt(endYear, 10) < parseInt(startYear, 10)) {
+                if (window.showProfileToast) {
+                    window.showProfileToast('End year cannot be earlier than start year.', 'error');
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Saving...';
+            }
+
+            try {
+                const startDate = startMonth && startYear ? `${startMonth} ${startYear}` : startYear;
+                const endDate = isCurrent ? null : (endMonth && endYear ? `${endMonth} ${endYear}` : (endYear || endMonth || null));
+                await profileApi.saveCareerBreak({
+                    breakType: breakType,
+                    location: location,
+                    startDate: startDate,
+                    endDate: endDate,
+                    description: highlights
+                });
+
+                if (window.refreshProfileData) {
+                    await window.refreshProfileData();
+                }
+                if (window.showProfileToast) {
+                    window.showProfileToast('Career break saved successfully!', 'success');
+                }
+                closeCareerBreakModal();
+            } catch (err) {
+                console.error('[CareerBreak Modal] Failed to save career break:', err);
+                if (window.showProfileToast) {
+                    window.showProfileToast(err.message || 'Failed to save career break.', 'error');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Save';
+                }
+            }
         });
     }
 }

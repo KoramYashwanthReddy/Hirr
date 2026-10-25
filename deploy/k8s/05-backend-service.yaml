@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: hirrapp-backend-svc
+  namespace: hirrapp
+  labels:
+    app.kubernetes.io/name: hirrapp-backend
+    app.kubernetes.io/part-of: hirrapp
+    app.kubernetes.io/component: api-backend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: hirrapp-backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

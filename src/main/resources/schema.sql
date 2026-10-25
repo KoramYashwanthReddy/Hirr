@@ -68,6 +68,9 @@ CREATE TABLE IF NOT EXISTS interviews (
     application_id BIGINT NOT NULL,
     round VARCHAR(30) NOT NULL,
     interview_type VARCHAR(30) NOT NULL,
+    stage VARCHAR(100),
+    meeting_platform VARCHAR(100),
+    interview_title VARCHAR(200),
     status VARCHAR(30) NOT NULL DEFAULT 'SCHEDULED',
     scheduled_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
     duration_minutes INTEGER NOT NULL,
@@ -75,12 +78,22 @@ CREATE TABLE IF NOT EXISTS interviews (
     meeting_link VARCHAR(1000),
     interviewer_name VARCHAR(150),
     interviewer_email VARCHAR(150),
+    description VARCHAR(2000),
+    key_focus_areas VARCHAR(2000),
+    additional_interviewers_json VARCHAR(2000),
     notes VARCHAR(2000),
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_interviews_application FOREIGN KEY (application_id) REFERENCES job_applications(id) ON DELETE CASCADE,
     CONSTRAINT chk_interviews_duration CHECK (duration_minutes >= 15 AND duration_minutes <= 480)
 )^^^
+
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS interview_title VARCHAR(200)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS stage VARCHAR(100)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS meeting_platform VARCHAR(100)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS description VARCHAR(2000)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS key_focus_areas VARCHAR(2000)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS additional_interviewers_json VARCHAR(2000)^^^
 
 CREATE INDEX IF NOT EXISTS idx_interviews_application_id ON interviews (application_id)^^^
 CREATE INDEX IF NOT EXISTS idx_interviews_scheduled_at ON interviews (scheduled_at ASC)^^^
@@ -203,6 +216,15 @@ CREATE TABLE IF NOT EXISTS calendar_connections (
     selected_calendar_id VARCHAR(255) DEFAULT 'primary',
     selected_calendar_name VARCHAR(255) DEFAULT 'Primary Calendar',
     last_synced_at TIMESTAMP WITHOUT TIME ZONE,
+    sync_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    inbound_sync_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    sync_interval_minutes INT DEFAULT 30,
+    last_sync_error VARCHAR(1000),
+    last_sync_attempt_at TIMESTAMP WITHOUT TIME ZONE,
+    last_sync_error_category VARCHAR(100),
+    granted_scopes VARCHAR(500),
+    sync_cursor VARCHAR(500),
+    version BIGINT DEFAULT 0,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_cal_conn_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -613,6 +635,7 @@ CREATE TABLE IF NOT EXISTS interview_evaluations (
     technical_score INTEGER NOT NULL CHECK (technical_score >= 1 AND technical_score <= 5),
     communication_score INTEGER NOT NULL CHECK (communication_score >= 1 AND communication_score <= 5),
     problem_solving_score INTEGER NOT NULL CHECK (problem_solving_score >= 1 AND problem_solving_score <= 5),
+    system_design_score INTEGER CHECK (system_design_score IS NULL OR (system_design_score >= 1 AND system_design_score <= 5)),
     overall_score NUMERIC(3, 1) NOT NULL CHECK (overall_score >= 1.0 AND overall_score <= 5.0),
     recommendation VARCHAR(30) NOT NULL,
     feedback VARCHAR(2000),
@@ -622,6 +645,8 @@ CREATE TABLE IF NOT EXISTS interview_evaluations (
     CONSTRAINT fk_interview_eval_interviewer FOREIGN KEY (interviewer_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT uk_interview_eval_interview_interviewer UNIQUE (interview_id, interviewer_id)
 )^^^
+
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS system_design_score INT^^^
 
 CREATE INDEX IF NOT EXISTS idx_interview_eval_interview_id ON interview_evaluations (interview_id)^^^
 CREATE INDEX IF NOT EXISTS idx_interview_eval_interviewer_id ON interview_evaluations (interviewer_id)^^^
@@ -687,16 +712,33 @@ CREATE TABLE IF NOT EXISTS company_invitations (
     id BIGSERIAL PRIMARY KEY,
     company_id BIGINT NOT NULL,
     email VARCHAR(100) NOT NULL,
+    full_name VARCHAR(100),
+    department VARCHAR(100),
     role VARCHAR(30) NOT NULL,
+    access_type VARCHAR(30) DEFAULT 'FULL',
+    permissions TEXT,
+    personal_message TEXT,
     token VARCHAR(255) NOT NULL UNIQUE,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     invited_by_user_id BIGINT NOT NULL,
     expires_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    reminder_sent_at TIMESTAMP WITHOUT TIME ZONE,
+    expiring_soon_sent_at TIMESTAMP WITHOUT TIME ZONE,
+    last_email_sent_at TIMESTAMP WITHOUT TIME ZONE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_company_invitations_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
     CONSTRAINT fk_company_invitations_invited_by FOREIGN KEY (invited_by_user_id) REFERENCES users(id) ON DELETE CASCADE
 )^^^
+
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS full_name VARCHAR(100)^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS department VARCHAR(100)^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS access_type VARCHAR(30) DEFAULT 'FULL'^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS permissions TEXT^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS personal_message TEXT^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS reminder_sent_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS expiring_soon_sent_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS last_email_sent_at TIMESTAMP WITHOUT TIME ZONE^^^
 
 CREATE INDEX IF NOT EXISTS idx_company_invitations_token ON company_invitations (token)^^^
 CREATE INDEX IF NOT EXISTS idx_company_invitations_company ON company_invitations (company_id)^^^
@@ -736,18 +778,45 @@ CREATE TABLE IF NOT EXISTS company_ownership_transfers (
 -- 23. SUPER ADMIN AUDIT LOGS TABLE
 CREATE TABLE IF NOT EXISTS super_admin_audit_logs (
     id BIGSERIAL PRIMARY KEY,
+    event_ref VARCHAR(64),
     actor_id BIGINT,
     actor_email VARCHAR(100) NOT NULL,
     target_id BIGINT,
     target_email VARCHAR(100),
-    action VARCHAR(50) NOT NULL,
-    details VARCHAR(500),
+    action VARCHAR(64) NOT NULL,
+    category VARCHAR(64),
+    outcome VARCHAR(32),
+    severity VARCHAR(32),
+    tenant_id BIGINT,
+    correlation_id VARCHAR(64),
+    details VARCHAR(1000),
+    sanitized_metadata VARCHAR(2000),
     ip_address VARCHAR(45),
+    integrity_hash VARCHAR(64),
+    previous_hash VARCHAR(64),
     timestamp TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 )^^^
 
+-- Migration compatibility for existing databases where super_admin_audit_logs was created prior to Module 31 / V72_1
+ALTER TABLE super_admin_audit_logs ADD COLUMN IF NOT EXISTS event_ref VARCHAR(64)^^^
+ALTER TABLE super_admin_audit_logs ADD COLUMN IF NOT EXISTS category VARCHAR(64)^^^
+ALTER TABLE super_admin_audit_logs ADD COLUMN IF NOT EXISTS outcome VARCHAR(32)^^^
+ALTER TABLE super_admin_audit_logs ADD COLUMN IF NOT EXISTS severity VARCHAR(32)^^^
+ALTER TABLE super_admin_audit_logs ADD COLUMN IF NOT EXISTS tenant_id BIGINT^^^
+ALTER TABLE super_admin_audit_logs ADD COLUMN IF NOT EXISTS correlation_id VARCHAR(64)^^^
+ALTER TABLE super_admin_audit_logs ADD COLUMN IF NOT EXISTS sanitized_metadata VARCHAR(2000)^^^
+ALTER TABLE super_admin_audit_logs ADD COLUMN IF NOT EXISTS integrity_hash VARCHAR(64)^^^
+ALTER TABLE super_admin_audit_logs ADD COLUMN IF NOT EXISTS previous_hash VARCHAR(64)^^^
+ALTER TABLE super_admin_audit_logs ALTER COLUMN action TYPE VARCHAR(64)^^^
+ALTER TABLE super_admin_audit_logs ALTER COLUMN details TYPE VARCHAR(1000)^^^
+
 CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON super_admin_audit_logs (timestamp DESC)^^^
 CREATE INDEX IF NOT EXISTS idx_audit_action ON super_admin_audit_logs (action)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_event_ref ON super_admin_audit_logs (event_ref)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_category ON super_admin_audit_logs (category)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_severity ON super_admin_audit_logs (severity)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_tenant_id ON super_admin_audit_logs (tenant_id)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_correlation_id ON super_admin_audit_logs (correlation_id)^^^
 
 -- 24. USER PROFILES TABLE (Basic Profile Foundation)
 CREATE TABLE IF NOT EXISTS user_profiles (
@@ -932,12 +1001,15 @@ CREATE TABLE IF NOT EXISTS role_activation_profiles (
     role_data TEXT,
     verified BOOLEAN DEFAULT FALSE,
     verified_at TIMESTAMP WITHOUT TIME ZONE,
+    resume_email_sent_at TIMESTAMP WITHOUT TIME ZONE,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_role_activation_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_role_activation_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
     CONSTRAINT fk_role_activation_invitation FOREIGN KEY (invitation_id) REFERENCES company_invitations(id) ON DELETE CASCADE
 )^^^
+
+ALTER TABLE role_activation_profiles ADD COLUMN IF NOT EXISTS resume_email_sent_at TIMESTAMP WITHOUT TIME ZONE^^^
 
 CREATE INDEX IF NOT EXISTS idx_role_activation_user_company ON role_activation_profiles (user_id, company_id)^^^
 CREATE INDEX IF NOT EXISTS idx_role_activation_invitation ON role_activation_profiles (invitation_id)^^^
@@ -1580,11 +1652,16 @@ CREATE TABLE IF NOT EXISTS billing_subscriptions (
     next_billing_date TIMESTAMP WITHOUT TIME ZONE,
     payment_status VARCHAR(30) DEFAULT 'PAID',
     auto_renew BOOLEAN DEFAULT TRUE,
+    grace_period_end_date TIMESTAMP WITHOUT TIME ZONE,
+    retry_count INT DEFAULT 0,
     canceled_at TIMESTAMP WITHOUT TIME ZONE,
     cancellation_reason VARCHAR(500),
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 )^^^
+
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS grace_period_end_date TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS retry_count INT DEFAULT 0^^^
 
 CREATE INDEX IF NOT EXISTS idx_sub_company ON billing_subscriptions (company_id)^^^
 CREATE INDEX IF NOT EXISTS idx_sub_user ON billing_subscriptions (user_id)^^^
@@ -2996,6 +3073,7 @@ CREATE INDEX IF NOT EXISTS idx_integ_inst_health ON integration_instances (healt
 CREATE TABLE IF NOT EXISTS integration_credentials (
     id BIGSERIAL PRIMARY KEY,
     instance_id BIGINT NOT NULL UNIQUE,
+    provider_id VARCHAR(64) NOT NULL DEFAULT 'UNKNOWN',
     credential_type VARCHAR(50) NOT NULL,
     encrypted_payload TEXT NOT NULL,
     nonce VARCHAR(64) NOT NULL,
@@ -3005,10 +3083,18 @@ CREATE TABLE IF NOT EXISTS integration_credentials (
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_rotated_at TIMESTAMP WITHOUT TIME ZONE,
+    last_validated_at TIMESTAMP WITHOUT TIME ZONE,
     expires_at TIMESTAMP WITHOUT TIME ZONE,
+    created_by VARCHAR(100) NOT NULL DEFAULT 'SYSTEM',
+    updated_by VARCHAR(100),
     version BIGINT DEFAULT 0,
     CONSTRAINT fk_integration_credential_instance FOREIGN KEY (instance_id) REFERENCES integration_instances(id) ON DELETE CASCADE
 )^^^
+
+ALTER TABLE integration_credentials ADD COLUMN IF NOT EXISTS provider_id VARCHAR(64) DEFAULT 'UNKNOWN'^^^
+ALTER TABLE integration_credentials ADD COLUMN IF NOT EXISTS last_validated_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE integration_credentials ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) DEFAULT 'SYSTEM'^^^
+ALTER TABLE integration_credentials ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100)^^^
 
 CREATE INDEX IF NOT EXISTS idx_int_cred_instance_id ON integration_credentials(instance_id)^^^
 CREATE INDEX IF NOT EXISTS idx_int_cred_status ON integration_credentials(status)^^^
@@ -4552,12 +4638,17 @@ CREATE TABLE IF NOT EXISTS user_working_hours (
     end_time TIME WITHOUT TIME ZONE NOT NULL,
     timezone VARCHAR(50) NOT NULL DEFAULT 'UTC',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    is_overnight BOOLEAN NOT NULL DEFAULT FALSE,
     buffer_before_minutes INT DEFAULT 0,
     buffer_after_minutes INT DEFAULT 0,
+    version BIGINT DEFAULT 0,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_uwh_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 )^^^
+
+ALTER TABLE user_working_hours ADD COLUMN IF NOT EXISTS is_overnight BOOLEAN NOT NULL DEFAULT FALSE^^^
+ALTER TABLE user_working_hours ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0^^^
 
 CREATE INDEX IF NOT EXISTS idx_uwh_user_id ON user_working_hours (user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_uwh_user_day ON user_working_hours (user_id, day_of_week)^^^
@@ -4581,6 +4672,30 @@ CREATE TABLE IF NOT EXISTS user_availability_exceptions (
 CREATE INDEX IF NOT EXISTS idx_uae_user_id ON user_availability_exceptions (user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_uae_user_date ON user_availability_exceptions (user_id, exception_date)^^^
 CREATE INDEX IF NOT EXISTS idx_uae_date ON user_availability_exceptions (exception_date)^^^
+
+-- 3. AVAILABILITY SLOTS TABLE
+CREATE TABLE IF NOT EXISTS availability_slots (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    source VARCHAR(30) NOT NULL DEFAULT 'WORKING_HOURS',
+    status VARCHAR(30) NOT NULL DEFAULT 'AVAILABLE',
+    start_time TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    end_time TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    timezone VARCHAR(50) NOT NULL DEFAULT 'UTC',
+    is_recurring BOOLEAN NOT NULL DEFAULT FALSE,
+    recurrence_rule VARCHAR(255),
+    external_event_id VARCHAR(255),
+    provider VARCHAR(30),
+    notes VARCHAR(1000),
+    version BIGINT DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_avail_slots_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_avail_slot_user_time ON availability_slots (user_id, start_time, end_time)^^^
+CREATE INDEX IF NOT EXISTS idx_avail_slot_user_status ON availability_slots (user_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_avail_slot_source ON availability_slots (source)^^^
 
 -- ============================================================
 -- Module 32 / Calendar Module 10: Rescheduling, Cancellation & Attendance Management
@@ -4682,7 +4797,11 @@ ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS sync_enabled BOOLEAN N
 ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS inbound_sync_enabled BOOLEAN NOT NULL DEFAULT FALSE^^^
 ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS sync_interval_minutes INT DEFAULT 30^^^
 ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS last_sync_error VARCHAR(1000)^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS last_sync_attempt_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS last_sync_error_category VARCHAR(100)^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS granted_scopes VARCHAR(500)^^^
 ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS sync_cursor VARCHAR(500)^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0^^^
 
 CREATE TABLE IF NOT EXISTS calendar_sync_history (
     id BIGSERIAL PRIMARY KEY,
@@ -5029,9 +5148,16 @@ CREATE TABLE IF NOT EXISTS job_postings (
     skills VARCHAR(1000),
     views_count INT DEFAULT 0,
     saved_count INT DEFAULT 0,
+    dynamic_form_id BIGINT,
+    form_version INT,
+    version BIGINT DEFAULT 0,
     created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
 )^^^
+
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS dynamic_form_id BIGINT^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS form_version INT^^^
 
 CREATE INDEX IF NOT EXISTS idx_job_postings_company_id ON job_postings (company_id)^^^
 CREATE INDEX IF NOT EXISTS idx_job_postings_status ON job_postings (status)^^^
@@ -6853,6 +6979,23 @@ CREATE INDEX IF NOT EXISTS idx_consumer_inbox_event ON outbox_consumer_inbox (ev
 CREATE INDEX IF NOT EXISTS idx_consumer_inbox_consumer_time ON outbox_consumer_inbox (consumer_name, processed_at)^^^
 CREATE INDEX IF NOT EXISTS idx_consumer_inbox_tenant ON outbox_consumer_inbox (tenant_id, processed_at)^^^
 
+-- 78.4 Consumer Inbox Reliability Enhancements (Module 21)
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS event_type VARCHAR(100)^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS event_version INT DEFAULT 1^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS topic VARCHAR(200)^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS partition_id INT^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS kafka_offset BIGINT^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS message_key VARCHAR(255)^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS aggregate_id VARCHAR(255)^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS aggregate_version BIGINT^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS attempt_count INT DEFAULT 1^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS processing_started_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS lease_until TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE outbox_consumer_inbox ADD COLUMN IF NOT EXISTS last_error TEXT^^^
+
+CREATE INDEX IF NOT EXISTS idx_consumer_inbox_status_lease ON outbox_consumer_inbox (status, lease_until)^^^
+CREATE INDEX IF NOT EXISTS idx_consumer_inbox_agg_seq ON outbox_consumer_inbox (consumer_name, aggregate_id, aggregate_version)^^^
+
 -- ============================================================
 -- 79. BACKGROUND JOB SCHEDULING & RETRY ORCHESTRATION ENGINE (MODULE 39)
 -- ============================================================
@@ -7668,6 +7811,18 @@ CREATE INDEX IF NOT EXISTS idx_user_documents_user_id ON user_documents (user_id
 CREATE INDEX IF NOT EXISTS idx_user_documents_user_category ON user_documents (user_id, category)^^^
 CREATE INDEX IF NOT EXISTS idx_user_documents_user_primary ON user_documents (user_id, is_primary)^^^
 
+-- Module 20 Candidate Profile & Resume Management
+ALTER TABLE user_documents ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1^^^
+ALTER TABLE user_documents ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE^^^
+ALTER TABLE user_documents ADD COLUMN IF NOT EXISTS scan_status VARCHAR(50) NOT NULL DEFAULT 'UNSCANNED'^^^
+ALTER TABLE user_documents ADD COLUMN IF NOT EXISTS parent_document_id BIGINT^^^
+CREATE INDEX IF NOT EXISTS idx_user_documents_parent ON user_documents (parent_document_id)^^^
+CREATE INDEX IF NOT EXISTS idx_user_documents_active ON user_documents (user_id, is_active)^^^
+CREATE INDEX IF NOT EXISTS idx_user_documents_candidate_primary ON user_documents (user_id, is_primary, is_active)^^^
+
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS resume_document_id BIGINT^^^
+CREATE INDEX IF NOT EXISTS idx_job_applications_resume_doc ON job_applications (resume_document_id)^^^
+
 -- 88.4.6 Company Branding & Media Gallery (Module 11)
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS primary_brand_color VARCHAR(20) DEFAULT '#2563EB'^^^
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS secondary_brand_color VARCHAR(20) DEFAULT '#0F172A'^^^
@@ -7817,4 +7972,815 @@ CREATE TABLE IF NOT EXISTS user_correction_requests (
 CREATE INDEX IF NOT EXISTS idx_user_correction_user_id ON user_correction_requests(user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_user_correction_status ON user_correction_requests(status)^^^
 
+-- ============================================================
+-- MODULE 33: PREMIUM PROFILE INSIGHTS & OPTIMIZATION TABLES
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS user_profile_views (
+    id BIGSERIAL PRIMARY KEY,
+    viewed_user_id BIGINT NOT NULL,
+    viewer_user_id BIGINT,
+    viewer_role VARCHAR(50),
+    company_id BIGINT,
+    company_name VARCHAR(150),
+    view_source VARCHAR(50) DEFAULT 'DIRECT_PROFILE',
+    viewed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_profile_views_viewed_user FOREIGN KEY (viewed_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_profile_views_viewer_user FOREIGN KEY (viewer_user_id) REFERENCES users(id) ON DELETE SET NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_profile_views_viewed_user ON user_profile_views (viewed_user_id, viewed_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_profile_views_viewer ON user_profile_views (viewer_user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_profile_views_company ON user_profile_views (company_id)^^^
+
+CREATE TABLE IF NOT EXISTS user_profile_recommendation_states (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    recommendation_code VARCHAR(100) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    dismissed BOOLEAN NOT NULL DEFAULT FALSE,
+    addressed_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_prof_rec_state_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_prof_rec_state_user_code UNIQUE (user_id, recommendation_code)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_prof_rec_state_user ON user_profile_recommendation_states (user_id)^^^
+
+CREATE TABLE IF NOT EXISTS user_profile_metric_snapshots (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    snapshot_date DATE NOT NULL,
+    completion_percentage INT NOT NULL DEFAULT 0,
+    health_score INT NOT NULL DEFAULT 0,
+    view_count_7d INT NOT NULL DEFAULT 0,
+    view_count_30d INT NOT NULL DEFAULT 0,
+    search_appearance_count_30d INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_prof_metric_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_prof_metric_user_date UNIQUE (user_id, snapshot_date)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_prof_metric_user_date ON user_profile_metric_snapshots (user_id, snapshot_date DESC)^^^
+
+
+
+
+-- ============================================================
+-- MODULE 37: ENTERPRISE PERFORMANCE, SCALABILITY & RESILIENCE INDEXES
+-- ============================================================
+
+-- Subscription Lookup Composite Indexes for high-throughput entitlement evaluation
+CREATE INDEX IF NOT EXISTS idx_sub_company_status ON billing_subscriptions (company_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_sub_user_status ON billing_subscriptions (user_id, status)^^^
+
+-- Entitlement Evaluation Composite Index for instant feature lookup
+CREATE INDEX IF NOT EXISTS idx_sub_ent_acc_feature_status ON billing_subscription_entitlements (billing_account_id, feature_code, status)^^^
+
+-- Workspace Quota & Active Resource Composite Indexes
+CREATE INDEX IF NOT EXISTS idx_job_postings_company_status ON job_postings (company_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_seat_alloc_company_status ON company_seat_allocations (company_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_seat_alloc_billing_acc ON company_seat_allocations (billing_account_id)^^^
+
+-- Audit & Telemetry High-Speed Lookup Indexes
+CREATE INDEX IF NOT EXISTS idx_billing_audit_actor ON billing_audit_logs (actor_id, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_billing_audit_target ON billing_audit_logs (target_entity, target_entity_id)^^^
+
+-- ============================================================
+-- MODULE 38: SUBSCRIPTION INTEGRITY, USAGE RECONCILIATION & COMMERCIAL GOVERNANCE INDEXES
+-- ============================================================
+
+-- Usage Reconciliation Logs Composite Indexes for rapid discrepancy filtering
+CREATE INDEX IF NOT EXISTS idx_usage_rec_log_status_created ON billing_usage_reconciliation_logs (status, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_usage_rec_log_account_metric ON billing_usage_reconciliation_logs (billing_account_id, metric_key)^^^
+
+-- Reconciliation Discrepancies Performance & Rule Search Indexes
+CREATE INDEX IF NOT EXISTS idx_rec_disc_rule_status ON billing_reconciliation_discrepancies (detection_rule, status)^^^
+CREATE INDEX IF NOT EXISTS idx_rec_disc_category_severity ON billing_reconciliation_discrepancies (category, severity)^^^
+
+-- Subscription Lifecycle Events Composite Index for Fast Audit Lookup
+CREATE INDEX IF NOT EXISTS idx_lifecycle_event_acc_type ON billing_subscription_lifecycle_events (billing_account_id, event_type, created_at DESC)^^^
+
+-- Billing Idempotency Records Composite Cleanup & Validation Index
+CREATE INDEX IF NOT EXISTS idx_idem_scope_status ON billing_idempotency_records (scope, status, expires_at)^^^
+
+
+-- 78. Ensure Subscription Status Check Constraint Supports IN_GRACE_PERIOD & CANCEL_SCHEDULED
+ALTER TABLE billing_subscriptions DROP CONSTRAINT IF EXISTS billing_subscriptions_status_check^^^
+ALTER TABLE billing_subscriptions ADD CONSTRAINT billing_subscriptions_status_check 
+    CHECK (((status)::text = ANY (ARRAY[('TRIALING'::character varying)::text, ('ACTIVE'::character varying)::text, ('PAST_DUE'::character varying)::text, ('IN_GRACE_PERIOD'::character varying)::text, ('CANCEL_SCHEDULED'::character varying)::text, ('CANCELED'::character varying)::text, ('EXPIRED'::character varying)::text, ('INCOMPLETE'::character varying)::text, ('SUSPENDED'::character varying)::text])))^^^
+
+
+-- ============================================================
+-- MODULE 10: CENTRALIZED IDENTITY & ACCESS MANAGEMENT - REFRESH TOKENS
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS auth_refresh_tokens (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    revoked_at TIMESTAMP WITH TIME ZONE,
+    revoked_reason VARCHAR(100),
+    replaced_by_hash VARCHAR(64),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by_ip VARCHAR(45),
+    user_agent VARCHAR(500),
+    CONSTRAINT fk_auth_refresh_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_refresh_token_hash ON auth_refresh_tokens (token_hash)^^^
+CREATE INDEX IF NOT EXISTS idx_refresh_token_user_id ON auth_refresh_tokens (user_id)^^^
+
+-- ============================================================
+-- MODULE 17: DISTRIBUTED TRANSACTIONS & SAGA ORCHESTRATION
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS saga_instances (
+    id BIGSERIAL PRIMARY KEY,
+    saga_id VARCHAR(100) NOT NULL,
+    saga_type VARCHAR(100) NOT NULL,
+    saga_version INT NOT NULL DEFAULT 1,
+    status VARCHAR(40) NOT NULL DEFAULT 'PENDING',
+    current_step_index INT NOT NULL DEFAULT 0,
+    tenant_id VARCHAR(128),
+    correlation_id VARCHAR(128),
+    causation_id VARCHAR(128),
+    initiator VARCHAR(150),
+    payload TEXT NOT NULL,
+    current_failure_reason VARCHAR(1000),
+    attempt_count INT NOT NULL DEFAULT 0,
+    claim_token VARCHAR(64),
+    claim_until TIMESTAMP WITHOUT TIME ZONE,
+    started_at TIMESTAMP WITHOUT TIME ZONE,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uk_saga_instance_id UNIQUE (saga_id)
+)^^^
+
+CREATE TABLE IF NOT EXISTS saga_step_executions (
+    id BIGSERIAL PRIMARY KEY,
+    saga_id VARCHAR(100) NOT NULL,
+    step_name VARCHAR(100) NOT NULL,
+    step_sequence INT NOT NULL,
+    status VARCHAR(40) NOT NULL DEFAULT 'PENDING',
+    attempt_count INT NOT NULL DEFAULT 0,
+    idempotency_key VARCHAR(150) NOT NULL,
+    step_result TEXT,
+    failure_reason VARCHAR(1000),
+    compensation_attempt_count INT NOT NULL DEFAULT 0,
+    compensation_result TEXT,
+    started_at TIMESTAMP WITHOUT TIME ZONE,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_saga_step_seq UNIQUE (saga_id, step_sequence),
+    CONSTRAINT uk_saga_step_idempotency UNIQUE (idempotency_key)
+)^^^
+
+CREATE TABLE IF NOT EXISTS saga_execution_events (
+    id BIGSERIAL PRIMARY KEY,
+    saga_id VARCHAR(100) NOT NULL,
+    event_type VARCHAR(60) NOT NULL,
+    step_name VARCHAR(100),
+    details TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_saga_status_claim ON saga_instances (status, claim_until)^^^
+CREATE INDEX IF NOT EXISTS idx_saga_type_created ON saga_instances (saga_type, created_at)^^^
+CREATE INDEX IF NOT EXISTS idx_saga_tenant_status ON saga_instances (tenant_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_saga_correlation ON saga_instances (correlation_id)^^^
+CREATE INDEX IF NOT EXISTS idx_saga_step_status ON saga_step_executions (status)^^^
+CREATE INDEX IF NOT EXISTS idx_saga_event_saga_time ON saga_execution_events (saga_id, created_at)^^^
+CREATE INDEX IF NOT EXISTS idx_saga_event_type ON saga_execution_events (event_type)^^^
+
+-- ============================================================
+-- MODULE 18: COMPANY AND TENANT MANAGEMENT FOUNDATION
+-- ============================================================
+CREATE INDEX IF NOT EXISTS idx_companies_status_verification ON companies (status, verification_status)^^^
+CREATE INDEX IF NOT EXISTS idx_companies_deleted_status ON companies (deleted, status)^^^
+CREATE INDEX IF NOT EXISTS idx_company_members_owner_guard ON company_members (company_id, role, status)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_company_members_active_user_company ON company_members (company_id, user_id) WHERE status = 'ACTIVE'^^^
+
+-- ============================================================
+-- MODULE 19: JOB MANAGEMENT AND DYNAMIC JOB FORM ENGINE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS job_forms (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT,
+    job_id BIGINT,
+    name VARCHAR(150) NOT NULL,
+    description VARCHAR(1000),
+    is_template BOOLEAN NOT NULL DEFAULT FALSE,
+    template_category VARCHAR(50),
+    current_draft_version INT NOT NULL DEFAULT 1,
+    published_version INT,
+    created_by VARCHAR(100),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE TABLE IF NOT EXISTS job_form_versions (
+    id BIGSERIAL PRIMARY KEY,
+    form_id BIGINT NOT NULL,
+    version_number INT NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'DRAFT',
+    schema_json TEXT,
+    published_at TIMESTAMP WITHOUT TIME ZONE,
+    published_by VARCHAR(100),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_forms_company_id ON job_forms (company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_forms_job_id ON job_forms (job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_forms_is_template ON job_forms (is_template)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS idx_job_form_versions_form_ver ON job_form_versions (form_id, version_number)^^^
+CREATE INDEX IF NOT EXISTS idx_job_form_versions_status ON job_form_versions (form_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_company_status ON job_postings (company_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_status_created ON job_postings (status, created_at)^^^
+
+-- Module 21: Job Application Lifecycle Enhancements
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS job_id BIGINT^^^
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS company_id BIGINT^^^
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS form_version_id BIGINT^^^
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS form_answers_json TEXT^^^
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS withdrawn_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS rejection_reason VARCHAR(500)^^^
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 1^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_applications_job_id ON job_applications (job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_applications_company_id ON job_applications (company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_applications_company_status ON job_applications (company_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_applications_job_status ON job_applications (job_id, status)^^^
+
+ALTER TABLE application_status_history ADD COLUMN IF NOT EXISTS reason VARCHAR(500)^^^
+ALTER TABLE application_status_history ADD COLUMN IF NOT EXISTS actor_role VARCHAR(50)^^^
+CREATE INDEX IF NOT EXISTS idx_status_history_changed_by ON application_status_history (changed_by_user_id)^^^
+
+-- Module 22: Recruitment Pipeline and Candidate Workflow
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS assigned_recruiter_id BIGINT^^^
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE job_applications ADD COLUMN IF NOT EXISTS assigned_by_user_id BIGINT^^^
+CREATE INDEX IF NOT EXISTS idx_job_applications_assigned_recruiter ON job_applications (assigned_recruiter_id)^^^
+
+CREATE TABLE IF NOT EXISTS recruitment_stages (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT,
+    job_id BIGINT,
+    stage_code VARCHAR(50) NOT NULL,
+    stage_name VARCHAR(100) NOT NULL,
+    description VARCHAR(500),
+    display_order INT NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    is_terminal BOOLEAN NOT NULL DEFAULT FALSE,
+    color_code VARCHAR(20) DEFAULT '#4F46E5',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_recruitment_stages_company ON recruitment_stages (company_id, is_active)^^^
+CREATE INDEX IF NOT EXISTS idx_recruitment_stages_job ON recruitment_stages (job_id, is_active)^^^
+CREATE INDEX IF NOT EXISTS idx_recruitment_stages_code ON recruitment_stages (stage_code)^^^
+
+CREATE TABLE IF NOT EXISTS candidate_evaluations (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL,
+    reviewer_id BIGINT NOT NULL,
+    reviewer_name VARCHAR(150),
+    reviewer_email VARCHAR(150),
+    stage VARCHAR(50) NOT NULL,
+    rating INT,
+    recommendation VARCHAR(50),
+    summary_notes TEXT,
+    technical_score INT,
+    cultural_score INT,
+    strengths TEXT,
+    weaknesses TEXT,
+    is_confidential BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_candidate_evaluations_app ON candidate_evaluations (application_id)^^^
+CREATE INDEX IF NOT EXISTS idx_candidate_evaluations_reviewer ON candidate_evaluations (reviewer_id)^^^
+
+CREATE TABLE IF NOT EXISTS application_assignment_history (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL,
+    assigned_recruiter_id BIGINT,
+    previous_recruiter_id BIGINT,
+    assigned_by_user_id BIGINT NOT NULL,
+    assigned_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    notes VARCHAR(1000)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_app_assignment_hist_app ON application_assignment_history (application_id)^^^
+CREATE INDEX IF NOT EXISTS idx_app_assignment_hist_recruiter ON application_assignment_history (assigned_recruiter_id)^^^
+
+-- WS1.5: Durable cumulative job application submission history.
+CREATE TABLE IF NOT EXISTS job_application_submission_ledger (
+    id BIGSERIAL PRIMARY KEY,
+    job_id BIGINT NOT NULL,
+    application_id BIGINT,
+    applicant_user_id BIGINT,
+    idempotency_key_hash VARCHAR(64),
+    request_hash VARCHAR(64),
+    record_type VARCHAR(20) NOT NULL DEFAULT 'SUBMISSION',
+    submission_count BIGINT NOT NULL DEFAULT 1,
+    submitted_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_job_application_submission_ledger_count CHECK (submission_count >= 0),
+    CONSTRAINT chk_job_application_submission_ledger_type CHECK (record_type IN ('BASELINE', 'SUBMISSION'))
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_job_app_submission_idempotency
+    ON job_application_submission_ledger (job_id, applicant_user_id, idempotency_key_hash)
+    WHERE idempotency_key_hash IS NOT NULL^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_job_app_submission_application
+    ON job_application_submission_ledger (application_id)
+    WHERE application_id IS NOT NULL^^^
+CREATE UNIQUE INDEX IF NOT EXISTS uk_job_app_submission_baseline
+    ON job_application_submission_ledger (job_id)
+    WHERE record_type = 'BASELINE'^^^
+CREATE INDEX IF NOT EXISTS idx_job_app_submission_ledger_job
+    ON job_application_submission_ledger (job_id, submitted_at)^^^
+
+DO $$
+DECLARE
+    baseline RECORD;
+BEGIN
+    FOR baseline IN
+        SELECT j.id AS job_id,
+               GREATEST(COALESCE(j.applications_count, 0)::BIGINT, COUNT(a.id)) AS count_value
+        FROM job_postings j
+        LEFT JOIN job_applications a ON a.job_id = j.id
+        GROUP BY j.id, j.applications_count
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM job_application_submission_ledger l WHERE l.job_id = baseline.job_id
+        ) THEN
+            IF baseline.count_value > 2147483647 THEN
+                RAISE EXCEPTION 'Job % has % historical submissions, exceeding applications_count INT capacity',
+                    baseline.job_id, baseline.count_value;
+            END IF;
+
+            UPDATE job_postings
+            SET applications_count = baseline.count_value::INTEGER
+            WHERE id = baseline.job_id
+              AND (applications_count IS NULL OR applications_count::BIGINT < baseline.count_value);
+
+            INSERT INTO job_application_submission_ledger
+                (job_id, record_type, submission_count, submitted_at)
+            VALUES (baseline.job_id, 'BASELINE', baseline.count_value, CURRENT_TIMESTAMP);
+        END IF;
+    END LOOP;
+END $$^^^
+
+
+
+
+-- Module 32: External Integrations and Webhook Management (Inbound Webhook Ledger & Idempotency)
+CREATE TABLE IF NOT EXISTS inbound_webhook_events (
+    id BIGSERIAL PRIMARY KEY,
+    event_id VARCHAR(128) NOT NULL,
+    provider VARCHAR(64) NOT NULL,
+    tenant_id VARCHAR(64),
+    instance_id BIGINT,
+    event_type VARCHAR(128),
+    status VARCHAR(32) NOT NULL DEFAULT 'RECEIVED',
+    signature_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    payload_summary VARCHAR(2000),
+    error_message VARCHAR(500),
+    received_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at TIMESTAMP
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_inbound_webhook_provider_event 
+    ON inbound_webhook_events (provider, event_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_inbound_webhook_tenant 
+    ON inbound_webhook_events (tenant_id)^^^
+
+CREATE INDEX IF NOT EXISTS idx_inbound_webhook_status 
+    ON inbound_webhook_events (status)^^^
+
+CREATE INDEX IF NOT EXISTS idx_inbound_webhook_received_at 
+    ON inbound_webhook_events (received_at DESC)^^^
+
+CREATE INDEX IF NOT EXISTS idx_inbound_webhook_provider 
+    ON inbound_webhook_events (provider)^^^
+^^^^^^
+
+-- ==============================================================================
+-- MISSING ENTITY TABLES — Added to keep schema.sql in sync with JPA entities
+-- All statements use CREATE TABLE IF NOT EXISTS / CREATE INDEX IF NOT EXISTS
+-- so they are fully idempotent on every application startup.
+-- ==============================================================================
+
+-- 1. platform_operations (PlatformOperation entity — Module 30)
+CREATE TABLE IF NOT EXISTS platform_operations (
+    id                BIGSERIAL PRIMARY KEY,
+    operation_ref     VARCHAR(64)  NOT NULL UNIQUE,
+    operation_name    VARCHAR(100) NOT NULL,
+    category          VARCHAR(50)  NOT NULL,
+    status            VARCHAR(32)  NOT NULL,
+    triggered_by      VARCHAR(100) NOT NULL,
+    started_at        TIMESTAMP WITH TIME ZONE,
+    completed_at      TIMESTAMP WITH TIME ZONE,
+    details           VARCHAR(1000),
+    error_message     VARCHAR(1000),
+    created_at        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_platform_op_status     ON platform_operations(status)^^^
+CREATE INDEX IF NOT EXISTS idx_platform_op_started_at ON platform_operations(started_at)^^^
+
+-- 2. platform_assets (PlatformAsset entity — Module 30)
+CREATE TABLE IF NOT EXISTS platform_assets (
+    id              BIGSERIAL PRIMARY KEY,
+    asset_key       VARCHAR(64)  NOT NULL UNIQUE,
+    asset_name      VARCHAR(128) NOT NULL,
+    content_type    VARCHAR(64)  NOT NULL,
+    file_size_bytes BIGINT,
+    storage_path    VARCHAR(512),
+    public_url      VARCHAR(512),
+    updated_by      VARCHAR(100),
+    updated_at      TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_platform_asset_key ON platform_assets(asset_key)^^^
+
+-- 3. platform_reset_requests (PlatformResetRequest entity — Module 30)
+CREATE TABLE IF NOT EXISTS platform_reset_requests (
+    id              BIGSERIAL PRIMARY KEY,
+    request_ref     VARCHAR(64)  NOT NULL UNIQUE,
+    target_scope    VARCHAR(64)  NOT NULL,
+    reason          VARCHAR(500) NOT NULL,
+    requested_by    VARCHAR(100) NOT NULL,
+    status          VARCHAR(32)  NOT NULL,
+    approval_notes  VARCHAR(500),
+    created_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    executed_at     TIMESTAMP WITH TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_reset_request_ref    ON platform_reset_requests(request_ref)^^^
+CREATE INDEX IF NOT EXISTS idx_reset_request_status ON platform_reset_requests(status)^^^
+
+-- 4. platform_settings (PlatformSetting entity — SuperAdmin module)
+CREATE TABLE IF NOT EXISTS platform_settings (
+    id            BIGSERIAL PRIMARY KEY,
+    setting_key   VARCHAR(255) NOT NULL UNIQUE,
+    setting_value VARCHAR(2000),
+    updated_at    TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+-- 5. api_integration_configs (ApiIntegrationConfig entity — SuperAdmin module)
+CREATE TABLE IF NOT EXISTS api_integration_configs (
+    id                    BIGSERIAL PRIMARY KEY,
+    integration_key       VARCHAR(255) NOT NULL UNIQUE,
+    name                  VARCHAR(255) NOT NULL,
+    subtitle              VARCHAR(255),
+    description           VARCHAR(1000),
+    status                VARCHAR(255) NOT NULL,
+    status_color          VARCHAR(255),
+    client_id             VARCHAR(255),
+    client_secret         VARCHAR(255),
+    redirect_uri          VARCHAR(255),
+    db_host               VARCHAR(255),
+    db_port               INTEGER,
+    db_name               VARCHAR(255),
+    db_username           VARCHAR(255),
+    db_password           VARCHAR(255),
+    connection_url        VARCHAR(1000),
+    connection_speed      VARCHAR(255),
+    smtp_host             VARCHAR(255),
+    smtp_port             INTEGER,
+    smtp_username         VARCHAR(255),
+    smtp_password         VARCHAR(255),
+    smtp_encryption       VARCHAR(255),
+    base_url              VARCHAR(255),
+    api_key               VARCHAR(255),
+    rate_limit            VARCHAR(255),
+    last_verified         VARCHAR(255),
+    last_verified_message VARCHAR(255),
+    updated_at            TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+-- 6. email_templates (EmailTemplate entity — SuperAdmin module)
+CREATE TABLE IF NOT EXISTS email_templates (
+    id                   BIGSERIAL PRIMARY KEY,
+    template_key         VARCHAR(100) NOT NULL UNIQUE,
+    name                 VARCHAR(150) NOT NULL,
+    description          VARCHAR(300),
+    category             VARCHAR(100) NOT NULL,
+    subject              VARCHAR(300) NOT NULL,
+    html_content         TEXT         NOT NULL,
+    available_variables  VARCHAR(500),
+    active               BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at           TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    updated_at           TIMESTAMP WITHOUT TIME ZONE NOT NULL
+)^^^
+
+-- 7. generated_reports (GeneratedReport entity — SuperAdmin module)
+CREATE TABLE IF NOT EXISTS generated_reports (
+    id              BIGSERIAL PRIMARY KEY,
+    name            VARCHAR(150) NOT NULL,
+    type            VARCHAR(100),
+    category        VARCHAR(50)  NOT NULL,
+    format          VARCHAR(20)  NOT NULL,
+    generated_by    VARCHAR(100) NOT NULL,
+    generated_at    TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    start_date      DATE,
+    end_date        DATE,
+    file_size_kb    BIGINT,
+    status          VARCHAR(30)  NOT NULL,
+    integrity_hash  VARCHAR(100),
+    content_data    BYTEA
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_report_category     ON generated_reports(category)^^^
+CREATE INDEX IF NOT EXISTS idx_report_generated_at ON generated_reports(generated_at)^^^
+
+-- 8. integration_logs (IntegrationLog entity — SuperAdmin module)
+CREATE TABLE IF NOT EXISTS integration_logs (
+    id              BIGSERIAL PRIMARY KEY,
+    integration_key VARCHAR(255),
+    event_title     VARCHAR(255) NOT NULL,
+    detail          VARCHAR(255),
+    status          VARCHAR(255) NOT NULL,
+    dot_color       VARCHAR(255) NOT NULL,
+    timestamp_str   VARCHAR(255),
+    created_at      TIMESTAMP WITHOUT TIME ZONE NOT NULL
+)^^^
+
+-- 9. moderation_reports (ModerationReport entity — SuperAdmin module)
+CREATE TABLE IF NOT EXISTS moderation_reports (
+    id           BIGSERIAL PRIMARY KEY,
+    report_code  VARCHAR(255) NOT NULL UNIQUE,
+    target_type  VARCHAR(255) NOT NULL,
+    target_title VARCHAR(255) NOT NULL,
+    target_email VARCHAR(255),
+    target_id    BIGINT,
+    reporter     VARCHAR(255) NOT NULL,
+    reason       VARCHAR(1000),
+    details      VARCHAR(2000),
+    evidence     VARCHAR(2000),
+    status       VARCHAR(255) NOT NULL DEFAULT 'PENDING',
+    assigned_to  VARCHAR(255),
+    ip_address   VARCHAR(255),
+    user_agent   VARCHAR(255),
+    created_at   TIMESTAMP WITHOUT TIME ZONE,
+    updated_at   TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+-- 10. moderation_settings (ModerationSettings entity — SuperAdmin module)
+CREATE TABLE IF NOT EXISTS moderation_settings (
+    id                      BIGSERIAL PRIMARY KEY,
+    auto_flag_spam          BOOLEAN,
+    toxicity_ai_scan        BOOLEAN,
+    auto_suspend_threshold  INTEGER,
+    flag_threshold          INTEGER,
+    notify_admin_email      VARCHAR(255),
+    updated_at              TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+-- 11. communication_messages (CommunicationMessage entity — Communications module)
+CREATE TABLE IF NOT EXISTS communication_messages (
+    id               BIGSERIAL PRIMARY KEY,
+    sender           VARCHAR(255),
+    avatar           VARCHAR(255),
+    avatar_bg        VARCHAR(255),
+    title            VARCHAR(255),
+    snippet          VARCHAR(255),
+    body_html        TEXT,
+    type             VARCHAR(255),
+    type_label       VARCHAR(255),
+    type_class       VARCHAR(255),
+    priority         VARCHAR(255),
+    attachment_name  VARCHAR(255),
+    time             VARCHAR(255),
+    date_meta        VARCHAR(255),
+    sender_meta      VARCHAR(255),
+    status           VARCHAR(255) DEFAULT 'Unread',
+    unread           BOOLEAN      DEFAULT TRUE,
+    email            VARCHAR(255),
+    created_at       TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+-- 12. notification_settings (NotificationSettings entity — Communications module)
+CREATE TABLE IF NOT EXISTS notification_settings (
+    id                          BIGSERIAL PRIMARY KEY,
+    new_application_alerts      BOOLEAN,
+    interview_schedule_alerts   BOOLEAN,
+    scorecard_reminders         BOOLEAN,
+    security_anomaly_alerts     BOOLEAN,
+    digest_frequency            VARCHAR(255),
+    sender_address              VARCHAR(255),
+    updated_at                  TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+-- 13. system_announcements (SystemAnnouncement entity — Communications module)
+CREATE TABLE IF NOT EXISTS system_announcements (
+    id              BIGSERIAL PRIMARY KEY,
+    audience        VARCHAR(255),
+    type            VARCHAR(255),
+    title           VARCHAR(255),
+    body            TEXT,
+    banner_channel  BOOLEAN DEFAULT TRUE,
+    email_channel   BOOLEAN DEFAULT TRUE,
+    push_channel    BOOLEAN DEFAULT FALSE,
+    created_at      TIMESTAMP WITHOUT TIME ZONE
+)^^^
+
+-- 14. company_activity_logs (CompanyActivityLog entity — Company module)
+CREATE TABLE IF NOT EXISTS company_activity_logs (
+    id           BIGSERIAL PRIMARY KEY,
+    company_id   BIGINT       NOT NULL REFERENCES companies(id),
+    actor_id     BIGINT       REFERENCES users(id),
+    actor_name   VARCHAR(100),
+    action_type  VARCHAR(50)  NOT NULL,
+    description  VARCHAR(255) NOT NULL,
+    details      TEXT,
+    target_email VARCHAR(100),
+    target_role  VARCHAR(50),
+    category     VARCHAR(50),
+    status       VARCHAR(30),
+    ip_address   VARCHAR(50),
+    user_agent   VARCHAR(255),
+    created_at   TIMESTAMP WITHOUT TIME ZONE NOT NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_company_activity_company ON company_activity_logs(company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_company_activity_created ON company_activity_logs(created_at)^^^
+
+-- 15. company_change_requests (CompanyChangeRequest entity — Company module)
+CREATE TABLE IF NOT EXISTS company_change_requests (
+    id               BIGSERIAL PRIMARY KEY,
+    company_id       BIGINT        NOT NULL,
+    ticket_number    VARCHAR(255)  NOT NULL,
+    section          VARCHAR(255)  NOT NULL,
+    target_field     VARCHAR(255)  NOT NULL,
+    current_value    VARCHAR(500),
+    requested_value  VARCHAR(500)  NOT NULL,
+    reason           VARCHAR(1000) NOT NULL,
+    proof_file_name  VARCHAR(255),
+    proof_file_data  BYTEA,
+    status           VARCHAR(255)  NOT NULL DEFAULT 'PENDING_REVIEW',
+    submitted_at     TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    reviewed_at      TIMESTAMP WITHOUT TIME ZONE,
+    admin_notes      VARCHAR(255)
+)^^^
+
+-- 16. company_documents (CompanyDocument entity — Company module)
+CREATE TABLE IF NOT EXISTS company_documents (
+    id          BIGSERIAL PRIMARY KEY,
+    company_id  BIGINT       NOT NULL REFERENCES companies(id),
+    file_name   VARCHAR(255) NOT NULL,
+    doc_type    VARCHAR(100) NOT NULL,
+    file_size   VARCHAR(50)  NOT NULL,
+    file_data   BYTEA,
+    status      VARCHAR(50)  NOT NULL DEFAULT 'VERIFIED',
+    uploaded_at TIMESTAMP WITHOUT TIME ZONE NOT NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_company_docs_company_id ON company_documents(company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_company_docs_status     ON company_documents(status)^^^
+
+-- 17. company_role_permissions (CompanyRolePermission entity — Company module)
+CREATE TABLE IF NOT EXISTS company_role_permissions (
+    id                       BIGSERIAL PRIMARY KEY,
+    company_id               BIGINT       NOT NULL REFERENCES companies(id),
+    role                     VARCHAR(50)  NOT NULL,
+    access_scope_description VARCHAR(255),
+    permissions              TEXT,
+    active                   BOOLEAN      NOT NULL DEFAULT TRUE,
+    updated_at               TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    CONSTRAINT uk_company_role UNIQUE (company_id, role)
+)^^^
+
+-- 18. external_identities (ExternalIdentity entity — Auth module)
+CREATE TABLE IF NOT EXISTS external_identities (
+    id               BIGSERIAL PRIMARY KEY,
+    user_id          BIGINT       NOT NULL REFERENCES users(id),
+    provider         VARCHAR(30)  NOT NULL,
+    provider_subject VARCHAR(150) NOT NULL,
+    issuer           VARCHAR(500),
+    provider_email   VARCHAR(100),
+    created_at       TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    updated_at       TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    CONSTRAINT uk_external_identity_provider_subject UNIQUE (provider, provider_subject)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_external_identity_user_id          ON external_identities(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_external_identity_provider_subject ON external_identities(provider, provider_subject)^^^
+
+-- 19. user_search_histories (UserSearchHistory entity — Search module)
+CREATE TABLE IF NOT EXISTS user_search_histories (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    BIGINT       NOT NULL REFERENCES users(id),
+    query      VARCHAR(255) NOT NULL,
+    category   VARCHAR(255),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_user_search_hist_user ON user_search_histories(user_id)^^^
+
+-- ============================================================
+-- 20. BACKWARD-COMPATIBLE SCHEMA EXTENSIONS & SYNCHRONIZATION
+-- ============================================================
+
+-- calendar_connections extensions
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS sync_enabled BOOLEAN NOT NULL DEFAULT TRUE^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS inbound_sync_enabled BOOLEAN NOT NULL DEFAULT FALSE^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS sync_interval_minutes INT DEFAULT 30^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS last_sync_error VARCHAR(1000)^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS last_sync_attempt_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS last_sync_error_category VARCHAR(100)^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS granted_scopes VARCHAR(500)^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS sync_cursor VARCHAR(500)^^^
+ALTER TABLE calendar_connections ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0^^^
+
+-- user_working_hours extensions
+ALTER TABLE user_working_hours ADD COLUMN IF NOT EXISTS is_overnight BOOLEAN NOT NULL DEFAULT FALSE^^^
+ALTER TABLE user_working_hours ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0^^^
+
+-- billing_subscriptions extensions
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS grace_period_end_date TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE billing_subscriptions ADD COLUMN IF NOT EXISTS retry_count INT DEFAULT 0^^^
+
+-- company_invitations extensions
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS full_name VARCHAR(100)^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS department VARCHAR(100)^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS access_type VARCHAR(30) DEFAULT 'FULL'^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS permissions TEXT^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS personal_message TEXT^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS reminder_sent_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS expiring_soon_sent_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE company_invitations ADD COLUMN IF NOT EXISTS last_email_sent_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+-- integration_credentials extensions
+ALTER TABLE integration_credentials ADD COLUMN IF NOT EXISTS provider_id VARCHAR(64) DEFAULT 'UNKNOWN'^^^
+ALTER TABLE integration_credentials ADD COLUMN IF NOT EXISTS last_validated_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE integration_credentials ADD COLUMN IF NOT EXISTS created_by VARCHAR(100) DEFAULT 'SYSTEM'^^^
+ALTER TABLE integration_credentials ADD COLUMN IF NOT EXISTS updated_by VARCHAR(100)^^^
+
+-- interview_evaluations extensions
+ALTER TABLE interview_evaluations ADD COLUMN IF NOT EXISTS system_design_score INT^^^
+
+-- interviews extensions
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS interview_title VARCHAR(200)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS stage VARCHAR(100)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS meeting_platform VARCHAR(100)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS description VARCHAR(2000)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS key_focus_areas VARCHAR(2000)^^^
+ALTER TABLE interviews ADD COLUMN IF NOT EXISTS additional_interviewers_json VARCHAR(2000)^^^
+
+-- job_postings extensions
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS dynamic_form_id BIGINT^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS form_version INT^^^
+
+-- role_activation_profiles extensions
+ALTER TABLE role_activation_profiles ADD COLUMN IF NOT EXISTS resume_email_sent_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+-- ============================================================
+-- MODULE 48: MIGRATION LEDGER RECORDS
+-- ============================================================
+CREATE TABLE IF NOT EXISTS migration_ledger_records (
+    id BIGSERIAL PRIMARY KEY,
+    migration_id VARCHAR(128) NOT NULL,
+    migration_version VARCHAR(32) NOT NULL,
+    source_domain VARCHAR(64) NOT NULL,
+    target_domain VARCHAR(64) NOT NULL,
+    table_name VARCHAR(128) NOT NULL,
+    phase VARCHAR(32) NOT NULL DEFAULT 'EXPAND',
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    last_processed_id BIGINT,
+    checkpoint_cursor VARCHAR(1000),
+    total_expected_records BIGINT NOT NULL DEFAULT 0,
+    records_processed BIGINT NOT NULL DEFAULT 0,
+    records_rejected BIGINT NOT NULL DEFAULT 0,
+    retry_count INT NOT NULL DEFAULT 0,
+    max_retries INT NOT NULL DEFAULT 3,
+    failure_category VARCHAR(64) NOT NULL DEFAULT 'NONE',
+    error_message VARCHAR(1000),
+    recovery_instructions VARCHAR(2000),
+    reconciliation_status VARCHAR(32),
+    correlation_id VARCHAR(128),
+    started_at TIMESTAMP WITHOUT TIME ZONE,
+    completed_at TIMESTAMP WITHOUT TIME ZONE,
+    last_checkpoint_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_migration_ledger_id UNIQUE (migration_id)
+)^^^
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_migration_ledger_id ON migration_ledger_records (migration_id)^^^
+CREATE INDEX IF NOT EXISTS idx_migration_ledger_status ON migration_ledger_records (status)^^^
+CREATE INDEX IF NOT EXISTS idx_migration_ledger_source_target ON migration_ledger_records (source_domain, target_domain)^^^
+CREATE INDEX IF NOT EXISTS idx_migration_ledger_table ON migration_ledger_records (table_name)^^^
 

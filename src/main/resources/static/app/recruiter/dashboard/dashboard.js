@@ -2,6 +2,7 @@ import { initSidebar } from '/app/recruiter/layout/sidebar/sidebar.js';
 import { initTopbar } from '/app/recruiter/layout/topbar/topbar.js';
 import { dashboardApi } from './dashboard.api.js';
 import { storage } from '/js/core/storage.js';
+import { entitlementUi } from '/js/components/entitlement-ui.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     initSidebar();
@@ -12,7 +13,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (nameEl) nameEl.textContent = userName.split(' ')[0];
 
     await loadDashboardData();
+    await loadWorkspaceQuota();
 });
+
+async function loadWorkspaceQuota() {
+    try {
+        const user = storage.getUser();
+        const companyId = user?.companyId || user?.company_id || user?.activeCompanyId;
+        const usage = await dashboardApi.getWorkspaceUsage(companyId);
+
+        if (usage) {
+            // Render Plan Badge in header
+            const badgeContainer = document.getElementById('rc-plan-badge-container');
+            if (badgeContainer) {
+                entitlementUi.renderPlanBadge(usage.planTier, badgeContainer, {
+                    showUpgradeLink: true,
+                    upgradeUrl: '/app/company-owner/business/subscription-billing/'
+                });
+            }
+
+            // Render Quota Card
+            const quotaCard = document.getElementById('rc-quota-card');
+            const planLabel = document.getElementById('rc-plan-label');
+            const quotaList = document.getElementById('rc-quota-list');
+
+            if (quotaCard && quotaList && Array.isArray(usage.quotas) && usage.quotas.length > 0) {
+                if (planLabel) {
+                    planLabel.textContent = (usage.planName || usage.planTier || 'Free') + ' Tier';
+                }
+                entitlementUi.renderQuotaList(usage.quotas, quotaList);
+                quotaCard.style.display = 'block';
+            }
+        }
+    } catch (e) {
+        console.warn('Recruiter workspace quota load failed:', e);
+    }
+}
 
 async function loadDashboardData() {
     const data = await dashboardApi.getDashboardData();

@@ -268,6 +268,18 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
             }
         }
 
+        if (targetMember.getRole() == CompanyRole.COMPANY_OWNER) {
+            boolean demoting = (request.getRole() != null && request.getRole() != CompanyRole.COMPANY_OWNER);
+            boolean deactivating = (request.getStatus() != null && request.getStatus() != CompanyMemberStatus.ACTIVE);
+            if (demoting || deactivating) {
+                long activeOwners = companyMemberRepository.countByCompanyIdAndRoleAndStatus(
+                        companyId, CompanyRole.COMPANY_OWNER, CompanyMemberStatus.ACTIVE);
+                if (activeOwners <= 1) {
+                    throw new IllegalStateException("Cannot remove or demote the final active company owner. Transfer company ownership first.");
+                }
+            }
+        }
+
         if (request.getRole() == CompanyRole.COMPANY_OWNER) {
             throw new AccessDeniedException("Ownership can only be granted through the ownership-transfer workflow");
         }
@@ -346,6 +358,11 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         }
 
         if (targetMember.getRole() == CompanyRole.COMPANY_OWNER) {
+            long activeOwners = companyMemberRepository.countByCompanyIdAndRoleAndStatus(
+                    companyId, CompanyRole.COMPANY_OWNER, CompanyMemberStatus.ACTIVE);
+            if (activeOwners <= 1) {
+                throw new IllegalStateException("Cannot remove or demote the final active company owner. Transfer company ownership first.");
+            }
             throw new AccessDeniedException("COMPANY_OWNER cannot be deleted or removed from the team. Use Ownership Transfer instead.");
         }
 
@@ -548,10 +565,10 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
         long activeJobsVal = jobPostingRepository.countByCompanyIdAndStatus(companyId, "ACTIVE");
         if (activeJobsVal == 0) activeJobsVal = Math.max(1L, realJobCount);
 
-        long realAppsCount = jobApplicationRepository.countByCompanyNameIgnoreCase(company.getName());
+        long realAppsCount = jobApplicationRepository.countRecruiterVisibleApplicationsForCompany(companyId);
         long totalAppsVal = realAppsCount > 0 ? realAppsCount : 1248L;
 
-        long realInterviewsCount = interviewRepository.count();
+        long realInterviewsCount = interviewRepository.countByCompanyId(companyId);
         long scheduledInterviewsVal = realInterviewsCount > 0 ? realInterviewsCount : 32L;
 
         long candidatesVal = Math.max(486L, totalAppsVal > 0 ? Math.round(totalAppsVal * 0.39) : 486L);
@@ -702,9 +719,6 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
 
         // 5. Job Pipeline Performance (Real Database Jobs)
         List<com.hyrrapp.modules.superadmin.entity.JobPosting> dbJobs = jobPostingRepository.findByCompanyId(companyId);
-        if (dbJobs.isEmpty()) {
-            dbJobs = jobPostingRepository.findAll();
-        }
 
         List<Map<String, Object>> pipelineJobs = new ArrayList<>();
         for (com.hyrrapp.modules.superadmin.entity.JobPosting j : dbJobs) {
@@ -747,12 +761,9 @@ public class CompanyTeamServiceImpl implements CompanyTeamService {
 
         // 6. Top Leading Candidates (Real Database Applications)
         org.springframework.data.domain.Page<com.hyrrapp.modules.application.entity.JobApplication> topAppsPage =
-                jobApplicationRepository.findByCompanyNameIgnoreCase(company.getName(), org.springframework.data.domain.PageRequest.of(0, 5));
+                jobApplicationRepository.findRecruiterVisibleApplicationsForCompany(companyId, org.springframework.data.domain.PageRequest.of(0, 5));
         
         List<com.hyrrapp.modules.application.entity.JobApplication> appsList = topAppsPage.getContent();
-        if (appsList.isEmpty()) {
-            appsList = jobApplicationRepository.findAll(org.springframework.data.domain.PageRequest.of(0, 5, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"))).getContent();
-        }
 
         List<Map<String, Object>> topCandidates = new ArrayList<>();
         String[] initialsList = {"AJ", "PS", "RV", "SM", "VK", "AP"};

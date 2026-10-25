@@ -24,4 +24,14 @@ public interface CalendarAvailabilityService {
     List<UserAvailabilityScheduleDto> queryAvailability(QueryAvailabilityRequest request, String actorEmail);
 
     List<AvailabilityIntervalDto> findAvailableSlots(QueryAvailabilityRequest request, String actorEmail);
+
+    List<AvailabilitySlotDto> getSlots(Long userId, java.time.LocalDateTime from, java.time.LocalDateTime to, String actorEmail);
+
+    AvailabilitySlotDto createSlot(Long userId, CreateAvailabilitySlotRequest request, String actorEmail);
+
+    void deleteSlot(Long slotId, String actorEmail);
+
+    InterviewSlotReservationDto reserveInterviewSlot(ReserveInterviewSlotRequest request, String actorEmail);
+
+    void releaseInterviewSlot(Long interviewId, String actorEmail);
 }

@@ -284,8 +284,42 @@ public class RedisKeyService {
         return "hirr:rec:event:processed:" + (eventId != null ? eventId.trim() : "unknown");
     }
 
-    public String getRecommendationRefreshLockKey(Long userId) {
-        return "hirr:rec:event:refresh:lock:" + (userId != null ? userId : "global");
+    public String getTenantScopedKey(Long tenantId, String domain, String entity, Object identifier) {
+        String tPart = (tenantId != null) ? "t:" + tenantId : "t:global";
+        String dPart = sanitize(domain);
+        String ePart = sanitize(entity);
+        String idPart = (identifier != null) ? String.valueOf(identifier).trim() : "none";
+        return "hirr:tenant:" + tPart + ":" + dPart + ":" + ePart + ":" + idPart + ":v1";
+    }
+
+    public String getTenantPattern(Long tenantId, String domain) {
+        String tPart = (tenantId != null) ? "t:" + tenantId : "t:global";
+        String dPart = sanitize(domain);
+        return "hirr:tenant:" + tPart + ":" + dPart + ":*";
+    }
+
+    public String getSubscriptionCatalogKey(String audience) {
+        String aud = (audience != null && !audience.isBlank()) ? sanitize(audience) : "all";
+        return "hirr:subscription:catalog:" + aud + ":v1";
+    }
+
+    public String getSubscriptionPlanKey(Long planId) {
+        return "hirr:subscription:plan:" + (planId != null ? planId : 0) + ":v1";
+    }
+
+    public String getTenantEntitlementKey(Long tenantId, String feature) {
+        String tPart = (tenantId != null) ? "t:" + tenantId : "t:none";
+        String fPart = sanitize(feature);
+        return "hirr:entitlement:" + tPart + ":" + fPart + ":v1";
+    }
+
+    public String formatVersionedKey(String environment, String domain, String entity, String scope, String identifier, int version) {
+        String env = sanitize(environment);
+        String dom = sanitize(domain);
+        String ent = sanitize(entity);
+        String scp = sanitize(scope);
+        String id = (identifier != null) ? sanitize(identifier) : "none";
+        return "hirr:" + env + ":" + dom + ":" + ent + ":" + scp + ":" + id + ":v" + version;
     }
 
     private String sanitize(String input) {

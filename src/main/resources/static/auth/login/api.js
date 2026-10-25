@@ -12,8 +12,25 @@ export const loginApi = {
             if (response.data.requiresTwoFactor) {
                 return response;
             }
-            const { accessToken, user } = response.data;
+            const { accessToken, refreshToken, user } = response.data;
             if (accessToken) storage.setToken(accessToken);
+            if (refreshToken) storage.setRefreshToken(refreshToken);
+            if (user) storage.setUser(user);
+        }
+        return response;
+    },
+
+    async refreshToken() {
+        const token = storage.getRefreshToken();
+        if (!token) throw new Error('No refresh token available');
+        const response = await apiClient.request('/api/auth/refresh', {
+            method: 'POST',
+            body: { refreshToken: token }
+        });
+        if (response && response.success && response.data) {
+            const { accessToken, refreshToken, user } = response.data;
+            if (accessToken) storage.setToken(accessToken);
+            if (refreshToken) storage.setRefreshToken(refreshToken);
             if (user) storage.setUser(user);
         }
         return response;

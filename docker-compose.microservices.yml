@@ -1,0 +1,194 @@
+version: '3.8'
+
+networks:
+  hyrrapp-ms-net:
+    driver: bridge
+
+volumes:
+  hyrrapp_services_pgdata:
+    name: hyrrapp_services_pgdata
+  hyrrapp_services_redisdata:
+    name: hyrrapp_services_redisdata
+
+services:
+  # Isolated database container on port 5433 (strictly protects developer host port 5432)
+  postgres-services:
+    image: postgres:16-alpine
+    container_name: hyrrapp-services-postgres
+    networks:
+      - hyrrapp-ms-net
+    environment:
+      POSTGRES_DB: hyrrapp_services
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-hyrrapp_dev_password}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - hyrrapp_services_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hyrrapp_services"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  redis-services:
+    image: redis:7-alpine
+    container_name: hyrrapp-services-redis
+    networks:
+      - hyrrapp-ms-net
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - hyrrapp_services_redisdata:/data
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  # Apache Kafka KRaft Broker (Isolated Local Port 9094)
+  kafka-services:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: hyrrapp-services-kafka
+    networks:
+      - hyrrapp-ms-net
+    ports:
+      - "127.0.0.1:9094:9094"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka-services:9092,EXTERNAL://localhost:9094'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka-services:29093'
+      KAFKA_LISTENERS: 'PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:29093,EXTERNAL://0.0.0.0:9094'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
+      CLUSTER_ID: 'MkU3OEVBNTcwNTJENDM2Qk'
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  # Edge API Gateway (Public Ingress Port 8080)
+  hyrrapp-gateway:
+    build:
+      context: ./services/hyrrapp-gateway
+      dockerfile: Dockerfile
+    container_name: hyrrapp-gateway
+    networks:
+      - hyrrapp-ms-net
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SERVER_PORT: 8080
+      HYRRAPP_SERVICES_NOTIFICATION_URL: http://hyrrapp-notification-service:8082
+      HYRRAPP_SERVICES_BILLING_URL: http://hyrrapp-billing-service:8083
+      HYRRAPP_SERVICES_CORE_URL: http://hyrrapp-core-backend:8081
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:-hyrrapp_internal_shared_secret_prod_secure_key_2026_xyz}
+    depends_on:
+      - hyrrapp-notification-service
+      - hyrrapp-billing-service
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # Core Monolith / Transitional Kernel (Port 8081)
+  hyrrapp-core-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hyrrapp-core-backend
+    networks:
+      - hyrrapp-ms-net
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      SERVER_PORT: 8081
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-services:5432/hyrrapp_services
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-hyrrapp_dev_password}
+      SPRING_DATA_REDIS_HOST: redis-services
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_ENABLED: "true"
+      JWT_SECRET: ${JWT_SECRET:-dGVzdC1qd3Qtc2VjcmV0LWtleS1leGFtcGxlLTI1Ni1iaXQtaHlycmFwcC1zZWN1cmU=}
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:-hyrrapp_internal_shared_secret_prod_secure_key_2026_xyz}
+    depends_on:
+      postgres-services:
+        condition: service_healthy
+      redis-services:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Notification & Webhook Delivery Microservice (Port 8082)
+  hyrrapp-notification-service:
+    build:
+      context: ./services/hyrrapp-notification-service
+      dockerfile: Dockerfile
+    container_name: hyrrapp-notification-service
+    networks:
+      - hyrrapp-ms-net
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      SERVER_PORT: 8082
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-services:5432/hyrrapp_services
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-hyrrapp_dev_password}
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:-hyrrapp_internal_shared_secret_prod_secure_key_2026_xyz}
+    depends_on:
+      postgres-services:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # Billing & Subscription Microservice (Port 8083)
+  hyrrapp-billing-service:
+    build:
+      context: ./services/hyrrapp-billing-service
+      dockerfile: Dockerfile
+    container_name: hyrrapp-billing-service
+    networks:
+      - hyrrapp-ms-net
+    ports:
+      - "127.0.0.1:8083:8083"
+    environment:
+      SERVER_PORT: 8083
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-services:5432/hyrrapp_services
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-hyrrapp_dev_password}
+      HYRRAPP_INTERNAL_SERVICE_KEY: ${HYRRAPP_INTERNAL_SERVICE_KEY:-hyrrapp_internal_shared_secret_prod_secure_key_2026_xyz}
+    depends_on:
+      postgres-services:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped

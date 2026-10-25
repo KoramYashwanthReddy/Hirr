@@ -14,8 +14,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.Optional;
 
@@ -121,6 +125,125 @@ public class IdempotencyServiceTest {
 
         // No new save should have been called
         verify(idempotencyRecordRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Expired idempotency record can be reused without replaying its old response")
+    void testExpiredRecordStartsNewReplayWindow() {
+        String key = "expired-replay-key";
+        String opType = "JOB_APPLICATION_SUBMISSION";
+        String actor = "candidate@example.com";
+        Map<String, String> payload = Map.of("jobId", "501", "request", "updated");
+        ApiIdempotencyRecord expired = ApiIdempotencyRecord.builder()
+                .id(21L)
+                .idempotencyKey(key)
+                .operationType(opType)
+                .actorEmail(actor)
+                .requestHash("old-request-hash")
+                .status(IdempotencyOperationStatus.COMPLETED)
+                .responseStatusCode(201)
+                .responsePayload("{\"private\":\"old response\"}")
+                .resourceId("old-resource")
+                .errorMessage("old error")
+                .createdAt(LocalDateTime.now().minusDays(2))
+                .expiresAt(LocalDateTime.now().minusSeconds(1))
+                .build();
+        when(idempotencyRecordRepository.findByIdempotencyKeyAndOperationTypeAndActorEmail(key, opType, actor))
+                .thenReturn(Optional.of(expired));
+
+        Optional<IdempotencyService.IdempotencyExecutionResult> result =
+                idempotencyService.startOrCheckOperation(key, opType, actor, payload);
+
+        assertTrue(result.isEmpty());
+        assertEquals(idempotencyService.computeSha256Fingerprint(payload), expired.getRequestHash());
+        assertEquals(IdempotencyOperationStatus.PENDING, expired.getStatus());
+        assertNull(expired.getResponsePayload());
+        assertNull(expired.getResponseStatusCode());
+        assertNull(expired.getResourceId());
+        assertNull(expired.getErrorMessage());
+        assertTrue(expired.getExpiresAt().isAfter(LocalDateTime.now().plusHours(23)));
+        verify(idempotencyRecordRepository).save(expired);
+    }
+
+    @Test
+    @DisplayName("Expired idempotency response records are eligible for scheduled cleanup")
+    void testExpiredRecordCleanupDelegatesToRepository() {
+        LocalDateTime now = LocalDateTime.of(2026, 10, 22, 12, 0);
+        idempotencyService.setClock(Clock.fixed(now.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault()));
+        idempotencyService.cleanupExpiredRecords();
+
+        verify(idempotencyRecordRepository).deleteByExpiresAtLessThanEqual(now);
+    }
+
+    @Test
+    @DisplayName("Completed response replays immediately before the 24-hour expiry")
+    void completedResponseReplaysImmediatelyBeforeExpiry() {
+        LocalDateTime expiresAt = LocalDateTime.of(2026, 10, 22, 12, 0);
+        LocalDateTime now = expiresAt.minusNanos(1);
+        idempotencyService.setClock(fixedClock(now));
+        Map<String, String> payload = Map.of("jobId", "501");
+        ApiIdempotencyRecord record = completedRecord(payload, expiresAt);
+        when(idempotencyRecordRepository.findByIdempotencyKeyAndOperationTypeAndActorEmail("boundary-key", "JOB_APPLICATION_SUBMISSION", "candidate@example.com"))
+                .thenReturn(Optional.of(record));
+
+        Optional<IdempotencyService.IdempotencyExecutionResult> result = idempotencyService.startOrCheckOperation(
+                "boundary-key", "JOB_APPLICATION_SUBMISSION", "candidate@example.com", payload);
+
+        assertTrue(result.isPresent());
+        assertTrue(result.get().isCached());
+        verify(idempotencyRecordRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("At the exact 24-hour expiry, a response is no longer replayed")
+    void responseExpiresAtExactBoundary() {
+        LocalDateTime expiresAt = LocalDateTime.of(2026, 10, 22, 12, 0);
+        idempotencyService.setClock(fixedClock(expiresAt));
+        Map<String, String> payload = Map.of("jobId", "501");
+        ApiIdempotencyRecord record = completedRecord(payload, expiresAt);
+        when(idempotencyRecordRepository.findByIdempotencyKeyAndOperationTypeAndActorEmail("boundary-key", "JOB_APPLICATION_SUBMISSION", "candidate@example.com"))
+                .thenReturn(Optional.of(record));
+
+        Optional<IdempotencyService.IdempotencyExecutionResult> result = idempotencyService.startOrCheckOperation(
+                "boundary-key", "JOB_APPLICATION_SUBMISSION", "candidate@example.com", payload);
+
+        assertTrue(result.isEmpty());
+        assertEquals(IdempotencyOperationStatus.PENDING, record.getStatus());
+        assertNull(record.getResponsePayload());
+        assertEquals(expiresAt, record.getCreatedAt());
+        assertEquals(expiresAt.plusHours(24), record.getExpiresAt());
+        verify(idempotencyRecordRepository).save(record);
+    }
+
+    @Test
+    @DisplayName("Cleanup schedule is configurable and transactional")
+    void cleanupScheduleAndTransactionAreDeclared() throws Exception {
+        Scheduled scheduled = IdempotencyService.class.getMethod("cleanupExpiredRecords").getAnnotation(Scheduled.class);
+        Transactional transactional = IdempotencyService.class.getMethod("cleanupExpiredRecords").getAnnotation(Transactional.class);
+
+        assertNotNull(scheduled);
+        assertEquals("${hyrrapp.idempotency.cleanup-interval-ms:3600000}", scheduled.fixedDelayString());
+        assertNotNull(transactional);
+    }
+
+    private Clock fixedClock(LocalDateTime time) {
+        ZoneId zone = ZoneId.systemDefault();
+        return Clock.fixed(time.atZone(zone).toInstant(), zone);
+    }
+
+    private ApiIdempotencyRecord completedRecord(Map<String, String> payload, LocalDateTime expiresAt) {
+        return ApiIdempotencyRecord.builder()
+                .idempotencyKey("boundary-key")
+                .operationType("JOB_APPLICATION_SUBMISSION")
+                .actorEmail("candidate@example.com")
+                .requestHash(idempotencyService.computeSha256Fingerprint(payload))
+                .status(IdempotencyOperationStatus.COMPLETED)
+                .responseStatusCode(201)
+                .responsePayload("{\"id\":501}")
+                .resourceId("501")
+                .createdAt(expiresAt.minusHours(24))
+                .expiresAt(expiresAt)
+                .build();
     }
 
     @Test

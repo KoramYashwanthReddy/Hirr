@@ -69,6 +69,13 @@ public class SuperAdminBillingService {
         this.encryptionService = encryptionService;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.billing.invoice.service.InvoiceNumberGeneratorService invoiceNumberGenerator;
+
+    public void setInvoiceNumberGenerator(com.hyrrapp.modules.billing.invoice.service.InvoiceNumberGeneratorService invoiceNumberGenerator) {
+        this.invoiceNumberGenerator = invoiceNumberGenerator;
+    }
+
     private static final AtomicLong invoiceSeq = new AtomicLong(1000);
 
     // ==========================================
@@ -633,7 +640,22 @@ public class SuperAdminBillingService {
             }
         }
 
-        String invNo = "INV-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + invoiceSeq.incrementAndGet();
+        String invNo = null;
+        if (invoiceNumberGenerator != null) {
+            try {
+                invNo = invoiceNumberGenerator.generateNextInvoiceNumber();
+            } catch (Exception e) {
+                log.warn("InvoiceNumberGeneratorService failed, falling back to collision-checked sequential generator: {}", e.getMessage());
+            }
+        }
+        if (invNo == null) {
+            invNo = "INV-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + (1000 + (System.currentTimeMillis() % 900000));
+        }
+
+        // Concurrency-safe collision avoidance check
+        while (invoiceRepository.findByInvoiceNumber(invNo).isPresent()) {
+            invNo = "INV-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + (1000 + (System.currentTimeMillis() % 900000)) + "-" + java.util.concurrent.ThreadLocalRandom.current().nextInt(100, 999);
+        }
 
         // Read configured tax settings from database
         Optional<BillingSettingEntity> taxRateSetting = settingRepository.findBySettingKey("tax_rate");

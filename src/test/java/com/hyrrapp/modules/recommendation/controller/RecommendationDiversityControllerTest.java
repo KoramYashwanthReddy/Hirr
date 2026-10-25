@@ -8,6 +8,7 @@ import com.hyrrapp.modules.recommendation.dto.ranking.RankableItem;
 import com.hyrrapp.modules.recommendation.dto.ranking.RankedResult;
 import com.hyrrapp.modules.recommendation.enums.RecommendationCategory;
 import com.hyrrapp.modules.recommendation.service.RecommendationDiversityFreshnessService;
+import com.hyrrapp.modules.recommendation.security.RecommendationSecurityValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,9 @@ class RecommendationDiversityControllerTest {
 
     @Mock
     private RecommendationDiversityFreshnessService diversityFreshnessService;
+
+    @Mock
+    private RecommendationSecurityValidator securityValidator;
 
     @InjectMocks
     private RecommendationDiversityController controller;
@@ -135,6 +139,7 @@ class RecommendationDiversityControllerTest {
                 .build();
 
         when(diversityFreshnessService.getDiversityConfig(eq(10L))).thenReturn(config);
+        org.mockito.Mockito.doNothing().when(securityValidator).assertCompanyTenantAccess(testPrincipal, 10L);
 
         mockMvc.perform(get("/api/v1/recommendations/diversity/config")
                         .param("companyId", "10"))
@@ -176,6 +181,7 @@ class RecommendationDiversityControllerTest {
     @Test
     @DisplayName("POST /api/v1/recommendations/diversity/cache/clear - Should evict cache")
     void testClearDiversityCache() throws Exception {
+        org.mockito.Mockito.doNothing().when(securityValidator).assertCompanyTenantAccess(testPrincipal, 10L);
         mockMvc.perform(post("/api/v1/recommendations/diversity/cache/clear")
                         .param("companyId", "10"))
                 .andExpect(status().isOk())

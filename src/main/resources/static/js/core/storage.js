@@ -63,9 +63,31 @@ export const storage = {
         } catch {}
     },
 
-    setAuth({ token, user } = {}) {
+    setAuth({ token, user, refreshToken } = {}) {
         if (token !== undefined) this.setToken(token);
         if (user !== undefined) this.setUser(user);
+        if (refreshToken !== undefined) this.setRefreshToken(refreshToken);
+    },
+
+    getRefreshToken() {
+        try {
+            return localStorage.getItem('hyrr_refresh_token') ||
+                   localStorage.getItem('refresh_token') || null;
+        } catch {
+            return null;
+        }
+    },
+
+    setRefreshToken(token) {
+        try {
+            if (token) {
+                localStorage.setItem('hyrr_refresh_token', token);
+                localStorage.setItem('refresh_token', token);
+            } else {
+                localStorage.removeItem('hyrr_refresh_token');
+                localStorage.removeItem('refresh_token');
+            }
+        } catch {}
     },
 
     getActiveCompanyId() {
@@ -105,6 +127,7 @@ export const storage = {
     clearAuth() {
         try {
             this.setToken(null);
+            this.setRefreshToken(null);
             this.setUser(null);
             this.clearActiveCompany();
             localStorage.removeItem('user_email');

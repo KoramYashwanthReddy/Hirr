@@ -43,6 +43,10 @@
                         <h1 class="co-page-title">Usage Metrics &amp; Limits</h1>
                         <p class="co-page-subtitle">Track real-time capacity consumption, quota thresholds, and billing cycle usage.</p>
                     </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span id="co-plan-badge" class="co-bus-tab active" style="text-transform: uppercase; font-weight: 700;">Loading...</span>
+                        <a href="/app/company-owner/business/subscription-billing/" class="co-bus-tab" style="background: #2563EB; color: #FFFFFF; text-decoration: none;">Manage Subscription</a>
+                    </div>
                 </div>
 
                 <!-- Navigation Tabs across Business modules -->
@@ -61,12 +65,12 @@
                                 <h3 class="co-limit-title">Active Job Requisitions</h3>
                                 <p class="co-limit-sub">Currently published active openings</p>
                             </div>
-                            <span class="co-limit-stat"><strong id="val-jobs-used">3</strong> / 25</span>
+                            <span class="co-limit-stat"><strong id="val-jobs-used">0</strong> / <span id="val-jobs-limit">5</span></span>
                         </div>
-                        <div class="co-progress-track"><div class="co-progress-fill" style="width: 12%;"></div></div>
+                        <div class="co-progress-track"><div id="progress-jobs" class="co-progress-fill" style="width: 0%;"></div></div>
                         <div class="co-limit-footer">
-                            <span>12% consumed</span>
-                            <span class="co-status-text green">22 Available</span>
+                            <span id="footer-jobs-pct">0% consumed</span>
+                            <span id="footer-jobs-avail" class="co-status-text green">5 Available</span>
                         </div>
                     </div>
 
@@ -77,28 +81,28 @@
                                 <h3 class="co-limit-title">Team Member Seats</h3>
                                 <p class="co-limit-sub">Assigned collaborators &amp; recruiters</p>
                             </div>
-                            <span class="co-limit-stat"><strong id="val-seats-used">5</strong> / 15</span>
+                            <span class="co-limit-stat"><strong id="val-seats-used">0</strong> / <span id="val-seats-limit">1</span></span>
                         </div>
-                        <div class="co-progress-track"><div class="co-progress-fill green" style="width: 33%;"></div></div>
+                        <div class="co-progress-track"><div id="progress-seats" class="co-progress-fill green" style="width: 0%;"></div></div>
                         <div class="co-limit-footer">
-                            <span>33% consumed</span>
-                            <span class="co-status-text green">10 Available</span>
+                            <span id="footer-seats-pct">0% consumed</span>
+                            <span id="footer-seats-avail" class="co-status-text green">1 Available</span>
                         </div>
                     </div>
 
-                    <!-- Metric 3: AI Screening & Match Credits -->
+                    <!-- Metric 3: Candidate Discovery Searches -->
                     <div class="co-card co-limit-card">
                         <div class="co-limit-header">
                             <div>
-                                <h3 class="co-limit-title">AI Screening Credits</h3>
-                                <p class="co-limit-sub">Automated resume &amp; fit evaluations</p>
+                                <h3 class="co-limit-title">Candidate Discovery Searches</h3>
+                                <p class="co-limit-sub">Monthly recruiter talent searches</p>
                             </div>
-                            <span class="co-limit-stat"><strong id="val-ai-used">380</strong> / 1,000</span>
+                            <span class="co-limit-stat"><strong id="val-search-used">0</strong> / <span id="val-search-limit">20</span></span>
                         </div>
-                        <div class="co-progress-track"><div class="co-progress-fill purple" style="width: 38%;"></div></div>
+                        <div class="co-progress-track"><div id="progress-search" class="co-progress-fill purple" style="width: 0%;"></div></div>
                         <div class="co-limit-footer">
-                            <span>38% consumed</span>
-                            <span>Resets next monthly cycle</span>
+                            <span id="footer-search-pct">0% consumed</span>
+                            <span id="footer-search-avail">Resets monthly (UTC)</span>
                         </div>
                     </div>
 
@@ -106,15 +110,15 @@
                     <div class="co-card co-limit-card">
                         <div class="co-limit-header">
                             <div>
-                                <h3 class="co-limit-title">Candidate Profile Exports</h3>
+                                <h3 class="co-limit-title">Candidate Profile &amp; Resume Exports</h3>
                                 <p class="co-limit-sub">Monthly CSV/PDF data exports</p>
                             </div>
-                            <span class="co-limit-stat"><strong>42</strong> / 200</span>
+                            <span class="co-limit-stat"><strong id="val-exports-used">0</strong> / <span id="val-exports-limit">3</span></span>
                         </div>
-                        <div class="co-progress-track"><div class="co-progress-fill amber" style="width: 21%;"></div></div>
+                        <div class="co-progress-track"><div id="progress-exports" class="co-progress-fill amber" style="width: 0%;"></div></div>
                         <div class="co-limit-footer">
-                            <span>21% consumed</span>
-                            <span class="co-status-text green">158 Remaining</span>
+                            <span id="footer-exports-pct">0% consumed</span>
+                            <span id="footer-exports-avail" class="co-status-text green">3 Remaining</span>
                         </div>
                     </div>
                 </div>

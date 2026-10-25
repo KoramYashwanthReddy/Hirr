@@ -20,4 +20,8 @@ public interface CompanyWorkProfileService {
     List<CompanyWorkProfileResponse> getAllMyWorkProfiles(User currentUser);
 
     CompanyWorkProfileResponse getRecruiterDefaultWorkProfile(User currentUser);
+
+    CompanyWorkProfileResponse getInterviewerDefaultWorkProfile(User currentUser);
+
+    CompanyWorkProfileResponse getHiringManagerDefaultWorkProfile(User currentUser);
 }

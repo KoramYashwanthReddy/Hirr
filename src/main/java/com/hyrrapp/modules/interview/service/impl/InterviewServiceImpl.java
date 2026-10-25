@@ -10,6 +10,7 @@ import com.hyrrapp.common.exception.ResourceNotFoundException;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
+import com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.interview.dto.InterviewAuditSummaryResponse;
@@ -85,6 +86,7 @@ public class InterviewServiceImpl implements InterviewService {
     private final InterviewEvaluationRepository evaluationRepository;
     private final InterviewStatusHistoryRepository statusHistoryRepository;
     private final JobApplicationRepository jobApplicationRepository;
+    private final ApplicationRecruiterAuthorization applicationRecruiterAuthorization;
     private final UserRepository userRepository;
     private final CalendarRepository calendarRepository;
     private final CalendarEventRepository calendarEventRepository;
@@ -689,12 +691,15 @@ public class InterviewServiceImpl implements InterviewService {
         } else if (companyMemberRepository != null) {
             List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
             if (memberships != null && !memberships.isEmpty()) {
-                Set<String> companyNames = memberships.stream()
-                        .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE && m.getCompany() != null && m.getCompany().getName() != null)
-                        .map(m -> m.getCompany().getName())
+                Set<Long> companyIds = memberships.stream()
+                        .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE && m.getCompany() != null)
+                        .map(m -> m.getCompany().getId())
                         .collect(Collectors.toSet());
-                for (String cName : companyNames) {
-                    apps.addAll(jobApplicationRepository.findByCompanyNameIgnoreCase(cName, Pageable.unpaged()).getContent());
+                if (!companyIds.isEmpty()) {
+                    apps.addAll(jobApplicationRepository.findRecruiterVisibleApplicationsForCompanies(companyIds));
+                    for (JobApplication app : apps) {
+                        applicationRecruiterAuthorization.authorizeApplication(app, user.getEmail(), "VIEW_SCHEDULABLE_APPLICATIONS");
+                    }
                 }
             }
         }
@@ -947,19 +952,15 @@ public class InterviewServiceImpl implements InterviewService {
                             .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", applicationId));
                 }
 
-                // 3. Organization members (RECRUITER, HIRING_MANAGER, COMPANY_ADMIN, COMPANY_OWNER)
-                if (companyMemberRepository != null) {
-                    JobApplication app = jobApplicationRepository.findById(applicationId).orElse(null);
-                    if (app != null && app.getCompanyName() != null) {
-                        List<CompanyMember> memberships = companyMemberRepository.findByUserId(userId);
-                        boolean isAuthorizedMember = memberships != null && memberships.stream()
-                                .anyMatch(m -> m.getStatus() == CompanyMemberStatus.ACTIVE &&
-                                               m.getCompany() != null &&
-                                               app.getCompanyName().equalsIgnoreCase(m.getCompany().getName()));
-                        if (isAuthorizedMember) {
-                            return app;
-                        }
-                    }
+                // 3. Organization members are authorized only through persisted tenant ownership.
+                JobApplication app = jobApplicationRepository.findById(applicationId)
+                        .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", applicationId));
+                try {
+                    applicationRecruiterAuthorization.authorizeApplication(app, user.getEmail(), "MANAGE_INTERVIEWS");
+                    return app;
+                } catch (org.springframework.security.access.AccessDeniedException
+                         | com.hyrrapp.common.exception.UnauthorizedException denied) {
+                    throw new ResourceNotFoundException("JobApplication", "id", applicationId);
                 }
             }
         }
@@ -988,14 +989,14 @@ public class InterviewServiceImpl implements InterviewService {
                     if (user.getRole() == com.hyrrapp.modules.auth.entity.Role.ADMIN || user.getRole() == com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN) {
                         return iv;
                     }
-                    if (companyMemberRepository != null && iv.getApplication() != null && iv.getApplication().getCompanyName() != null) {
-                        List<CompanyMember> memberships = companyMemberRepository.findByUserId(userId);
-                        boolean isAuthorizedMember = memberships != null && memberships.stream()
-                                .anyMatch(m -> m.getStatus() == CompanyMemberStatus.ACTIVE &&
-                                               m.getCompany() != null &&
-                                               iv.getApplication().getCompanyName().equalsIgnoreCase(m.getCompany().getName()));
-                        if (isAuthorizedMember) {
+                    if (iv.getApplication() != null) {
+                        try {
+                            applicationRecruiterAuthorization.authorizeApplication(
+                                    iv.getApplication(), user.getEmail(), "VIEW_INTERVIEWS");
                             return iv;
+                        } catch (org.springframework.security.access.AccessDeniedException
+                                 | com.hyrrapp.common.exception.UnauthorizedException denied) {
+                            throw new ResourceNotFoundException("Interview", "id", interviewId);
                         }
                     }
                 }

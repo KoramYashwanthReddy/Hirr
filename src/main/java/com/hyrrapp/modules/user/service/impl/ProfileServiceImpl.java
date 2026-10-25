@@ -60,6 +60,14 @@ public class ProfileServiceImpl implements ProfileService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.hyrrapp.modules.user.service.ProfileCompletionService profileCompletionService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.hyrrapp.modules.user.service.ProfileAnalyticsService profileAnalyticsService;
+
+    public void setProfilePrivacyService(com.hyrrapp.modules.user.service.ProfilePrivacyService profilePrivacyService) {
+        this.profilePrivacyService = profilePrivacyService;
+    }
+
     private void notifyProfileUpdate(User user, String sectionName) {
         if (user == null || notificationService == null) return;
         try {
@@ -179,15 +187,24 @@ public class ProfileServiceImpl implements ProfileService {
             }
         }
 
+        // Record authentic profile view event (Module 33: Deduplicated Profile View Analytics)
+        if (!isSelf && viewerPrincipal != null && profileAnalyticsService != null) {
+            try {
+                profileAnalyticsService.recordProfileView(userId, viewerPrincipal, "DIRECT_PROFILE");
+            } catch (Exception ex) {
+                log.warn("Failed to record profile view event: {}", ex.getMessage());
+            }
+        }
+
         // Enrich with Follow & Network context (Module 04)
-        boolean isEligible = profileIdentityService.isProfileEligible(com.hyrrapp.modules.follow.domain.ProfileType.USER, userId);
-        var followStatus = profileIdentityService.resolveViewerStatus(viewerPrincipal, com.hyrrapp.modules.follow.domain.ProfileType.USER, userId);
+        boolean isEligible = profileIdentityService != null && profileIdentityService.isProfileEligible(com.hyrrapp.modules.follow.domain.ProfileType.USER, userId);
+        var followStatus = profileIdentityService != null ? profileIdentityService.resolveViewerStatus(viewerPrincipal, com.hyrrapp.modules.follow.domain.ProfileType.USER, userId) : null;
 
         response.setProfileType("USER");
         response.setFollowEligible(isEligible && !isSelf);
-        response.setIsFollowing(followStatus.isFollowing());
-        response.setFollowerCount(followStatus.getFollowerCount());
-        response.setFollowingCount(followStatus.getFollowingCount());
+        response.setIsFollowing(followStatus != null && followStatus.isFollowing());
+        response.setFollowerCount(followStatus != null ? followStatus.getFollowerCount() : 0L);
+        response.setFollowingCount(followStatus != null ? followStatus.getFollowingCount() : 0L);
 
         return response;
     }

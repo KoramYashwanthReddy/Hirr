@@ -317,6 +317,10 @@ public class FollowServiceImpl implements FollowService {
         TargetType targetType = profileIdentityService.toTargetType(identity.getType());
         long followers = followRepository.countByTargetTypeAndTargetId(targetType, identity.getId());
         long following = followRepository.countByFollowerTypeAndFollowerId(identity.getType(), identity.getId());
+        long peopleFollowing = followRepository.countByFollowerTypeAndFollowerIdAndTargetType(
+                identity.getType(), identity.getId(), TargetType.USER);
+        long companyFollowing = followRepository.countByFollowerTypeAndFollowerIdAndTargetType(
+                identity.getType(), identity.getId(), TargetType.COMPANY);
 
         return FollowCountsResponse.builder()
                 .userId(identity.isUser() ? identity.getId() : null)
@@ -324,6 +328,8 @@ public class FollowServiceImpl implements FollowService {
                 .profileId(identity.getId())
                 .followerCount(followers)
                 .followingCount(following)
+                .peopleFollowingCount(peopleFollowing)
+                .companyFollowingCount(companyFollowing)
                 .build();
     }
 

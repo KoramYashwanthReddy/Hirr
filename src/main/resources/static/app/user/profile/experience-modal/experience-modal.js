@@ -243,6 +243,19 @@ function bindExperienceEvents() {
             const endYear = document.getElementById("exp-end-year")?.value || "";
             const highlights = document.getElementById("exp-highlights-input")?.value.trim() || "";
 
+            if (!isCurrent && startYear && endYear && parseInt(endYear, 10) < parseInt(startYear, 10)) {
+                if (window.showProfileToast) {
+                    window.showProfileToast("End year cannot be earlier than start year.", "error");
+                }
+                return;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Saving...";
+            }
+
             try {
                 await profileApi.saveExperience({
                     title: titleVal,
@@ -265,14 +278,18 @@ function bindExperienceEvents() {
                 if (window.showProfileToast) {
                     window.showProfileToast("Experience saved successfully!", "success");
                 }
+                closeExperienceModal();
             } catch (err) {
                 console.error("[Experience Modal] Failed to save experience:", err);
                 if (window.showProfileToast) {
-                    window.showProfileToast("Failed to save experience. Please try again.", "error");
+                    window.showProfileToast(err.message || "Failed to save experience. Please try again.", "error");
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Save";
                 }
             }
-
-            closeExperienceModal();
         });
     }
 }

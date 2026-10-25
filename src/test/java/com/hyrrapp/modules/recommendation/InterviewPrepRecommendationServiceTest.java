@@ -251,6 +251,11 @@ class InterviewPrepRecommendationServiceTest {
         when(userRepository.findById(200L)).thenReturn(Optional.of(interviewerUser));
         when(prepChecklistRepository.findByInterviewIdAndInterviewerId(701L, 200L)).thenReturn(Optional.empty());
         when(interviewEvaluationRepository.existsByInterviewIdAndInterviewerId(701L, 200L)).thenReturn(false);
+        when(companyMemberRepository.findByUserId(200L)).thenReturn(List.of(CompanyMember.builder()
+                .user(interviewerUser)
+                .company(testCompany)
+                .status(CompanyMemberStatus.ACTIVE)
+                .build()));
 
         UpdatePrepChecklistRequest req = UpdatePrepChecklistRequest.builder()
                 .reviewedCandidateProfile(true)
@@ -314,6 +319,6 @@ class InterviewPrepRecommendationServiceTest {
 
         assertThatThrownBy(() -> interviewPrepService.getInterviewPreparationDossier(interviewerPrincipal, 701L))
                 .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("Access denied: You are not assigned to interview #701");
+                .hasMessageContaining("Access denied: You are not authorized to view interview #701");
     }
 }

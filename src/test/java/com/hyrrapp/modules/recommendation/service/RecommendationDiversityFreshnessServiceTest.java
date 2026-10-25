@@ -396,6 +396,8 @@ class RecommendationDiversityFreshnessServiceTest {
                 .build();
 
         DiversityConfigDto newConfig = DiversityConfigDto.builder().maxPerCompany(5).build();
+        doThrow(new AccessDeniedException("Access denied for company tenant"))
+                .when(securityValidator).assertCompanyTenantAccess(jobSeeker, 100L);
 
         assertThatThrownBy(() -> diversityFreshnessService.updateDiversityConfig(jobSeeker, 100L, newConfig))
                 .isInstanceOf(AccessDeniedException.class);

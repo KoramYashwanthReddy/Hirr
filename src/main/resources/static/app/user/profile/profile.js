@@ -842,7 +842,10 @@ function setupModalSystem() {
     // 4. Action Buttons
     document.getElementById('btn-action-open-to')?.addEventListener('click', () => openModal('modal-open-to-menu'));
     document.getElementById('btn-action-add-section')?.addEventListener('click', () => openModal('modal-add-section-dialog'));
-    document.getElementById('btn-action-enhance')?.addEventListener('click', () => openModal('modal-enhance'));
+    document.getElementById('btn-action-enhance')?.addEventListener('click', async () => {
+        openModal('modal-enhance');
+        await loadAndRenderProfileCompletion();
+    });
 
     // 5. Open To Options sub-click
     document.getElementById('opt-open-job')?.addEventListener('click', () => {
@@ -1093,6 +1096,12 @@ function setupFormSubmitHandlers() {
             }
         }
 
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
+        }
+
         try {
             const res = await profileApi.updateHeaderIntro({
                 firstName: firstName,
@@ -1109,12 +1118,16 @@ function setupFormSubmitHandlers() {
             }
             await refreshProfileData();
             showProfileToast("Profile header updated successfully!", "success");
+            closeModal('modal-header');
         } catch (err) {
             console.warn('Backend sync:', err);
-            showProfileToast("Failed to update profile header.", "error");
+            showProfileToast(err.message || "Failed to update profile header.", "error");
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save';
+            }
         }
-
-        closeModal('modal-header');
     });
 
     // 3. Open to Work Submit
@@ -1123,6 +1136,12 @@ function setupFormSubmitHandlers() {
         const status = document.getElementById('input-open-status')?.value || 'Open to work';
         const badge = document.getElementById('input-open-badge')?.value?.trim() || 'Immediate availability';
         const roles = document.getElementById('input-open-roles')?.value?.trim() || '';
+
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
+        }
 
         try {
             await profileApi.updateAvailabilityPreferences({
@@ -1133,11 +1152,16 @@ function setupFormSubmitHandlers() {
             });
             await refreshProfileData();
             showProfileToast("Open to work preferences saved!", "success");
+            closeModal('modal-open-work');
         } catch (err) {
             console.warn('Open to work error:', err);
             showProfileToast(err.message || "Failed to save open to work preferences", "error");
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save';
+            }
         }
-        closeModal('modal-open-work');
     });
 
     // 9. Preferences Submit
@@ -1151,6 +1175,12 @@ function setupFormSubmitHandlers() {
         const workModesSet = workmode ? workmode.split(/[\/,]/).map(s => s.trim()).filter(Boolean) : [];
         const locsSet = locations ? locations.split(',').map(s => s.trim()).filter(Boolean) : [];
 
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
+        }
+
         try {
             await profileApi.updateJobPreferences({
                 noticePeriod: notice,
@@ -1162,25 +1192,42 @@ function setupFormSubmitHandlers() {
             });
             await refreshProfileData();
             showProfileToast("Profile preferences saved successfully!", "success");
+            closeModal('modal-preferences');
         } catch (err) {
             console.warn('Preferences update error:', err);
             showProfileToast(err.message || "Failed to save preferences", "error");
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save';
+            }
         }
-        closeModal('modal-preferences');
     });
 
     // 10. Public URL Submit
     document.getElementById('form-public-url')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const slug = document.getElementById('input-public-slug').value.trim();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
+        }
+
         try {
             await profileApi.updateCustomUrl({ customUrl: slug });
             await refreshProfileData();
             showProfileToast("Custom profile URL updated successfully!", "success");
+            closeModal('modal-public-url');
         } catch (err) {
             console.warn('Custom URL error:', err);
+            showProfileToast(err.message || "Failed to update custom URL", "error");
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save';
+            }
         }
-        closeModal('modal-public-url');
     });
 
     // 11. Resume Submit
@@ -1339,6 +1386,124 @@ function initThreeDotsDropdown() {
             });
         });
     }
+}
+
+export async function loadAndRenderProfileCompletion() {
+    const container = document.getElementById('enhance-content-container');
+    if (!container) return;
+
+    container.innerHTML = `
+        <div style="text-align: center; padding: 24px; color: #64748B;">
+            <div style="margin: 0 auto 12px auto; width: 26px; height: 26px; border: 3px solid #E2E8F0; border-top-color: #0A66C2; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+            <p style="margin: 0; font-size: 0.88rem;">Calculating real-time profile completion and recommendations...</p>
+        </div>
+    `;
+
+    try {
+        const res = await profileApi.getProfileCompletion();
+        const data = (res && res.data) ? res.data : null;
+        if (!data) {
+            container.innerHTML = `<div class="pf-enhance-item"><p style="color:#DC2626;">Unable to load profile completion data.</p></div>`;
+            return;
+        }
+
+        const percentage = data.percentage || 0;
+        const completedSections = data.completedSections || 0;
+        const applicableSections = data.applicableSections || 10;
+        const strength = data.profileStrength || (percentage >= 80 ? 'EXPERT' : percentage >= 50 ? 'INTERMEDIATE' : 'BEGINNER');
+        const missingSections = data.missingSections || [];
+
+        const badgeClass = percentage >= 80 ? 'green' : (percentage >= 50 ? '' : 'red');
+
+        let html = `
+            <div class="pf-enhance-item" style="border-left: 4px solid #0A66C2; background: #F8FAFC; padding: 14px 16px; border-radius: 8px; margin-bottom: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span class="pf-enhance-badge ${badgeClass}" style="font-size: 0.82rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;">${percentage}% Complete</span>
+                    <span style="font-size: 0.82rem; font-weight: 600; color: #475569;">Strength: ${escapeHtml(strength)}</span>
+                </div>
+                <div style="background: #E2E8F0; border-radius: 999px; height: 10px; width: 100%; overflow: hidden; margin-bottom: 8px;">
+                    <div style="background: #0A66C2; height: 100%; border-radius: 999px; width: ${percentage}%; transition: width 0.4s ease;"></div>
+                </div>
+                <p style="font-size: 0.84rem; color: #64748B; margin: 0;">${completedSections} of ${applicableSections} sections completed. Complete remaining sections to maximize recruiter discovery and AI search visibility.</p>
+            </div>
+        `;
+
+        if (missingSections.length === 0) {
+            html += `
+                <div class="pf-enhance-item" style="border-left: 4px solid #059669; padding: 14px 16px; border-radius: 8px; background: #F0FDF4;">
+                    <span class="pf-enhance-badge green" style="margin-bottom: 6px; display: inline-block;">All Done 🎉</span>
+                    <h4 style="margin: 0 0 4px 0; font-size: 0.95rem; color: #065F46;">Your profile is 100% complete!</h4>
+                    <p style="margin: 0; font-size: 0.84rem; color: #047857;">All core professional discovery categories are fulfilled. Your profile is ranked with maximum recruiter visibility.</p>
+                </div>
+            `;
+        } else {
+            html += `<h4 style="font-size: 0.92rem; font-weight: 700; margin: 16px 0 10px 0; color: #1E293B;">Recommended Actions (${missingSections.length})</h4>`;
+            missingSections.forEach(item => {
+                const prioBadge = item.priority === 'HIGH' ? 'red' : '';
+                html += `
+                    <div class="pf-enhance-item" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; padding: 12px 14px; border: 1px solid #E2E8F0; border-radius: 8px;">
+                        <div style="flex: 1;">
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                <span class="pf-enhance-badge ${prioBadge}" style="font-size: 0.72rem; padding: 2px 7px;">${item.priority || 'RECOMMENDED'}</span>
+                                <span style="font-size: 0.75rem; font-weight: 700; color: #059669;">+${item.potentialPoints || 10}%</span>
+                            </div>
+                            <h4 style="margin: 0 0 4px 0; font-size: 0.88rem; color: #0F172A;">${escapeHtml(item.sectionName || item.title || 'Add section')}</h4>
+                            <p style="margin: 0; font-size: 0.80rem; color: #64748B;">${escapeHtml(item.description || '')}</p>
+                        </div>
+                        <button type="button" class="pf-btn pf-btn-secondary btn-enhance-action" data-action="${escapeHtml(item.action || '')}" data-section="${escapeHtml(item.sectionName || '')}" style="white-space: nowrap; font-size: 0.78rem; padding: 6px 14px; border-radius: 6px; cursor: pointer;">Add</button>
+                    </div>
+                `;
+            });
+        }
+
+        container.innerHTML = html;
+
+        // Wire click handlers on action buttons to navigate directly to section editors
+        container.querySelectorAll('.btn-enhance-action').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const action = btn.getAttribute('data-action');
+                const section = (btn.getAttribute('data-section') || '').toLowerCase();
+                closeModal('modal-enhance');
+
+                if (action === 'EDIT_EXPERIENCE' || section.includes('experience')) {
+                    openExperienceModal();
+                } else if (action === 'EDIT_EDUCATION' || section.includes('education')) {
+                    openEducationModal();
+                } else if (action === 'EDIT_SKILLS' || section.includes('skill')) {
+                    openSkillModal();
+                } else if (action === 'EDIT_PROJECTS' || section.includes('project')) {
+                    openProjectModal();
+                } else if (action === 'EDIT_CERTIFICATIONS' || section.includes('certification')) {
+                    openCertificationModal();
+                } else if (action === 'EDIT_RESUME' || section.includes('resume')) {
+                    openModal('modal-resume');
+                } else if (action === 'EDIT_HEADLINE' || action === 'EDIT_BASIC_PROFILE' || section.includes('basic')) {
+                    openModal('modal-header');
+                } else if (action === 'EDIT_CAREER_INFO' || action === 'EDIT_JOB_PREFERENCES' || section.includes('career') || section.includes('preference')) {
+                    openModal('modal-preferences');
+                } else if (action === 'EDIT_ABOUT' || section.includes('summary')) {
+                    openAboutModal();
+                } else {
+                    openModal('modal-add-section-dialog');
+                }
+            });
+        });
+
+    } catch (err) {
+        console.error('[Profile] Failed to load completion:', err);
+        container.innerHTML = `
+            <div class="pf-enhance-item" style="border-left: 4px solid #DC2626; padding: 12px 14px;">
+                <p style="color: #DC2626; margin: 0 0 8px 0; font-size: 0.85rem;">Error calculating profile completion recommendations.</p>
+                <button type="button" class="pf-btn pf-btn-secondary" id="btn-retry-enhance" style="font-size: 0.8rem; padding: 4px 10px;">Retry</button>
+            </div>
+        `;
+        document.getElementById('btn-retry-enhance')?.addEventListener('click', () => loadAndRenderProfileCompletion());
+    }
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
 if (document.readyState === 'loading') {

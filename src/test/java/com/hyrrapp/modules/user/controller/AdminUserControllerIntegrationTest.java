@@ -237,9 +237,11 @@ class AdminUserControllerIntegrationTest {
 
         mockMvc.perform(delete("/api/admin/users/" + user.getId())
                         .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
 
-        assertThat(userRepository.findById(user.getId())).isEmpty();
+        User deletedUser = userRepository.findById(user.getId()).orElse(null);
+        assertThat(deletedUser).isNotNull();
+        assertThat(deletedUser.isDeleted()).isTrue();
     }
 
     @Test

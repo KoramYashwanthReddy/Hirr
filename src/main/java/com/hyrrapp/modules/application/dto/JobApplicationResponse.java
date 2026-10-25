@@ -51,6 +51,20 @@ public class JobApplicationResponse {
     private String statusBannerClass;
     private String avatarInitials;
     private String avatarBgColor;
+    private Long resumeDocumentId;
+    private String resumeDownloadUrl;
+    private Long jobId;
+    private Long companyId;
+    private Long formVersionId;
+    private java.util.Map<String, Object> formAnswers;
+    private LocalDateTime withdrawnAt;
+    private String rejectionReason;
+    private Long version;
+    private Long assignedRecruiterId;
+    private String assignedRecruiterName;
+    private LocalDateTime assignedAt;
+    private Integer evaluationCount;
+    private Double averageRating;
 
     public static JobApplicationResponse fromEntity(JobApplication application) {
         if (application == null) {
@@ -133,7 +147,40 @@ public class JobApplicationResponse {
                 .statusBanner(banners[idx])
                 .statusBannerClass(bannerClasses[idx])
                 .skills(skillSets.get(idx))
+                .resumeDocumentId(application.getResumeDocumentId())
+                .resumeDownloadUrl(application.getResumeDocumentId() != null ? "/api/v1/candidates/me/resumes/" + application.getResumeDocumentId() + "/download" : null)
+                .jobId(application.getJobId())
+                .companyId(application.getCompanyId())
+                .formVersionId(application.getFormVersionId())
+                .formAnswers(parseFormAnswers(application.getFormAnswersJson()))
+                .withdrawnAt(application.getWithdrawnAt())
+                .rejectionReason(application.getRejectionReason())
+                .version(application.getVersion())
+                .assignedRecruiterId(application.getAssignedRecruiterId())
+                .assignedRecruiterName(resolveRecruiterName(application))
+                .assignedAt(application.getAssignedAt())
                 .build();
+    }
+
+    private static String resolveRecruiterName(JobApplication application) {
+        if (application == null || application.getAssignedRecruiterId() == null) return null;
+        try {
+            if (application.getAssignedRecruiter() != null) {
+                String rName = application.getAssignedRecruiter().getName();
+                if (rName != null && !rName.isBlank()) return rName;
+                return application.getAssignedRecruiter().getEmail();
+            }
+        } catch (Exception ignored) {}
+        return "Recruiter #" + application.getAssignedRecruiterId();
+    }
+
+    private static java.util.Map<String, Object> parseFormAnswers(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().readValue(json, new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Object>>() {});
+        } catch (Exception e) {
+            return java.util.Collections.emptyMap();
+        }
     }
 
     private static String formatStage(ApplicationStatus status) {
@@ -141,8 +188,10 @@ public class JobApplicationResponse {
         switch (status) {
             case APPLIED: return "Applied";
             case SCREENING: return "Screening";
+            case SHORTLISTED: return "Shortlisted";
             case INTERVIEW: return "Interview";
             case OFFER: return "Offer";
+            case HIRED: return "Hired";
             case REJECTED: return "Rejected";
             case WITHDRAWN: return "Withdrawn";
             default: return status.name();

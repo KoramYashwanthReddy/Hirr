@@ -8,6 +8,7 @@ import com.hyrrapp.config.redis.RedisKeyService;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
+import com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization;
 import com.hyrrapp.modules.auth.entity.Role;
 import com.hyrrapp.modules.auth.entity.User;
 import com.hyrrapp.modules.auth.repository.UserRepository;
@@ -71,6 +72,7 @@ public class HiringActionRecommendationServiceImpl implements HiringActionRecomm
     private final UserRepository userRepository;
     private final JobPostingRepository jobPostingRepository;
     private final JobApplicationRepository jobApplicationRepository;
+    private final ApplicationRecruiterAuthorization applicationRecruiterAuthorization;
     private final InterviewRepository interviewRepository;
     private final InterviewEvaluationRepository interviewEvaluationRepository;
     private final RecruiterTaskRepository recruiterTaskRepository;
@@ -313,7 +315,24 @@ public class HiringActionRecommendationServiceImpl implements HiringActionRecomm
 
         JobPosting job = null;
         if (request.getJobId() != null) {
-            job = jobPostingRepository.findById(request.getJobId()).orElse(null);
+            job = jobPostingRepository.findById(request.getJobId())
+                    .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", request.getJobId()));
+            if (job.getCompanyId() == null || !company.getId().equals(job.getCompanyId())) {
+                throw new AccessDeniedException("Job does not belong to the recruiter's active company");
+            }
+        }
+
+        if (request.getApplicationId() != null) {
+            JobApplication application = jobApplicationRepository.findById(request.getApplicationId())
+                    .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", request.getApplicationId()));
+            Long applicationCompanyId = applicationRecruiterAuthorization.authorizeApplication(
+                    application, principal.getUsername(), "CREATE_RECRUITER_TASK");
+            if (!company.getId().equals(applicationCompanyId)) {
+                throw new AccessDeniedException("Application does not belong to the recruiter's active company");
+            }
+            if (job != null && application.getJobId() != null && !job.getId().equals(application.getJobId())) {
+                throw new AccessDeniedException("Task job does not match the linked application job");
+            }
         }
 
         RecruiterTask task = RecruiterTask.builder()
@@ -405,10 +424,7 @@ public class HiringActionRecommendationServiceImpl implements HiringActionRecomm
         }
 
         // 1. Applications awaiting review or screening decision
-        Page<JobApplication> appsPage = jobApplicationRepository.findByCompanyNameIgnoreCase(compName, Pageable.unpaged());
-        List<JobApplication> applications = (appsPage != null && appsPage.getContent() != null)
-                ? appsPage.getContent()
-                : Collections.emptyList();
+        List<JobApplication> applications = jobApplicationRepository.findByCompanyId(compId);
 
         for (JobApplication app : applications) {
             if (app.getStatus() == null) continue;
@@ -539,10 +555,7 @@ public class HiringActionRecommendationServiceImpl implements HiringActionRecomm
         }
 
         // 2. Interviews: Pending feedback & Upcoming schedules
-        Page<Interview> interviewsPage = interviewRepository.findByApplicationCompanyNameIgnoreCase(compName, Pageable.unpaged());
-        List<Interview> interviews = (interviewsPage != null && interviewsPage.getContent() != null)
-                ? interviewsPage.getContent()
-                : Collections.emptyList();
+        List<Interview> interviews = interviewRepository.findByApplicationCompanyId(compId);
 
         Map<Long, List<Interview>> appInterviewsMap = new HashMap<>();
         for (Interview inv : interviews) {

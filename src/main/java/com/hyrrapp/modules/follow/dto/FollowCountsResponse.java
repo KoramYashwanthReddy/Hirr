@@ -15,4 +15,6 @@ public class FollowCountsResponse {
     private Long profileId;
     private long followerCount;
     private long followingCount;
+    private long peopleFollowingCount;
+    private long companyFollowingCount;
 }

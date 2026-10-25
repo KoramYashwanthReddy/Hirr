@@ -13,5 +13,5 @@ public interface ApiIdempotencyRecordRepository extends JpaRepository<ApiIdempot
     Optional<ApiIdempotencyRecord> findByIdempotencyKeyAndOperationTypeAndActorEmail(
             String idempotencyKey, String operationType, String actorEmail);
 
-    void deleteByExpiresAtBefore(LocalDateTime cutoff);
+    void deleteByExpiresAtLessThanEqual(LocalDateTime cutoff);
 }

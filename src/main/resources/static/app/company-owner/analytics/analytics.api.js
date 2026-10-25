@@ -81,5 +81,12 @@ export const analyticsApi = {
         } catch (e) {
             return null;
         }
+    },
+
+    /**
+     * Get company profile health analytics
+     */
+    async getProfileHealth(companyId) {
+        return await apiClient.request(`/api/v1/company/${encodeURIComponent(companyId)}/analytics/profile-health`, { method: 'GET' });
     }
 };

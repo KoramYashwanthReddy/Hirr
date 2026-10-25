@@ -1,0 +1,137 @@
+# ==============================================================================
+# HirrApp Production Prometheus Alerts & SLO Error Budget Rules (Module 24)
+# Phase E: Observability, Resilience & Runtime Security
+# ==============================================================================
+
+groups:
+  - name: hirrapp-slo-alerts
+    rules:
+      # ------------------------------------------------------------------------
+      # 1. Critical User Journey (CUJ) SLO Fast Burn Alert (14.4x burn rate = 2% in 1 hr)
+      # ------------------------------------------------------------------------
+      - alert: HirrAppSloBudgetFastBurn
+        expr: |
+          (
+            sum(rate(hyrrapp_http_errors_total{status_class=~"5xx"}[1h]))
+            /
+            sum(rate(hyrrapp_http_requests_total[1h]))
+          ) > (14.4 * (1 - 0.999))
+        for: 2m
+        labels:
+          severity: critical
+          tier: tier-1
+          owner: platform-sre
+        annotations:
+          summary: "Fast error budget burn on HirrApp critical user journeys (14.4x burn rate)"
+          description: "HirrApp is burning >2% of its monthly 30-day error budget in a single hour. Current error rate is critically high."
+          runbook_url: "docs/microservices/SLO_AND_ERROR_BUDGET_POLICY.md"
+
+      # ------------------------------------------------------------------------
+      # 2. Critical User Journey (CUJ) SLO Slow Burn Alert (6x burn rate = 5% in 6 hrs)
+      # ------------------------------------------------------------------------
+      - alert: HirrAppSloBudgetSlowBurn
+        expr: |
+          (
+            sum(rate(hyrrapp_http_errors_total{status_class=~"5xx"}[6h]))
+            /
+            sum(rate(hyrrapp_http_requests_total[6h]))
+          ) > (6.0 * (1 - 0.999))
+        for: 15m
+        labels:
+          severity: warning
+          tier: tier-1
+          owner: platform-sre
+        annotations:
+          summary: "Slow error budget burn on HirrApp critical user journeys (6x burn rate)"
+          description: "HirrApp is burning >5% of its monthly error budget over the last 6 hours. Investigation required to prevent SLO breach."
+          runbook_url: "docs/microservices/SLO_AND_ERROR_BUDGET_POLICY.md"
+
+      # ------------------------------------------------------------------------
+      # 3. HTTP Request P95 Latency Degradation Alert
+      # ------------------------------------------------------------------------
+      - alert: HirrAppP95LatencyDegraded
+        expr: |
+          histogram_quantile(0.95, sum(rate(hyrrapp_http_requests_duration_seconds_bucket[5m])) by (le)) > 0.500
+        for: 5m
+        labels:
+          severity: warning
+          tier: tier-2
+          owner: backend-engineers
+        annotations:
+          summary: "HirrApp P95 HTTP request latency exceeds 500ms"
+          description: "Overall 95th percentile request latency has exceeded 500ms for more than 5 minutes. Downstream services or DB queries may be slow."
+          runbook_url: "docs/microservices/SERVICE_METRICS_CATALOG.md"
+
+  - name: hirrapp-infrastructure-alerts
+    rules:
+      # ------------------------------------------------------------------------
+      # 4. Transactional Outbox Event Lag Alert
+      # ------------------------------------------------------------------------
+      - alert: HirrAppOutboxBacklogHigh
+        expr: hyrrapp_outbox_backlog > 100
+        for: 5m
+        labels:
+          severity: warning
+          tier: tier-2
+          owner: platform-infra
+        annotations:
+          summary: "Transactional outbox pending event backlog exceeds 100 events"
+          description: "Outbox relay worker is falling behind or relay scheduler is failing to claim events. Eventual consistency lag is growing."
+          runbook_url: "docs/microservices/KAFKA_OUTBOX_INBOX_METRICS.md"
+
+      - alert: HirrAppOutboxOldestEventLag
+        expr: hyrrapp_outbox_oldest_event_age_seconds > 60
+        for: 5m
+        labels:
+          severity: critical
+          tier: tier-1
+          owner: platform-infra
+        annotations:
+          summary: "Oldest unpublished outbox event is older than 60 seconds"
+          description: "Outbox delivery SLA of 10s breached. Relay sweeps may be blocked or Kafka publisher is encountering connection failures."
+          runbook_url: "docs/microservices/KAFKA_OUTBOX_INBOX_METRICS.md"
+
+      # ------------------------------------------------------------------------
+      # 5. Kafka Consumer Processing Error Spike Alert
+      # ------------------------------------------------------------------------
+      - alert: HirrAppKafkaConsumerFailureSpike
+        expr: sum(rate(hyrrapp_kafka_consumer_errors_total[5m])) > 0.2
+        for: 3m
+        labels:
+          severity: critical
+          tier: tier-1
+          owner: event-engineers
+        annotations:
+          summary: "Kafka consumer processing error rate spike detected"
+          description: "Consumers are failing to process messages or repeatedly routing to DLQ. Inspect dead letter queues and consumer inbox logs."
+          runbook_url: "docs/microservices/KAFKA_OUTBOX_INBOX_METRICS.md"
+
+      # ------------------------------------------------------------------------
+      # 6. Database Connection Pool Saturation Alert
+      # ------------------------------------------------------------------------
+      - alert: HirrAppDatabasePoolSaturation
+        expr: hyrrapp_db_pool_utilization_percent > 85
+        for: 2m
+        labels:
+          severity: critical
+          tier: tier-1
+          owner: database-sre
+        annotations:
+          summary: "HikariCP database connection pool utilization > 85%"
+          description: "Database connection pool is nearing exhaustion. Pending threads may queue and request timeouts may ensue."
+          runbook_url: "docs/microservices/SERVICE_METRICS_CATALOG.md"
+
+      # ------------------------------------------------------------------------
+      # 7. JVM Heap Memory Exhaustion Threat Alert
+      # ------------------------------------------------------------------------
+      - alert: HirrAppJvmHeapExhaustionRisk
+        expr: hyrrapp_jvm_heap_used_percent > 90
+        for: 5m
+        labels:
+          severity: critical
+          tier: tier-1
+          owner: platform-sre
+        annotations:
+          summary: "JVM Heap Memory utilization > 90%"
+          description: "Persistent high memory pressure detected. Risk of OutOfMemoryError and liveness probe termination."
+          runbook_url: "docs/microservices/HEALTH_CHECK_AND_PROBE_POLICY.md"

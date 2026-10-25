@@ -29,10 +29,10 @@ window.ReportsAPI = (function() {
     return {
         async fetchReportsList() {
             try {
-                const res = await fetch(`${BASE_URL}/reports/list`, { headers: getHeaders() });
+                const res = await fetch(`${BASE_URL}/reports?page=0&size=20`, { headers: getHeaders() });
                 if (!res.ok) throw new Error('Failed to fetch reports');
                 const data = await res.json();
-                return data.content || defaultReports;
+                return data.data?.content || data.content || defaultReports;
             } catch (err) {
                 return defaultReports;
             }

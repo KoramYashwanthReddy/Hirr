@@ -14,14 +14,16 @@ import java.time.LocalDateTime;
         indexes = {
                 @Index(name = "idx_consumer_inbox_event", columnList = "event_id"),
                 @Index(name = "idx_consumer_inbox_consumer_time", columnList = "consumer_name, processed_at"),
-                @Index(name = "idx_consumer_inbox_tenant", columnList = "tenant_id, processed_at")
+                @Index(name = "idx_consumer_inbox_tenant", columnList = "tenant_id, processed_at"),
+                @Index(name = "idx_consumer_inbox_status_lease", columnList = "status, lease_until"),
+                @Index(name = "idx_consumer_inbox_agg_seq", columnList = "consumer_name, aggregate_id, aggregate_version")
         }
 )
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@Builder(toBuilder = true)
 public class ConsumerInboxEntity {
 
     @Id
@@ -37,12 +39,50 @@ public class ConsumerInboxEntity {
     @Column(name = "tenant_id", length = 128)
     private String tenantId;
 
-    @Column(name = "processed_at", nullable = false)
+    @Column(name = "event_type", length = 100)
+    private String eventType;
+
+    @Column(name = "event_version")
+    @Builder.Default
+    private Integer eventVersion = 1;
+
+    @Column(name = "topic", length = 200)
+    private String topic;
+
+    @Column(name = "partition_id")
+    private Integer partitionId;
+
+    @Column(name = "kafka_offset")
+    private Long kafkaOffset;
+
+    @Column(name = "message_key", length = 255)
+    private String messageKey;
+
+    @Column(name = "aggregate_id", length = 255)
+    private String aggregateId;
+
+    @Column(name = "aggregate_version")
+    private Long aggregateVersion;
+
+    @Column(name = "attempt_count", nullable = false)
+    @Builder.Default
+    private Integer attemptCount = 1;
+
+    @Column(name = "processing_started_at")
+    private LocalDateTime processingStartedAt;
+
+    @Column(name = "processed_at")
     private LocalDateTime processedAt;
+
+    @Column(name = "lease_until")
+    private LocalDateTime leaseUntil;
 
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
     private String status = "PROCESSED";
+
+    @Column(name = "last_error", columnDefinition = "TEXT")
+    private String lastError;
 
     @Column(name = "metadata", columnDefinition = "TEXT")
     private String metadata;
@@ -52,9 +92,11 @@ public class ConsumerInboxEntity {
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        if (this.processedAt == null) {
-            this.processedAt = LocalDateTime.now();
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+        if (this.attemptCount == null) {
+            this.attemptCount = 1;
         }
         if (this.status == null) {
             this.status = "PROCESSED";

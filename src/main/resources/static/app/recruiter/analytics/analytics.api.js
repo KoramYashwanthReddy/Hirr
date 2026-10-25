@@ -18,5 +18,14 @@ export const analyticsApi = {
                 }
             };
         }
+    },
+    async getDiscoveryAnalytics(companyId = null, filters = {}) {
+        let url = '/api/v1/recruiter/analytics/discovery?';
+        const params = new URLSearchParams();
+        if (companyId) params.append('companyId', companyId);
+        if (filters.keyword) params.append('keyword', filters.keyword);
+        if (filters.location) params.append('location', filters.location);
+        if (filters.skill) params.append('skill', filters.skill);
+        return await apiClient.request(url + params.toString(), { method: 'GET' });
     }
 };

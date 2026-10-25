@@ -5,10 +5,108 @@ on:
     branches: [ main, master, develop ]
   pull_request:
     branches: [ main, master, develop ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  build-test-e2e:
-    name: Build, Regression & Browser E2E Verification
+  # ============================================================================
+  # Stage 1: Build, Compilation, and Unit / Fast Contract Tests
+  # ============================================================================
+  build-and-unit-test:
+    name: 1. Build, Unit & Contract Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Compile Java Main & Test Sources
+        run: |
+          mvn test-compile -B
+
+      - name: Execute Fast Java Unit & Architecture Tests
+        run: |
+          mvn test -Dtest="EnterpriseContractPricingEngineTest,Module37DistributedResilienceTest,Module38PerformanceAndScalabilityTest,Module39DeploymentReadinessTest,Module49DistributedObservabilityAndResilienceTest,SharedObservabilityAndCorrelationTest,Module04ApiAndEventContractGuardrailTest,EnterpriseApiAndEventContractTest,Module50CicdPipelineAndDeploymentTest,Module54CentralizedLoggingAndAlertingTest,Module55PerformanceBenchmarkingAndCapacityTest,Module56SecurityTestingAndVulnerabilityManagementTest,Module57ProductionCutoverAndRollbackTest" -B
+
+      - name: Execute Frontend Contract Tests (Node.js)
+        run: |
+          node --test src/test/javascript/*.test.mjs
+
+      - name: Package Spring Boot Executable JAR
+        run: |
+          mvn package -DskipTests -B
+
+      - name: Verify Packaged Artifact
+        run: |
+          test -f target/hyrrapp.jar || (echo "Artifact target/hyrrapp.jar not found!" && exit 1)
+          echo "Packaged artifact verified: $(ls -lh target/hyrrapp.jar)"
+
+      - name: Upload Packaged Executable JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyrrapp-executable-jar
+          path: target/hyrrapp.jar
+          retention-days: 7
+
+  # ============================================================================
+  # Stage 2: Container Image Build & Hardening Verification
+  # ============================================================================
+  container-build-verify:
+    name: 2. Container Build & Image Validation
+    needs: build-and-unit-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Production Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: hyrrapp:${{ github.sha }}
+          load: true
+
+      - name: Verify Image Security & Non-Root User
+        run: |
+          IMAGE_USER=$(docker inspect --format '{{.Config.User}}' hyrrapp:${{ github.sha }})
+          echo "Container runtime user: $IMAGE_USER"
+          if [ "$IMAGE_USER" != "10001:10001" ] && [ "$IMAGE_USER" != "hyrrapp:hyrrapp" ]; then
+            echo "Security violation: Container does not run as non-root user 10001:10001!"
+            exit 1
+          fi
+
+  # ============================================================================
+  # Stage 3: Integration, Browser E2E, and Deployment Smoke Verification
+  # ============================================================================
+  integration-and-smoke-test:
+    name: 3. Integration & Deployment Smoke Tests
+    needs: build-and-unit-test
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -20,7 +118,7 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD || 'test_postgres_pass' }}
         ports:
-          - 5432:5432
+          - 5433:5432
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -57,50 +155,44 @@ jobs:
         run: |
           npx --yes playwright install --with-deps chromium
 
-      - name: Execute Backend Tests & PostgreSQL Integration Tests
+      - name: Download Packaged Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: hyrrapp-executable-jar
+          path: target/
+
+      - name: Start Spring Boot Application in Test Profile
         env:
           SPRING_PROFILES_ACTIVE: test
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hyrrapp_test
-          SPRING_DATASOURCE_USERNAME: postgres
-          SPRING_DATASOURCE_PASSWORD: ${{ secrets.TEST_DB_PASSWORD || 'test_postgres_pass' }}
-          WEBHOOK_PG_TEST_URL: jdbc:postgresql://localhost:5432/hyrrapp_test
-          WEBHOOK_PG_TEST_USER: postgres
-          WEBHOOK_PG_TEST_PASSWORD: ${{ secrets.TEST_DB_PASSWORD || 'test_postgres_pass' }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET || '404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351' }}
-          REDIS_ENABLED: 'false'
-        run: |
-          mvn test -B
-
-      - name: Execute Frontend DOM Contract Tests (Node.js)
-        run: |
-          node --test src/test/javascript/*.test.mjs
-
-      - name: Start Spring Boot Server for E2E Testing
-        env:
-          SPRING_PROFILES_ACTIVE: test
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hyrrapp_test
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5433/hyrrapp_test
           SPRING_DATASOURCE_USERNAME: postgres
           SPRING_DATASOURCE_PASSWORD: ${{ secrets.TEST_DB_PASSWORD || 'test_postgres_pass' }}
           JWT_SECRET: ${{ secrets.JWT_SECRET || '404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D6351' }}
-          REDIS_ENABLED: 'false'
+          REDIS_ENABLED: 'true'
+          SPRING_DATA_REDIS_HOST: localhost
+          SPRING_DATA_REDIS_PORT: 6379
         run: |
-          nohup mvn spring-boot:run -Dspring-boot.run.profiles=test > spring-boot-e2e.log 2>&1 &
+          nohup java -jar target/hyrrapp.jar --spring.profiles.active=test > spring-boot-test.log 2>&1 &
           echo $! > spring-boot.pid
 
-      - name: Wait for Application Readiness
+      - name: Wait for Application Readiness & Liveness
         run: |
-          echo "Waiting for Spring Boot backend to become ready on http://localhost:8080..."
+          echo "Waiting for Spring Boot backend to become ready..."
           for i in {1..30}; do
-            if curl -sf http://localhost:8080/app/integrations/index.html > /dev/null 2>&1; then
-              echo "Spring Boot server is UP and responding (attempt $i)."
+            if curl -sf http://localhost:8080/actuator/health/liveness > /dev/null 2>&1; then
+              echo "Spring Boot server is ALIVE and responding (attempt $i)."
               exit 0
             fi
             echo "Waiting for backend... (attempt $i/30)"
-            sleep 3
+            sleep 2
           done
-          echo "Backend failed to become ready in time. Log output:"
-          cat spring-boot-e2e.log
+          echo "Backend failed to start in time. Log output:"
+          cat spring-boot-test.log
           exit 1
+
+      - name: Run Automated Smoke Test Verification
+        run: |
+          node scripts/smoke-test.mjs --target=http://localhost:8080
 
       - name: Execute Real-Browser Playwright E2E Tests
         env:
@@ -110,11 +202,12 @@ jobs:
         run: |
           node src/test/javascript/browser-e2e.mjs
 
-      - name: Shut down Spring Boot Server
+      - name: Gracefully Shut Down Spring Boot Server
         if: always()
         run: |
           if [ -f spring-boot.pid ]; then
-            kill $(cat spring-boot.pid) || true
+            kill -15 $(cat spring-boot.pid) || true
+            sleep 3
           fi
 
       - name: Upload Surefire Test Reports

@@ -25,6 +25,8 @@ public class WorkingHoursPeriodDto {
 
     private String timezone;
     private Boolean isActive;
+    @Builder.Default
+    private Boolean isOvernight = false;
     private Integer bufferBeforeMinutes;
     private Integer bufferAfterMinutes;
 }

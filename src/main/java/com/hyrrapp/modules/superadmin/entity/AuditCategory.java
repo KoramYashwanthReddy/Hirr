@@ -1,0 +1,18 @@
+package com.hyrrapp.modules.superadmin.entity;
+
+public enum AuditCategory {
+    AUTHENTICATION,
+    AUTHORIZATION,
+    ACCOUNT_SECURITY,
+    SECURITY_INCIDENT,
+    PLATFORM_ADMINISTRATION,
+    TENANT_GOVERNANCE,
+    USER_MANAGEMENT,
+    JOB_MANAGEMENT,
+    APPLICATION_LIFECYCLE,
+    BILLING,
+    SYSTEM_OPERATION,
+    DATA_ACCESS,
+    DATA_EXPORT,
+    WEBHOOK
+}

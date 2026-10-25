@@ -14,6 +14,17 @@ export const companyProfileApi = {
     },
 
     /**
+     * Get server-validated active company context
+     */
+    async getActiveContext() {
+        try {
+            return await apiClient.request('/api/company/active-context', { method: 'GET' });
+        } catch (e) {
+            return null;
+        }
+    },
+
+    /**
      * Get company public & organization profile by ID
      */
     async getProfile(companyId) {

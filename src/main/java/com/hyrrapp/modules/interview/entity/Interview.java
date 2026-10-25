@@ -41,6 +41,16 @@ public class Interview {
     @JoinColumn(name = "application_id", nullable = false)
     private JobApplication application;
 
+    @Column(name = "application_id", insertable = false, updatable = false)
+    private Long applicationId;
+
+    public Long getApplicationId() {
+        if (this.applicationId != null) {
+            return this.applicationId;
+        }
+        return this.application != null ? this.application.getId() : null;
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(name = "round", nullable = false, length = 30)
     private InterviewRound round;

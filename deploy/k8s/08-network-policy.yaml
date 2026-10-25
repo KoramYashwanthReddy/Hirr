@@ -1,0 +1,70 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hirrapp-backend-network-policy
+  namespace: hirrapp
+  labels:
+    app.kubernetes.io/name: hirrapp-backend
+    app.kubernetes.io/part-of: hirrapp
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hirrapp-backend
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # 1. Allow HTTP traffic from Ingress controller / Gateway
+    - from:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: ingress-controller
+      ports:
+        - protocol: TCP
+          port: 8080
+    # 2. Allow Prometheus scraper to fetch metrics
+    - from:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # 1. Allow cluster DNS resolution
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # 2. Allow communication with isolated internal PostgreSQL service on port 5433
+    - to:
+        - podSelector:
+            matchLabels:
+              app: hyrrapp-postgres
+      ports:
+        - protocol: TCP
+          port: 5433
+    # 3. Allow communication with internal Redis cache service on port 6379
+    - to:
+        - podSelector:
+            matchLabels:
+              app: hyrrapp-redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    # 4. Allow egress to external integrations ONLY via secure egress proxy
+    - to:
+        - podSelector:
+            matchLabels:
+              app: hyrrapp-egress-proxy
+      ports:
+        - protocol: TCP
+          port: 4750

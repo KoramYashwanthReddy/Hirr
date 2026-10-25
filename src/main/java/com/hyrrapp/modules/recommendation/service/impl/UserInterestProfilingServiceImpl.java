@@ -74,6 +74,10 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
 
     private Clock clock = Clock.systemDefaultZone();
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private UserInterestProfilingService self;
+
     // Cache TTL in seconds (1 hour)
     private static final long PROFILE_CACHE_TTL_SECONDS = 3600L;
     // Calculation staleness threshold in hours (24 hours)
@@ -152,11 +156,11 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
         }
 
         // 3. Dynamically calculate fresh profile if missing or stale
-        return calculateAndSaveProfile(userId);
+        return (self != null ? self : this).calculateAndSaveProfile(userId);
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public UserInterestProfileDto calculateAndSaveProfile(Long userId) {
         if (userId == null) {
             throw new IllegalArgumentException("User ID cannot be null");
@@ -468,7 +472,7 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
         securityValidator.assertUserNotAdmin(principal);
 
         invalidateProfileCache(principal.getId());
-        UserInterestProfileDto rebuilt = calculateAndSaveProfile(principal.getId());
+        UserInterestProfileDto rebuilt = (self != null ? self : this).calculateAndSaveProfile(principal.getId());
 
         int totalDimensions = rebuilt.getDimensionScores().values().stream()
                 .mapToInt(List::size)

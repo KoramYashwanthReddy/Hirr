@@ -49,6 +49,20 @@ function populateView(data) {
     setText('prof-timezone', data.timeZone || 'Not configured');
     setText('prof-emp-type', (data.employmentType || 'FULL_TIME').replace('_', ' '));
     setText('prof-about', data.about || 'No internal introduction provided.');
+
+    const skillsContainer = document.getElementById('prof-skills');
+    if (skillsContainer) {
+        const skills = Array.isArray(data.skills) ? data.skills : (data.skills ? data.skills.split(',') : []);
+        if (skills && skills.length > 0) {
+            skillsContainer.innerHTML = skills
+                .map(s => s.trim())
+                .filter(Boolean)
+                .map(skill => `<span style="background:#EFF6FF; border:1px solid #BFDBFE; color:#2563EB; padding:4px 12px; border-radius:9999px; font-size:12px; font-weight:600;">${skill}</span>`)
+                .join('');
+        } else {
+            skillsContainer.innerHTML = '<span style="color:#94A3B8; font-size:0.85rem;">No skills registered</span>';
+        }
+    }
 }
 
 function setupModalHandlers() {
@@ -67,6 +81,7 @@ function setupModalHandlers() {
             document.getElementById('rc-inp-phone').value = currentProfile.workPhone || currentProfile.phone || '';
             document.getElementById('rc-inp-location').value = currentProfile.location || '';
             document.getElementById('rc-inp-tz').value = currentProfile.timeZone || '';
+            document.getElementById('rc-inp-skills').value = (currentProfile.skills || []).join(', ');
             document.getElementById('rc-inp-about').value = currentProfile.about || '';
         }
         modal.style.display = 'flex';
@@ -95,19 +110,25 @@ function setupModalHandlers() {
                 submitBtn.textContent = 'Saving...';
             }
 
+            const rawSkills = (document.getElementById('rc-inp-skills')?.value || '')
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+
             const payload = {
-                title: document.getElementById('rc-inp-title').value.trim(),
-                department: document.getElementById('rc-inp-dept').value.trim(),
-                workEmail: document.getElementById('rc-inp-work-email').value.trim(),
-                workPhone: document.getElementById('rc-inp-phone').value.trim(),
-                location: document.getElementById('rc-inp-location').value.trim(),
-                timeZone: document.getElementById('rc-inp-tz').value.trim(),
-                about: document.getElementById('rc-inp-about').value.trim()
+                title: document.getElementById('rc-inp-title').value.trim() || null,
+                department: document.getElementById('rc-inp-dept').value.trim() || null,
+                workEmail: document.getElementById('rc-inp-work-email').value.trim() || null,
+                workPhone: document.getElementById('rc-inp-phone').value.trim() || null,
+                location: document.getElementById('rc-inp-location').value.trim() || null,
+                timeZone: document.getElementById('rc-inp-tz').value.trim() || null,
+                skills: rawSkills.length > 0 ? rawSkills : null,
+                about: document.getElementById('rc-inp-about').value.trim() || null
             };
 
             try {
                 const res = await profileApi.updateProfile(payload);
-                if (res && (res.success || res.data || res.title)) {
+                if (res && (res.success || res.data || res.title || res.membershipId)) {
                     showToast('Work profile successfully updated and persisted!', 'success');
                     closeModal();
                     await loadProfile();

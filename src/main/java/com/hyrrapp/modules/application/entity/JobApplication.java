@@ -20,7 +20,12 @@ import java.time.LocalDateTime;
                 @Index(name = "idx_job_applications_user_created", columnList = "user_id, created_at"),
                 @Index(name = "idx_job_applications_user_status", columnList = "user_id, status"),
                 @Index(name = "idx_job_applications_created_at", columnList = "created_at"),
-                @Index(name = "idx_job_applications_company", columnList = "company_name")
+                @Index(name = "idx_job_applications_company", columnList = "company_name"),
+                @Index(name = "idx_job_applications_resume_doc", columnList = "resume_document_id"),
+                @Index(name = "idx_job_applications_job_id", columnList = "job_id"),
+                @Index(name = "idx_job_applications_company_id", columnList = "company_id"),
+                @Index(name = "idx_job_applications_comp_status", columnList = "company_id, status"),
+                @Index(name = "idx_job_applications_job_status", columnList = "job_id, status")
         }
 )
 @Getter
@@ -39,6 +44,22 @@ public class JobApplication {
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "user_id", nullable = true)
     private User user;
+
+    @Column(name = "user_id", insertable = false, updatable = false)
+    private Long userId;
+
+    public Long getUserId() {
+        if (this.userId != null) {
+            return this.userId;
+        }
+        return this.user != null ? this.user.getId() : null;
+    }
+
+    @Column(name = "job_id")
+    private Long jobId;
+
+    @Column(name = "company_id")
+    private Long companyId;
 
     @Column(name = "company_name", nullable = true, length = 100)
     private String companyName;
@@ -70,6 +91,41 @@ public class JobApplication {
     @Column(name = "notes", length = 2000)
     private String notes;
 
+    @Column(name = "resume_document_id")
+    private Long resumeDocumentId;
+
+    @Column(name = "form_version_id")
+    private Long formVersionId;
+
+    @Column(name = "form_answers_json", columnDefinition = "TEXT")
+    private String formAnswersJson;
+
+    @Column(name = "withdrawn_at")
+    private LocalDateTime withdrawnAt;
+
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
+
+    @Column(name = "assigned_recruiter_id")
+    private Long assignedRecruiterId;
+
+    @Column(name = "assigned_at")
+    private LocalDateTime assignedAt;
+
+    @Column(name = "assigned_by_user_id")
+    private Long assignedByUserId;
+
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_recruiter_id", insertable = false, updatable = false)
+    private User assignedRecruiter;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    @Builder.Default
+    private Long version = 1L;
+
     @lombok.ToString.Exclude
     @lombok.EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "application", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
@@ -80,7 +136,7 @@ public class JobApplication {
     @lombok.EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "application", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private java.util.List<com.hyrrapp.modules.interview.entity.Interview> interviews = new java.util.ArrayList<>();
+    private java.util.List<CandidateEvaluation> evaluations = new java.util.ArrayList<>();
 
     @Column(name = "created_at", nullable = true, updatable = false)
     private LocalDateTime createdAt;

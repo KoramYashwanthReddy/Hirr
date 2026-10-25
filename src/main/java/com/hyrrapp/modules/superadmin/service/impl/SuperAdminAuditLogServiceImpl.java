@@ -3,11 +3,15 @@ package com.hyrrapp.modules.superadmin.service.impl;
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.modules.superadmin.dto.AuditLogResponse;
 import com.hyrrapp.modules.superadmin.dto.AuditLogStatsResponse;
+import com.hyrrapp.modules.superadmin.entity.AuditCategory;
+import com.hyrrapp.modules.superadmin.entity.AuditSeverity;
 import com.hyrrapp.modules.superadmin.entity.SuperAdminAuditLog;
 import com.hyrrapp.modules.superadmin.repository.SuperAdminAuditLogRepository;
+import com.hyrrapp.modules.superadmin.service.AuditIntegrityAndComplianceService;
 import com.hyrrapp.modules.superadmin.service.SuperAdminAuditLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -15,7 +19,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -24,6 +30,7 @@ import java.util.stream.Collectors;
 public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService {
 
     private final SuperAdminAuditLogRepository auditLogRepository;
+    private final AuditIntegrityAndComplianceService integrityService;
 
     @jakarta.annotation.PostConstruct
     public void initSeedLogs() {
@@ -32,203 +39,33 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                 log.info("Initializing DB audit log records into super_admin_audit_logs table...");
                 LocalDateTime now = LocalDateTime.now();
 
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
-                        .targetId(482L).targetEmail("Company #482")
-                        .action("MOVE_COMPANY_TO_DELETED_POOL")
-                        .details("Moved company profile #482 to deleted pool due to compliance request.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(1))
-                        .build());
+                saveSeedLog("superadmin@hyrrapp.com", 1L, "Company #482", 482L,
+                        "MOVE_COMPANY_TO_DELETED_POOL", "Moved company profile #482 to deleted pool due to compliance request.",
+                        AuditCategory.TENANT_GOVERNANCE.name(), AuditSeverity.HIGH, "SUCCESS", now.minusHours(1));
 
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
-                        .targetId(928L).targetEmail("User #928")
-                        .action("USER_PERMANENTLY_PURGED")
-                        .details("Permanently purged user account #928 and associated telemetry data.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(2))
-                        .build());
+                saveSeedLog("superadmin@hyrrapp.com", 1L, "User #928", 928L,
+                        "USER_PERMANENTLY_PURGED", "Permanently purged user account #928 and associated telemetry data.",
+                        AuditCategory.USER_MANAGEMENT.name(), AuditSeverity.CRITICAL, "SUCCESS", now.minusHours(2));
 
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
-                        .targetId(99L).targetEmail("admin.temp@hyrr.io")
-                        .action("ADMIN_ROLE_REMOVED")
-                        .details("Revoked Super Admin role from administrative user admin.temp@hyrr.io.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(3))
-                        .build());
+                saveSeedLog("superadmin@hyrrapp.com", 1L, "admin.temp@hyrr.io", 99L,
+                        "ADMIN_ROLE_REMOVED", "Revoked Super Admin role from administrative user admin.temp@hyrr.io.",
+                        AuditCategory.AUTHORIZATION.name(), AuditSeverity.CRITICAL, "SUCCESS", now.minusHours(3));
 
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
-                        .targetId(null).targetEmail("user@company.com")
-                        .action("INVITATION_CREATED")
-                        .details("Created new organization invitation link for user@company.com.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(4))
-                        .build());
+                saveSeedLog("koramcharanya@gmail.com", 1L, "user@company.com", null,
+                        "INVITATION_CREATED", "Created new organization invitation link for user@company.com.",
+                        AuditCategory.USER_MANAGEMENT.name(), AuditSeverity.LOW, "SUCCESS", now.minusHours(4));
 
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
-                        .targetId(null).targetEmail("Users Report")
-                        .action("REPORT_EXPORTED")
-                        .details("Exported platform Users analytics report in CSV format.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(5))
-                        .build());
+                saveSeedLog("koramcharanya@gmail.com", 1L, "Users Report", null,
+                        "REPORT_EXPORTED", "Exported platform Users analytics report in CSV format.",
+                        AuditCategory.DATA_EXPORT.name(), AuditSeverity.LOW, "SUCCESS", now.minusHours(5));
 
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
-                        .targetId(null).targetEmail("Applications Report")
-                        .action("REPORT_EXPORTED")
-                        .details("Exported candidate Applications summary report in PDF format.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(6))
-                        .build());
+                saveSeedLog("koramcharanya@gmail.com", 1L, null, null,
+                        "USER_LOGIN", "User logged in successfully via email and password authentication.",
+                        AuditCategory.AUTHENTICATION.name(), AuditSeverity.INFO, "SUCCESS", now.minusHours(9));
 
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
-                        .targetId(null).targetEmail("Interviews Report")
-                        .action("REPORT_EXPORTED")
-                        .details("Exported Interviews scheduling telemetry report.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(7))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
-                        .targetId(null).targetEmail("Jobs Report")
-                        .action("REPORT_EXPORTED")
-                        .details("Exported active Jobs listings report.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(8))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
-                        .targetId(null).targetEmail(null)
-                        .action("USER_LOGIN")
-                        .details("User logged in successfully via email and password authentication.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(9))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(2L).actorEmail("koramsuguna@gmail.com")
-                        .targetId(33L).targetEmail("user33@hyrr.io")
-                        .action("USER_UPDATE")
-                        .details("Updated user profile contact details and address preferences.")
-                        .ipAddress("192.168.1.14")
-                        .timestamp(now.minusHours(10))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(null).actorEmail("system@hyrr.io")
-                        .targetId(null).targetEmail("System Settings")
-                        .action("CONFIGURATION_CHANGED")
-                        .details("Automation engine configuration settings modified globally.")
-                        .ipAddress("127.0.0.1")
-                        .timestamp(now.minusHours(12))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(3L).actorEmail("yashwanth@hyrr.io")
-                        .targetId(101L).targetEmail("Job #101")
-                        .action("APPLICATION_CREATE")
-                        .details("New candidate job application created for Job #101.")
-                        .ipAddress("192.168.1.88")
-                        .timestamp(now.minusHours(14))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("koramcharanya@gmail.com")
-                        .targetId(55L).targetEmail("Interview #55")
-                        .action("INTERVIEW_SCHEDULED")
-                        .details("Interview scheduled with 2 candidates for Senior Developer role.")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusHours(16))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(4L).actorEmail("rahul.mehta@hyrr.io")
-                        .targetId(28L).targetEmail("user28@hyrr.io")
-                        .action("ROLE_CHANGED")
-                        .details("Changed user role from USER to RECRUITER.")
-                        .ipAddress("192.168.1.42")
-                        .timestamp(now.minusHours(18))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(null).actorEmail("system@hyrr.io")
-                        .targetId(null).targetEmail(null)
-                        .action("SECURITY_FAILED_LOGIN")
-                        .details("Invalid credentials attempt recorded from IP 192.168.1.110.")
-                        .ipAddress("192.168.1.110")
-                        .timestamp(now.minusHours(20))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(5L).actorEmail("priya.nair@hyrr.io")
-                        .targetId(442L).targetEmail("Application #442")
-                        .action("APPLICATION_UPDATE")
-                        .details("Updated application status to Under Review.")
-                        .ipAddress("192.168.1.53")
-                        .timestamp(now.minusHours(22))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(null).actorEmail("bot@hyrr.io")
-                        .targetId(5L).targetEmail("Rule #5")
-                        .action("AUTOMATION_RULE_EXECUTED")
-                        .details("Automatic email notification dispatched by Automation Rule #5.")
-                        .ipAddress("127.0.0.1")
-                        .timestamp(now.minusHours(24))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
-                        .targetId(1L).targetEmail("admin@acme.com")
-                        .action("COMPANY_VERIFICATION")
-                        .details("Verification approved for company Acme Tech Pvt Ltd")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusDays(2))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(2L).actorEmail("superadmin@hyrrapp.com")
-                        .targetId(4L).targetEmail("contact@techsphere.co")
-                        .action("COMPANY_REGISTRATION")
-                        .details("Submitted for verification: TechSphere")
-                        .ipAddress("192.168.1.14")
-                        .timestamp(now.minusDays(3))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(null).actorEmail("system@hyrr.io")
-                        .targetId(6L).targetEmail("admin@cloudmatrix.io")
-                        .action("COMPANY_STATUS_UPDATE")
-                        .details("Company status updated to Inactive: CloudMatrix")
-                        .ipAddress("127.0.0.1")
-                        .timestamp(now.minusDays(4))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(3L).actorEmail("yashwanth@hyrr.io")
-                        .targetId(7L).targetEmail("admin@datanest.ai")
-                        .action("COMPANY_UPDATE")
-                        .details("Company profile details updated: DataNest")
-                        .ipAddress("192.168.1.88")
-                        .timestamp(now.minusDays(5))
-                        .build());
-
-                auditLogRepository.save(SuperAdminAuditLog.builder()
-                        .actorId(1L).actorEmail("superadmin@hyrrapp.com")
-                        .targetId(8L).targetEmail("contact@brightminds.in")
-                        .action("COMPANY_REGISTRATION")
-                        .details("New company registered: Bright Minds")
-                        .ipAddress("192.168.1.10")
-                        .timestamp(now.minusDays(6))
-                        .build());
+                saveSeedLog("system@hyrr.io", null, null, null,
+                        "SECURITY_FAILED_LOGIN", "Invalid credentials attempt recorded from IP 192.168.1.110.",
+                        AuditCategory.SECURITY_INCIDENT.name(), AuditSeverity.HIGH, "FAILURE", now.minusHours(20));
 
                 log.info("Successfully seeded super_admin_audit_logs DB table with comprehensive events.");
             }
@@ -237,23 +74,80 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
         }
     }
 
+    private void saveSeedLog(String actor, Long actorId, String target, Long targetId,
+                             String action, String details, String category, AuditSeverity severity, String outcome, LocalDateTime ts) {
+        String eventRef = "AUD-" + ts.format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        SuperAdminAuditLog logEntity = SuperAdminAuditLog.builder()
+                .eventRef(eventRef)
+                .actorId(actorId)
+                .actorEmail(actor)
+                .targetId(targetId)
+                .targetEmail(target)
+                .action(action)
+                .details(details)
+                .category(category)
+                .severity(severity)
+                .outcome(outcome)
+                .ipAddress("192.168.1.10")
+                .timestamp(ts)
+                .build();
+
+        String prevHash = "GENESIS_BLOCK";
+        logEntity.setPreviousHash(prevHash);
+        logEntity.setIntegrityHash(integrityService.computeHash(logEntity, prevHash));
+        auditLogRepository.save(logEntity);
+    }
+
     @Override
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void logAction(Long actorId, String actorEmail, Long targetId, String targetEmail, String action, String details) {
+        logAction(actorId, actorEmail, targetId, targetEmail, action, details, null, null, null, null, null);
+    }
+
+    @Override
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public void logAction(Long actorId, String actorEmail, Long targetId, String targetEmail, String action, String details,
+                          String category, AuditSeverity severity, String outcome, Long tenantId, String sanitizedMetadata) {
         try {
+            LocalDateTime now = LocalDateTime.now();
+            String correlationId = MDC.get("correlationId");
+            if (correlationId == null || correlationId.isBlank()) {
+                correlationId = "CORR-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+            }
+
+            String eventRef = "AUD-" + now.format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+
+            String effectiveCategory = category != null ? category : SuperAdminAuditLog.builder().action(action).build().getCategory();
+            AuditSeverity effectiveSeverity = severity != null ? severity : SuperAdminAuditLog.builder().action(action).build().getSeverity();
+            String effectiveOutcome = outcome != null ? outcome : (action != null && action.toUpperCase().contains("FAILED") ? "FAILURE" : "SUCCESS");
+
+            String prevHash = auditLogRepository.findTopByOrderByTimestampDesc()
+                    .map(SuperAdminAuditLog::getIntegrityHash)
+                    .orElse("GENESIS_BLOCK");
+
             SuperAdminAuditLog logEntity = SuperAdminAuditLog.builder()
+                    .eventRef(eventRef)
                     .actorId(actorId)
                     .actorEmail(actorEmail != null ? actorEmail : "SYSTEM")
                     .targetId(targetId)
                     .targetEmail(targetEmail)
                     .action(action)
+                    .category(effectiveCategory)
+                    .severity(effectiveSeverity)
+                    .outcome(effectiveOutcome)
+                    .tenantId(tenantId)
+                    .correlationId(correlationId)
                     .details(details)
+                    .sanitizedMetadata(integrityService.sanitizeMetadata(sanitizedMetadata))
                     .ipAddress("192.168.1.10")
-                    .timestamp(LocalDateTime.now())
+                    .previousHash(prevHash)
+                    .timestamp(now)
                     .build();
 
+            logEntity.setIntegrityHash(integrityService.computeHash(logEntity, prevHash));
             auditLogRepository.save(logEntity);
-            log.info("SUPER_ADMIN AUDIT LOG | Action: {} | Actor: {} | Target: {}", action, actorEmail, targetEmail);
+
+            log.info("SUPER_ADMIN AUDIT LOG | Action: {} | Actor: {} | Ref: {} | Severity: {}", action, actorEmail, eventRef, effectiveSeverity);
         } catch (Exception e) {
             log.error("Failed to persist super admin audit log for action: {}", action, e);
         }
@@ -293,13 +187,13 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                 .map(AuditLogResponse::fromEntity)
                 .filter(logRes -> {
                     if (type != null && !type.trim().isEmpty() && !"all".equalsIgnoreCase(type.trim())) {
-                        String derivedType = deriveType(logRes.getAction());
+                        String derivedType = logRes.getCategory() != null ? logRes.getCategory() : "";
                         if (!derivedType.equalsIgnoreCase(type.trim()) && (logRes.getAction() == null || !logRes.getAction().toUpperCase().contains(type.trim().toUpperCase()))) {
                             return false;
                         }
                     }
                     if (actor != null && !actor.trim().isEmpty() && !"all".equalsIgnoreCase(actor.trim())) {
-                        String actorRole = deriveActorRole(logRes.getActorEmail());
+                        String actorRole = logRes.getActorRole() != null ? logRes.getActorRole() : "";
                         String actorEmail = logRes.getActorEmail() != null ? logRes.getActorEmail().toLowerCase() : "";
                         String paramLower = actor.trim().toLowerCase();
                         if (!actorRole.equalsIgnoreCase(paramLower) && !actorEmail.contains(paramLower)) {
@@ -322,6 +216,98 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PageResponse<AuditLogResponse> getAuditLogsFiltered(int page, int size, String query, String action, String category,
+                                                               String severity, String outcome, Long tenantId, String correlationId,
+                                                               LocalDateTime startDate, LocalDateTime endDate) {
+        List<SuperAdminAuditLog> allLogs = auditLogRepository.findAll();
+
+        List<AuditLogResponse> filtered = allLogs.stream()
+                .filter(l -> {
+                    if (tenantId != null && (l.getTenantId() == null || !l.getTenantId().equals(tenantId))) {
+                        return false;
+                    }
+                    if (correlationId != null && !correlationId.isBlank() && (l.getCorrelationId() == null || !l.getCorrelationId().equalsIgnoreCase(correlationId.trim()))) {
+                        return false;
+                    }
+                    if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)) {
+                        String cat = l.getCategory() != null ? l.getCategory() : "";
+                        if (!cat.equalsIgnoreCase(category.trim())) return false;
+                    }
+                    if (severity != null && !severity.isBlank() && !"ALL".equalsIgnoreCase(severity)) {
+                        String sev = l.getSeverity() != null ? l.getSeverity().name() : "";
+                        if (!sev.equalsIgnoreCase(severity.trim())) return false;
+                    }
+                    if (outcome != null && !outcome.isBlank() && !"ALL".equalsIgnoreCase(outcome)) {
+                        String out = l.getOutcome() != null ? l.getOutcome() : "";
+                        if (!out.equalsIgnoreCase(outcome.trim())) return false;
+                    }
+                    if (action != null && !action.isBlank() && !"ALL".equalsIgnoreCase(action)) {
+                        if (!l.getAction().equalsIgnoreCase(action.trim())) return false;
+                    }
+                    if (startDate != null && l.getTimestamp() != null && l.getTimestamp().isBefore(startDate)) {
+                        return false;
+                    }
+                    if (endDate != null && l.getTimestamp() != null && l.getTimestamp().isAfter(endDate)) {
+                        return false;
+                    }
+                    if (query != null && !query.isBlank()) {
+                        String q = query.trim().toLowerCase();
+                        boolean match = (l.getAction() != null && l.getAction().toLowerCase().contains(q)) ||
+                                (l.getActorEmail() != null && l.getActorEmail().toLowerCase().contains(q)) ||
+                                (l.getDetails() != null && l.getDetails().toLowerCase().contains(q)) ||
+                                (l.getEventRef() != null && l.getEventRef().toLowerCase().contains(q)) ||
+                                (l.getIpAddress() != null && l.getIpAddress().toLowerCase().contains(q));
+                        if (!match) return false;
+                    }
+                    return true;
+                })
+                .sorted((a, b) -> b.getTimestamp().compareTo(a.getTimestamp()))
+                .map(AuditLogResponse::fromEntity)
+                .collect(Collectors.toList());
+
+        int total = filtered.size();
+        int fromIndex = Math.min(page * size, total);
+        int toIndex = Math.min(fromIndex + size, total);
+        List<AuditLogResponse> pageContent = filtered.subList(fromIndex, toIndex);
+        int totalPages = (int) Math.ceil((double) total / size);
+
+        return PageResponse.<AuditLogResponse>builder()
+                .content(pageContent)
+                .page(page)
+                .size(size)
+                .totalElements(total)
+                .totalPages(Math.max(totalPages, 1))
+                .last(page >= totalPages - 1)
+                .first(page == 0)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SuperAdminAuditLog> getRawLogsForExport(String query, String action, String category, String severity,
+                                                         Long tenantId, LocalDateTime startDate, LocalDateTime endDate) {
+        return auditLogRepository.findAll().stream()
+                .filter(l -> {
+                    if (tenantId != null && (l.getTenantId() == null || !l.getTenantId().equals(tenantId))) return false;
+                    if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)) {
+                        if (l.getCategory() == null || !l.getCategory().equalsIgnoreCase(category.trim())) return false;
+                    }
+                    if (severity != null && !severity.isBlank() && !"ALL".equalsIgnoreCase(severity)) {
+                        if (l.getSeverity() == null || !l.getSeverity().name().equalsIgnoreCase(severity.trim())) return false;
+                    }
+                    if (action != null && !action.isBlank() && !"ALL".equalsIgnoreCase(action)) {
+                        if (!l.getAction().equalsIgnoreCase(action.trim())) return false;
+                    }
+                    if (startDate != null && l.getTimestamp() != null && l.getTimestamp().isBefore(startDate)) return false;
+                    if (endDate != null && l.getTimestamp() != null && l.getTimestamp().isAfter(endDate)) return false;
+                    return true;
+                })
+                .sorted((a, b) -> b.getTimestamp().compareTo(a.getTimestamp()))
+                .toList();
+    }
+
+    @Override
     @Transactional
     public AuditLogStatsResponse getAuditLogStats() {
         if (auditLogRepository.count() == 0) {
@@ -332,7 +318,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
         long totalLogs = allLogs.size();
 
         long securityEvents = allLogs.stream()
-                .filter(l -> isSecurityEvent(l.getAction()))
+                .filter(l -> isSecurityEvent(l.getAction()) || (l.getSeverity() != null && (l.getSeverity() == AuditSeverity.HIGH || l.getSeverity() == AuditSeverity.CRITICAL)))
                 .count();
 
         long adminActions = allLogs.stream()
@@ -340,7 +326,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                 .count();
 
         long criticalEvents = allLogs.stream()
-                .filter(l -> isCriticalEvent(l.getAction()))
+                .filter(l -> isCriticalEvent(l.getAction()) || (l.getSeverity() == AuditSeverity.CRITICAL))
                 .count();
 
         return AuditLogStatsResponse.builder()
@@ -349,32 +335,6 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                 .adminActions(adminActions)
                 .criticalEvents(criticalEvents)
                 .build();
-    }
-
-    private String deriveType(String action) {
-        if (action == null) return "System";
-        String u = action.toUpperCase();
-        if (u.contains("COMPANY")) {
-            return "Company";
-        }
-        if (u.contains("LOGIN") || u.contains("PASSWORD") || u.contains("OTP") || u.contains("SECURITY") || u.contains("2FA")) {
-            return "Security";
-        }
-        if (u.contains("ADMIN")) {
-            return "Admin";
-        }
-        if (u.contains("USER")) {
-            return "User";
-        }
-        return "System";
-    }
-
-    private String deriveActorRole(String actorEmail) {
-        if (actorEmail == null) return "System";
-        String lower = actorEmail.toLowerCase();
-        if (lower.contains("superadmin")) return "Super Admin";
-        if (lower.contains("admin")) return "Admin";
-        return "User";
     }
 
     private boolean isSecurityEvent(String action) {
@@ -392,7 +352,7 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
     private boolean isCriticalEvent(String action) {
         if (action == null) return false;
         String u = action.toUpperCase();
-        return u.contains("DELETE") || u.contains("FAILED") || u.contains("DEMOTE") || u.contains("DISABLE");
+        return u.contains("DELETE") || u.contains("FAILED") || u.contains("DEMOTE") || u.contains("DISABLE") || u.contains("PURGE");
     }
 
     @Override

@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/companies/public")
+@RequestMapping({"/api/companies/public", "/api/company/public"})
 @RequiredArgsConstructor
 public class CompanyViewController {
 
