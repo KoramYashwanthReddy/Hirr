@@ -6,13 +6,24 @@ import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
 import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.entity.CompanyRole;
+import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
+import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
 import com.hyrrapp.modules.hiringmanager.controller.HiringManagerController;
+import com.hyrrapp.modules.hiringmanager.dto.RequisitionDashboardDto;
+import com.hyrrapp.modules.hiringmanager.service.JobRequisitionService;
 import com.hyrrapp.modules.interview.entity.Interview;
 import com.hyrrapp.modules.interview.entity.InterviewEvaluation;
 import com.hyrrapp.modules.interview.repository.InterviewEvaluationRepository;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
+import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
+import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +34,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,8 +41,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.*;
@@ -42,7 +52,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("Hiring Manager Controller Tests — Module 33")
+@DisplayName("Hiring Manager Controller Tests — Module 33 & Module 13")
 class HiringManagerControllerTest {
 
     private MockMvc mockMvc;
@@ -62,11 +72,29 @@ class HiringManagerControllerTest {
     @Mock
     private CacheInvalidationService cacheInvalidationService;
 
+    @Mock
+    private JobRequisitionService jobRequisitionService;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private CompanyRepository companyRepository;
+
+    @Mock
+    private CompanyMemberRepository companyMemberRepository;
+
+    @Mock
+    private CompanyAccessPolicyService companyAccessPolicyService;
+
     @InjectMocks
     private HiringManagerController hiringManagerController;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private UserPrincipal hiringManagerPrincipal;
+    private User testUser;
+    private Company testCompany;
+    private CompanyMember testMember;
 
     @BeforeEach
     void setUp() {
@@ -83,20 +111,45 @@ class HiringManagerControllerTest {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(hiringManagerPrincipal, null, hiringManagerPrincipal.getAuthorities())
         );
+
+        testUser = new User();
+        testUser.setId(50L);
+        testUser.setEmail("hiring.manager@acme.com");
+        testUser.setEnabled(true);
+        testUser.setRole(Role.HIRING_MANAGER);
+
+        testCompany = new Company();
+        testCompany.setId(1L);
+        testCompany.setName("Acme Corp");
+
+        testMember = new CompanyMember();
+        testMember.setId(10L);
+        testMember.setUser(testUser);
+        testMember.setCompany(testCompany);
+        testMember.setRole(CompanyRole.HIRING_MANAGER);
+        testMember.setStatus(CompanyMemberStatus.ACTIVE);
+
+        when(userRepository.findByEmail("hiring.manager@acme.com")).thenReturn(Optional.of(testUser));
+        when(companyMemberRepository.findByUserId(50L)).thenReturn(List.of(testMember));
     }
 
     @Test
     @DisplayName("GET /api/hiring-manager/dashboard — Returns genuine overview stats and pipeline breakdown")
     void getDashboard_ReturnsStatsAndPipeline() throws Exception {
-        when(jobPostingRepository.countByStatus("ACTIVE")).thenReturn(8L);
-        when(jobApplicationRepository.countByStatus(ApplicationStatus.SCREENING)).thenReturn(4L);
-        when(jobApplicationRepository.countByStatus(ApplicationStatus.APPLIED)).thenReturn(15L);
-        when(jobApplicationRepository.countByStatus(ApplicationStatus.INTERVIEW)).thenReturn(12L);
-        when(jobApplicationRepository.countByStatus(ApplicationStatus.OFFER)).thenReturn(2L);
-        when(jobApplicationRepository.countByStatus(ApplicationStatus.REJECTED)).thenReturn(6L);
-        when(jobApplicationRepository.countByStatus(ApplicationStatus.WITHDRAWN)).thenReturn(1L);
-        when(interviewRepository.count()).thenReturn(18L);
-        when(jobApplicationRepository.count()).thenReturn(40L);
+        RequisitionDashboardDto mockDto = RequisitionDashboardDto.builder()
+                .openPositions(8L)
+                .pendingReviews(4L)
+                .totalInterviews(18L)
+                .totalCandidates(40L)
+                .pipeline(Map.of(
+                        "APPLIED", 15L,
+                        "SCREENING", 4L,
+                        "INTERVIEW", 12L,
+                        "OFFER", 2L
+                ))
+                .build();
+
+        when(jobRequisitionService.getDashboard(eq(1L), any(), any())).thenReturn(mockDto);
 
         mockMvc.perform(get("/api/hiring-manager/dashboard"))
                 .andExpect(status().isOk())
@@ -121,7 +174,7 @@ class HiringManagerControllerTest {
                 .location("Hyderabad")
                 .build();
 
-        when(jobPostingRepository.searchJobs(isNull(), eq("ACTIVE"), isNull(), isNull(), isNull(), any(Pageable.class)))
+        when(jobPostingRepository.searchCompanyJobs(eq(1L), isNull(), eq("ACTIVE"), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
 
         mockMvc.perform(get("/api/hiring-manager/positions?page=0&size=10"))
@@ -136,12 +189,13 @@ class HiringManagerControllerTest {
     void getApplications_WithStatusFilter() throws Exception {
         JobApplication app = JobApplication.builder()
                 .id(101L)
+                .companyId(1L)
                 .jobTitle("Staff Backend Engineer")
                 .companyName("Acme Corp")
                 .status(ApplicationStatus.SCREENING)
                 .build();
 
-        when(jobApplicationRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(jobApplicationRepository.findByCompanyIdAndStatus(eq(1L), eq(ApplicationStatus.SCREENING), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(app)));
 
         mockMvc.perform(get("/api/hiring-manager/applications?page=0&size=10&status=SCREENING"))
@@ -156,6 +210,7 @@ class HiringManagerControllerTest {
     void makeHiringDecision_Success() throws Exception {
         JobApplication app = JobApplication.builder()
                 .id(101L)
+                .companyId(1L)
                 .jobTitle("Staff Backend Engineer")
                 .status(ApplicationStatus.INTERVIEW)
                 .notes("Initial notes")
@@ -182,7 +237,7 @@ class HiringManagerControllerTest {
     @Test
     @DisplayName("GET /api/hiring-manager/applications/{id}/evaluations — Returns evaluations for application")
     void getApplicationEvaluations_Success() throws Exception {
-        JobApplication app = JobApplication.builder().id(101L).build();
+        JobApplication app = JobApplication.builder().id(101L).companyId(1L).build();
         Interview interview = Interview.builder().id(501L).application(app).build();
         InterviewEvaluation eval = InterviewEvaluation.builder()
                 .id(1L)

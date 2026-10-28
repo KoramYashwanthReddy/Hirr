@@ -371,6 +371,35 @@ test('Module 34 — Frontend API Migration & Compatibility Layer Test Suite', as
 
                 await jobsAdapter.publishJobForm(10, 5, 'V2 release');
                 assert.equal(capturedUrl, '/api/company/10/forms/5/publish');
+
+                // Centralized Job Management (Module 04)
+                await jobsAdapter.createJob({ title: 'Senior Lead' });
+                assert.equal(capturedUrl, '/api/v1/jobs/manage');
+                assert.equal(capturedMethod, 'POST');
+
+                await jobsAdapter.updateJob(101, { title: 'Principal Lead' });
+                assert.equal(capturedUrl, '/api/v1/jobs/manage/101');
+                assert.equal(capturedMethod, 'PUT');
+
+                await jobsAdapter.updateJobStatus(101, 'PUBLISHED');
+                assert.equal(capturedUrl, '/api/v1/jobs/manage/101/status');
+                assert.equal(capturedMethod, 'PATCH');
+
+                await jobsAdapter.getMyIndividualJobs(0, 10);
+                assert.equal(capturedUrl, '/api/v1/jobs/manage/mine');
+                assert.equal(capturedMethod, 'GET');
+
+                await jobsAdapter.getCompanyManagementJobs(10, 0, 10);
+                assert.equal(capturedUrl, '/api/v1/jobs/manage/company/10');
+                assert.equal(capturedMethod, 'GET');
+
+                await jobsAdapter.getJobManagementStats(10);
+                assert.equal(capturedUrl, '/api/v1/jobs/manage/stats');
+                assert.equal(capturedMethod, 'GET');
+
+                await jobsAdapter.deleteJob(101);
+                assert.equal(capturedUrl, '/api/v1/jobs/manage/101');
+                assert.equal(capturedMethod, 'DELETE');
             } finally {
                 httpClient.request = originalRequest;
             }

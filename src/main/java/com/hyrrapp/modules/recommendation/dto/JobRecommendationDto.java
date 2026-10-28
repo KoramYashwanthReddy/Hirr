@@ -37,7 +37,15 @@ public class JobRecommendationDto extends BaseRecommendationDto {
     @Builder.Default
     private List<String> matchedSkills = new ArrayList<>();
 
+    @Builder.Default
+    private List<String> reasonCodes = new ArrayList<>();
+
+    @Builder.Default
+    private List<String> reasonDescriptions = new ArrayList<>();
+
+    private String scoreInterpretation;
     private Boolean isSaved;
+    private Boolean isStarred;
     private Boolean hasApplied;
     private Integer openingsCount;
     private String applicationDeadline;

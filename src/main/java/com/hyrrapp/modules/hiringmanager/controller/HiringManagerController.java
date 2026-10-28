@@ -3,15 +3,28 @@ package com.hyrrapp.modules.hiringmanager.controller;
 import com.hyrrapp.common.api.ApiResponse;
 import com.hyrrapp.common.api.PageResponse;
 import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.common.exception.UnauthorizedException;
 import com.hyrrapp.modules.application.entity.ApplicationStatus;
 import com.hyrrapp.modules.application.entity.JobApplication;
 import com.hyrrapp.modules.application.repository.JobApplicationRepository;
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.repository.UserRepository;
 import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
+import com.hyrrapp.modules.company.service.CompanyAccessPolicyService;
+import com.hyrrapp.modules.hiringmanager.dto.*;
+import com.hyrrapp.modules.hiringmanager.service.JobRequisitionService;
 import com.hyrrapp.modules.interview.entity.InterviewEvaluation;
 import com.hyrrapp.modules.interview.repository.InterviewEvaluationRepository;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
+import com.hyrrapp.modules.superadmin.entity.Company;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
+import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
+import jakarta.validation.Valid;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -20,9 +33,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -32,61 +45,329 @@ import java.util.Map;
 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'HIRING_MANAGER')")
 public class HiringManagerController {
 
+    private final JobRequisitionService jobRequisitionService;
     private final JobPostingRepository jobPostingRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final InterviewRepository interviewRepository;
     private final InterviewEvaluationRepository interviewEvaluationRepository;
+    private final UserRepository userRepository;
+    private final CompanyRepository companyRepository;
+    private final CompanyMemberRepository companyMemberRepository;
+    private final CompanyAccessPolicyService companyAccessPolicyService;
     private final com.hyrrapp.config.redis.CacheInvalidationService cacheInvalidationService;
 
+    private Long resolveUserCompanyId(UserPrincipal userPrincipal, Long explicitCompanyId) {
+        if (userPrincipal == null) {
+            throw new UnauthorizedException("Authentication is required");
+        }
+        User user = userRepository.findByEmail(userPrincipal.getUsername())
+                .orElseThrow(() -> new UnauthorizedException("Authenticated user no longer exists"));
+        if (!user.isEnabled()) {
+            throw new UnauthorizedException("This account is not active");
+        }
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.SUPER_ADMIN) {
+            if (explicitCompanyId != null) {
+                return explicitCompanyId;
+            }
+            List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId());
+            if (!memberships.isEmpty() && memberships.get(0).getCompany() != null) {
+                return memberships.get(0).getCompany().getId();
+            }
+            return companyRepository.findAll().stream().map(Company::getId).findFirst()
+                    .orElseThrow(() -> new ResourceNotFoundException("No company found"));
+        }
+
+        List<CompanyMember> memberships = companyMemberRepository.findByUserId(user.getId()).stream()
+                .filter(m -> m.getStatus() == CompanyMemberStatus.ACTIVE)
+                .toList();
+        if (memberships.isEmpty()) {
+            throw new UnauthorizedException("Access denied: no active company membership found");
+        }
+        if (explicitCompanyId != null) {
+            boolean belongsToCompany = memberships.stream()
+                    .anyMatch(m -> m.getCompany() != null && m.getCompany().getId().equals(explicitCompanyId));
+            if (!belongsToCompany) {
+                throw new UnauthorizedException("Access denied: you do not have active membership in company " + explicitCompanyId);
+            }
+            return explicitCompanyId;
+        }
+
+        return memberships.get(0).getCompany().getId();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 1. DASHBOARD & POSITION OVERVIEWS
+    // ─────────────────────────────────────────────────────────────────────────
+
     @GetMapping("/dashboard")
-    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'hiringmanager:' + (#userPrincipal != null ? #userPrincipal.id : 0)")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getDashboard(@AuthenticationPrincipal UserPrincipal userPrincipal) {
-        long openPositions = jobPostingRepository.countByStatus("ACTIVE");
-        long pendingReviews = jobApplicationRepository.countByStatus(ApplicationStatus.SCREENING);
-        long totalInterviews = interviewRepository.count();
-        long totalCandidates = jobApplicationRepository.count();
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<RequisitionDashboardDto>> getDashboard(
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
-        Map<String, Long> pipeline = new HashMap<>();
-        pipeline.put("APPLIED", jobApplicationRepository.countByStatus(ApplicationStatus.APPLIED));
-        pipeline.put("SCREENING", pendingReviews);
-        pipeline.put("INTERVIEW", jobApplicationRepository.countByStatus(ApplicationStatus.INTERVIEW));
-        pipeline.put("OFFER", jobApplicationRepository.countByStatus(ApplicationStatus.OFFER));
-        pipeline.put("REJECTED", jobApplicationRepository.countByStatus(ApplicationStatus.REJECTED));
-        pipeline.put("WITHDRAWN", jobApplicationRepository.countByStatus(ApplicationStatus.WITHDRAWN));
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
 
-        Map<String, Object> stats = new HashMap<>();
-        stats.put("openPositions", openPositions);
-        stats.put("pendingReviews", pendingReviews);
-        stats.put("totalInterviews", totalInterviews);
-        stats.put("totalCandidates", totalCandidates);
-        stats.put("pipeline", pipeline);
-
+        Long hmId = userPrincipal != null ? userPrincipal.getId() : null;
+        RequisitionDashboardDto stats = jobRequisitionService.getDashboard(targetCompanyId, hmId, userPrincipal);
         return ResponseEntity.ok(ApiResponse.success("Hiring Manager dashboard stats retrieved successfully", stats));
     }
 
     @GetMapping("/positions")
+    @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<PageResponse<JobPosting>>> getOpenPositions(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) Long companyId,
+            @RequestParam(required = false) Boolean myOnly,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<JobPosting> jobs = jobPostingRepository.searchJobs(null, "ACTIVE", null, null, null, pageable);
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
+        Page<JobPosting> jobs = jobPostingRepository.searchCompanyJobs(
+                targetCompanyId, null, "ACTIVE", null, null, pageable);
+
         return ResponseEntity.ok(ApiResponse.success("Open positions retrieved successfully", PageResponse.of(jobs)));
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2. REQUISITIONS WORKSPACE & STATE MACHINE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @GetMapping("/requisitions")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<PageResponse<RequisitionResponse>>> getRequisitions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String query,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String department,
+            @RequestParam(required = false) String priority,
+            @RequestParam(required = false) Boolean myOnly,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
+        PageResponse<RequisitionResponse> response = jobRequisitionService.searchRequisitions(
+                targetCompanyId, userPrincipal.getId(), myOnly, query, status, department, priority, pageable, userPrincipal);
+
+        return ResponseEntity.ok(ApiResponse.success("Requisitions retrieved successfully", response));
+    }
+
+    @GetMapping("/requisitions/{id}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<RequisitionResponse>> getRequisitionById(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
+        RequisitionResponse response = jobRequisitionService.getRequisitionById(id, targetCompanyId, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Requisition details retrieved successfully", response));
+    }
+
+    @PostMapping("/requisitions")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> createRequisition(
+            @Valid @RequestBody RequisitionCreateRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, request.getCompanyId());
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "CREATE_JOB");
+        request.setCompanyId(targetCompanyId);
+
+        RequisitionResponse created = jobRequisitionService.createRequisition(request, targetCompanyId, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Job requisition draft created successfully", created));
+    }
+
+    @PutMapping("/requisitions/{id}")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> updateRequisition(
+            @PathVariable Long id,
+            @Valid @RequestBody RequisitionUpdateRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        RequisitionResponse updated = jobRequisitionService.updateDraftRequisition(id, request, targetCompanyId, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Requisition draft updated successfully", updated));
+    }
+
+    @PostMapping("/requisitions/{id}/submit")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> submitRequisition(
+            @PathVariable Long id,
+            @RequestBody(required = false) RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        Long version = request != null ? request.getVersion() : null;
+        RequisitionResponse submitted = jobRequisitionService.submitRequisition(id, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Requisition submitted for approval successfully", submitted));
+    }
+
+    @PostMapping("/requisitions/{id}/resubmit")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> resubmitRequisition(
+            @PathVariable Long id,
+            @RequestBody(required = false) RequisitionUpdateRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        RequisitionResponse resubmitted = jobRequisitionService.resubmitRequisition(id, request, targetCompanyId, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Requisition resubmitted successfully", resubmitted));
+    }
+
+    @PostMapping("/requisitions/{id}/review")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> startReview(
+            @PathVariable Long id,
+            @RequestBody(required = false) RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        Long version = request != null ? request.getVersion() : null;
+        RequisitionResponse reviewed = jobRequisitionService.startReview(id, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Requisition review commenced successfully", reviewed));
+    }
+
+    @PostMapping("/requisitions/{id}/approve")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> approveRequisition(
+            @PathVariable Long id,
+            @RequestBody(required = false) RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        String notes = request != null ? request.getNotes() : null;
+        Long version = request != null ? request.getVersion() : null;
+        RequisitionResponse approved = jobRequisitionService.approveRequisition(id, notes, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Requisition approved successfully", approved));
+    }
+
+    @PostMapping("/requisitions/{id}/reject")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> rejectRequisition(
+            @PathVariable Long id,
+            @Valid @RequestBody RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        String reason = request != null ? (request.getReason() != null ? request.getReason() : request.getNotes()) : null;
+        Long version = request != null ? request.getVersion() : null;
+        RequisitionResponse rejected = jobRequisitionService.rejectRequisition(id, reason, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Requisition rejected", rejected));
+    }
+
+    @PostMapping("/requisitions/{id}/request-changes")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> requestChanges(
+            @PathVariable Long id,
+            @Valid @RequestBody RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        String feedback = request != null ? (request.getFeedback() != null ? request.getFeedback() : request.getNotes()) : null;
+        Long version = request != null ? request.getVersion() : null;
+        RequisitionResponse updated = jobRequisitionService.requestChanges(id, feedback, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Requisition returned for changes", updated));
+    }
+
+    @PostMapping("/requisitions/{id}/cancel")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> cancelRequisition(
+            @PathVariable Long id,
+            @RequestBody(required = false) RequisitionDecisionRequest request,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
+
+        String reason = request != null ? (request.getReason() != null ? request.getReason() : request.getNotes()) : null;
+        Long version = request != null ? request.getVersion() : null;
+        RequisitionResponse cancelled = jobRequisitionService.cancelRequisition(id, reason, targetCompanyId, userPrincipal, version);
+        return ResponseEntity.ok(ApiResponse.success("Requisition cancelled successfully", cancelled));
+    }
+
+    @PostMapping("/requisitions/{id}/convert-job")
+    @Transactional
+    public ResponseEntity<ApiResponse<RequisitionResponse>> convertToJobPosting(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "false") Boolean publishImmediately,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "CREATE_JOB");
+
+        RequisitionResponse converted = jobRequisitionService.convertToJobPosting(id, targetCompanyId, userPrincipal, publishImmediately);
+        return ResponseEntity.ok(ApiResponse.success("Approved requisition converted into canonical job posting successfully", converted));
+    }
+
+    @GetMapping("/requisitions/{id}/activity")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<RequisitionAuditDto>>> getRequisitionAudits(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
+        List<RequisitionAuditDto> audits = jobRequisitionService.getRequisitionAudits(id, targetCompanyId, userPrincipal);
+        return ResponseEntity.ok(ApiResponse.success("Requisition audit timeline retrieved successfully", audits));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 3. CANDIDATE APPLICATION & INTERVIEW DECISIONS (COMPANY-SCOPED)
+    // ─────────────────────────────────────────────────────────────────────────
+
     @GetMapping("/applications")
+    @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<PageResponse<JobApplication>>> getApplications(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) ApplicationStatus status) {
+            @RequestParam(required = false) ApplicationStatus status,
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, companyId);
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
+
         Page<JobApplication> apps;
         if (status != null) {
-            apps = jobApplicationRepository.findAll(
-                    (root, query, cb) -> cb.equal(root.get("status"), status),
-                    pageable
-            );
+            apps = jobApplicationRepository.findByCompanyIdAndStatus(targetCompanyId, status, pageable);
         } else {
-            apps = jobApplicationRepository.findAll(pageable);
+            apps = jobApplicationRepository.findByCompanyId(targetCompanyId, pageable);
         }
         return ResponseEntity.ok(ApiResponse.success("Applications for review retrieved successfully", PageResponse.of(apps)));
     }
@@ -98,12 +379,17 @@ public class HiringManagerController {
     }
 
     @PutMapping("/applications/{id}/decision")
+    @Transactional
     public ResponseEntity<ApiResponse<JobApplication>> makeHiringDecision(
             @PathVariable Long id,
-            @RequestBody DecisionRequest request) {
+            @RequestBody DecisionRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
         JobApplication application = jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found with id: " + id));
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, application.getCompanyId());
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "UPDATE_JOB");
 
         application.setStatus(request.getStatus());
         if (request.getFeedback() != null && !request.getFeedback().isBlank()) {
@@ -118,9 +404,16 @@ public class HiringManagerController {
     }
 
     @GetMapping("/applications/{id}/evaluations")
-    public ResponseEntity<ApiResponse<List<InterviewEvaluation>>> getApplicationEvaluations(@PathVariable Long id) {
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<InterviewEvaluation>>> getApplicationEvaluations(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
         JobApplication application = jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found with id: " + id));
+
+        Long targetCompanyId = resolveUserCompanyId(userPrincipal, application.getCompanyId());
+        companyAccessPolicyService.enforceRecruitmentAccess(targetCompanyId, userPrincipal.getUsername(), "VIEW_JOBS");
 
         List<InterviewEvaluation> evaluations = interviewEvaluationRepository.findAll().stream()
                 .filter(eval -> eval.getInterview() != null && eval.getInterview().getApplication().getId().equals(id))

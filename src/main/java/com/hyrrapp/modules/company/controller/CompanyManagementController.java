@@ -23,8 +23,17 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import com.hyrrapp.common.api.PageResponse;
+import com.hyrrapp.modules.interview.dto.InterviewResponse;
+import com.hyrrapp.modules.interview.entity.Interview;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
@@ -649,5 +658,74 @@ public class CompanyManagementController {
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
         CompanyProfileResponse profile = companyProfileService.updateCompanyProfile(companyId, req, userPrincipal);
         return ResponseEntity.ok(ApiResponse.success("Company profile updated successfully", profile));
+    }
+
+    @GetMapping({"/interviews", "/{companyId}/interviews"})
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<PageResponse<InterviewResponse>>> getCompanyInterviews(
+            @PathVariable(required = false) String companyId,
+            @RequestParam(required = false) Long queryCompanyId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        String cid = (companyId != null && !companyId.isBlank()) ? companyId : (queryCompanyId != null ? queryCompanyId.toString() : null);
+        Long targetCompanyId = resolveCompanyId(userPrincipal, cid);
+        PageRequest pageable = PageRequest.of(page, Math.max(1, size), Sort.by(Sort.Direction.DESC, "scheduledAt"));
+        Page<Interview> pageResult = interviewRepository.findByApplicationCompanyId(targetCompanyId, pageable);
+
+        List<InterviewResponse> dtoList = pageResult.getContent().stream()
+                .map(InterviewResponse::fromEntity)
+                .toList();
+        Page<InterviewResponse> dtoPage = new PageImpl<>(dtoList, pageable, pageResult.getTotalElements());
+        return ResponseEntity.ok(ApiResponse.success("Interviews retrieved successfully", PageResponse.of(dtoPage)));
+    }
+
+    @GetMapping({"/interviews/stats", "/{companyId}/interviews/stats"})
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getCompanyInterviewStats(
+            @PathVariable(required = false) String companyId,
+            @RequestParam(required = false) Long queryCompanyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        String cid = (companyId != null && !companyId.isBlank()) ? companyId : (queryCompanyId != null ? queryCompanyId.toString() : null);
+        Long targetCompanyId = resolveCompanyId(userPrincipal, cid);
+        long total = interviewRepository.countByCompanyId(targetCompanyId);
+
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("totalInterviews", total);
+        stats.put("companyId", targetCompanyId);
+        return ResponseEntity.ok(ApiResponse.success("Interview stats retrieved successfully", stats));
+    }
+
+    private Long resolveCompanyId(UserPrincipal userPrincipal, String explicitCompanyId) {
+        if (explicitCompanyId != null && !explicitCompanyId.isBlank()
+                && !"null".equalsIgnoreCase(explicitCompanyId)
+                && !"undefined".equalsIgnoreCase(explicitCompanyId)) {
+            try {
+                return Long.parseLong(explicitCompanyId.trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (userPrincipal != null) {
+            User user = userRepository.findById(userPrincipal.getId()).orElse(null);
+            if (user != null) {
+                try {
+                    CompanyActiveContextResponse context = companyContextService.getActiveCompanyContext(user);
+                    if (context != null && context.getCompanyId() != null) {
+                        return context.getCompanyId();
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            List<CompanyMember> memberships = companyMemberRepository.findByUserId(userPrincipal.getId());
+            Optional<CompanyMember> active = memberships.stream()
+                    .filter(m -> m.getStatus() == com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE)
+                    .findFirst();
+            if (active.isPresent() && active.get().getCompany() != null) {
+                return active.get().getCompany().getId();
+            }
+        }
+        return companyRepository.findAll().stream().map(Company::getId).findFirst().orElse(1L);
     }
 }

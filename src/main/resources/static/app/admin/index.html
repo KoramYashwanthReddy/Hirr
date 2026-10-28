@@ -63,6 +63,7 @@
     <link rel="stylesheet" href="/app/admin/settings/style.css">
     <link rel="stylesheet" href="/app/admin/audit-logs/style.css">
     <link rel="stylesheet" href="/app/admin/api-docs/style.css">
+    <link rel="stylesheet" href="/app/admin/jobs/jobs.css">
     <link rel="stylesheet" href="/css/calendar/shared-calendar.css">
 
     <!-- Chart.js for Enterprise Admin Analytics -->
@@ -103,6 +104,7 @@
                 'dashboard': function() { if (typeof window.ensureDashboardViewLoaded === 'function') window.ensureDashboardViewLoaded(); else if (typeof window.loadDashboardData === 'function') window.loadDashboardData(); },
                 'users': function() { if (typeof window.ensureUsersViewLoaded === 'function') window.ensureUsersViewLoaded(); else if (typeof window.loadUsersView === 'function') window.loadUsersView(); },
                 'companies': function() { if (typeof window.ensureCompaniesViewLoaded === 'function') { window.ensureCompaniesViewLoaded(); } if (typeof window.loadCompaniesView === 'function') { window.loadCompaniesView(); } },
+                'jobs': function() { if (typeof window.ensureJobsViewLoaded === 'function') window.ensureJobsViewLoaded(); else if (typeof window.loadAdminJobsView === 'function') window.loadAdminJobsView(); },
                 'applications': function() { if (typeof window.ensureApplicationsViewLoaded === 'function') window.ensureApplicationsViewLoaded(); else if (typeof window.loadApplicationsView === 'function') window.loadApplicationsView(); },
                 'interviews': function() { if (typeof window.ensureInterviewsViewLoaded === 'function') window.ensureInterviewsViewLoaded(); else if (typeof window.loadInterviewsView === 'function') window.loadInterviewsView(); },
                 'calendar': function() { if (typeof window.ensureCalendarViewLoaded === 'function') window.ensureCalendarViewLoaded(); },
@@ -171,6 +173,7 @@
                 <div class="admin-view active" id="view-dashboard"></div>
                 <div class="admin-view" id="view-users"></div>
                 <div class="admin-view" id="view-companies" style="min-height: auto !important; padding-bottom: 32px;"></div>
+                <div class="admin-view" id="view-jobs"></div>
                 <div class="admin-view" id="view-applications"></div>
                 <div class="admin-view" id="view-interviews"></div>
                 <div class="admin-view" id="view-calendar"></div>

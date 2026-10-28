@@ -20,6 +20,15 @@ import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSeriali
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
+import io.lettuce.core.ClientOptions;
+import io.lettuce.core.SocketOptions;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.data.redis.connection.RedisPassword;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -34,6 +43,52 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 public class RedisConfig implements CachingConfigurer {
 
     private final RedisProperties redisProperties;
+
+    @Bean
+    @ConditionalOnMissingBean(RedisConnectionFactory.class)
+    public LettuceConnectionFactory redisConnectionFactory(
+            @Value("${spring.data.redis.host:${app.redis.host:localhost}}") String host,
+            @Value("${spring.data.redis.port:${app.redis.port:6379}}") int port,
+            @Value("${spring.data.redis.password:${app.redis.password:}}") String password,
+            @Value("${spring.data.redis.database:${app.redis.database:0}}") int database,
+            @Value("${spring.data.redis.timeout:2000ms}") Duration timeout,
+            @Value("${spring.data.redis.ssl.enabled:${app.redis.ssl:false}}") boolean sslEnabled) {
+
+        RedisStandaloneConfiguration serverConfig = new RedisStandaloneConfiguration(host, port);
+        serverConfig.setDatabase(database);
+        if (password != null && !password.isBlank()) {
+            serverConfig.setPassword(RedisPassword.of(password));
+        }
+
+        Duration safeTimeout = timeout != null ? timeout : Duration.ofMillis(2000);
+
+        SocketOptions socketOptions = SocketOptions.builder()
+                .connectTimeout(safeTimeout)
+                .keepAlive(true)
+                .build();
+
+        ClientOptions clientOptions = ClientOptions.builder()
+                .socketOptions(socketOptions)
+                .autoReconnect(true)
+                .disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS)
+                .build();
+
+        LettuceClientConfiguration.LettuceClientConfigurationBuilder clientConfigBuilder = LettuceClientConfiguration.builder()
+                .commandTimeout(safeTimeout)
+                .clientOptions(clientOptions);
+
+        if (sslEnabled) {
+            clientConfigBuilder.useSsl();
+        }
+
+        LettuceConnectionFactory factory = new LettuceConnectionFactory(serverConfig, clientConfigBuilder.build());
+        factory.setValidateConnection(false); // Do not crash startup if Redis is temporarily unreachable
+        factory.afterPropertiesSet();
+
+        log.info("Initialized resilient LettuceConnectionFactory connecting to {}:{} (db: {}, timeout: {}ms, ssl: {})",
+                host, port, database, safeTimeout.toMillis(), sslEnabled);
+        return factory;
+    }
 
     @Bean
     public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory connectionFactory, ObjectMapper objectMapper) {

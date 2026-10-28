@@ -6,7 +6,10 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import com.hyrrapp.modules.jobs.form.dto.JobFormFieldDto;
 
 /**
  * Standardized Canonical Response DTO for recruitment job postings across all workspaces.
@@ -24,6 +27,8 @@ public class JobResponse {
 
     private Long companyId;
 
+    private Long userId;
+
     private String company;
 
     private String companyDomain;
@@ -34,7 +39,13 @@ public class JobResponse {
 
     private String department;
 
+    private Long categoryId;
+
+    private String categoryName;
+
     private String location;
+
+    private Long locationId;
 
     private String workMode;
 
@@ -46,9 +57,17 @@ public class JobResponse {
 
     private String currency;
 
-    private Double salaryMin;
+    private BigDecimal salaryMin;
 
-    private Double salaryMax;
+    private BigDecimal salaryMax;
+
+    private String payPeriod;
+
+    private String compensationType;
+
+    private Boolean isSalaryNegotiable;
+
+    private Boolean isSalaryDisclosed;
 
     private String status;
 
@@ -60,11 +79,41 @@ public class JobResponse {
 
     private Integer savedCount;
 
+    private Long assignedRecruiterId;
+
+    private String assignedRecruiterName;
+
+    private Long assignedHiringManagerId;
+
+    private String assignedHiringManagerName;
+
     private String description;
 
     private String responsibilities;
 
     private String skills;
+
+    private String requiredSkills;
+
+    private String preferredSkills;
+
+    private String requiredQualifications;
+
+    private String preferredQualifications;
+
+    private Integer minExperienceYears;
+
+    private Integer maxExperienceYears;
+
+    private String experienceRangeFormatted;
+
+    private String educationRequirement;
+
+    private String certificationsRequirement;
+
+    private Boolean hasScreeningQuestions;
+
+    private List<JobFormFieldDto> screeningQuestions;
 
     private String requirements;
 
@@ -85,6 +134,34 @@ public class JobResponse {
     private Integer formVersion;
 
     private Long version;
+
+    private LocalDateTime publishedAt;
+
+    private LocalDateTime expiresAt;
+
+    private LocalDateTime scheduledPublishAt;
+
+    private LocalDateTime closedAt;
+
+    private String closeReason;
+
+    private LocalDateTime pausedAt;
+
+    private String approvalStatus;
+
+    private String approvalNotes;
+
+    private String approvedBy;
+
+    private LocalDateTime approvedAt;
+
+    private Boolean isFeatured;
+
+    private String promotionTier;
+
+    private LocalDateTime promotionExpiresAt;
+
+    private Boolean hasActivePromotion;
 
     private LocalDateTime createdAt;
 

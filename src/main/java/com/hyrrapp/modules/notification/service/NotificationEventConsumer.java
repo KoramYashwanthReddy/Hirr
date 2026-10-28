@@ -65,6 +65,12 @@ public class NotificationEventConsumer {
         return switch (eventType) {
             case APPLICATION_CREATED, APPLICATION_SUBMITTED -> NotificationType.APPLICATION_CREATED;
             case APPLICATION_STATUS_CHANGED, STAGE_CHANGED -> NotificationType.APPLICATION_STATUS_CHANGED;
+            case APPLICATION_WITHDRAWN -> NotificationType.APPLICATION_WITHDRAWN;
+            case RECRUITER_ASSIGNED -> NotificationType.RECRUITER_ASSIGNED;
+            case JOB_POSTING_PUBLISHED -> NotificationType.JOB_PUBLISHED;
+            case JOB_POSTING_CLOSED -> NotificationType.JOB_EXPIRED;
+            case JOB_POSTING_EXPIRING_SOON -> NotificationType.JOB_CLOSING_SOON;
+            case JOB_ALERT_MATCHES_FOUND -> NotificationType.JOB_ALERT;
             case INTERVIEW_CREATED -> NotificationType.INTERVIEW_CREATED;
             case INTERVIEW_RESCHEDULED -> NotificationType.INTERVIEW_RESCHEDULED;
             case INTERVIEW_CANCELLED -> NotificationType.INTERVIEW_CANCELLED;
@@ -90,11 +96,13 @@ public class NotificationEventConsumer {
     private RelatedResourceType resolveResourceType(String aggregateType) {
         if (aggregateType == null) return RelatedResourceType.APPLICATION;
         String upper = aggregateType.toUpperCase();
+        if (upper.contains("ALERT")) return RelatedResourceType.JOB_ALERT;
+        if (upper.contains("APPLICATION")) return RelatedResourceType.APPLICATION;
+        if (upper.contains("JOB")) return RelatedResourceType.JOB;
         if (upper.contains("CALENDAR")) return RelatedResourceType.CALENDAR_EVENT;
         if (upper.contains("INTERVIEW")) return RelatedResourceType.INTERVIEW;
         if (upper.contains("VERIFICATION")) return RelatedResourceType.VERIFICATION_CASE;
         if (upper.contains("PROFILE")) return RelatedResourceType.NETWORK_PROFILE;
-        if (upper.contains("APPLICATION")) return RelatedResourceType.APPLICATION;
         return RelatedResourceType.GENERAL;
     }
 
@@ -106,6 +114,12 @@ public class NotificationEventConsumer {
         return switch (type) {
             case APPLICATION_CREATED -> "Application Submitted Successfully";
             case APPLICATION_STATUS_CHANGED -> "Application Status Updated";
+            case APPLICATION_WITHDRAWN -> "Application Withdrawn";
+            case RECRUITER_ASSIGNED -> "Candidate Assigned to Recruiter";
+            case JOB_PUBLISHED -> "Job Posting Published";
+            case JOB_CLOSING_SOON -> "Job Posting Closing Soon";
+            case JOB_EXPIRED -> "Job Posting Expired";
+            case JOB_ALERT -> "New Matching Jobs Found";
             case INTERVIEW_CREATED -> "New Interview Scheduled";
             case INTERVIEW_RESCHEDULED -> "Interview Rescheduled";
             case INTERVIEW_CANCELLED -> "Interview Cancelled";
@@ -133,6 +147,12 @@ public class NotificationEventConsumer {
         return switch (type) {
             case APPLICATION_CREATED -> String.format("Your application for %s at %s has been received.", position, company);
             case APPLICATION_STATUS_CHANGED -> String.format("Your application for %s at %s has moved to status: %s.", position, company, status);
+            case APPLICATION_WITHDRAWN -> String.format("The application for %s at %s has been withdrawn.", position, company);
+            case RECRUITER_ASSIGNED -> String.format("You have been assigned as the recruiter for candidate %s (%s).", payload.getOrDefault("candidateName", "Candidate"), position);
+            case JOB_PUBLISHED -> String.format("Your job posting for %s is now live and accepting applications.", position);
+            case JOB_CLOSING_SOON -> String.format("Your job posting for %s is approaching its closing date.", position);
+            case JOB_EXPIRED -> String.format("Your job posting for %s has reached its expiration date and is now closed.", position);
+            case JOB_ALERT -> String.format("We found %s new matching job(s) for your job alert '%s'.", payload.getOrDefault("matchCount", "several"), payload.getOrDefault("alertTitle", "Job Alert"));
             case INTERVIEW_CREATED -> String.format("An interview has been scheduled for %s at %s.", position, company);
             case INTERVIEW_RESCHEDULED -> String.format("Your interview for %s at %s has been rescheduled.", position, company);
             case INTERVIEW_CANCELLED -> String.format("Your interview for %s at %s has been cancelled.", position, company);

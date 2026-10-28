@@ -117,6 +117,7 @@ public class SecurityConfig {
                                 "/api/v1/integrations/docs/**",
                                 "/api/v1/integrations/portal/**",
                                 "/api/skills/**",
+                                "/api/v1/reference-data/**",
                                 "/api/v1/search/**",
                                 "/ws/**",
                                 "/error",
@@ -150,12 +151,20 @@ public class SecurityConfig {
                                 "/api/v1/jobs/search",
                                 "/api/v1/jobs/search/**",
                                 "/api/v1/jobs/{id:[0-9]+}",
+                                "/api/v1/jobs/{id:[0-9]+}/details",
+                                "/api/v1/jobs/syndication/feed.xml",
+                                "/api/v1/jobs/syndication/jobs.json",
                                 "/api/jobs",
                                 "/api/jobs/search",
                                 "/api/jobs/search/**",
                                 "/api/jobs/top-companies",
                                 "/api/jobs/stats",
-                                "/api/jobs/{id:[0-9]+}"
+                                "/api/jobs/{id:[0-9]+}",
+                                "/api/jobs/{id:[0-9]+}/details",
+                                "/jobs/**",
+                                "/sitemap.xml",
+                                "/sitemap-jobs.xml",
+                                "/robots.txt"
                         ).permitAll()
                         .requestMatchers("/internal/**").hasRole("INTERNAL_SERVICE")
                         .requestMatchers("/api/v1/gateway/routes").hasAnyRole("ADMIN", "SUPER_ADMIN")

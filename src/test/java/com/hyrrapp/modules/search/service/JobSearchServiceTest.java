@@ -146,7 +146,6 @@ class JobSearchServiceTest {
     void testUnsaveJob() {
         UserSavedJob saved = UserSavedJob.builder().id(10L).userId(100L).jobId(1L).build();
         when(userSavedJobRepository.findByUserIdAndJobId(100L, 1L)).thenReturn(Optional.of(saved));
-        when(jobPostingRepository.findById(1L)).thenReturn(Optional.of(sampleJob1));
 
         boolean result = jobSearchService.unsaveJob(1L, 100L);
 

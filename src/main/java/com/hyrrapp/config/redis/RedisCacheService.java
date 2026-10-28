@@ -46,74 +46,126 @@ public class RedisCacheService implements CacheService {
     private final StringRedisTemplate stringRedisTemplate;
     private final RedisProperties redisProperties;
 
+    private final java.util.concurrent.atomic.AtomicLong lastFailureLogEpochMs = new java.util.concurrent.atomic.AtomicLong(0);
+    private volatile boolean circuitOpen = false;
+    private volatile long circuitOpenUntilEpochMs = 0L;
+    private static final long CIRCUIT_COOLDOWN_MS = 10_000L;
+    private static final long LOG_THROTTLE_MS = 30_000L;
+
     public RedisCacheService(ObjectProvider<RedisTemplate<String, Object>> redisTemplateProvider,
                              ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider,
                              RedisProperties redisProperties) {
-        this.redisTemplate = redisTemplateProvider.getIfAvailable();
-        this.stringRedisTemplate = stringRedisTemplateProvider.getIfAvailable();
+        this.redisTemplate = redisTemplateProvider != null ? redisTemplateProvider.getIfAvailable() : null;
+        this.stringRedisTemplate = stringRedisTemplateProvider != null ? stringRedisTemplateProvider.getIfAvailable() : null;
         this.redisProperties = redisProperties;
-        log.info("Redis integration is enabled (app.redis.enabled=true). Initialized RedisCacheService with atomic Lua scripts and non-blocking SCAN.");
+        log.info("Redis integration is enabled (app.redis.enabled=true). Initialized RedisCacheService with atomic Lua scripts, non-blocking SCAN, and circuit breaker.");
+    }
+
+    public RedisCacheService(RedisTemplate<String, Object> redisTemplate,
+                             StringRedisTemplate stringRedisTemplate,
+                             RedisProperties redisProperties) {
+        this.redisTemplate = redisTemplate;
+        this.stringRedisTemplate = stringRedisTemplate;
+        this.redisProperties = redisProperties != null ? redisProperties : new RedisProperties();
+    }
+
+    private boolean isHealthy() {
+        if (!isOperational()) return false;
+        if (circuitOpen) {
+            long now = System.currentTimeMillis();
+            if (now < circuitOpenUntilEpochMs) {
+                return false; // Fast-fail immediately in 0ms without thread stalling
+            }
+            // Cooldown passed: allow single probe attempt
+            circuitOpen = false;
+        }
+        return true;
+    }
+
+    private void handleFailure(String operation, String key, Exception ex) {
+        circuitOpen = true;
+        circuitOpenUntilEpochMs = System.currentTimeMillis() + CIRCUIT_COOLDOWN_MS;
+        long now = System.currentTimeMillis();
+        long last = lastFailureLogEpochMs.get();
+        if (now - last > LOG_THROTTLE_MS) {
+            if (lastFailureLogEpochMs.compareAndSet(last, now)) {
+                log.warn("{} failed for key [{}]: {} (degraded mode active; further warnings suppressed for 30s)",
+                        operation, key, ex.getMessage());
+            }
+        }
+    }
+
+    private void recordSuccess() {
+        if (circuitOpen) {
+            circuitOpen = false;
+            log.info("Redis connectivity restored. Resumed normal operational caching.");
+        }
     }
 
     @Override
     public boolean set(String key, Object value, long timeoutSeconds) {
-        if (!isOperational() || redisTemplate == null) return false;
+        if (!isHealthy() || redisTemplate == null) return false;
         try {
             redisTemplate.opsForValue().set(key, value, Duration.ofSeconds(timeoutSeconds));
+            recordSuccess();
             return true;
         } catch (Exception ex) {
-            log.warn("Redis SET failed for key [{}]: {}", key, ex.getMessage());
+            handleFailure("Redis SET", key, ex);
             return false;
         }
     }
 
     @Override
     public boolean setString(String key, String value, long timeoutSeconds) {
-        if (!isOperational() || stringRedisTemplate == null) return false;
+        if (!isHealthy() || stringRedisTemplate == null) return false;
         try {
             stringRedisTemplate.opsForValue().set(key, value, Duration.ofSeconds(timeoutSeconds));
+            recordSuccess();
             return true;
         } catch (Exception ex) {
-            log.warn("Redis setString failed for key [{}]: {}", key, ex.getMessage());
+            handleFailure("Redis setString", key, ex);
             return false;
         }
     }
 
     @Override
     public <T> Optional<T> get(String key, Class<T> type) {
-        if (!isOperational() || redisTemplate == null) return Optional.empty();
+        if (!isHealthy() || redisTemplate == null) return Optional.empty();
         try {
             Object obj = redisTemplate.opsForValue().get(key);
+            recordSuccess();
             if (obj != null && type.isInstance(obj)) {
                 return Optional.of(type.cast(obj));
             }
         } catch (Exception ex) {
-            log.warn("Redis GET failed for key [{}]: {}", key, ex.getMessage());
+            handleFailure("Redis GET", key, ex);
         }
         return Optional.empty();
     }
 
     @Override
     public Optional<String> getString(String key) {
-        if (!isOperational() || stringRedisTemplate == null) return Optional.empty();
+        if (!isHealthy() || stringRedisTemplate == null) return Optional.empty();
         try {
             String val = stringRedisTemplate.opsForValue().get(key);
+            recordSuccess();
             return Optional.ofNullable(val);
         } catch (Exception ex) {
-            log.warn("Redis getString failed for key [{}]: {}", key, ex.getMessage());
+            handleFailure("Redis getString", key, ex);
             return Optional.empty();
         }
     }
 
     @Override
     public boolean delete(String key) {
-        if (!isOperational()) return false;
+        if (!isHealthy()) return false;
         try {
             if (redisTemplate != null) redisTemplate.delete(key);
             if (stringRedisTemplate != null) stringRedisTemplate.delete(key);
+            recordSuccess();
             return true;
         } catch (Exception ex) {
-            log.warn("Redis DELETE failed for key [{}]: {}", key, ex.getMessage());
+            handleFailure("Redis DELETE", key, ex);
             return false;
         }
     }
@@ -124,7 +176,7 @@ public class RedisCacheService implements CacheService {
      */
     @Override
     public void deletePattern(String pattern) {
-        if (!isOperational() || stringRedisTemplate == null) return;
+        if (!isHealthy() || stringRedisTemplate == null) return;
         try {
             ScanOptions options = ScanOptions.scanOptions().match(pattern).count(100).build();
             try (Cursor<String> cursor = stringRedisTemplate.scan(options)) {
@@ -148,8 +200,9 @@ public class RedisCacheService implements CacheService {
                     }
                 }
             }
+            recordSuccess();
         } catch (Exception ex) {
-            log.warn("Redis deletePattern failed for pattern [{}]: {}", pattern, ex.getMessage());
+            handleFailure("Redis deletePattern", pattern, ex);
         }
     }
 
@@ -159,33 +212,38 @@ public class RedisCacheService implements CacheService {
      */
     @Override
     public Long increment(String key, long delta, long ttlSeconds) {
-        if (!isOperational() || stringRedisTemplate == null) return null;
+        if (!isHealthy() || stringRedisTemplate == null) return null;
         try {
+            Long result;
             if (ttlSeconds > 0) {
-                return stringRedisTemplate.execute(
+                result = stringRedisTemplate.execute(
                         INCR_EXPIRE_SCRIPT,
                         Collections.singletonList(key),
                         String.valueOf(delta),
                         String.valueOf(ttlSeconds)
                 );
             } else {
-                return stringRedisTemplate.opsForValue().increment(key, delta);
+                result = stringRedisTemplate.opsForValue().increment(key, delta);
             }
+            recordSuccess();
+            return result;
         } catch (Exception ex) {
-            log.warn("Redis atomic INCR failed for key [{}]: {}", key, ex.getMessage());
+            handleFailure("Redis atomic INCR", key, ex);
             return null;
         }
     }
 
     @Override
     public boolean hasKey(String key) {
-        if (!isOperational() || stringRedisTemplate == null) {
+        if (!isHealthy() || stringRedisTemplate == null) {
             throw new IllegalStateException("Redis is unavailable for security-state lookup");
         }
         try {
-            return Boolean.TRUE.equals(stringRedisTemplate.hasKey(key));
+            boolean exists = Boolean.TRUE.equals(stringRedisTemplate.hasKey(key));
+            recordSuccess();
+            return exists;
         } catch (Exception ex) {
-            log.warn("Redis HASKEY failed for key [{}]: {}", key, ex.getMessage());
+            handleFailure("Redis HASKEY", key, ex);
             throw new IllegalStateException("Redis security-state lookup failed", ex);
         }
     }
@@ -197,11 +255,17 @@ public class RedisCacheService implements CacheService {
 
     public boolean isRedisAvailable() {
         if (!isOperational() || stringRedisTemplate == null) return false;
+        if (circuitOpen && System.currentTimeMillis() < circuitOpenUntilEpochMs) {
+            return false;
+        }
         try {
             if (stringRedisTemplate.getConnectionFactory() == null) return false;
             String ping = stringRedisTemplate.getConnectionFactory().getConnection().ping();
-            return "PONG".equalsIgnoreCase(ping);
+            boolean ok = "PONG".equalsIgnoreCase(ping);
+            if (ok) recordSuccess();
+            return ok;
         } catch (Exception ex) {
+            handleFailure("Redis PING", "healthcheck", ex);
             return false;
         }
     }

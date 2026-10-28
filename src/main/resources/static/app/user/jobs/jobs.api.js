@@ -2,30 +2,70 @@ import { apiClient } from '/js/core/api-client.js';
 
 export const jobsApi = {
     async searchJobs(query = '', location = '', page = 0, size = 50, filters = {}) {
-        let url = `/api/v1/jobs?page=${page}&size=${size}`;
+        const params = new URLSearchParams();
         if (typeof query === 'object' && query !== null) {
             const p = query;
-            url = `/api/v1/jobs?page=${p.page || 0}&size=${p.size || size}`;
-            if (p.query || p.q) url += `&q=${encodeURIComponent(p.query || p.q)}`;
-            if (p.location) url += `&location=${encodeURIComponent(p.location)}`;
-            if (p.workplace && Array.isArray(p.workplace)) p.workplace.forEach(w => url += `&workplace=${encodeURIComponent(w)}`);
-            else if (p.workplace || p.workMode) url += `&workMode=${encodeURIComponent(p.workplace || p.workMode)}`;
-            if (p.experienceLevel) url += `&experienceLevel=${encodeURIComponent(p.experienceLevel)}`;
-            if (p.employmentType) url += `&employmentType=${encodeURIComponent(p.employmentType)}`;
-            if (p.sort) url += `&sort=${encodeURIComponent(p.sort)}`;
-            if (p.under10Applicants) url += `&under10Applicants=true`;
-            return await apiClient.request(url, { method: 'GET' });
+            params.set('page', p.page !== undefined ? p.page : 0);
+            params.set('size', p.size !== undefined ? p.size : size);
+            if (p.query || p.q) params.set('q', p.query || p.q);
+            if (p.location) params.set('location', p.location);
+            if (p.locationId) params.set('locationId', p.locationId);
+            if (p.categoryId) params.set('categoryId', p.categoryId);
+            if (p.categorySlug) params.set('categorySlug', p.categorySlug);
+            if (p.workplace && Array.isArray(p.workplace)) p.workplace.forEach(w => params.append('workplace', w));
+            else if (p.workplace || p.workMode) params.set('workMode', p.workplace || p.workMode);
+            if (p.experienceLevel) params.set('experienceLevel', p.experienceLevel);
+            if (p.minExperience !== undefined) params.set('minExperience', p.minExperience);
+            if (p.maxExperience !== undefined) params.set('maxExperience', p.maxExperience);
+            if (p.educationLevel) params.set('educationLevel', p.educationLevel);
+            if (p.employmentType) params.set('employmentType', p.employmentType);
+            if (p.skills) params.set('skills', Array.isArray(p.skills) ? p.skills.join(',') : p.skills);
+            if (p.skillIds) params.set('skillIds', Array.isArray(p.skillIds) ? p.skillIds.join(',') : p.skillIds);
+            if (p.company) params.set('company', p.company);
+            if (p.companyId) params.set('companyId', p.companyId);
+            if (p.minSalary !== undefined || p.salaryMin !== undefined) params.set('minSalary', p.minSalary !== undefined ? p.minSalary : p.salaryMin);
+            if (p.maxSalary !== undefined || p.salaryMax !== undefined) params.set('maxSalary', p.maxSalary !== undefined ? p.maxSalary : p.salaryMax);
+            if (p.currency) params.set('currency', p.currency);
+            if (p.payPeriod) params.set('payPeriod', p.payPeriod);
+            if (p.postedWithin) params.set('postedWithin', p.postedWithin);
+            if (p.sort || p.sortBy) params.set('sort', p.sort || p.sortBy);
+            if (p.sortBy) params.set('sortBy', p.sortBy);
+            if (p.sortDirection) params.set('sortDirection', p.sortDirection);
+            if (p.under10Applicants) params.set('under10Applicants', 'true');
+            if (p.easyApply) params.set('easyApply', 'true');
+            if (p.isFeatured !== undefined) params.set('isFeatured', String(p.isFeatured));
+            return await apiClient.request(`/api/v1/jobs?${params.toString()}`, { method: 'GET' });
         }
-        if (query) url += `&q=${encodeURIComponent(query)}`;
-        if (location) url += `&location=${encodeURIComponent(location)}`;
+
+        params.set('page', page);
+        params.set('size', size);
+        if (query) params.set('q', query);
+        if (location) params.set('location', location);
         if (filters && typeof filters === 'object') {
-            if (filters.workplace && Array.isArray(filters.workplace)) filters.workplace.forEach(w => url += `&workplace=${encodeURIComponent(w)}`);
-            else if (filters.workplace || filters.workMode) url += `&workMode=${encodeURIComponent(filters.workplace || filters.workMode)}`;
-            if (filters.experienceLevel) url += `&experienceLevel=${encodeURIComponent(filters.experienceLevel)}`;
-            if (filters.sort) url += `&sort=${encodeURIComponent(filters.sort)}`;
-            if (filters.under10Applicants) url += `&under10Applicants=true`;
+            if (filters.categoryId) params.set('categoryId', filters.categoryId);
+            if (filters.locationId) params.set('locationId', filters.locationId);
+            if (filters.workplace && Array.isArray(filters.workplace)) filters.workplace.forEach(w => params.append('workplace', w));
+            else if (filters.workplace || filters.workMode) params.set('workMode', filters.workplace || filters.workMode);
+            if (filters.experienceLevel) params.set('experienceLevel', filters.experienceLevel);
+            if (filters.minExperience !== undefined) params.set('minExperience', filters.minExperience);
+            if (filters.maxExperience !== undefined) params.set('maxExperience', filters.maxExperience);
+            if (filters.educationLevel) params.set('educationLevel', filters.educationLevel);
+            if (filters.employmentType) params.set('employmentType', filters.employmentType);
+            if (filters.skills) params.set('skills', Array.isArray(filters.skills) ? filters.skills.join(',') : filters.skills);
+            if (filters.company) params.set('company', filters.company);
+            if (filters.minSalary !== undefined) params.set('minSalary', filters.minSalary);
+            if (filters.maxSalary !== undefined) params.set('maxSalary', filters.maxSalary);
+            if (filters.currency) params.set('currency', filters.currency);
+            if (filters.payPeriod) params.set('payPeriod', filters.payPeriod);
+            if (filters.postedWithin) params.set('postedWithin', filters.postedWithin);
+            if (filters.sort || filters.sortBy) params.set('sort', filters.sort || filters.sortBy);
+            if (filters.sortBy) params.set('sortBy', filters.sortBy);
+            if (filters.sortDirection) params.set('sortDirection', filters.sortDirection);
+            if (filters.under10Applicants) params.set('under10Applicants', 'true');
+            if (filters.easyApply) params.set('easyApply', 'true');
+            if (filters.isFeatured !== undefined) params.set('isFeatured', String(filters.isFeatured));
         }
-        return await apiClient.request(url, { method: 'GET' });
+        return await apiClient.request(`/api/v1/jobs?${params.toString()}`, { method: 'GET' });
     },
     async getSearchFilterSummary(companyId = null) {
         let url = '/api/v1/jobs/search/filters';
@@ -170,19 +210,106 @@ export const jobsApi = {
             method: 'GET'
         });
     },
+
+    async getJobCompatibility(jobId) {
+        try {
+            return await apiClient.request(`/api/jobs/${jobId}/match`, { method: 'GET' });
+        } catch (e) {
+            return await apiClient.request(`/api/v1/recommendations/match/jobs/${jobId}`, { method: 'GET' });
+        }
+    },
+    async getJobSkillsGap(jobId) {
+        try {
+            return await apiClient.request(`/api/jobs/${jobId}/skills-gap`, { method: 'GET' });
+        } catch (e) {
+            return await apiClient.request(`/api/v1/recommendations/match/jobs/${jobId}/skills-gap`, { method: 'GET' });
+        }
+    },
     async saveJob(jobId) {
-        return await apiClient.request(`/api/v1/recommendations/jobs/${jobId}/save`, {
-            method: 'POST'
-        });
+        return await this.starJob(jobId);
     },
     async unsaveJob(jobId) {
-        return await apiClient.request(`/api/v1/recommendations/jobs/${jobId}/save`, {
+        return await this.unstarJob(jobId);
+    },
+    async getSavedJobs(page = 0, size = 20) {
+        return await this.getStarredJobs(page, size);
+    },
+    async starJob(jobId) {
+        return await apiClient.request(`/api/jobs/${jobId}/star`, {
+            method: 'PUT'
+        });
+    },
+    async unstarJob(jobId) {
+        return await apiClient.request(`/api/jobs/${jobId}/star`, {
             method: 'DELETE'
         });
     },
-    async getSavedJobs(page = 0, size = 20) {
-        return await apiClient.request(`/api/v1/recommendations/jobs/saved?page=${page}&size=${size}`, {
+    async getStarStatus(jobId) {
+        return await apiClient.request(`/api/jobs/${jobId}/star-status`, {
             method: 'GET'
+        });
+    },
+    async getStarredJobs(page = 0, size = 20) {
+        return await apiClient.request(`/api/users/me/starred-jobs?page=${page}&size=${size}`, {
+            method: 'GET'
+        });
+    },
+    async getJobCollections() {
+        return await apiClient.request('/api/users/me/job-collections', {
+            method: 'GET'
+        });
+    },
+    async createJobCollection(data) {
+        return await apiClient.request('/api/users/me/job-collections', {
+            method: 'POST',
+            body: data
+        });
+    },
+    async getJobCollection(collectionId) {
+        return await apiClient.request(`/api/users/me/job-collections/${collectionId}`, {
+            method: 'GET'
+        });
+    },
+    async getJobCollectionJobs(collectionId, page = 0, size = 20) {
+        return await apiClient.request(`/api/users/me/job-collections/${collectionId}/jobs?page=${page}&size=${size}`, {
+            method: 'GET'
+        });
+    },
+    async updateJobCollection(collectionId, data) {
+        return await apiClient.request(`/api/users/me/job-collections/${collectionId}`, {
+            method: 'PATCH',
+            body: data
+        });
+    },
+    async deleteJobCollection(collectionId) {
+        return await apiClient.request(`/api/users/me/job-collections/${collectionId}`, {
+            method: 'DELETE'
+        });
+    },
+    async addJobToCollection(collectionId, jobId) {
+        return await apiClient.request(`/api/users/me/job-collections/${collectionId}/jobs/${jobId}`, {
+            method: 'PUT'
+        });
+    },
+    async removeJobFromCollection(collectionId, jobId) {
+        return await apiClient.request(`/api/users/me/job-collections/${collectionId}/jobs/${jobId}`, {
+            method: 'DELETE'
+        });
+    },
+    async submitJobFeedback(jobId, data) {
+        return await apiClient.request(`/api/jobs/${jobId}/feedback`, {
+            method: 'POST',
+            body: data
+        });
+    },
+    async getMyJobFeedback(jobId) {
+        return await apiClient.request(`/api/jobs/${jobId}/feedback/my`, {
+            method: 'GET'
+        });
+    },
+    async evaluateJobAlert(id) {
+        return await apiClient.request(`/api/users/me/job-alerts/${id}/evaluate`, {
+            method: 'POST'
         });
     }
 };

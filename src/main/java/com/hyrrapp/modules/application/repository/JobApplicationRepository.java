@@ -141,6 +141,32 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     @org.springframework.data.jpa.repository.Query("SELECT a.status, count(a) FROM JobApplication a WHERE a.jobId = :jobId GROUP BY a.status")
     java.util.List<Object[]> findStatusDistributionByJobId(@org.springframework.data.repository.query.Param("jobId") Long jobId);
+
+    // ─── MODULE 28 RECRUITER & WORKFLOW ANALYTICS QUERIES ───
+    long countByCompanyIdAndAssignedRecruiterIdAndStatus(Long companyId, Long assignedRecruiterId, com.hyrrapp.modules.application.entity.ApplicationStatus status);
+
+    long countByCompanyIdAndAssignedRecruiterIdAndStatusIn(Long companyId, Long assignedRecruiterId, java.util.Collection<com.hyrrapp.modules.application.entity.ApplicationStatus> statuses);
+
+    long countByAssignedRecruiterIdAndStatus(Long assignedRecruiterId, com.hyrrapp.modules.application.entity.ApplicationStatus status);
+
+    long countByAssignedRecruiterIdAndStatusIn(Long assignedRecruiterId, java.util.Collection<com.hyrrapp.modules.application.entity.ApplicationStatus> statuses);
+
+    java.util.List<JobApplication> findByCompanyIdAndAssignedRecruiterId(Long companyId, Long assignedRecruiterId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a.status, count(a) FROM JobApplication a WHERE a.assignedRecruiterId = :recruiterId GROUP BY a.status")
+    java.util.List<Object[]> findStatusDistributionByRecruiterId(@org.springframework.data.repository.query.Param("recruiterId") Long recruiterId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT a FROM JobApplication a WHERE a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.userId = :userId) ORDER BY a.createdAt DESC")
+    java.util.List<JobApplication> findApplicationsForIndividualPoster(@org.springframework.data.repository.query.Param("userId") Long userId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT count(a) FROM JobApplication a WHERE a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.userId = :userId)")
+    long countApplicationsForIndividualPoster(@org.springframework.data.repository.query.Param("userId") Long userId);
+
+    @org.springframework.data.jpa.repository.Query("SELECT count(a) FROM JobApplication a WHERE a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.userId = :userId) AND a.status = :status")
+    long countApplicationsForIndividualPosterAndStatus(@org.springframework.data.repository.query.Param("userId") Long userId, @org.springframework.data.repository.query.Param("status") com.hyrrapp.modules.application.entity.ApplicationStatus status);
+
+    @org.springframework.data.jpa.repository.Query("SELECT count(a) FROM JobApplication a WHERE a.jobId IN (SELECT j.id FROM JobPosting j WHERE j.userId = :userId) AND a.createdAt >= :start AND a.createdAt <= :end")
+    long countApplicationsForIndividualPosterBetween(@org.springframework.data.repository.query.Param("userId") Long userId, @org.springframework.data.repository.query.Param("start") java.time.LocalDateTime start, @org.springframework.data.repository.query.Param("end") java.time.LocalDateTime end);
 }
 
 

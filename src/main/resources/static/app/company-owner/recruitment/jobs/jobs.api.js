@@ -19,6 +19,17 @@ export const jobsApi = {
     },
 
     /**
+     * Get active company context
+     */
+    async getActiveCompanyContext() {
+        try {
+            return await apiClient.request('/api/company/active-context', { method: 'GET' });
+        } catch (error) {
+            return null;
+        }
+    },
+
+    /**
      * Get current logged-in user from storage
      */
     getCurrentUser() {
@@ -101,6 +112,84 @@ export const jobsApi = {
         return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}`, {
             method: 'DELETE'
         });
+    },
+
+    /**
+     * Publish job posting
+     */
+    async publishJob(companyId, jobId) {
+        return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}/publish`, {
+            method: 'POST'
+        });
+    },
+
+    /**
+     * Pause job posting
+     */
+    async pauseJob(companyId, jobId) {
+        return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}/pause`, {
+            method: 'POST'
+        });
+    },
+
+    /**
+     * Close job posting
+     */
+    async closeJob(companyId, jobId) {
+        return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}/close`, {
+            method: 'POST'
+        });
+    },
+
+    /**
+     * Duplicate job posting into a new draft
+     */
+    async duplicateJob(companyId, jobId) {
+        return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}/duplicate`, {
+            method: 'POST'
+        });
+    },
+
+    /**
+     * Assign Recruiter to job posting
+     */
+    async assignRecruiter(companyId, jobId, recruiterUserId) {
+        return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}/assign-recruiter`, {
+            method: 'POST',
+            body: { userId: recruiterUserId }
+        });
+    },
+
+    /**
+     * Assign Hiring Manager to job posting
+     */
+    async assignHiringManager(companyId, jobId, hiringManagerUserId) {
+        return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}/assign-hiring-manager`, {
+            method: 'POST',
+            body: { userId: hiringManagerUserId }
+        });
+    },
+
+    /**
+     * Get rich recruitment dashboard summary
+     */
+    async getDashboardSummary(companyId) {
+        try {
+            return await apiClient.request(`/api/company/${companyId}/jobs/dashboard-summary`, { method: 'GET' });
+        } catch (error) {
+            return null;
+        }
+    },
+
+    /**
+     * Get job activity history
+     */
+    async getJobActivity(companyId, jobId) {
+        try {
+            return await apiClient.request(`/api/company/${companyId}/jobs/${jobId}/activity`, { method: 'GET' });
+        } catch (error) {
+            return [];
+        }
     },
 
     /**

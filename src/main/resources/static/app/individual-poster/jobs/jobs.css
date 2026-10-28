@@ -1,0 +1,419 @@
+/* Individual Poster Jobs Management Styles */
+body.ip-jobs-body {
+    background-color: #F8FAFC;
+    color: #0F172A;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+.ip-jobs-container {
+    margin-left: 260px;
+    padding: 28px 32px 64px 32px;
+    transition: margin-left 0.2s ease;
+    min-height: calc(100vh - 64px);
+}
+
+@media (max-width: 900px) {
+    .ip-jobs-container {
+        margin-left: 0 !important;
+        padding: 20px 16px 48px 16px;
+    }
+}
+
+/* Page Header & Controls */
+.ip-jobs-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.ip-jobs-heading {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0 0 4px 0;
+}
+
+.ip-jobs-subheading {
+    font-size: 0.875rem;
+    color: #64748B;
+    margin: 0;
+}
+
+/* Filter Tabs */
+.ip-tabs-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 20px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+
+.ip-tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 16px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #64748B;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.ip-tab-btn:hover {
+    color: #0F172A;
+}
+
+.ip-tab-btn.active {
+    color: #2563EB;
+    border-bottom-color: #2563EB;
+}
+
+.ip-tab-badge {
+    background: #F1F5F9;
+    color: #64748B;
+    font-size: 0.72rem;
+    padding: 2px 7px;
+    border-radius: 9999px;
+}
+
+.ip-tab-btn.active .ip-tab-badge {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+/* Filter & Search Bar */
+.ip-filter-bar {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.ip-search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    flex: 1;
+    min-width: 240px;
+}
+
+.ip-search-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 0.875rem;
+    color: #0F172A;
+    width: 100%;
+}
+
+.ip-filter-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ip-select-control {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.8125rem;
+    color: #334155;
+    outline: none;
+    cursor: pointer;
+}
+
+/* Job Table Card */
+.ip-jobs-table-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.ip-jobs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+.ip-jobs-table th {
+    background: #F8FAFC;
+    color: #475569;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.ip-jobs-table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid #E2E8F0;
+    color: #1E293B;
+    vertical-align: middle;
+}
+
+.ip-jobs-table tr:hover td {
+    background: #F8FAFC;
+}
+
+/* Pagination Bar */
+.ip-pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-top: 1px solid #E2E8F0;
+    background: #FAFAFA;
+}
+
+.ip-page-info {
+    font-size: 0.8125rem;
+    color: #64748B;
+}
+
+.ip-page-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ip-page-btn {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ip-page-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ip-page-btn:not(:disabled):hover {
+    background: #F1F5F9;
+    border-color: #CBD5E1;
+}
+
+/* Dropdown Action Menu */
+.ip-menu-container {
+    position: relative;
+    display: inline-block;
+}
+
+.ip-menu-trigger-btn {
+    background: transparent;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ip-menu-trigger-btn:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.ip-dropdown-portal {
+    position: absolute;
+    right: 0;
+    top: 32px;
+    width: 170px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    padding: 6px;
+    z-index: 120;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ip-dropdown-portal.show {
+    display: flex;
+}
+
+.ip-menu-item-btn {
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-size: 0.8125rem;
+    color: #334155;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    transition: background 0.15s ease;
+}
+
+.ip-menu-item-btn:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.ip-menu-item-btn.danger {
+    color: #EF4444;
+}
+
+.ip-menu-item-btn.danger:hover {
+    background: #FEF2F2;
+}
+
+/* Modal Dialog Styles */
+.ip-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(2px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.ip-modal-dialog {
+    background: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.2);
+    width: 100%;
+    max-width: 480px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: ipModalFadeIn 0.2s ease-out;
+}
+
+@keyframes ipModalFadeIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.ip-modal-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ip-modal-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0;
+}
+
+.ip-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 1.25rem;
+    cursor: pointer;
+    color: #64748B;
+    padding: 4px;
+    line-height: 1;
+}
+
+.ip-modal-body {
+    padding: 24px;
+    font-size: 0.875rem;
+    color: #334155;
+}
+
+.ip-modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.ip-btn-secondary {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+}
+
+.ip-btn-secondary:hover {
+    background: #F1F5F9;
+}
+
+.ip-btn-primary {
+    background: #2563EB;
+    border: 1px solid #2563EB;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #FFFFFF;
+    cursor: pointer;
+}
+
+.ip-btn-primary:hover {
+    background: #1D4ED8;
+}
+
+.ip-btn-danger {
+    background: #EF4444;
+    border: 1px solid #EF4444;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #FFFFFF;
+    cursor: pointer;
+}
+
+.ip-btn-danger:hover {
+    background: #DC2626;
+}

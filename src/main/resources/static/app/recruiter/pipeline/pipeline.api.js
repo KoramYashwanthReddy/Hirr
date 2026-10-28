@@ -11,27 +11,20 @@ export const pipelineApi = {
             }
             throw new Error('Invalid pipeline board format');
         } catch (e) {
-            console.warn('Falling back to local pipeline data due to error:', e.message);
-            return {
-                stages: ['Applied', 'Screening', 'Shortlisted', 'Interview', 'Offer', 'Hired'],
-                candidates: [
-                    { id: 101, appId: 'HIR-101', name: 'Sneha Reddy', job: 'QA Engineer', experience: '1.8Y', location: 'Hyderabad', stage: 'Applied' },
-                    { id: 102, appId: 'HIR-102', name: 'Rahul Kumar', job: 'Java Backend Developer', experience: '2.4Y', location: 'Hyderabad', stage: 'Screening' },
-                    { id: 103, appId: 'HIR-103', name: 'Ananya Verma', job: 'Product Designer', experience: '4.0Y', location: 'Delhi', stage: 'Shortlisted' },
-                    { id: 104, appId: 'HIR-104', name: 'Vikram Singh', job: 'DevOps Specialist', experience: '5.2Y', location: 'Bangalore', stage: 'Interview', interviewStatus: 'SCHEDULED' },
-                    { id: 105, appId: 'HIR-105', name: 'Amit Patel', job: 'Senior Frontend Engineer', experience: '6.0Y', location: 'Mumbai', stage: 'Offer' },
-                    { id: 106, appId: 'HIR-106', name: 'Rohan Gupta', job: 'Java Backend Developer', experience: '3.1Y', location: 'Hyderabad', stage: 'Hired' }
-                ],
-                columns: []
-            };
+            console.error('Failed to load recruitment pipeline board from server:', e);
+            throw e;
         }
     },
 
-    async moveCandidateStage(applicationId, newStage, reason = '', notes = '') {
+    async moveCandidateStage(applicationId, newStage, reason = '', notes = '', expectedVersion = null) {
         try {
+            const body = { applicationId, toStage: newStage, reason, notes };
+            if (expectedVersion !== null && expectedVersion !== undefined && expectedVersion !== '') {
+                body.expectedVersion = Number(expectedVersion);
+            }
             return await apiClient.request(`/api/recruiter/pipeline/move`, {
                 method: 'POST',
-                body: { applicationId, toStage: newStage, reason, notes }
+                body
             });
         } catch (e) {
             console.error('Error moving application stage:', e);

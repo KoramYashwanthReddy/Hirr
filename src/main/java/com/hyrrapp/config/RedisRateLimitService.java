@@ -44,6 +44,10 @@ public class RedisRateLimitService implements RateLimitService {
         volatile long lastAccessedEpochSecond = Instant.now().getEpochSecond();
 
         boolean tryConsume(int maxPerMinute) {
+            return checkLimit(maxPerMinute).allowed();
+        }
+
+        RateLimitResult checkLimit(int maxPerMinute) {
             long currentSecond = Instant.now().getEpochSecond();
             this.lastAccessedEpochSecond = currentSecond;
             if (currentSecond - windowStartSecond >= 60) {
@@ -54,7 +58,12 @@ public class RedisRateLimitService implements RateLimitService {
                     }
                 }
             }
-            return count.incrementAndGet() <= maxPerMinute;
+            int current = count.incrementAndGet();
+            long elapsed = currentSecond - windowStartSecond;
+            long reset = Math.max(1, 60 - elapsed);
+            boolean allowed = current <= maxPerMinute;
+            long remaining = Math.max(0, maxPerMinute - current);
+            return new RateLimitResult(allowed, maxPerMinute, remaining, reset);
         }
 
         boolean isStale(long currentSecond) {
@@ -69,12 +78,19 @@ public class RedisRateLimitService implements RateLimitService {
 
     @Override
     public boolean tryConsume(String rateType, String clientIp, int maxAllowedPerMinute) {
+        return checkLimit(rateType, clientIp, maxAllowedPerMinute).allowed();
+    }
+
+    @Override
+    public RateLimitResult checkLimit(String rateType, String clientIp, int maxAllowedPerMinute) {
         String redisRateKey = redisKeyService.getRateLimitKey(rateType, clientIp);
 
         try {
             Long currentCount = cacheService.increment(redisRateKey, 1, 60);
             if (currentCount != null) {
-                return currentCount <= maxAllowedPerMinute;
+                boolean allowed = currentCount <= maxAllowedPerMinute;
+                long remaining = Math.max(0, maxAllowedPerMinute - currentCount);
+                return new RateLimitResult(allowed, maxAllowedPerMinute, remaining, 60);
             }
         } catch (Exception ex) {
             // Redis error handled below
@@ -89,21 +105,21 @@ public class RedisRateLimitService implements RateLimitService {
             }
         }
 
-        return tryConsumeFallback(redisRateKey, maxAllowedPerMinute);
+        return checkFallbackLimit(redisRateKey, maxAllowedPerMinute);
     }
 
-    private boolean tryConsumeFallback(String key, int maxPerMinute) {
+    private RateLimitResult checkFallbackLimit(String key, int maxPerMinute) {
         if (fallbackBuckets.size() >= MAX_FALLBACK_BUCKETS && !fallbackBuckets.containsKey(key)) {
             evictStaleFallbackBuckets();
             if (fallbackBuckets.size() >= MAX_FALLBACK_BUCKETS) {
                 // If capacity is reached, deny to prevent heap exhaustion under DDoS
                 log.warn("Rate limit fallback capacity exhausted ({} buckets). Rejecting request safely.", MAX_FALLBACK_BUCKETS);
-                return false;
+                return new RateLimitResult(false, maxPerMinute, 0, 60);
             }
         }
 
         FallbackBucket bucket = fallbackBuckets.computeIfAbsent(key, k -> new FallbackBucket());
-        return bucket.tryConsume(maxPerMinute);
+        return bucket.checkLimit(maxPerMinute);
     }
 
     private void evictStaleFallbackBuckets() {

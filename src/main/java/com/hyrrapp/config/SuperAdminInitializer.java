@@ -47,6 +47,9 @@ public class SuperAdminInitializer implements CommandLineRunner {
             jdbcTemplate.execute("ALTER TABLE verification_documents DROP CONSTRAINT IF EXISTS verification_documents_document_type_check");
             jdbcTemplate.execute("ALTER TABLE verification_documents DROP CONSTRAINT IF EXISTS verification_documents_status_check");
             jdbcTemplate.execute("ALTER TABLE verification_reviews DROP CONSTRAINT IF EXISTS verification_reviews_decision_check");
+            jdbcTemplate.execute("ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_related_resource_type_check");
+            jdbcTemplate.execute("ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_type_check");
+            jdbcTemplate.execute("ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_status_check");
             jdbcTemplate.execute("DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'verification_documents' AND column_name = 'file_data' AND data_type != 'bytea') THEN ALTER TABLE verification_documents DROP COLUMN file_data; ALTER TABLE verification_documents ADD COLUMN file_data BYTEA; END IF; END $$;");
             jdbcTemplate.execute("ALTER TABLE company_verification_cases ADD COLUMN IF NOT EXISTS assigned_reviewer_user_id BIGINT REFERENCES users(id) ON DELETE SET NULL");
             jdbcTemplate.execute("ALTER TABLE company_verification_cases ADD COLUMN IF NOT EXISTS workflow_version_id BIGINT");

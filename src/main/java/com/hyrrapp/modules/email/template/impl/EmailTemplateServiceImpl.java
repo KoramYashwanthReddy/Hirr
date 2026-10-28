@@ -89,6 +89,14 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
             case APPLICATION_STATUS_CHANGED -> company.isEmpty()
                     ? "Hyrr - Application Status Updated"
                     : "Hyrr - Application Status Updated: " + company;
+            case APPLICATION_WITHDRAWN -> company.isEmpty()
+                    ? "Hyrr - Application Withdrawn"
+                    : "Hyrr - Application Withdrawn: " + company;
+            case RECRUITER_ASSIGNED -> "Hyrr - Candidate Assigned to Recruiter";
+            case JOB_ALERT -> "Hyrr - New Matching Jobs Alert";
+            case JOB_CLOSING_SOON -> "Hyrr - Job Posting Closing Soon";
+            case JOB_PUBLISHED -> "Hyrr - Job Posting Published";
+            case JOB_EXPIRED -> "Hyrr - Job Posting Expired";
             case INTERVIEW_CREATED -> company.isEmpty()
                     ? "Hyrr - Interview Scheduled"
                     : "Hyrr - Interview Scheduled with " + company;

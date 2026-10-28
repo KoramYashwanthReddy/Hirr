@@ -17,4 +17,10 @@ public interface RecruitmentAnalyticsService {
     PlatformOverviewAnalyticsDto getPlatformOverview(String period, LocalDate from, LocalDate to);
 
     CompanyUsageMetricsDto getCompanyUsageMetrics(Long companyId);
+
+    RecruiterWorkloadOverviewDto getRecruiterWorkload(Long companyId, Long recruiterUserId, String period, LocalDate from, LocalDate to);
+
+    org.springframework.data.domain.Page<SuperAdminUsageAggregateItemDto> getAggregatedUsage(int page, int size, String status);
+
+    RecruitmentOverviewMetricsDto getUserRecruitmentOverview(Long userId, String period, LocalDate from, LocalDate to);
 }

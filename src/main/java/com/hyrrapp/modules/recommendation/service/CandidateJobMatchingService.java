@@ -67,4 +67,15 @@ public interface CandidateJobMatchingService {
      * @return paginated list of ranked candidates with compatibility metrics and application status
      */
     PageResponse<CandidateRecommendationDto> getCompatibleCandidatesForJob(UserPrincipal principal, Long jobId, Pageable pageable);
+
+    /**
+     * Module 24: Conducts transparent, deterministic skills gap analysis for the authenticated candidate
+     * and a specific eligible job posting. Separates required from preferred skills and reports missing skills
+     * honestly as "Not listed in your profile".
+     *
+     * @param principal authenticated candidate
+     * @param jobId     target job posting ID
+     * @return structured skills gap analysis DTO
+     */
+    com.hyrrapp.modules.recommendation.dto.response.JobSkillsGapResponseDto getJobSkillsGap(UserPrincipal principal, Long jobId);
 }

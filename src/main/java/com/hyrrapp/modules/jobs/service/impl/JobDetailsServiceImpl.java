@@ -1,0 +1,534 @@
+package com.hyrrapp.modules.jobs.service.impl;
+
+import com.hyrrapp.common.exception.ResourceNotFoundException;
+import com.hyrrapp.modules.application.entity.JobApplication;
+import com.hyrrapp.modules.application.repository.JobApplicationRepository;
+import com.hyrrapp.modules.auth.entity.Role;
+import com.hyrrapp.modules.auth.entity.User;
+import com.hyrrapp.modules.auth.repository.UserRepository;
+import com.hyrrapp.modules.auth.security.UserPrincipal;
+import com.hyrrapp.modules.superadmin.entity.Company;
+import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.company.entity.CompanyMemberStatus;
+import com.hyrrapp.modules.company.repository.CompanyMemberRepository;
+import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
+import com.hyrrapp.modules.jobs.dto.EmployerTransparencyDto;
+import com.hyrrapp.modules.jobs.dto.JobDetailDto;
+import com.hyrrapp.modules.jobs.form.dto.JobFormFieldDto;
+import com.hyrrapp.modules.jobs.form.dto.JobFormVersionDto;
+import com.hyrrapp.modules.jobs.form.service.DynamicJobFormService;
+import com.hyrrapp.modules.jobs.security.JobAuthorizationService;
+import com.hyrrapp.config.redis.CacheService;
+import com.hyrrapp.config.redis.RedisKeyService;
+import com.hyrrapp.modules.jobs.service.JobDetailsService;
+import com.hyrrapp.modules.recommendation.repository.UserSavedJobRepository;
+import com.hyrrapp.modules.search.dto.JobSearchResultDto;
+import com.hyrrapp.modules.superadmin.entity.JobPosting;
+import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * Production-grade implementation of Module 22: Job Details, Employer Information & Job Transparency.
+ * Authoritative business rules for job discovery, employer verification transparency,
+ * application workflow continuity, compensation protection, and IDOR defense.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class JobDetailsServiceImpl implements JobDetailsService {
+
+    private final JobPostingRepository jobPostingRepository;
+    private final CompanyRepository companyRepository;
+    private final JobApplicationRepository jobApplicationRepository;
+    private final UserSavedJobRepository userSavedJobRepository;
+    private final JobAuthorizationService jobAuthorizationService;
+    private final UserRepository userRepository;
+    private final CompanyMemberRepository companyMemberRepository;
+    private final ObjectProvider<DynamicJobFormService> dynamicJobFormServiceProvider;
+    private final ObjectProvider<CacheService> cacheServiceProvider;
+    private final ObjectProvider<RedisKeyService> redisKeyServiceProvider;
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobDetailDto getJobDetails(Long jobId, UserPrincipal principal) {
+        if (jobId == null) {
+            throw new ResourceNotFoundException("Job identifier must not be null");
+        }
+
+        CacheService cacheService = cacheServiceProvider != null ? cacheServiceProvider.getIfAvailable() : null;
+        RedisKeyService redisKeyService = redisKeyServiceProvider != null ? redisKeyServiceProvider.getIfAvailable() : null;
+        String publicCacheKey = (redisKeyService != null) ? redisKeyService.getPublicJobKey(jobId) : "hirr:jobs:public:" + jobId;
+
+        // 1. If anonymous public viewer, check Redis cache first
+        if (principal == null && cacheService != null && cacheService.isAvailable()) {
+            try {
+                Optional<JobDetailDto> cached = cacheService.get(publicCacheKey, JobDetailDto.class);
+                if (cached.isPresent()) {
+                    JobDetailDto dto = cached.get();
+                    // Passively increment views
+                    try {
+                        jobPostingRepository.incrementViewsCount(jobId);
+                    } catch (Exception ex) {
+                        log.debug("Failed to increment viewsCount for cached job {}: {}", jobId, ex.getMessage());
+                    }
+                    return dto;
+                }
+            } catch (Exception ex) {
+                log.debug("Public job cache get failed for key {}: {}", publicCacheKey, ex.getMessage());
+            }
+        }
+
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("Job posting not found with id: " + jobId));
+
+        // 2. Enforce Server-Side Visibility & Tenant Boundaries
+        boolean canView = jobAuthorizationService.canViewJob(job, principal);
+        if (!canView) {
+            log.warn("Unauthorized attempt to access job id {} by actor {}", jobId, principal != null ? principal.getUsername() : "anonymous");
+            throw new ResourceNotFoundException("Job posting not found with id: " + jobId);
+        }
+
+        // 3. Resolve Viewer Authorization for Compensation & Internal Fields
+        boolean canSeePrivateCompensation = isManagerOrAdmin(job, principal);
+
+        // 4. Increment View Counter asynchronously / passively
+        try {
+            jobPostingRepository.incrementViewsCount(jobId);
+        } catch (Exception ex) {
+            log.debug("Failed to increment viewsCount for job {}: {}", jobId, ex.getMessage());
+        }
+
+        // 5. Construct Full Enriched Job Details DTO
+        JobDetailDto dto = mapToDetailDto(job, principal, canSeePrivateCompensation);
+
+        // 6. If anonymous public viewer and job is active & approved, populate public cache with 300s TTL
+        if (principal == null && cacheService != null && cacheService.isAvailable() && job.isPubliclyDiscoverable()) {
+            try {
+                cacheService.set(publicCacheKey, dto, 300L);
+            } catch (Exception ex) {
+                log.debug("Failed to write public job to cache for key {}: {}", publicCacheKey, ex.getMessage());
+            }
+        }
+
+        return dto;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobDetailDto getJobDetails(Long jobId, Long userId) {
+        UserPrincipal principal = null;
+        if (userId != null) {
+            Optional<User> userOpt = userRepository.findById(userId);
+            if (userOpt.isPresent()) {
+                principal = UserPrincipal.create(userOpt.get());
+            }
+        }
+        return getJobDetails(jobId, principal);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobPosting enrichJobPosting(JobPosting job, UserPrincipal principal) {
+        if (job == null) return null;
+
+        boolean canSeePrivateCompensation = isManagerOrAdmin(job, principal);
+        if (Boolean.FALSE.equals(job.getIsSalaryDisclosed()) && !canSeePrivateCompensation) {
+            job.setSalaryMin(null);
+            job.setSalaryMax(null);
+            job.setSalaryRange("Competitive");
+        }
+
+        // Employer transparency
+        if (job.getCompanyId() != null) {
+            companyRepository.findById(job.getCompanyId()).ifPresent(c -> {
+                job.setCompanyLogoUrl(c.getLogoUrl());
+                job.setCompanyIndustry(c.getIndustry());
+                job.setCompanySize(c.getCompanySize());
+                job.setCompanyWebsite(sanitizeExternalUrl(c.getWebsite()));
+                job.setCompanyDescription(c.getDescription());
+                boolean isVerified = "VERIFIED".equalsIgnoreCase(c.getVerification())
+                        || "VERIFIED".equalsIgnoreCase(c.getVerificationStatus());
+                job.setIsCompanyVerified(isVerified);
+            });
+        }
+
+        // Application status
+        if (principal != null) {
+            Optional<JobApplication> app = jobApplicationRepository.findByJobIdAndUserId(job.getId(), principal.getId());
+            if (app.isPresent()) {
+                job.setHasApplied(true);
+                job.setApplicationStatus(app.get().getStatus().name());
+                job.setCanApply(false);
+            } else {
+                job.setHasApplied(false);
+                job.setCanApply(job.isPubliclyDiscoverable() && !"CLOSED".equalsIgnoreCase(job.getStatus()));
+            }
+
+            boolean isSaved = userSavedJobRepository.existsByUserIdAndJobId(principal.getId(), job.getId());
+            job.setIsStarred(isSaved);
+        } else {
+            job.setHasApplied(false);
+            job.setCanApply(job.isPubliclyDiscoverable() && !"CLOSED".equalsIgnoreCase(job.getStatus()));
+            job.setIsStarred(false);
+        }
+
+        return job;
+    }
+
+    private JobDetailDto mapToDetailDto(JobPosting job, UserPrincipal principal, boolean canSeePrivateCompensation) {
+        // A. Compensation Transparency
+        boolean isDisclosed = !Boolean.FALSE.equals(job.getIsSalaryDisclosed());
+        String salaryRange;
+        BigDecimal salaryMin = null;
+        BigDecimal salaryMax = null;
+
+        if (isDisclosed || canSeePrivateCompensation) {
+            salaryMin = job.getSalaryMin();
+            salaryMax = job.getSalaryMax();
+            salaryRange = job.getFormattedSalary(canSeePrivateCompensation);
+        } else {
+            salaryRange = "Competitive";
+        }
+
+        // B. Employer Transparency Section
+        EmployerTransparencyDto employer = buildEmployerTransparency(job);
+
+        // C. Application State Continuity
+        boolean hasApplied = false;
+        String applicationStatus = null;
+        Long applicationId = null;
+        LocalDateTime appliedAt = null;
+        boolean canApply;
+
+        boolean isClosed = "CLOSED".equalsIgnoreCase(job.getStatus()) || job.getClosedAt() != null;
+        boolean isExpired = job.getExpiresAt() != null && job.getExpiresAt().isBefore(LocalDateTime.now());
+        boolean isOpen = "ACTIVE".equalsIgnoreCase(job.getStatus()) && !isExpired && !isClosed;
+        boolean isPaused = "PAUSED".equalsIgnoreCase(job.getStatus()) || job.getPausedAt() != null;
+
+        if (principal != null) {
+            Optional<JobApplication> appOpt = jobApplicationRepository.findByJobIdAndUserId(job.getId(), principal.getId());
+            if (appOpt.isPresent()) {
+                JobApplication app = appOpt.get();
+                hasApplied = true;
+                applicationStatus = app.getStatus() != null ? app.getStatus().name() : "APPLIED";
+                applicationId = app.getId();
+                appliedAt = app.getCreatedAt();
+                canApply = false;
+            } else {
+                canApply = isOpen;
+            }
+        } else {
+            canApply = isOpen;
+        }
+
+        // D. Starred / Saved State Continuity
+        boolean isStarred = false;
+        if (principal != null) {
+            isStarred = userSavedJobRepository.existsByUserIdAndJobId(principal.getId(), job.getId());
+        }
+
+        // E. Structured Lists
+        List<String> responsibilitiesList = parseStructuredText(job.getResponsibilities());
+        List<String> skillsList = parseTokens(job.getSkills());
+        List<String> reqSkillsList = parseTokens(job.getRequiredSkills());
+        List<String> prefSkillsList = parseTokens(job.getPreferredSkills());
+        List<String> reqQualsList = parseStructuredText(job.getRequiredQualifications());
+        List<String> prefQualsList = parseStructuredText(job.getPreferredQualifications());
+
+        // F. Badges
+        List<JobSearchResultDto.JobBadgeDto> badges = new ArrayList<>();
+        if (job.hasActivePromotion()) {
+            String badgeText = "URGENT_HIRING".equalsIgnoreCase(job.getPromotionTier()) ? "Urgent Hiring" : "Featured";
+            badges.add(new JobSearchResultDto.JobBadgeDto("featured", badgeText));
+        }
+        badges.add(new JobSearchResultDto.JobBadgeDto("easy-apply", "Easy Apply"));
+        if (job.getApplicationsCount() != null && job.getApplicationsCount() < 10) {
+            badges.add(new JobSearchResultDto.JobBadgeDto("early-applicant", "Early Applicant"));
+        }
+        if (Boolean.TRUE.equals(employer.getIsVerified())) {
+            badges.add(new JobSearchResultDto.JobBadgeDto("verified", "Verified Employer"));
+        }
+
+        String postedTime = formatRelativeTime(job.getPublishedAt() != null ? job.getPublishedAt() : job.getCreatedAt());
+
+        // G. Screening Questions
+        List<JobFormFieldDto> screeningQuestions = null;
+        if (Boolean.TRUE.equals(job.getHasScreeningQuestions())) {
+            try {
+                DynamicJobFormService formService = dynamicJobFormServiceProvider.getIfAvailable();
+                if (formService != null) {
+                    JobFormVersionDto formVersion = formService.getPublishedVersionForJob(job.getId());
+                    if (formVersion != null && formVersion.getFields() != null) {
+                        screeningQuestions = formVersion.getFields();
+                    }
+                }
+            } catch (Exception ex) {
+                log.debug("Could not resolve screening questions for job {}: {}", job.getId(), ex.getMessage());
+            }
+        }
+
+        // H. Related Jobs / Rule-Based Recommendations
+        List<JobSearchResultDto> relatedJobs = resolveRelatedJobs(job, principal);
+
+        String companyClass = "comp-color-" + Math.abs((employer.getName() != null ? employer.getName().hashCode() : 0) % 6);
+        String logoText = employer.getLogoText();
+
+        return JobDetailDto.builder()
+                .id(job.getId())
+                .companyId(job.getCompanyId())
+                .userId(job.getUserId())
+                .title(job.getTitle() != null ? job.getTitle() : "Untitled Role")
+                .subtitle(job.getSubtitle())
+                .company(employer.getName())
+                .companyName(employer.getName())
+                .companyDomain(employer.getDomain())
+                .companyLogoUrl(employer.getLogoUrl())
+                .logoText(logoText)
+                .companyClass(companyClass)
+                .companyIndustry(employer.getIndustry())
+                .companySize(employer.getCompanySize())
+                .companyWebsite(employer.getWebsite())
+                .companyDescription(employer.getDescription())
+                .companyLocation(employer.getHeadquarters())
+                .isCompanyVerified(employer.getIsVerified())
+                .companyProfileUrl(employer.getPublicProfileUrl())
+                .employer(employer)
+                .location(job.getLocation() != null ? job.getLocation() : "Remote / On-site")
+                .locationId(job.getLocationId())
+                .workMode(job.getWorkMode() != null ? job.getWorkMode() : "On-site")
+                .workplaceType(job.getWorkplaceType())
+                .employmentType(job.getEmploymentType() != null ? job.getEmploymentType() : "Full-time")
+                .department(job.getDepartment() != null ? job.getDepartment() : "General")
+                .categoryId(job.getCategoryId())
+                .experienceLevel(job.getExperienceLevel())
+                .minExperienceYears(job.getMinExperienceYears())
+                .maxExperienceYears(job.getMaxExperienceYears())
+                .experienceRangeFormatted(job.getFormattedExperienceRange())
+                .educationRequirement(job.getEducationRequirement())
+                .certificationsRequirement(job.getCertificationsRequirement())
+                .salary(salaryRange)
+                .salaryRange(salaryRange)
+                .salaryMin(salaryMin)
+                .salaryMax(salaryMax)
+                .currency(job.getCurrency() != null ? job.getCurrency() : "INR")
+                .payPeriod(job.getPayPeriod() != null ? job.getPayPeriod() : "ANNUAL")
+                .compensationType(job.getCompensationType() != null ? job.getCompensationType() : "RANGE")
+                .isSalaryNegotiable(Boolean.TRUE.equals(job.getIsSalaryNegotiable()))
+                .isSalaryDisclosed(isDisclosed)
+                .description(job.getDescription())
+                .responsibilities(responsibilitiesList)
+                .skills(job.getSkills())
+                .skillsList(skillsList)
+                .requiredSkills(job.getRequiredSkills())
+                .requiredSkillsList(reqSkillsList)
+                .preferredSkills(job.getPreferredSkills())
+                .preferredSkillsList(prefSkillsList)
+                .requiredQualifications(job.getRequiredQualifications())
+                .requiredQualificationsList(reqQualsList)
+                .preferredQualifications(job.getPreferredQualifications())
+                .preferredQualificationsList(prefQualsList)
+                .openingsCount(job.getOpeningsCount() != null ? job.getOpeningsCount() : 1)
+                .applicationsCount(job.getApplicationsCount() != null ? job.getApplicationsCount() : 0)
+                .viewsCount(job.getViewsCount() != null ? job.getViewsCount() : 0)
+                .savedCount(job.getSavedCount() != null ? job.getSavedCount() : 0)
+                .requireResume(job.getRequireResume() != null ? job.getRequireResume() : true)
+                .autoReply(job.getAutoReply() != null ? job.getAutoReply() : true)
+                .status(job.getStatus() != null ? job.getStatus() : "ACTIVE")
+                .approvalStatus(job.getApprovalStatus() != null ? job.getApprovalStatus() : "APPROVED")
+                .isOpen(isOpen)
+                .isExpired(isExpired)
+                .isClosed(isClosed)
+                .isPaused(isPaused)
+                .hasApplied(hasApplied)
+                .applicationStatus(applicationStatus)
+                .applicationId(applicationId)
+                .appliedAt(appliedAt)
+                .canApply(canApply)
+                .isStarred(isStarred)
+                .isSaved(isStarred)
+                .easyApply(true)
+                .externalApplyUrl(sanitizeExternalUrl(job.getExternalApplyUrl()))
+                .hasScreeningQuestions(Boolean.TRUE.equals(job.getHasScreeningQuestions()))
+                .screeningQuestions(screeningQuestions)
+                .isFeatured(Boolean.TRUE.equals(job.getIsFeatured()))
+                .promotionTier(job.getPromotionTier())
+                .promotionExpiresAt(job.getPromotionExpiresAt())
+                .publishedAt(job.getPublishedAt())
+                .expiresAt(job.getExpiresAt())
+                .createdAt(job.getCreatedAt())
+                .updatedAt(job.getUpdatedAt())
+                .postedTime(postedTime)
+                .badges(badges)
+                .relatedJobs(relatedJobs)
+                .build();
+    }
+
+    private EmployerTransparencyDto buildEmployerTransparency(JobPosting job) {
+        if (job.getCompanyId() != null) {
+            Optional<Company> compOpt = companyRepository.findById(job.getCompanyId());
+            if (compOpt.isPresent()) {
+                Company c = compOpt.get();
+                boolean isVerified = "VERIFIED".equalsIgnoreCase(c.getVerification())
+                        || "VERIFIED".equalsIgnoreCase(c.getVerificationStatus());
+
+                String name = c.getName() != null && !c.getName().isBlank() ? c.getName() : job.getCompany();
+                String logoText = (name != null && !name.isBlank())
+                        ? (name.length() >= 3 ? name.substring(0, 3).toUpperCase() : name.toUpperCase())
+                        : "HIR";
+
+                String hq = StreamBuilder(c.getCity(), c.getState(), c.getCountry());
+                int activeJobs = (int) jobPostingRepository.countByCompanyIdAndStatus(c.getId(), "ACTIVE");
+
+                return EmployerTransparencyDto.builder()
+                        .id(c.getId())
+                        .name(name)
+                        .domain(c.getDomain())
+                        .website(sanitizeExternalUrl(c.getWebsite()))
+                        .logoUrl(c.getLogoUrl())
+                        .logoText(logoText)
+                        .industry(c.getIndustry())
+                        .companySize(c.getCompanySize())
+                        .headquarters(hq)
+                        .description(c.getDescription())
+                        .isVerified(isVerified)
+                        .verificationStatus(c.getVerificationStatus() != null ? c.getVerificationStatus() : c.getVerification())
+                        .verificationBadgeText(isVerified ? "Verified Employer" : "Unverified")
+                        .publicProfileUrl("/app/user/view-company/view-company.html?companyId=" + c.getId())
+                        .foundedYear(c.getFoundedYear())
+                        .activeJobsCount(activeJobs)
+                        .build();
+            }
+        }
+
+        // Direct/Individual poster fallback
+        String fallbackName = job.getCompany() != null && !job.getCompany().isBlank() ? job.getCompany() : "Direct Employer";
+        String logoText = fallbackName.length() >= 3 ? fallbackName.substring(0, 3).toUpperCase() : fallbackName.toUpperCase();
+
+        return EmployerTransparencyDto.builder()
+                .id(job.getCompanyId())
+                .name(fallbackName)
+                .domain(job.getCompanyDomain())
+                .logoText(logoText)
+                .headquarters(job.getLocation())
+                .isVerified(false)
+                .verificationStatus("UNVERIFIED")
+                .verificationBadgeText("Unverified")
+                .build();
+    }
+
+    private List<JobSearchResultDto> resolveRelatedJobs(JobPosting job, UserPrincipal principal) {
+        List<JobPosting> related = Collections.emptyList();
+        if (job.getCategoryId() != null) {
+            related = jobPostingRepository.findTop4ByCategoryIdAndStatusIgnoreCaseAndIdNot(job.getCategoryId(), "ACTIVE", job.getId());
+        }
+        if (related.isEmpty() && job.getDepartment() != null && !job.getDepartment().isBlank()) {
+            related = jobPostingRepository.findTop4ByDepartmentIgnoreCaseAndStatusIgnoreCaseAndIdNot(job.getDepartment(), "ACTIVE", job.getId());
+        }
+
+        Long currentUserId = principal != null ? principal.getId() : null;
+        return related.stream()
+                .filter(JobPosting::isPubliclyDiscoverable)
+                .map(r -> {
+                    boolean isSaved = currentUserId != null && userSavedJobRepository.existsByUserIdAndJobId(currentUserId, r.getId());
+                    boolean hasApplied = currentUserId != null && jobApplicationRepository.existsByJobIdAndUserId(r.getId(), currentUserId);
+                    String companyClass = "comp-color-" + Math.abs((r.getCompany() != null ? r.getCompany().hashCode() : 0) % 6);
+                    String logoText = (r.getCompany() != null && !r.getCompany().isBlank())
+                            ? (r.getCompany().length() >= 3 ? r.getCompany().substring(0, 3).toUpperCase() : r.getCompany().toUpperCase())
+                            : "HIR";
+
+                    boolean isDisclosed = !Boolean.FALSE.equals(r.getIsSalaryDisclosed());
+                    String salaryDisplay = isDisclosed ? (r.getFormattedSalary(false) != null ? r.getFormattedSalary(false) : "Competitive Compensation") : "Competitive";
+
+                    return JobSearchResultDto.builder()
+                            .id(r.getId())
+                            .companyId(r.getCompanyId())
+                            .title(r.getTitle())
+                            .company(r.getCompany())
+                            .location(r.getLocation())
+                            .workplaceType(r.getWorkplaceType())
+                            .employmentType(r.getEmploymentType())
+                            .department(r.getDepartment())
+                            .salary(salaryDisplay)
+                            .postedTime(formatRelativeTime(r.getPublishedAt() != null ? r.getPublishedAt() : r.getCreatedAt()))
+                            .logoText(logoText)
+                            .companyClass(companyClass)
+                            .isSaved(isSaved)
+                            .hasApplied(hasApplied)
+                            .isFeatured(Boolean.TRUE.equals(r.getIsFeatured()))
+                            .build();
+                })
+                .collect(Collectors.toList());
+    }
+
+    private boolean isManagerOrAdmin(JobPosting job, UserPrincipal principal) {
+        if (principal == null) return false;
+        if (principal.getRole() == Role.ADMIN || principal.getRole() == Role.SUPER_ADMIN) {
+            return true;
+        }
+        if (principal.getAuthorities() != null) {
+            for (org.springframework.security.core.GrantedAuthority ga : principal.getAuthorities()) {
+                if ("ROLE_ADMIN".equalsIgnoreCase(ga.getAuthority()) || "ROLE_SUPER_ADMIN".equalsIgnoreCase(ga.getAuthority())) {
+                    return true;
+                }
+            }
+        }
+        if (job.getCompanyId() != null && principal.getId() != null) {
+            Optional<CompanyMember> member = companyMemberRepository.findByCompanyIdAndUserId(job.getCompanyId(), principal.getId());
+            return member.isPresent() && member.get().getStatus() == CompanyMemberStatus.ACTIVE;
+        }
+        if (job.getUserId() != null && principal.getId() != null) {
+            return job.getUserId().equals(principal.getId());
+        }
+        return false;
+    }
+
+    private String sanitizeExternalUrl(String url) {
+        if (url == null || url.isBlank()) return null;
+        String trimmed = url.trim();
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            return trimmed;
+        }
+        return null;
+    }
+
+    private List<String> parseStructuredText(String text) {
+        if (text == null || text.isBlank()) return Collections.emptyList();
+        return Arrays.stream(text.split("\n"))
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .collect(Collectors.toList());
+    }
+
+    private List<String> parseTokens(String text) {
+        if (text == null || text.isBlank()) return Collections.emptyList();
+        return Arrays.stream(text.split("[,;\\n]+"))
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .collect(Collectors.toList());
+    }
+
+    private String formatRelativeTime(LocalDateTime date) {
+        if (date == null) return "Recently posted";
+        long hours = ChronoUnit.HOURS.between(date, LocalDateTime.now());
+        if (hours < 1) return "Just now";
+        if (hours < 24) return hours + (hours == 1 ? " hour ago" : " hours ago");
+        long days = ChronoUnit.DAYS.between(date, LocalDateTime.now());
+        return days + (days == 1 ? " day ago" : " days ago");
+    }
+
+    private String StreamBuilder(String... parts) {
+        return Arrays.stream(parts)
+                .filter(p -> p != null && !p.isBlank())
+                .collect(Collectors.joining(", "));
+    }
+}

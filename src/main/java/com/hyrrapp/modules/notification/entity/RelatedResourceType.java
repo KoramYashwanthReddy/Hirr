@@ -7,5 +7,7 @@ public enum RelatedResourceType {
     VERIFICATION_CASE,
     VERIFICATION_CONVERSATION,
     CALENDAR_EVENT,
+    JOB,
+    JOB_ALERT,
     GENERAL
 }

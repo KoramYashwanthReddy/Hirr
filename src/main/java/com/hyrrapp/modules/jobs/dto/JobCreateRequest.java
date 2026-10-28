@@ -9,6 +9,11 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import com.hyrrapp.modules.jobs.form.dto.JobFormFieldDto;
+
 /**
  * Standardized Canonical Request DTO for creating recruitment job postings.
  * Applicable across Company, Recruiter, and Super Admin workspaces.
@@ -22,9 +27,15 @@ public class JobCreateRequest {
 
     private Long companyId;
 
+    private Long userId;
+
     private String company;
 
     private String companyDomain;
+
+    private LocalDateTime publishedAt;
+
+    private LocalDateTime expiresAt;
 
     @NotBlank(message = "Job title is required")
     @Size(min = 2, max = 255, message = "Job title must be between 2 and 255 characters")
@@ -33,13 +44,16 @@ public class JobCreateRequest {
     @Size(max = 255, message = "Subtitle cannot exceed 255 characters")
     private String subtitle;
 
-    @NotBlank(message = "Department is required")
     @Size(max = 100, message = "Department cannot exceed 100 characters")
     private String department;
+
+    private Long categoryId;
 
     @NotBlank(message = "Location is required")
     @Size(max = 255, message = "Location cannot exceed 255 characters")
     private String location;
+
+    private Long locationId;
 
     @Builder.Default
     private String workMode = "On-site";
@@ -59,22 +73,58 @@ public class JobCreateRequest {
     @Builder.Default
     private String currency = "INR";
 
-    private Double salaryMin;
+    private BigDecimal salaryMin;
 
-    private Double salaryMax;
+    private BigDecimal salaryMax;
 
     private Boolean displaySalary;
 
-    @Size(max = 2000, message = "Job description cannot exceed 2000 characters")
+    @Builder.Default
+    private String payPeriod = "ANNUAL";
+
+    @Builder.Default
+    private String compensationType = "RANGE";
+
+    @Builder.Default
+    private Boolean isSalaryNegotiable = false;
+
+    @Builder.Default
+    private Boolean isSalaryDisclosed = true;
+
+    @Size(max = 4000, message = "Job description cannot exceed 4000 characters")
     private String description;
 
-    @Size(max = 2000, message = "Responsibilities cannot exceed 2000 characters")
+    @Size(max = 3000, message = "Responsibilities cannot exceed 3000 characters")
     private String responsibilities;
 
     @Size(max = 1000, message = "Skills/Requirements cannot exceed 1000 characters")
     private String skills;
 
+    @Size(max = 2000, message = "Required skills cannot exceed 2000 characters")
+    private String requiredSkills;
+
+    @Size(max = 2000, message = "Preferred skills cannot exceed 2000 characters")
+    private String preferredSkills;
+
+    @Size(max = 3000, message = "Required qualifications cannot exceed 3000 characters")
+    private String requiredQualifications;
+
+    @Size(max = 3000, message = "Preferred qualifications cannot exceed 3000 characters")
+    private String preferredQualifications;
+
+    private Integer minExperienceYears;
+
+    private Integer maxExperienceYears;
+
+    @Size(max = 150, message = "Education requirement cannot exceed 150 characters")
+    private String educationRequirement;
+
+    @Size(max = 500, message = "Certifications requirement cannot exceed 500 characters")
+    private String certificationsRequirement;
+
     private String requirements;
+
+    private List<JobFormFieldDto> screeningQuestions;
 
     private String postedBy;
 
@@ -96,4 +146,16 @@ public class JobCreateRequest {
     private Long dynamicFormId;
 
     private Integer formVersion;
+
+    private Boolean hasScreeningQuestions;
+
+    private Long assignedRecruiterId;
+
+    private String assignedRecruiterName;
+
+    private Long assignedHiringManagerId;
+
+    private String assignedHiringManagerName;
+
+    private String clientRequestId;
 }

@@ -5,6 +5,7 @@ import com.hyrrapp.modules.superadmin.dto.CreateJobRequest;
 import com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse;
 import com.hyrrapp.modules.superadmin.entity.JobPosting;
 
+import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -25,10 +26,23 @@ public final class JobDtoMapper {
     }
 
     public static JobResponse toResponse(JobPosting entity) {
+        return toResponse(entity, true);
+    }
+
+    public static JobResponse toResponse(JobPosting entity, boolean isViewerAuthorized) {
         if (entity == null) return null;
 
         String skills = entity.getSkills();
         String formattedDate = entity.getCreatedAt() != null ? entity.getCreatedAt().format(DATE_FORMATTER) : null;
+        String workMode = entity.getWorkMode() != null ? entity.getWorkMode()
+                : (entity.getEmploymentType() != null && entity.getEmploymentType().toLowerCase().contains("remote") ? "Remote" : "On-site");
+
+        boolean disclosed = !Boolean.FALSE.equals(entity.getIsSalaryDisclosed());
+        boolean showSalaryDetails = isViewerAuthorized || disclosed;
+
+        java.math.BigDecimal salaryMin = showSalaryDetails ? entity.getSalaryMin() : null;
+        java.math.BigDecimal salaryMax = showSalaryDetails ? entity.getSalaryMax() : null;
+        String salaryRange = entity.getFormattedSalary(isViewerAuthorized);
 
         return JobResponse.builder()
                 .id(entity.getId())
@@ -40,19 +54,39 @@ public final class JobDtoMapper {
                 .subtitle(entity.getSubtitle())
                 .department(entity.getDepartment())
                 .location(entity.getLocation())
-                .workMode(entity.getEmploymentType() != null && entity.getEmploymentType().toLowerCase().contains("remote") ? "Remote" : "On-site")
+                .workMode(workMode)
                 .employmentType(entity.getEmploymentType())
                 .experienceLevel(entity.getExperienceLevel())
-                .salaryRange(entity.getSalaryRange())
-                .currency("INR")
+                .salaryRange(salaryRange)
+                .salaryMin(salaryMin)
+                .salaryMax(salaryMax)
+                .currency(entity.getCurrency() != null ? entity.getCurrency() : "INR")
+                .payPeriod(entity.getPayPeriod() != null ? entity.getPayPeriod() : "ANNUAL")
+                .compensationType(entity.getCompensationType() != null ? entity.getCompensationType() : "RANGE")
+                .isSalaryNegotiable(Boolean.TRUE.equals(entity.getIsSalaryNegotiable()))
+                .isSalaryDisclosed(disclosed)
                 .status(entity.getStatus() != null ? entity.getStatus().toUpperCase() : "ACTIVE")
                 .openingsCount(entity.getOpeningsCount() != null ? entity.getOpeningsCount() : 1)
                 .applicationsCount(entity.getApplicationsCount() != null ? entity.getApplicationsCount() : 0)
                 .viewsCount(entity.getViewsCount() != null ? entity.getViewsCount() : 0)
                 .savedCount(entity.getSavedCount() != null ? entity.getSavedCount() : 0)
+                .assignedRecruiterId(entity.getAssignedRecruiterId())
+                .assignedRecruiterName(entity.getAssignedRecruiterName())
+                .assignedHiringManagerId(entity.getAssignedHiringManagerId())
+                .assignedHiringManagerName(entity.getAssignedHiringManagerName())
                 .description(entity.getDescription())
                 .responsibilities(entity.getResponsibilities())
                 .skills(skills)
+                .requiredSkills(entity.getRequiredSkills())
+                .preferredSkills(entity.getPreferredSkills())
+                .requiredQualifications(entity.getRequiredQualifications())
+                .preferredQualifications(entity.getPreferredQualifications())
+                .minExperienceYears(entity.getMinExperienceYears())
+                .maxExperienceYears(entity.getMaxExperienceYears())
+                .experienceRangeFormatted(entity.getFormattedExperienceRange())
+                .educationRequirement(entity.getEducationRequirement())
+                .certificationsRequirement(entity.getCertificationsRequirement())
+                .hasScreeningQuestions(Boolean.TRUE.equals(entity.getHasScreeningQuestions()) || entity.getDynamicFormId() != null)
                 .requirements(skills)
                 .postedBy(entity.getPostedBy())
                 .contactEmail(entity.getContactEmail())
@@ -63,6 +97,23 @@ public final class JobDtoMapper {
                 .dynamicFormId(entity.getDynamicFormId())
                 .formVersion(entity.getFormVersion())
                 .version(entity.getVersion())
+                .userId(entity.getUserId())
+                .publishedAt(entity.getPublishedAt())
+                .expiresAt(entity.getExpiresAt())
+                .scheduledPublishAt(entity.getScheduledPublishAt())
+                .closedAt(entity.getClosedAt())
+                .closeReason(entity.getCloseReason())
+                .pausedAt(entity.getPausedAt())
+                .approvalStatus(entity.getApprovalStatus())
+                .approvalNotes(entity.getApprovalNotes())
+                .approvedBy(entity.getApprovedBy())
+                .approvedAt(entity.getApprovedAt())
+                .isFeatured(Boolean.TRUE.equals(entity.getIsFeatured()))
+                .promotionTier(entity.getPromotionTier())
+                .promotionExpiresAt(entity.getPromotionExpiresAt())
+                .hasActivePromotion(entity.hasActivePromotion())
+                .categoryId(entity.getCategoryId())
+                .locationId(entity.getLocationId())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .createdOnFormatted(formattedDate)
@@ -89,10 +140,18 @@ public final class JobDtoMapper {
                 .subtitle(req.getSubtitle())
                 .department(req.getDepartment())
                 .location(req.getLocation())
+                .workMode(req.getWorkMode() != null ? req.getWorkMode() : "On-site")
                 .employmentType(req.getEmploymentType())
                 .experienceLevel(req.getExperienceLevel())
                 .openingsCount(req.getOpeningsCount() != null ? req.getOpeningsCount() : 1)
                 .salaryRange(req.getSalaryRange())
+                .salaryMin(req.getSalaryMin())
+                .salaryMax(req.getSalaryMax())
+                .currency(req.getCurrency() != null ? req.getCurrency() : "INR")
+                .payPeriod(req.getPayPeriod() != null ? req.getPayPeriod() : "ANNUAL")
+                .compensationType(req.getCompensationType() != null ? req.getCompensationType() : "RANGE")
+                .isSalaryNegotiable(Boolean.TRUE.equals(req.getIsSalaryNegotiable()))
+                .isSalaryDisclosed(!Boolean.FALSE.equals(req.getIsSalaryDisclosed()))
                 .status(req.getStatus() != null && !req.getStatus().isBlank() ? req.getStatus().toUpperCase() : "ACTIVE")
                 .applicationsCount(0)
                 .viewsCount(0)
@@ -100,6 +159,15 @@ public final class JobDtoMapper {
                 .description(req.getDescription())
                 .responsibilities(req.getResponsibilities())
                 .skills(skills)
+                .requiredSkills(req.getRequiredSkills())
+                .preferredSkills(req.getPreferredSkills())
+                .requiredQualifications(req.getRequiredQualifications())
+                .preferredQualifications(req.getPreferredQualifications())
+                .minExperienceYears(req.getMinExperienceYears())
+                .maxExperienceYears(req.getMaxExperienceYears())
+                .educationRequirement(req.getEducationRequirement())
+                .certificationsRequirement(req.getCertificationsRequirement())
+                .hasScreeningQuestions(Boolean.TRUE.equals(req.getHasScreeningQuestions()) || (req.getScreeningQuestions() != null && !req.getScreeningQuestions().isEmpty()))
                 .postedBy(req.getPostedBy())
                 .contactEmail(req.getContactEmail())
                 .notificationEmail(req.getNotificationEmail())
@@ -108,6 +176,15 @@ public final class JobDtoMapper {
                 .autoReply(req.getAutoReply() != null ? req.getAutoReply() : true)
                 .dynamicFormId(req.getDynamicFormId())
                 .formVersion(req.getFormVersion())
+                .assignedRecruiterId(req.getAssignedRecruiterId())
+                .assignedRecruiterName(req.getAssignedRecruiterName())
+                .assignedHiringManagerId(req.getAssignedHiringManagerId())
+                .assignedHiringManagerName(req.getAssignedHiringManagerName())
+                .categoryId(req.getCategoryId())
+                .locationId(req.getLocationId())
+                .userId(req.getUserId())
+                .publishedAt(req.getPublishedAt())
+                .expiresAt(req.getExpiresAt())
                 .build();
     }
 
@@ -126,15 +203,45 @@ public final class JobDtoMapper {
         if (req.getSubtitle() != null) entity.setSubtitle(req.getSubtitle());
         if (req.getDepartment() != null && !req.getDepartment().isBlank()) entity.setDepartment(req.getDepartment());
         if (req.getLocation() != null && !req.getLocation().isBlank()) entity.setLocation(req.getLocation());
+        if (req.getWorkMode() != null && !req.getWorkMode().isBlank()) entity.setWorkMode(req.getWorkMode());
         if (req.getEmploymentType() != null && !req.getEmploymentType().isBlank()) entity.setEmploymentType(req.getEmploymentType());
         if (req.getExperienceLevel() != null) entity.setExperienceLevel(req.getExperienceLevel());
         if (req.getOpeningsCount() != null) entity.setOpeningsCount(req.getOpeningsCount());
-        if (req.getSalaryRange() != null) entity.setSalaryRange(req.getSalaryRange());
+
+        if (req.getSalaryMin() != null) entity.setSalaryMin(req.getSalaryMin());
+        if (req.getSalaryMax() != null) entity.setSalaryMax(req.getSalaryMax());
+        if (req.getCurrency() != null && !req.getCurrency().isBlank()) entity.setCurrency(req.getCurrency());
+        if (req.getPayPeriod() != null && !req.getPayPeriod().isBlank()) entity.setPayPeriod(req.getPayPeriod());
+        if (req.getCompensationType() != null && !req.getCompensationType().isBlank()) entity.setCompensationType(req.getCompensationType());
+        if (req.getIsSalaryNegotiable() != null) entity.setIsSalaryNegotiable(req.getIsSalaryNegotiable());
+        if (req.getIsSalaryDisclosed() != null) entity.setIsSalaryDisclosed(req.getIsSalaryDisclosed());
+
+        String salaryRange = req.getSalaryRange();
+        if ((salaryRange == null || salaryRange.isBlank()) && req.getSalaryMin() != null && req.getSalaryMax() != null) {
+            String curr = req.getCurrency() != null ? req.getCurrency() : "INR";
+            salaryRange = String.format("%s %s - %s", curr, req.getSalaryMin(), req.getSalaryMax());
+        }
+        if (salaryRange != null) entity.setSalaryRange(salaryRange);
+
         if (req.getDescription() != null) entity.setDescription(req.getDescription());
         if (req.getResponsibilities() != null) entity.setResponsibilities(req.getResponsibilities());
         
         String newSkills = req.getSkills() != null && !req.getSkills().isBlank() ? req.getSkills() : req.getRequirements();
         if (newSkills != null) entity.setSkills(newSkills);
+
+        if (req.getRequiredSkills() != null) entity.setRequiredSkills(req.getRequiredSkills());
+        if (req.getPreferredSkills() != null) entity.setPreferredSkills(req.getPreferredSkills());
+        if (req.getRequiredQualifications() != null) entity.setRequiredQualifications(req.getRequiredQualifications());
+        if (req.getPreferredQualifications() != null) entity.setPreferredQualifications(req.getPreferredQualifications());
+        if (req.getMinExperienceYears() != null) entity.setMinExperienceYears(req.getMinExperienceYears());
+        if (req.getMaxExperienceYears() != null) entity.setMaxExperienceYears(req.getMaxExperienceYears());
+        if (req.getEducationRequirement() != null) entity.setEducationRequirement(req.getEducationRequirement());
+        if (req.getCertificationsRequirement() != null) entity.setCertificationsRequirement(req.getCertificationsRequirement());
+        if (req.getHasScreeningQuestions() != null) {
+            entity.setHasScreeningQuestions(req.getHasScreeningQuestions());
+        } else if (req.getScreeningQuestions() != null && !req.getScreeningQuestions().isEmpty()) {
+            entity.setHasScreeningQuestions(true);
+        }
 
         if (req.getContactEmail() != null) entity.setContactEmail(req.getContactEmail());
         if (req.getNotificationEmail() != null) entity.setNotificationEmail(req.getNotificationEmail());
@@ -144,6 +251,15 @@ public final class JobDtoMapper {
         if (req.getAutoReply() != null) entity.setAutoReply(req.getAutoReply());
         if (req.getDynamicFormId() != null) entity.setDynamicFormId(req.getDynamicFormId());
         if (req.getFormVersion() != null) entity.setFormVersion(req.getFormVersion());
+        if (req.getAssignedRecruiterId() != null) entity.setAssignedRecruiterId(req.getAssignedRecruiterId());
+        if (req.getAssignedRecruiterName() != null) entity.setAssignedRecruiterName(req.getAssignedRecruiterName());
+        if (req.getAssignedHiringManagerId() != null) entity.setAssignedHiringManagerId(req.getAssignedHiringManagerId());
+        if (req.getAssignedHiringManagerName() != null) entity.setAssignedHiringManagerName(req.getAssignedHiringManagerName());
+        if (req.getCategoryId() != null) entity.setCategoryId(req.getCategoryId());
+        if (req.getLocationId() != null) entity.setLocationId(req.getLocationId());
+        // System & ownership metadata are immutable (id, companyId, userId, createdAt, postedBy)
+        if (req.getPublishedAt() != null) entity.setPublishedAt(req.getPublishedAt());
+        if (req.getExpiresAt() != null) entity.setExpiresAt(req.getExpiresAt());
     }
 
     // Compatibility adapter methods
@@ -178,6 +294,7 @@ public final class JobDtoMapper {
                 .contactEmail(r.getContactEmail())
                 .dynamicFormId(r.getDynamicFormId())
                 .formVersion(r.getFormVersion())
+                .version(r.getVersion())
                 .build();
     }
 
@@ -199,8 +316,8 @@ public final class JobDtoMapper {
                 .openingsCount(dto.getOpeningsCount() != null ? dto.getOpeningsCount() : 1)
                 .salaryRange(dto.getSalaryRange())
                 .currency(dto.getCurrency() != null ? dto.getCurrency() : "INR")
-                .salaryMin(dto.getSalaryMin())
-                .salaryMax(dto.getSalaryMax())
+                .salaryMin(dto.getSalaryMin() != null ? BigDecimal.valueOf(dto.getSalaryMin()) : null)
+                .salaryMax(dto.getSalaryMax() != null ? BigDecimal.valueOf(dto.getSalaryMax()) : null)
                 .displaySalary(dto.getDisplaySalary())
                 .description(dto.getDescription())
                 .responsibilities(dto.getResponsibilities())
@@ -248,6 +365,163 @@ public final class JobDtoMapper {
                 .savedCount(r.getSavedCount())
                 .createdAt(r.getCreatedAt())
                 .updatedAt(r.getUpdatedAt())
+                .build();
+    }
+
+    public static JobPosting toEntity(JobDraftRequest req) {
+        if (req == null) return null;
+
+        String domain = req.getCompanyDomain();
+        if ((domain == null || domain.isBlank()) && req.getCompany() != null) {
+            domain = req.getCompany().toLowerCase().replaceAll("[^a-z0-9]", "") + ".com";
+        }
+
+        String skills = req.getSkills() != null && !req.getSkills().isBlank()
+                ? req.getSkills()
+                : req.getRequirements();
+
+        String title = (req.getTitle() != null && !req.getTitle().isBlank())
+                ? req.getTitle().trim()
+                : "Untitled Draft";
+
+        String salaryRange = req.getSalaryRange();
+        if ((salaryRange == null || salaryRange.isBlank()) && req.getSalaryMin() != null && req.getSalaryMax() != null) {
+            String curr = req.getCurrency() != null ? req.getCurrency() : "INR";
+            salaryRange = String.format("%s %s - %s", curr, req.getSalaryMin(), req.getSalaryMax());
+        }
+
+        return JobPosting.builder()
+                .companyId(req.getCompanyId())
+                .company(req.getCompany())
+                .companyDomain(domain)
+                .title(title)
+                .subtitle(req.getSubtitle())
+                .department(req.getDepartment())
+                .location(req.getLocation())
+                .workMode(req.getWorkMode() != null ? req.getWorkMode() : "On-site")
+                .employmentType(req.getEmploymentType())
+                .experienceLevel(req.getExperienceLevel())
+                .openingsCount(req.getOpeningsCount() != null ? req.getOpeningsCount() : 1)
+                .salaryRange(salaryRange)
+                .salaryMin(req.getSalaryMin())
+                .salaryMax(req.getSalaryMax())
+                .currency(req.getCurrency() != null ? req.getCurrency() : "INR")
+                .payPeriod(req.getPayPeriod() != null ? req.getPayPeriod() : "ANNUAL")
+                .compensationType(req.getCompensationType() != null ? req.getCompensationType() : "RANGE")
+                .isSalaryNegotiable(Boolean.TRUE.equals(req.getIsSalaryNegotiable()))
+                .isSalaryDisclosed(!Boolean.FALSE.equals(req.getIsSalaryDisclosed()))
+                .status("DRAFT")
+                .applicationsCount(0)
+                .viewsCount(0)
+                .savedCount(0)
+                .description(req.getDescription())
+                .responsibilities(req.getResponsibilities())
+                .skills(skills)
+                .requiredSkills(req.getRequiredSkills())
+                .preferredSkills(req.getPreferredSkills())
+                .requiredQualifications(req.getRequiredQualifications())
+                .preferredQualifications(req.getPreferredQualifications())
+                .minExperienceYears(req.getMinExperienceYears())
+                .maxExperienceYears(req.getMaxExperienceYears())
+                .educationRequirement(req.getEducationRequirement())
+                .certificationsRequirement(req.getCertificationsRequirement())
+                .hasScreeningQuestions(req.getScreeningQuestions() != null && !req.getScreeningQuestions().isEmpty())
+                .postedBy(req.getPostedBy())
+                .contactEmail(req.getContactEmail())
+                .notificationEmail(req.getNotificationEmail())
+                .applicationDeadline(req.getApplicationDeadline())
+                .requireResume(req.getRequireResume() != null ? req.getRequireResume() : true)
+                .autoReply(req.getAutoReply() != null ? req.getAutoReply() : true)
+                .dynamicFormId(req.getDynamicFormId())
+                .formVersion(req.getFormVersion())
+                .categoryId(req.getCategoryId())
+                .locationId(req.getLocationId())
+                .userId(req.getUserId())
+                .build();
+    }
+
+    public static void updateEntity(JobPosting entity, JobDraftRequest req) {
+        if (entity == null || req == null) return;
+
+        if (req.getTitle() != null && !req.getTitle().isBlank()) entity.setTitle(req.getTitle().trim());
+        if (req.getSubtitle() != null) entity.setSubtitle(req.getSubtitle());
+        if (req.getDepartment() != null) entity.setDepartment(req.getDepartment());
+        if (req.getLocation() != null) entity.setLocation(req.getLocation());
+        if (req.getWorkMode() != null && !req.getWorkMode().isBlank()) entity.setWorkMode(req.getWorkMode());
+        if (req.getEmploymentType() != null) entity.setEmploymentType(req.getEmploymentType());
+        if (req.getExperienceLevel() != null) entity.setExperienceLevel(req.getExperienceLevel());
+        if (req.getOpeningsCount() != null) entity.setOpeningsCount(req.getOpeningsCount());
+
+        if (req.getSalaryMin() != null) entity.setSalaryMin(req.getSalaryMin());
+        if (req.getSalaryMax() != null) entity.setSalaryMax(req.getSalaryMax());
+        if (req.getCurrency() != null && !req.getCurrency().isBlank()) entity.setCurrency(req.getCurrency());
+        if (req.getPayPeriod() != null && !req.getPayPeriod().isBlank()) entity.setPayPeriod(req.getPayPeriod());
+        if (req.getCompensationType() != null && !req.getCompensationType().isBlank()) entity.setCompensationType(req.getCompensationType());
+        if (req.getIsSalaryNegotiable() != null) entity.setIsSalaryNegotiable(req.getIsSalaryNegotiable());
+        if (req.getIsSalaryDisclosed() != null) entity.setIsSalaryDisclosed(req.getIsSalaryDisclosed());
+
+        String salaryRange = req.getSalaryRange();
+        if ((salaryRange == null || salaryRange.isBlank()) && req.getSalaryMin() != null && req.getSalaryMax() != null) {
+            String curr = req.getCurrency() != null ? req.getCurrency() : "INR";
+            salaryRange = String.format("%s %s - %s", curr, req.getSalaryMin(), req.getSalaryMax());
+        }
+        if (salaryRange != null) entity.setSalaryRange(salaryRange);
+
+        if (req.getDescription() != null) entity.setDescription(req.getDescription());
+        if (req.getResponsibilities() != null) entity.setResponsibilities(req.getResponsibilities());
+        if (req.getSkills() != null) entity.setSkills(req.getSkills());
+        else if (req.getRequirements() != null) entity.setSkills(req.getRequirements());
+
+        if (req.getRequiredSkills() != null) entity.setRequiredSkills(req.getRequiredSkills());
+        if (req.getPreferredSkills() != null) entity.setPreferredSkills(req.getPreferredSkills());
+        if (req.getRequiredQualifications() != null) entity.setRequiredQualifications(req.getRequiredQualifications());
+        if (req.getPreferredQualifications() != null) entity.setPreferredQualifications(req.getPreferredQualifications());
+        if (req.getMinExperienceYears() != null) entity.setMinExperienceYears(req.getMinExperienceYears());
+        if (req.getMaxExperienceYears() != null) entity.setMaxExperienceYears(req.getMaxExperienceYears());
+        if (req.getEducationRequirement() != null) entity.setEducationRequirement(req.getEducationRequirement());
+        if (req.getCertificationsRequirement() != null) entity.setCertificationsRequirement(req.getCertificationsRequirement());
+        if (req.getScreeningQuestions() != null && !req.getScreeningQuestions().isEmpty()) {
+            entity.setHasScreeningQuestions(true);
+        }
+
+        if (req.getContactEmail() != null) entity.setContactEmail(req.getContactEmail());
+        if (req.getNotificationEmail() != null) entity.setNotificationEmail(req.getNotificationEmail());
+        if (req.getApplicationDeadline() != null) entity.setApplicationDeadline(req.getApplicationDeadline());
+        if (req.getRequireResume() != null) entity.setRequireResume(req.getRequireResume());
+        if (req.getAutoReply() != null) entity.setAutoReply(req.getAutoReply());
+        if (req.getCategoryId() != null) entity.setCategoryId(req.getCategoryId());
+        if (req.getLocationId() != null) entity.setLocationId(req.getLocationId());
+        if (req.getDynamicFormId() != null) entity.setDynamicFormId(req.getDynamicFormId());
+        if (req.getFormVersion() != null) entity.setFormVersion(req.getFormVersion());
+    }
+
+    public static JobPromotionResponse toPromotionResponse(com.hyrrapp.modules.jobs.entity.JobPromotion entity, String jobTitle) {
+        if (entity == null) return null;
+        boolean active = entity.isActive(java.time.LocalDateTime.now());
+        return JobPromotionResponse.builder()
+                .id(entity.getId())
+                .jobId(entity.getJobId())
+                .jobTitle(jobTitle)
+                .accountType(entity.getAccountType())
+                .userId(entity.getUserId())
+                .companyId(entity.getCompanyId())
+                .promotionTier(entity.getPromotionTier() != null ? entity.getPromotionTier().name() : "FEATURED")
+                .promotionTierDisplayName(entity.getPromotionTier() != null ? entity.getPromotionTier().getDisplayName() : "Featured Listing")
+                .status(entity.getStatus() != null ? entity.getStatus().name() : "ACTIVE")
+                .scheduledStartAt(entity.getScheduledStartAt())
+                .activatedAt(entity.getActivatedAt())
+                .expiresAt(entity.getExpiresAt())
+                .cancelledAt(entity.getCancelledAt())
+                .cancelledBy(entity.getCancelledBy())
+                .cancelReason(entity.getCancelReason())
+                .impressionsCount(entity.getImpressionsCount() != null ? entity.getImpressionsCount() : 0)
+                .clicksCount(entity.getClicksCount() != null ? entity.getClicksCount() : 0)
+                .applicationsCount(entity.getApplicationsCount() != null ? entity.getApplicationsCount() : 0)
+                .isActive(active)
+                .createdBy(entity.getCreatedBy())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .version(entity.getVersion())
                 .build();
     }
 }

@@ -17,7 +17,9 @@ import java.util.Map;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class JobSearchFilterSummaryDto {
+public class JobSearchFilterSummaryDto implements java.io.Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private long totalActiveJobs;
 
@@ -43,7 +45,8 @@ public class JobSearchFilterSummaryDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class FacetCountDto {
+    public static class FacetCountDto implements java.io.Serializable {
+        private static final long serialVersionUID = 1L;
         private String name;
         private long count;
     }

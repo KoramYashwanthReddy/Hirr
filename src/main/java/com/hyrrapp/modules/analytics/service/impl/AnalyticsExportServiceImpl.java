@@ -233,4 +233,74 @@ public class AnalyticsExportServiceImpl implements AnalyticsExportService {
         recordAudit(actorId, actorEmail, companyId, "COMPANY_USAGE_CSV", 1);
         return out.toByteArray();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportJobsCsv(Long companyId, LocalDate from, LocalDate to, Long actorId, String actorEmail) {
+        List<JobPosting> jobs = (companyId != null) ? jobPostingRepository.findByCompanyId(companyId) : jobPostingRepository.findAll();
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        PrintWriter writer = new PrintWriter(out, true, StandardCharsets.UTF_8);
+
+        writer.println("Job ID,Title,Department,Location,Employment Type,Status,Views,Saves,Applications,Interviews,Offers,Hires,Conversion Rate,Published At,Expires At");
+
+        for (JobPosting j : jobs) {
+            JobPerformanceMetricsDto metrics = recruitmentAnalyticsService.getJobPerformance(companyId, j.getId());
+            writer.printf("%d,\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",%d,%d,%d,%d,%d,%d,%s%%,%s,%s%n",
+                    j.getId(),
+                    sanitizeForCsv(j.getTitle()),
+                    sanitizeForCsv(j.getDepartment()),
+                    sanitizeForCsv(j.getLocation()),
+                    sanitizeForCsv(j.getEmploymentType()),
+                    j.getStatus(),
+                    j.getViewsCount() != null ? j.getViewsCount() : 0,
+                    j.getSavedCount() != null ? j.getSavedCount() : 0,
+                    metrics.getApplicationsCount(),
+                    metrics.getInterviewCount(),
+                    metrics.getOfferCount(),
+                    metrics.getHiredCount(),
+                    metrics.getConversionRate() != null ? metrics.getConversionRate().toPlainString() : "0.00",
+                    j.getPublishedAt() != null ? j.getPublishedAt().toString() : "N/A",
+                    j.getExpiresAt() != null ? j.getExpiresAt().toString() : "N/A"
+            );
+        }
+
+        writer.flush();
+        recordAudit(actorId, actorEmail, companyId, "JOBS_PERFORMANCE_CSV", jobs.size());
+        return out.toByteArray();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportRecruiterWorkloadCsv(Long companyId, Long actorId, String actorEmail) {
+        com.hyrrapp.modules.analytics.dto.RecruiterWorkloadOverviewDto workload =
+                recruitmentAnalyticsService.getRecruiterWorkload(companyId, null, "30d", null, null);
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        PrintWriter writer = new PrintWriter(out, true, StandardCharsets.UTF_8);
+
+        writer.println("Recruiter ID,Name,Email,Assigned Jobs,Active Jobs,Assigned Applications,Pending Reviews,Interviews,Offers,Hires,Scheduled Interviews");
+
+        if (workload.getRecruiters() != null) {
+            for (com.hyrrapp.modules.analytics.dto.RecruiterWorkloadSummaryDto r : workload.getRecruiters()) {
+                writer.printf("%d,\"%s\",\"%s\",%d,%d,%d,%d,%d,%d,%d,%d%n",
+                        r.getRecruiterId(),
+                        sanitizeForCsv(r.getRecruiterName()),
+                        sanitizeForCsv(r.getRecruiterEmail()),
+                        r.getAssignedJobsCount(),
+                        r.getActiveJobsCount(),
+                        r.getAssignedApplicationsCount(),
+                        r.getPendingReviewCount(),
+                        r.getInterviewCount(),
+                        r.getOfferCount(),
+                        r.getHiredCount(),
+                        r.getScheduledInterviewsCount()
+                );
+            }
+        }
+
+        writer.flush();
+        recordAudit(actorId, actorEmail, companyId, "RECRUITER_WORKLOAD_CSV", workload.getRecruiters() != null ? workload.getRecruiters().size() : 0);
+        return out.toByteArray();
+    }
 }

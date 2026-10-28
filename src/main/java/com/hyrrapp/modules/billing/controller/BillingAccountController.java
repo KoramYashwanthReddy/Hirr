@@ -27,7 +27,7 @@ import java.util.Objects;
  * with strict server-side authorization and IDOR defense.
  */
 @RestController
-@RequestMapping("/api/v1/billing/account")
+@RequestMapping({"/api/v1/billing/account", "/api/v1/billing/accounts"})
 @PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 @Slf4j

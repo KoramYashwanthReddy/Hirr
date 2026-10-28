@@ -110,6 +110,10 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
         }
     }
 
+    public void setSelf(UserInterestProfilingService self) {
+        this.self = self;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public UserInterestProfileDto getEffectiveProfile(UserPrincipal principal) {
@@ -156,7 +160,15 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
         }
 
         // 3. Dynamically calculate fresh profile if missing or stale
-        return (self != null ? self : this).calculateAndSaveProfile(userId);
+        try {
+            return (self != null ? self : this).calculateAndSaveProfile(userId);
+        } catch (Exception e) {
+            log.warn("Failed to calculate fresh profile for user #{}: {}", userId, e.getMessage());
+            if (existingOpt.isPresent()) {
+                return toProfileDto(existingOpt.get());
+            }
+            return buildDefaultProfile(userId);
+        }
     }
 
     @Override
@@ -380,23 +392,7 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
 
         // Update child dimension table
         try {
-            dimensionRepository.deleteByProfileId(savedProfile.getId());
-            List<UserInterestDimension> dimensionEntities = new ArrayList<>();
-            for (Map.Entry<InterestDimension, List<DimensionScoreDto>> entry : finalDimensionScores.entrySet()) {
-                for (DimensionScoreDto dto : entry.getValue()) {
-                    dimensionEntities.add(UserInterestDimension.builder()
-                            .profile(savedProfile)
-                            .dimension(entry.getKey())
-                            .dimensionKey(dto.getKey())
-                            .score(dto.getScore())
-                            .evidenceCount(dto.getEvidenceCount())
-                            .lastInteractionAt(dto.getLastInteractionAt())
-                            .build());
-                }
-            }
-            if (!dimensionEntities.isEmpty()) {
-                dimensionRepository.saveAll(dimensionEntities);
-            }
+            syncDimensions(savedProfile, finalDimensionScores);
         } catch (Exception e) {
             log.warn("Non-fatal: failed to synchronize user_interest_dimensions child rows for profile #{}: {}",
                     savedProfile.getId(), e.getMessage());
@@ -938,6 +934,95 @@ public class UserInterestProfilingServiceImpl implements UserInterestProfilingSe
                 .limit(limit)
                 .map(d -> d.getKey() + ":" + d.getScore())
                 .collect(Collectors.joining(", "));
+    }
+
+    private void syncDimensions(UserInterestProfile profile, Map<InterestDimension, List<DimensionScoreDto>> finalDimensionScores) {
+        if (profile == null || profile.getId() == null || finalDimensionScores == null) {
+            return;
+        }
+
+        List<UserInterestDimension> existingList = dimensionRepository.findByProfileId(profile.getId());
+        if (existingList == null) {
+            existingList = Collections.emptyList();
+        }
+
+        Map<String, UserInterestDimension> existingMap = new HashMap<>();
+        for (UserInterestDimension d : existingList) {
+            if (d.getDimension() != null && d.getDimensionKey() != null) {
+                String compositeKey = d.getDimension().name() + ":" + d.getDimensionKey().trim();
+                existingMap.put(compositeKey, d);
+            }
+        }
+
+        List<UserInterestDimension> toSave = new ArrayList<>();
+        Set<String> processedKeys = new HashSet<>();
+
+        for (Map.Entry<InterestDimension, List<DimensionScoreDto>> entry : finalDimensionScores.entrySet()) {
+            InterestDimension dim = entry.getKey();
+            if (dim == null || entry.getValue() == null) {
+                continue;
+            }
+            for (DimensionScoreDto dto : entry.getValue()) {
+                if (dto == null || dto.getKey() == null || dto.getKey().isBlank()) {
+                    continue;
+                }
+                String trimmedKey = dto.getKey().trim();
+                if (trimmedKey.length() > 100) {
+                    trimmedKey = trimmedKey.substring(0, 100);
+                }
+                String compositeKey = dim.name() + ":" + trimmedKey;
+                if (!processedKeys.add(compositeKey)) {
+                    continue;
+                }
+
+                UserInterestDimension dimEntity = existingMap.remove(compositeKey);
+                if (dimEntity != null) {
+                    dimEntity.setScore(dto.getScore() != null ? dto.getScore() : 0);
+                    dimEntity.setEvidenceCount(dto.getEvidenceCount() != null ? dto.getEvidenceCount() : 1);
+                    dimEntity.setLastInteractionAt(dto.getLastInteractionAt());
+                    dimEntity.setUpdatedAt(LocalDateTime.now());
+                    toSave.add(dimEntity);
+                } else {
+                    toSave.add(UserInterestDimension.builder()
+                            .profile(profile)
+                            .dimension(dim)
+                            .dimensionKey(trimmedKey)
+                            .score(dto.getScore() != null ? dto.getScore() : 0)
+                            .evidenceCount(dto.getEvidenceCount() != null ? dto.getEvidenceCount() : 1)
+                            .lastInteractionAt(dto.getLastInteractionAt())
+                            .build());
+                }
+            }
+        }
+
+        // Delete obsolete dimensions first if any
+        if (!existingMap.isEmpty()) {
+            dimensionRepository.deleteAll(existingMap.values());
+            dimensionRepository.flush();
+        }
+
+        // Save updated and newly inserted dimensions
+        if (!toSave.isEmpty()) {
+            dimensionRepository.saveAll(toSave);
+        }
+    }
+
+    private UserInterestProfileDto buildDefaultProfile(Long userId) {
+        return UserInterestProfileDto.builder()
+                .userId(userId)
+                .primaryIntent(BehavioralIntent.INSUFFICIENT_DATA)
+                .secondaryIntent(null)
+                .intentConfidence(0)
+                .intentExplanation("Insufficient interaction data to form behavioral intent.")
+                .topSkills(Collections.emptyList())
+                .topJobTitles(Collections.emptyList())
+                .topIndustries(Collections.emptyList())
+                .topLocations(Collections.emptyList())
+                .topCategories(Collections.emptyList())
+                .dimensionScores(Collections.emptyMap())
+                .profileVersion(1L)
+                .lastCalculatedAt(LocalDateTime.now(clock))
+                .build();
     }
 
     private static class ScoredDimensionAccumulator {

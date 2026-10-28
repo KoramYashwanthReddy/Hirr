@@ -30,4 +30,24 @@ public interface CompanyJobService {
     void deleteJob(Long companyId, Long jobId);
 
     java.util.Map<String, Object> generateJobShareLink(Long companyId, Long jobId, String channel);
+
+    CompanyJobDto duplicateJob(Long companyId, Long jobId, String currentUsername);
+
+    CompanyJobDto assignRecruiter(Long companyId, Long jobId, Long recruiterUserId, String currentUsername);
+
+    CompanyJobDto assignHiringManager(Long companyId, Long jobId, Long hiringManagerUserId, String currentUsername);
+
+    com.hyrrapp.modules.company.dto.CompanyJobDashboardDto getDashboardSummary(Long companyId);
+
+    java.util.List<com.hyrrapp.modules.company.dto.JobActivityDto> getJobActivity(Long companyId, Long jobId);
+
+    CompanyJobDto submitForApproval(Long companyId, Long jobId, String notes, String username, Long version);
+
+    CompanyJobDto approveJob(Long companyId, Long jobId, String notes, String username, Long version);
+
+    CompanyJobDto rejectJob(Long companyId, Long jobId, String reason, String username, Long version);
+
+    CompanyJobDto resumeJob(Long companyId, Long jobId, String username, Long version);
+
+    CompanyJobDto reopenJob(Long companyId, Long jobId, String username, Long version);
 }

@@ -95,8 +95,12 @@
          * Fetch available billing accounts for account switcher
          */
         getBillingAccountOptions: function() {
-            return apiRequest('/api/v1/billing/accounts/options', {
+            return apiRequest('/api/v1/billing/account/options', {
                 method: 'GET'
+            }).catch(function() {
+                return apiRequest('/api/v1/billing/accounts/options', {
+                    method: 'GET'
+                });
             });
         }
     };

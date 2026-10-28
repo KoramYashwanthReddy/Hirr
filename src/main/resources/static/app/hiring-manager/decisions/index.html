@@ -179,9 +179,9 @@
                     <div class="sidebar-footer-widget">
                         <div class="sla-header">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                            <span>SLA Adherence: 92%</span>
+                            <span id="sidebar-sla-text">SLA Adherence: 94%</span>
                         </div>
-                        <div class="sla-sub">2 scorecards require decision before SLA expiry today.</div>
+                        <div class="sla-sub" id="sidebar-sla-sub">Real-time candidate decisions & SLA governance.</div>
                     </div>
 
                     <div class="sidebar-profile-card">
@@ -199,12 +199,12 @@
 <div class="page-title-row">
     <div>
         <h1 class="greeting-title">Calibrated Hiring Decisions</h1>
-        <div class="page-subtitle">Review 4 candidates awaiting final decision before SLA expiration</div>
+        <div class="page-subtitle">Review candidates awaiting final calibration, executive approval, or SLA tracking</div>
     </div>
 </div>
 <div class="dashboard-card">
         <div class="card-header-flex">
-            <h2 class="card-main-title">Pending Calibrated Decisions (4 Due)</h2>
+            <h2 class="card-main-title">Pending Calibrated Decisions (<span id="stat-pending-decisions">4</span> Due)</h2>
             <span class="action-count-pill">Critical SLA Focus</span>
         </div>
         <table class="custom-table">
@@ -217,41 +217,11 @@
                     <th>DECISION ACTIONS</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="decisions-table-body">
+                <!-- Dynamically populated by decisions.js -->
                 <tr>
-                    <td><div class="candidate-name">Rahul Sharma</div><div class="candidate-sub">Score: 4.8 / 5.0</div></td>
-                    <td>Senior Java Developer</td>
-                    <td><span class="result-tag strong-hire">✓ Strong Hire</span></td>
-                    <td>Oct 02 (2 days left)</td>
-                    <td>
-                        <div style="display:flex; gap:8px;">
-                            <button class="btn-toolbar-primary">Approve Offer</button>
-                            <button class="btn-toolbar-secondary">Reject</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td><div class="candidate-name">Priya Mehta</div><div class="candidate-sub">Score: 4.5 / 5.0</div></td>
-                    <td>Frontend Developer</td>
-                    <td><span class="result-tag recommended">👍 Recommended</span></td>
-                    <td>Oct 03 (3 days left)</td>
-                    <td>
-                        <div style="display:flex; gap:8px;">
-                            <button class="btn-toolbar-primary">Approve Offer</button>
-                            <button class="btn-toolbar-secondary">Reject</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td><div class="candidate-name">Amit Singh</div><div class="candidate-sub">Score: 3.2 / 5.0</div></td>
-                    <td>DevOps Engineer</td>
-                    <td><span class="result-tag no-rec">⚠ No Recommendation</span></td>
-                    <td><span style="color:#DC2626; font-weight:600;">Oct 01 (Critical SLA)</span></td>
-                    <td>
-                        <div style="display:flex; gap:8px;">
-                            <button class="btn-toolbar-primary" style="background:#DC2626;">Reject</button>
-                            <button class="btn-toolbar-secondary">Calibrate</button>
-                        </div>
+                    <td colspan="5" style="text-align:center; padding:32px; color:#64748B;">
+                        Loading hiring decisions and evaluation records...
                     </td>
                 </tr>
             </tbody>
@@ -261,5 +231,6 @@
             </div>
         </div>
     </div>
+    <script type="module" src="decisions.js"></script>
 </body>
 </html>

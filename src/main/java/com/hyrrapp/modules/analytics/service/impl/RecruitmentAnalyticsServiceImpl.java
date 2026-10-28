@@ -24,6 +24,12 @@ import com.hyrrapp.modules.superadmin.repository.CompanyRepository;
 import com.hyrrapp.modules.superadmin.repository.JobPostingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import com.hyrrapp.modules.company.entity.CompanyMember;
+import com.hyrrapp.modules.auth.entity.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,7 +41,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsService {
 
@@ -49,6 +54,50 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
     private final PaymentTransactionRepository paymentTransactionRepository;
     private final UsageAggregationService usageAggregationService;
     private final UsageMeteringService usageMeteringService;
+    private final com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository;
+
+    public RecruitmentAnalyticsServiceImpl(
+            JobPostingRepository jobPostingRepository,
+            JobApplicationRepository jobApplicationRepository,
+            InterviewRepository interviewRepository,
+            UserRepository userRepository,
+            CompanyRepository companyRepository,
+            SubscriptionRepository subscriptionRepository,
+            SubscriptionPlanRepository subscriptionPlanRepository,
+            PaymentTransactionRepository paymentTransactionRepository,
+            UsageAggregationService usageAggregationService,
+            UsageMeteringService usageMeteringService) {
+        this(jobPostingRepository, jobApplicationRepository, interviewRepository, userRepository,
+                companyRepository, subscriptionRepository, subscriptionPlanRepository,
+                paymentTransactionRepository, usageAggregationService, usageMeteringService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public RecruitmentAnalyticsServiceImpl(
+            JobPostingRepository jobPostingRepository,
+            JobApplicationRepository jobApplicationRepository,
+            InterviewRepository interviewRepository,
+            UserRepository userRepository,
+            CompanyRepository companyRepository,
+            SubscriptionRepository subscriptionRepository,
+            SubscriptionPlanRepository subscriptionPlanRepository,
+            PaymentTransactionRepository paymentTransactionRepository,
+            UsageAggregationService usageAggregationService,
+            UsageMeteringService usageMeteringService,
+            @org.springframework.beans.factory.annotation.Autowired(required = false)
+            com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository) {
+        this.jobPostingRepository = jobPostingRepository;
+        this.jobApplicationRepository = jobApplicationRepository;
+        this.interviewRepository = interviewRepository;
+        this.userRepository = userRepository;
+        this.companyRepository = companyRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.subscriptionPlanRepository = subscriptionPlanRepository;
+        this.paymentTransactionRepository = paymentTransactionRepository;
+        this.usageAggregationService = usageAggregationService;
+        this.usageMeteringService = usageMeteringService;
+        this.companyMemberRepository = companyMemberRepository;
+    }
 
     private BigDecimal calcPercentage(long numerator, long denominator) {
         if (denominator <= 0) {
@@ -71,6 +120,29 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
         long activeJobs = companyId != null ? jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(companyId, "ACTIVE") : jobPostingRepository.countByStatus("ACTIVE");
         long draftJobs = companyId != null ? jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(companyId, "DRAFT") : jobPostingRepository.countByStatus("DRAFT");
         long closedJobs = companyId != null ? jobPostingRepository.countByCompanyIdAndStatusIgnoreCase(companyId, "CLOSED") : jobPostingRepository.countByStatus("CLOSED");
+        long pausedJobs = 0L;
+        long expiredJobs = 0L;
+        long views = 0L;
+        long saves = 0L;
+
+        if (companyId != null) {
+            try {
+                pausedJobs = jobPostingRepository.countPausedJobsByCompanyId(companyId);
+                expiredJobs = jobPostingRepository.countExpiredJobsByCompanyId(companyId);
+                views = jobPostingRepository.sumViewsByCompanyId(companyId);
+                saves = jobPostingRepository.sumSavesByCompanyId(companyId);
+            } catch (Exception e) {
+                log.warn("Failed to query paused/expired/views/saves for company id={}: {}", companyId, e.getMessage());
+            }
+        } else {
+            try {
+                pausedJobs = jobPostingRepository.countByStatus("PAUSED");
+                views = jobPostingRepository.sumViewsPlatform();
+                saves = jobPostingRepository.sumSavesPlatform();
+            } catch (Exception e) {
+                log.warn("Failed to query platform views/saves: {}", e.getMessage());
+            }
+        }
 
         long totalApps = companyId != null ? jobApplicationRepository.countByCompanyId(companyId) : jobApplicationRepository.count();
         long appliedCount = companyId != null ? jobApplicationRepository.countByCompanyIdAndStatus(companyId, ApplicationStatus.APPLIED) : jobApplicationRepository.countByStatus(ApplicationStatus.APPLIED);
@@ -88,6 +160,32 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
         BigDecimal interviewToOffer = calcPercentage(offerCount, interviewCount > 0 ? interviewCount : interviewApps);
         BigDecimal offerToHire = calcPercentage(hiredCount, offerCount);
         BigDecimal overallConv = calcPercentage(hiredCount, totalApps);
+
+        // Previous period growth calculation
+        long periodDays = ChronoUnit.DAYS.between(startDateTime.toLocalDate(), endDateTime.toLocalDate());
+        if (periodDays <= 0) periodDays = 30;
+        LocalDateTime prevStart = startDateTime.minusDays(periodDays);
+        LocalDateTime prevEnd = startDateTime.minusSeconds(1);
+
+        long prevApps = 0L;
+        long currentPeriodApps = 0L;
+        BigDecimal appGrowth = BigDecimal.ZERO;
+        try {
+            if (companyId != null) {
+                prevApps = jobApplicationRepository.countByCompanyIdAndCreatedAtBetween(companyId, prevStart, prevEnd);
+                currentPeriodApps = jobApplicationRepository.countByCompanyIdAndCreatedAtBetween(companyId, startDateTime, endDateTime);
+            } else {
+                prevApps = jobApplicationRepository.countByCreatedAtBetween(prevStart, prevEnd);
+                currentPeriodApps = jobApplicationRepository.countByCreatedAtBetween(startDateTime, endDateTime);
+            }
+            if (prevApps > 0) {
+                appGrowth = BigDecimal.valueOf(currentPeriodApps - prevApps)
+                        .multiply(BigDecimal.valueOf(100))
+                        .divide(BigDecimal.valueOf(prevApps), 2, RoundingMode.HALF_UP);
+            }
+        } catch (Exception e) {
+            log.warn("Failed to compute period-over-period growth: {}", e.getMessage());
+        }
 
         // Time to stage calculation based on real company applications
         List<JobApplication> apps = companyId != null ? jobApplicationRepository.findByCompanyId(companyId) : jobApplicationRepository.findAll();
@@ -117,6 +215,10 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
                 .activeJobs(activeJobs)
                 .draftJobs(draftJobs)
                 .closedJobs(closedJobs)
+                .pausedJobs(pausedJobs)
+                .expiredJobs(expiredJobs)
+                .totalJobViews(views)
+                .totalJobSaves(saves)
                 .totalApplications(totalApps)
                 .appliedCount(appliedCount)
                 .screeningCount(screeningCount)
@@ -126,6 +228,10 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
                 .hiredCount(hiredCount)
                 .rejectedCount(rejectedCount)
                 .withdrawnCount(withdrawnCount)
+                .previousPeriodApplications(prevApps)
+                .applicationsGrowthRate(appGrowth)
+                .previousPeriodHires(0L)
+                .hiresGrowthRate(BigDecimal.ZERO)
                 .applicationToInterviewRate(appToInterview)
                 .interviewToOfferRate(interviewToOffer)
                 .offerAcceptanceRate(offerToHire)
@@ -165,6 +271,8 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
             long jInterview = jobApplicationRepository.countByJobIdAndStatus(j.getId(), ApplicationStatus.INTERVIEW);
             long jOffer = jobApplicationRepository.countByJobIdAndStatus(j.getId(), ApplicationStatus.OFFER);
             long jHires = jobApplicationRepository.countByJobIdAndStatus(j.getId(), ApplicationStatus.HIRED);
+            long jViews = j.getViewsCount() != null ? j.getViewsCount() : 0L;
+            long jSaves = j.getSavedCount() != null ? j.getSavedCount() : 0L;
 
             jobMetrics.add(JobPerformanceMetricsDto.builder()
                     .jobId(j.getId())
@@ -172,6 +280,8 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
                     .department(j.getDepartment())
                     .location(j.getLocation())
                     .status(j.getStatus())
+                    .viewsCount(jViews)
+                    .savedCount(jSaves)
                     .applicationsCount(jApps)
                     .screeningCount(jScreening)
                     .interviewCount(jInterview)
@@ -179,6 +289,10 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
                     .hiredCount(jHires)
                     .conversionRate(calcPercentage(jHires, jApps))
                     .interviewRate(calcPercentage(jInterview, jApps))
+                    .viewToApplicationRate(calcPercentage(jApps, jViews))
+                    .publishedAt(j.getPublishedAt())
+                    .expiresAt(j.getExpiresAt())
+                    .closedAt(j.getClosedAt())
                     .build());
         }
 
@@ -259,6 +373,8 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
         long jInterview = jobApplicationRepository.countByJobIdAndStatus(jobId, ApplicationStatus.INTERVIEW);
         long jOffer = jobApplicationRepository.countByJobIdAndStatus(jobId, ApplicationStatus.OFFER);
         long jHires = jobApplicationRepository.countByJobIdAndStatus(jobId, ApplicationStatus.HIRED);
+        long jViews = job.getViewsCount() != null ? job.getViewsCount() : 0L;
+        long jSaves = job.getSavedCount() != null ? job.getSavedCount() : 0L;
 
         return JobPerformanceMetricsDto.builder()
                 .jobId(job.getId())
@@ -266,6 +382,8 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
                 .department(job.getDepartment())
                 .location(job.getLocation())
                 .status(job.getStatus())
+                .viewsCount(jViews)
+                .savedCount(jSaves)
                 .applicationsCount(jApps)
                 .screeningCount(jScreening)
                 .interviewCount(jInterview)
@@ -273,6 +391,10 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
                 .hiredCount(jHires)
                 .conversionRate(calcPercentage(jHires, jApps))
                 .interviewRate(calcPercentage(jInterview, jApps))
+                .viewToApplicationRate(calcPercentage(jApps, jViews))
+                .publishedAt(job.getPublishedAt())
+                .expiresAt(job.getExpiresAt())
+                .closedAt(job.getClosedAt())
                 .build();
     }
 
@@ -468,6 +590,234 @@ public class RecruitmentAnalyticsServiceImpl implements RecruitmentAnalyticsServ
                 .totalInterviewsMetered(totalInterviews)
                 .billingInterval("MONTHLY")
                 .isQuotaEnforced(true)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecruiterWorkloadOverviewDto getRecruiterWorkload(Long companyId, Long recruiterUserId, String period, LocalDate from, LocalDate to) {
+        if (companyId == null) {
+            throw new IllegalArgumentException("Company ID is required to fetch recruiter workload");
+        }
+
+        List<User> targetRecruiters = new ArrayList<>();
+        if (recruiterUserId != null) {
+            userRepository.findById(recruiterUserId).ifPresent(targetRecruiters::add);
+        } else if (companyMemberRepository != null) {
+            List<CompanyMember> members = companyMemberRepository.findByCompanyId(companyId);
+            for (CompanyMember cm : members) {
+                if (cm.getUser() != null) {
+                    targetRecruiters.add(cm.getUser());
+                }
+            }
+        }
+
+        // If targetRecruiters is still empty, discover any recruiters assigned to jobs in this company
+        if (targetRecruiters.isEmpty()) {
+            List<JobPosting> companyJobs = jobPostingRepository.findByCompanyId(companyId);
+            Set<Long> recruiterIds = new HashSet<>();
+            for (JobPosting jp : companyJobs) {
+                if (jp.getAssignedRecruiterId() != null) {
+                    recruiterIds.add(jp.getAssignedRecruiterId());
+                }
+            }
+            for (Long rId : recruiterIds) {
+                userRepository.findById(rId).ifPresent(targetRecruiters::add);
+            }
+        }
+
+        // Deduplicate target recruiters by ID
+        Map<Long, User> uniqueRecruiters = new LinkedHashMap<>();
+        for (User u : targetRecruiters) {
+            if (u.getId() != null) {
+                uniqueRecruiters.putIfAbsent(u.getId(), u);
+            }
+        }
+
+        List<RecruiterWorkloadSummaryDto> summaries = new ArrayList<>();
+        long totalAssignedJobs = 0L;
+        long totalAssignedApps = 0L;
+        long totalPendingReviews = 0L;
+        long totalScheduledInts = 0L;
+
+        for (User r : uniqueRecruiters.values()) {
+            Long rId = r.getId();
+            String name = (r.getName() != null && !r.getName().isBlank())
+                    ? r.getName()
+                    : ((r.getFirstName() != null ? r.getFirstName() : "") + " " + (r.getLastName() != null ? r.getLastName() : "")).trim();
+
+            List<JobPosting> assignedJobs = jobPostingRepository.findByCompanyIdAndAssignedRecruiterId(companyId, rId);
+            long assignedJobsCount = assignedJobs.size();
+            long activeJobsCount = assignedJobs.stream().filter(j -> "ACTIVE".equalsIgnoreCase(j.getStatus())).count();
+
+            List<JobApplication> assignedApps = jobApplicationRepository.findByCompanyIdAndAssignedRecruiterId(companyId, rId);
+            long assignedAppsCount = assignedApps.size();
+
+            long pendingReview = assignedApps.stream().filter(a -> a.getStatus() == ApplicationStatus.APPLIED || a.getStatus() == ApplicationStatus.SCREENING).count();
+            long interviewCount = assignedApps.stream().filter(a -> a.getStatus() == ApplicationStatus.INTERVIEW).count();
+            long offerCount = assignedApps.stream().filter(a -> a.getStatus() == ApplicationStatus.OFFER).count();
+            long hiredCount = assignedApps.stream().filter(a -> a.getStatus() == ApplicationStatus.HIRED).count();
+
+            long scheduledCount = interviewRepository.countByCompanyIdAndStatus(companyId, InterviewStatus.SCHEDULED);
+
+            double totalDays = 0.0;
+            int countDays = 0;
+            for (JobApplication a : assignedApps) {
+                if (a.getAppliedDate() != null && a.getCreatedAt() != null) {
+                    if (a.getStatus() == ApplicationStatus.INTERVIEW || a.getStatus() == ApplicationStatus.OFFER || a.getStatus() == ApplicationStatus.HIRED) {
+                        totalDays += Math.max(0, ChronoUnit.DAYS.between(a.getAppliedDate(), a.getCreatedAt().toLocalDate()));
+                        countDays++;
+                    }
+                }
+            }
+            double avgTime = countDays > 0 ? Math.round((totalDays / countDays) * 10.0) / 10.0 : 0.0;
+
+            summaries.add(RecruiterWorkloadSummaryDto.builder()
+                    .recruiterId(rId)
+                    .recruiterName(name)
+                    .recruiterEmail(r.getEmail())
+                    .assignedJobsCount(assignedJobsCount)
+                    .activeJobsCount(activeJobsCount)
+                    .assignedApplicationsCount(assignedAppsCount)
+                    .pendingReviewCount(pendingReview)
+                    .interviewCount(interviewCount)
+                    .offerCount(offerCount)
+                    .hiredCount(hiredCount)
+                    .scheduledInterviewsCount(scheduledCount)
+                    .averageTimeToStageDays(avgTime)
+                    .conversionRate(calcPercentage(hiredCount, assignedAppsCount))
+                    .build());
+
+            totalAssignedJobs += assignedJobsCount;
+            totalAssignedApps += assignedAppsCount;
+            totalPendingReviews += pendingReview;
+            totalScheduledInts += scheduledCount;
+        }
+
+        return RecruiterWorkloadOverviewDto.builder()
+                .companyId(companyId)
+                .period((from != null && to != null) ? (from + " to " + to) : (period != null ? period : "30d"))
+                .recruiters(summaries)
+                .totalAssignedJobs(totalAssignedJobs)
+                .totalAssignedApplications(totalAssignedApps)
+                .totalPendingReviews(totalPendingReviews)
+                .totalScheduledInterviews(totalScheduledInts)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<SuperAdminUsageAggregateItemDto> getAggregatedUsage(int page, int size, String status) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
+        Page<Company> companyPage;
+        if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
+            companyPage = companyRepository.searchCompanies(null, status.toUpperCase(), null, null, null, pageable);
+        } else {
+            companyPage = companyRepository.findAll(pageable);
+        }
+
+        List<SuperAdminUsageAggregateItemDto> items = new ArrayList<>();
+        for (Company c : companyPage.getContent()) {
+            CompanyUsageMetricsDto usage = getCompanyUsageMetrics(c.getId());
+            items.add(SuperAdminUsageAggregateItemDto.builder()
+                    .companyId(c.getId())
+                    .companyName(c.getName())
+                    .companyDomain(c.getDomain())
+                    .planCode(usage.getPlanCode())
+                    .planName(usage.getPlanName())
+                    .activeJobsCount(usage.getActiveJobsCount())
+                    .activeJobsLimit(usage.getActiveJobsLimit())
+                    .activeJobsRemaining(usage.getActiveJobsRemaining())
+                    .percentageConsumed(usage.getActiveJobsPercentageConsumed())
+                    .totalApplications(usage.getTotalApplicationsMetered())
+                    .totalInterviews(usage.getTotalInterviewsMetered())
+                    .status(c.getStatus() != null ? c.getStatus() : "ACTIVE")
+                    .build());
+        }
+
+        return new PageImpl<>(items, pageable, companyPage.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecruitmentOverviewMetricsDto getUserRecruitmentOverview(Long userId, String period, LocalDate from, LocalDate to) {
+        if (userId == null) {
+            throw new IllegalArgumentException("User ID is required to fetch individual recruitment overview");
+        }
+
+        long totalJobs = jobPostingRepository.countByUserId(userId);
+        long activeJobs = jobPostingRepository.countByUserIdAndStatusIgnoreCase(userId, "ACTIVE");
+        long draftJobs = jobPostingRepository.countByUserIdAndStatusIgnoreCase(userId, "DRAFT");
+        long closedJobs = jobPostingRepository.countByUserIdAndStatusIgnoreCase(userId, "CLOSED");
+        long pausedJobs = jobPostingRepository.countByUserIdAndStatusIgnoreCase(userId, "PAUSED");
+        long expiredJobs = jobPostingRepository.countByUserIdAndStatusIgnoreCase(userId, "EXPIRED");
+
+        long views = jobPostingRepository.sumViewsByUserId(userId);
+        long saves = jobPostingRepository.sumSavesByUserId(userId);
+
+        long totalApps = jobApplicationRepository.countApplicationsForIndividualPoster(userId);
+        long appliedCount = jobApplicationRepository.countApplicationsForIndividualPosterAndStatus(userId, ApplicationStatus.APPLIED);
+        long screeningCount = jobApplicationRepository.countApplicationsForIndividualPosterAndStatus(userId, ApplicationStatus.SCREENING);
+        long interviewApps = jobApplicationRepository.countApplicationsForIndividualPosterAndStatus(userId, ApplicationStatus.INTERVIEW);
+        long offerCount = jobApplicationRepository.countApplicationsForIndividualPosterAndStatus(userId, ApplicationStatus.OFFER);
+        long hiredCount = jobApplicationRepository.countApplicationsForIndividualPosterAndStatus(userId, ApplicationStatus.HIRED);
+        long rejectedCount = jobApplicationRepository.countApplicationsForIndividualPosterAndStatus(userId, ApplicationStatus.REJECTED);
+        long withdrawnCount = jobApplicationRepository.countApplicationsForIndividualPosterAndStatus(userId, ApplicationStatus.WITHDRAWN);
+
+        LocalDateTime startDateTime = (from != null) ? from.atStartOfDay() : LocalDate.now().minusDays(30).atStartOfDay();
+        LocalDateTime endDateTime = (to != null) ? to.atTime(23, 59, 59) : LocalDate.now().atTime(23, 59, 59);
+
+        long periodDays = ChronoUnit.DAYS.between(startDateTime.toLocalDate(), endDateTime.toLocalDate());
+        if (periodDays <= 0) periodDays = 30;
+        LocalDateTime prevStart = startDateTime.minusDays(periodDays);
+        LocalDateTime prevEnd = startDateTime.minusSeconds(1);
+
+        long prevApps = jobApplicationRepository.countApplicationsForIndividualPosterBetween(userId, prevStart, prevEnd);
+        long currentPeriodApps = jobApplicationRepository.countApplicationsForIndividualPosterBetween(userId, startDateTime, endDateTime);
+
+        BigDecimal appGrowth = BigDecimal.ZERO;
+        if (prevApps > 0) {
+            appGrowth = BigDecimal.valueOf(currentPeriodApps - prevApps)
+                    .multiply(BigDecimal.valueOf(100))
+                    .divide(BigDecimal.valueOf(prevApps), 2, RoundingMode.HALF_UP);
+        }
+
+        BigDecimal appToInterview = calcPercentage(interviewApps, totalApps);
+        BigDecimal interviewToOffer = calcPercentage(offerCount, interviewApps);
+        BigDecimal offerToHire = calcPercentage(hiredCount, offerCount);
+        BigDecimal overallConv = calcPercentage(hiredCount, totalApps);
+
+        String periodLabel = (from != null && to != null) ? (from + " to " + to) : (period != null ? period : "30d");
+
+        return RecruitmentOverviewMetricsDto.builder()
+                .totalJobs(totalJobs)
+                .activeJobs(activeJobs)
+                .draftJobs(draftJobs)
+                .closedJobs(closedJobs)
+                .pausedJobs(pausedJobs)
+                .expiredJobs(expiredJobs)
+                .totalJobViews(views)
+                .totalJobSaves(saves)
+                .totalApplications(totalApps)
+                .appliedCount(appliedCount)
+                .screeningCount(screeningCount)
+                .interviewCount(interviewApps)
+                .completedInterviewsCount(0L)
+                .offerCount(offerCount)
+                .hiredCount(hiredCount)
+                .rejectedCount(rejectedCount)
+                .withdrawnCount(withdrawnCount)
+                .previousPeriodApplications(prevApps)
+                .applicationsGrowthRate(appGrowth)
+                .previousPeriodHires(0L)
+                .hiresGrowthRate(BigDecimal.ZERO)
+                .applicationToInterviewRate(appToInterview)
+                .interviewToOfferRate(interviewToOffer)
+                .offerAcceptanceRate(offerToHire)
+                .overallConversionRate(overallConv)
+                .averageTimeToInterviewDays(0.0)
+                .averageTimeToHireDays(0.0)
+                .periodLabel(periodLabel)
                 .build();
     }
 }

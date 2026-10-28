@@ -31,6 +31,34 @@ public class JobAlert {
     @Column(length = 200)
     private String location;
 
+    @Column(name = "query", length = 255)
+    private String query;
+
+    @Column(name = "department", length = 100)
+    private String department;
+
+    @Column(name = "workplace", length = 50)
+    private String workplace;
+
+    @Column(name = "employment_type", length = 50)
+    private String employmentType;
+
+    @Column(name = "experience_level", length = 50)
+    private String experienceLevel;
+
+    @Column(name = "salary_min")
+    private Integer salaryMin;
+
+    @Column(name = "salary_max")
+    private Integer salaryMax;
+
+    @Column(name = "currency", length = 10)
+    @Builder.Default
+    private String currency = "INR";
+
+    @Column(name = "skills", length = 500)
+    private String skills;
+
     @Column(nullable = false, length = 50)
     @Builder.Default
     private String frequency = "daily";
@@ -42,6 +70,12 @@ public class JobAlert {
     @Column(nullable = false, length = 30)
     @Builder.Default
     private String status = "ACTIVE";
+
+    @Column(name = "last_evaluated_at")
+    private LocalDateTime lastEvaluatedAt;
+
+    @Column(name = "last_notified_at")
+    private LocalDateTime lastNotifiedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

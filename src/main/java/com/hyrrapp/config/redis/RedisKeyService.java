@@ -313,6 +313,26 @@ public class RedisKeyService {
         return "hirr:entitlement:" + tPart + ":" + fPart + ":v1";
     }
 
+    public String getPublicJobKey(Long jobId) {
+        return "hirr:jobs:public:" + (jobId != null ? jobId : 0);
+    }
+
+    public String getJobSearchQueryKey(String queryFingerprint) {
+        return "hirr:jobs:search:q:" + (queryFingerprint != null ? sanitize(queryFingerprint) : "default");
+    }
+
+    public String getJobSearchFiltersKey(Long companyId) {
+        return "hirr:jobs:search:filters:" + (companyId != null ? companyId : "all");
+    }
+
+    public String getPublicCompanyKey(Long companyId) {
+        return "hirr:companies:public:" + (companyId != null ? companyId : 0);
+    }
+
+    public String getPublicProfileKey(Long userId) {
+        return "hirr:profiles:public:" + (userId != null ? userId : 0);
+    }
+
     public String formatVersionedKey(String environment, String domain, String entity, String scope, String identifier, int version) {
         String env = sanitize(environment);
         String dom = sanitize(domain);

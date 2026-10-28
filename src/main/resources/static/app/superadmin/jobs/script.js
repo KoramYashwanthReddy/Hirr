@@ -857,18 +857,34 @@ function openEditJobModal(id) {
     }
 }
 
-function toggleJobStatusAction(id) {
+async function toggleJobStatusAction(id) {
     closeAllJobContextMenus();
     const job = allJobsList.find(j => String(j.id) === String(id));
     if (!job) return;
 
-    if (job.status === 'Suspended') {
-        job.status = 'Active';
-    } else {
-        job.status = 'Suspended';
+    const isSuspended = (job.status === 'Suspended' || job.rawStatus === 'SUSPENDED');
+    const targetAction = isSuspended ? 'RESTORE' : 'SUSPEND';
+    const actionLabel = isSuspended ? 'Restore Job' : 'Suspend Job';
+    const promptMessage = isSuspended
+        ? `Enter clearance reason to restore job #${id} (${job.title}):`
+        : `Enter policy violation reason to suspend job #${id} (${job.title}):`;
+
+    const defaultReason = isSuspended ? 'Cleared after Super Admin review' : 'Policy violation identified by Super Admin';
+    const reason = window.prompt(promptMessage, defaultReason);
+    if (!reason || !reason.trim()) {
+        return;
     }
 
-    applyFilters();
+    try {
+        if (window.JobsAPI && typeof window.JobsAPI.performJobAction === 'function') {
+            await window.JobsAPI.performJobAction(id, targetAction, reason.trim());
+        } else if (window.JobsAPI && typeof window.JobsAPI.toggleJobStatus === 'function') {
+            await window.JobsAPI.toggleJobStatus(id, isSuspended ? 'ACTIVE' : 'SUSPENDED', reason.trim());
+        }
+        await loadJobs();
+    } catch (e) {
+        alert('Failed to execute ' + actionLabel + ': ' + (e.message || e));
+    }
 }
 
 window.toggleJobRowContextMenu = function(e, id) {

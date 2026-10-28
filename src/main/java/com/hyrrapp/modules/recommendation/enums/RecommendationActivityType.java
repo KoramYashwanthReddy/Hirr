@@ -44,6 +44,40 @@ public enum RecommendationActivityType {
     RECOMMENDATION_NOT_HELPFUL,
     RECOMMENDATION_DISMISSED;
 
+    @com.fasterxml.jackson.annotation.JsonCreator
+    public static RecommendationActivityType fromString(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String clean = value.trim().toUpperCase().replace("-", "_").replace(" ", "_");
+        if ("JOBS_RECOMMENDATION_CLICKED".equals(clean) || "SIMILAR_JOBS_RECOMMENDATION_CLICKED".equals(clean)) {
+            return JOB_RECOMMENDATION_CLICKED;
+        }
+        if ("COMPANIES_RECOMMENDATION_CLICKED".equals(clean)) {
+            return COMPANY_RECOMMENDATION_CLICKED;
+        }
+        if ("SKILLS_RECOMMENDATION_CLICKED".equals(clean)) {
+            return SKILL_RECOMMENDATION_CLICKED;
+        }
+        if ("CANDIDATES_RECOMMENDATION_CLICKED".equals(clean)) {
+            return PEOPLE_RECOMMENDATION_CLICKED;
+        }
+        for (RecommendationActivityType type : RecommendationActivityType.values()) {
+            if (type.name().equalsIgnoreCase(clean)) {
+                return type;
+            }
+        }
+        if (clean.endsWith("_RECOMMENDATION_CLICKED")) {
+            return RECOMMENDATION_CLICKED;
+        }
+        throw new IllegalArgumentException("Unknown recommendation activity type: " + value);
+    }
+
+    @com.fasterxml.jackson.annotation.JsonValue
+    public String toValue() {
+        return this.name();
+    }
+
     /**
      * Determines if this activity represents an explicit or implicit positive affinity signal.
      */

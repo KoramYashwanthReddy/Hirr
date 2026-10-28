@@ -78,6 +78,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     private final UserRepository userRepository;
     private final com.hyrrapp.modules.automation.event.DomainEventPublisher domainEventPublisher;
     private final com.hyrrapp.modules.notification.service.NotificationService notificationService;
+    private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.application.security.ApplicationRecruiterAuthorization> applicationRecruiterAuthorizationProvider;
 
     @Override
     @Transactional
@@ -192,7 +193,17 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     @Transactional(readOnly = true)
     public List<ApplicationStatusHistoryResponse> getStatusHistory(Long applicationId, String userEmail) {
         User user = findUserByEmail(userEmail);
-        findApplicationByIdAndUser(applicationId, user.getId()); // ownership check
+        JobApplication application = jobApplicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", applicationId));
+
+        boolean isOwner = application.getUser() != null && application.getUser().getId().equals(user.getId());
+        if (!isOwner) {
+            if (applicationRecruiterAuthorizationProvider != null && applicationRecruiterAuthorizationProvider.getIfAvailable() != null) {
+                applicationRecruiterAuthorizationProvider.getIfAvailable().authorizeApplication(application, userEmail, "VIEW_APPLICATIONS");
+            } else if (user.getRole() != com.hyrrapp.modules.auth.entity.Role.ADMIN && user.getRole() != com.hyrrapp.modules.auth.entity.Role.SUPER_ADMIN) {
+                throw new ResourceNotFoundException("JobApplication", "id", applicationId);
+            }
+        }
 
         List<ApplicationStatusHistory> historyList = statusHistoryRepository.findByApplicationIdOrderByChangedAtAsc(applicationId);
         return historyList.stream()

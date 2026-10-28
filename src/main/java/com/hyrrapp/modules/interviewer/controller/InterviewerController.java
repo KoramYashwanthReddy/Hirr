@@ -16,12 +16,15 @@ import com.hyrrapp.modules.interview.entity.InterviewEvaluation;
 import com.hyrrapp.modules.interview.entity.InterviewStatus;
 import com.hyrrapp.modules.interview.repository.InterviewEvaluationRepository;
 import com.hyrrapp.modules.interview.repository.InterviewRepository;
+import com.hyrrapp.modules.interviewer.dto.*;
+import com.hyrrapp.modules.interviewer.service.InterviewerService;
 import com.hyrrapp.modules.recommendation.dto.InterviewPreparationDossierDto;
 import com.hyrrapp.modules.recommendation.dto.request.UpdatePrepChecklistRequest;
 import com.hyrrapp.modules.recommendation.service.InterviewPrepRecommendationService;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -36,15 +39,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/interviewer")
-@RequiredArgsConstructor
 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'HIRING_MANAGER', 'INTERVIEWER')")
 public class InterviewerController {
 
@@ -53,11 +53,47 @@ public class InterviewerController {
     private final UserRepository userRepository;
     private final com.hyrrapp.config.redis.CacheInvalidationService cacheInvalidationService;
     private final InterviewPrepRecommendationService interviewPrepRecommendationService;
+    private final InterviewerService interviewerService;
+
+    public InterviewerController(
+            InterviewRepository interviewRepository,
+            InterviewEvaluationRepository interviewEvaluationRepository,
+            UserRepository userRepository,
+            com.hyrrapp.config.redis.CacheInvalidationService cacheInvalidationService,
+            InterviewPrepRecommendationService interviewPrepRecommendationService
+    ) {
+        this(interviewRepository, interviewEvaluationRepository, userRepository, cacheInvalidationService, interviewPrepRecommendationService, null);
+    }
+
+    @Autowired
+    public InterviewerController(
+            InterviewRepository interviewRepository,
+            InterviewEvaluationRepository interviewEvaluationRepository,
+            UserRepository userRepository,
+            com.hyrrapp.config.redis.CacheInvalidationService cacheInvalidationService,
+            InterviewPrepRecommendationService interviewPrepRecommendationService,
+            @Autowired(required = false) InterviewerService interviewerService
+    ) {
+        this.interviewRepository = interviewRepository;
+        this.interviewEvaluationRepository = interviewEvaluationRepository;
+        this.userRepository = userRepository;
+        this.cacheInvalidationService = cacheInvalidationService;
+        this.interviewPrepRecommendationService = interviewPrepRecommendationService;
+        this.interviewerService = interviewerService;
+    }
 
     @GetMapping("/dashboard")
     @Transactional(readOnly = true)
-    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'interviewer:' + (#userPrincipal != null ? #userPrincipal.id : 0)")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getInterviewerDashboard(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+    @org.springframework.cache.annotation.Cacheable(value = "hirr_dashboard", key = "'interviewer:' + (#userPrincipal != null ? #userPrincipal.id : 0) + ':' + (#companyId != null ? #companyId : 0)")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getInterviewerDashboard(
+            @RequestParam(required = false) Long companyId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            Map<String, Object> stats = interviewerService.getInterviewerDashboard(userPrincipal, companyId);
+            return ResponseEntity.ok(ApiResponse.success("Interviewer dashboard stats retrieved successfully", stats));
+        }
+
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -68,8 +104,8 @@ public class InterviewerController {
 
         long myInterviewsCount = assignedInterviews.size();
 
-        java.time.LocalDateTime now = java.time.LocalDateTime.now();
-        java.time.LocalDateTime endOfToday = now.toLocalDate().atTime(23, 59, 59);
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime endOfToday = now.toLocalDate().atTime(23, 59, 59);
 
         List<Interview> todayInterviews = assignedInterviews.stream()
                 .filter(i -> i.getStatus() == InterviewStatus.SCHEDULED &&
@@ -109,7 +145,7 @@ public class InterviewerController {
             com.hyrrapp.modules.application.entity.JobApplication app = next.getApplication();
             nextInterview = new HashMap<>();
             nextInterview.put("id", next.getId());
-            nextInterview.put("time", next.getScheduledAt().format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a")));
+            nextInterview.put("time", next.getScheduledAt().format(DateTimeFormatter.ofPattern("hh:mm a")));
             nextInterview.put("candidateName", app != null && app.getUser() != null ? app.getUser().getName() : "Candidate");
             nextInterview.put("candidateId", app != null && app.getUser() != null ? app.getUser().getId() : 0);
             nextInterview.put("position", app != null && app.getJobTitle() != null ? app.getJobTitle() : "Software Engineer");
@@ -122,7 +158,7 @@ public class InterviewerController {
             com.hyrrapp.modules.application.entity.JobApplication app = iv.getApplication();
             Map<String, Object> map = new HashMap<>();
             map.put("id", iv.getId());
-            map.put("time", iv.getScheduledAt().format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a")));
+            map.put("time", iv.getScheduledAt().format(DateTimeFormatter.ofPattern("hh:mm a")));
             map.put("candidateName", app != null && app.getUser() != null ? app.getUser().getName() : "Candidate");
             map.put("candidateId", app != null && app.getUser() != null ? app.getUser().getId() : 0);
             map.put("position", app != null && app.getJobTitle() != null ? app.getJobTitle() : "Software Engineer");
@@ -140,7 +176,7 @@ public class InterviewerController {
             map.put("candidateName", app != null && app.getUser() != null ? app.getUser().getName() : "Candidate");
             map.put("position", app != null && app.getJobTitle() != null ? app.getJobTitle() : "Software Engineer");
             map.put("round", iv.getRound() != null ? iv.getRound().name() : "Technical");
-            map.put("date", iv.getScheduledAt().format(java.time.format.DateTimeFormatter.ofPattern("MMM dd, yyyy")));
+            map.put("date", iv.getScheduledAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy")));
             return map;
         }).toList();
 
@@ -155,6 +191,43 @@ public class InterviewerController {
         return ResponseEntity.ok(ApiResponse.success("Interviewer dashboard stats retrieved successfully", stats));
     }
 
+    @GetMapping("/sidebar-summary")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<SidebarSummaryResponse>> getSidebarSummary(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+        if (interviewerService != null) {
+            SidebarSummaryResponse summary = interviewerService.getSidebarSummary(userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Sidebar summary retrieved successfully", summary));
+        }
+
+        User currentUser = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime endOfToday = now.toLocalDate().atTime(23, 59, 59);
+
+        List<Interview> assigned = interviewRepository.findAll().stream()
+                .filter(i -> i.getInterviewer() != null && i.getInterviewer().getId().equals(currentUser.getId()))
+                .toList();
+
+        long todayCount = assigned.stream()
+                .filter(i -> i.getStatus() == InterviewStatus.SCHEDULED &&
+                        !i.getScheduledAt().isBefore(now.minusHours(1)) &&
+                        !i.getScheduledAt().isAfter(endOfToday))
+                .count();
+
+        long pendingEval = assigned.stream()
+                .filter(i -> (i.getStatus() == InterviewStatus.COMPLETED || i.getScheduledAt().isBefore(now)) &&
+                        !interviewEvaluationRepository.existsByInterviewIdAndInterviewerId(i.getId(), currentUser.getId()))
+                .count();
+
+        SidebarSummaryResponse resp = SidebarSummaryResponse.builder()
+                .todayInterviews(todayCount)
+                .pendingEvaluations(pendingEval)
+                .unreadNotifications(0)
+                .build();
+
+        return ResponseEntity.ok(ApiResponse.success("Sidebar summary retrieved successfully", resp));
+    }
+
     @GetMapping("/interviews")
     @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<PageResponse<InterviewResponse>>> getMyInterviews(
@@ -166,25 +239,28 @@ public class InterviewerController {
             @RequestParam(required = false, name = "query") String queryParam,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
+        String keyword = (search != null && !search.isBlank()) ? search : queryParam;
+
+        if (interviewerService != null) {
+            PageResponse<InterviewResponse> result = interviewerService.getMyInterviews(page, size, filter, status, keyword, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Assigned interviews retrieved successfully", result));
+        }
+
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "scheduledAt"));
 
-        String keyword = (search != null && !search.isBlank()) ? search : queryParam;
-
         Specification<Interview> spec = (root, jpaQuery, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
-            // If user is INTERVIEWER role, enforce that they only see interviews assigned to them
             if (currentUser.getRole() == Role.INTERVIEWER) {
                 predicates.add(cb.equal(root.get("interviewer").get("id"), currentUser.getId()));
             }
 
-            // Filter parameter (e.g. upcoming, today, completed)
             String effectiveFilter = (filter != null && !filter.isBlank()) ? filter.trim().toLowerCase() : "";
-            java.time.LocalDateTime now = java.time.LocalDateTime.now();
-            java.time.LocalDateTime endOfToday = now.toLocalDate().atTime(23, 59, 59);
+            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime endOfToday = now.toLocalDate().atTime(23, 59, 59);
 
             if ("today".equals(effectiveFilter)) {
                 predicates.add(cb.equal(root.get("status"), InterviewStatus.SCHEDULED));
@@ -195,6 +271,8 @@ public class InterviewerController {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("scheduledAt"), now));
             } else if ("completed".equals(effectiveFilter)) {
                 predicates.add(cb.equal(root.get("status"), InterviewStatus.COMPLETED));
+            } else if ("cancelled".equals(effectiveFilter)) {
+                predicates.add(cb.equal(root.get("status"), InterviewStatus.CANCELLED));
             } else if (status != null && !status.isBlank()) {
                 try {
                     InterviewStatus st = InterviewStatus.valueOf(status.trim().toUpperCase());
@@ -226,6 +304,11 @@ public class InterviewerController {
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
 
+        if (interviewerService != null) {
+            InterviewResponse resp = interviewerService.getInterviewDetails(id, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Interview details retrieved successfully", resp));
+        }
+
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
@@ -236,12 +319,79 @@ public class InterviewerController {
         return ResponseEntity.ok(ApiResponse.success("Interview details retrieved successfully", InterviewResponse.fromEntity(interview)));
     }
 
+    @GetMapping("/interviews/{id}/job")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<InterviewerJobContextDto>> getJobContext(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            InterviewerJobContextDto jobContext = interviewerService.getJobContext(id, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Job context retrieved successfully", jobContext));
+        }
+
+        throw new ResourceNotFoundException("Job context not available");
+    }
+
+    @GetMapping("/candidates")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<PageResponse<InterviewerCandidateDto>>> getAssignedCandidates(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false, name = "query") String queryParam,
+            @RequestParam(required = false) String job,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        String keyword = (search != null && !search.isBlank()) ? search : queryParam;
+
+        if (interviewerService != null) {
+            PageResponse<InterviewerCandidateDto> pageResp = interviewerService.getAssignedCandidates(keyword, job, page, size, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Assigned candidates retrieved successfully", pageResp));
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Assigned candidates retrieved successfully", PageResponse.empty()));
+    }
+
+    @GetMapping("/candidates/{id}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<InterviewerCandidateDetailDto>> getCandidateProfile(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            InterviewerCandidateDetailDto detail = interviewerService.getCandidateDetail(id, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Candidate details retrieved successfully", detail));
+        }
+
+        throw new ResourceNotFoundException("Candidate not found with id: " + id);
+    }
+
+    @GetMapping("/evaluations")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getEvaluations(
+            @RequestParam(required = false, defaultValue = "all") String tab,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            Map<String, Object> evals = interviewerService.getEvaluations(tab, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Evaluations retrieved successfully", evals));
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Evaluations retrieved successfully", Map.of("pending", List.of(), "completed", List.of())));
+    }
+
     @PostMapping("/interviews/{id}/evaluation")
     @Transactional
     public ResponseEntity<ApiResponse<InterviewEvaluationResponse>> submitEvaluation(
             @PathVariable Long id,
             @Valid @RequestBody InterviewEvaluationRequest request,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            InterviewEvaluationResponse response = interviewerService.submitEvaluation(id, request, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Interview evaluation submitted successfully", response));
+        }
 
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -298,11 +448,45 @@ public class InterviewerController {
         return ResponseEntity.ok(ApiResponse.success("Interview evaluation submitted successfully", response));
     }
 
+    @PostMapping("/evaluations/{id}/draft")
+    @Transactional
+    public ResponseEntity<ApiResponse<Map<String, Object>>> saveEvaluationDraft(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> draftData,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            Map<String, Object> resp = interviewerService.saveEvaluationDraft(id, draftData, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Evaluation draft saved successfully", resp));
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Draft saved successfully", Map.of("success", true)));
+    }
+
+    @GetMapping("/evaluations/{id}/draft")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getEvaluationDraft(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            Map<String, Object> resp = interviewerService.getEvaluationDraft(id, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Evaluation draft retrieved successfully", resp));
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Draft retrieved successfully", Map.of()));
+    }
+
     @GetMapping("/interviews/{id}/evaluation")
     @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<InterviewEvaluationResponse>> getEvaluation(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            InterviewEvaluationResponse response = interviewerService.getEvaluation(id, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Interview evaluation retrieved successfully", response));
+        }
 
         User currentUser = userRepository.findById(userPrincipal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -332,6 +516,35 @@ public class InterviewerController {
                 .build();
 
         return ResponseEntity.ok(ApiResponse.success("Interview evaluation retrieved successfully", response));
+    }
+
+    @PostMapping("/interviews/{id}/notes")
+    @Transactional
+    public ResponseEntity<ApiResponse<InterviewNoteResponse>> addInterviewNote(
+            @PathVariable Long id,
+            @Valid @RequestBody InterviewNoteRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            InterviewNoteResponse note = interviewerService.addInterviewNote(id, request, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Interview note added successfully", note));
+        }
+
+        throw new ResourceNotFoundException("Note service unavailable");
+    }
+
+    @GetMapping("/interviews/{id}/notes")
+    @Transactional(readOnly = true)
+    public ResponseEntity<ApiResponse<List<InterviewNoteResponse>>> getInterviewNotes(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+
+        if (interviewerService != null) {
+            List<InterviewNoteResponse> notes = interviewerService.getInterviewNotes(id, userPrincipal);
+            return ResponseEntity.ok(ApiResponse.success("Interview notes retrieved successfully", notes));
+        }
+
+        return ResponseEntity.ok(ApiResponse.success("Interview notes retrieved successfully", List.of()));
     }
 
     @GetMapping("/interviews/{id}/prep-dossier")

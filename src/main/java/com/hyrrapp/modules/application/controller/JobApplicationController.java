@@ -49,7 +49,7 @@ public class JobApplicationController {
                 .body(ApiResponse.success("Job application created successfully", response));
     }
 
-    @PostMapping({"/jobs/{jobId}/apply", "/v1/jobs/{jobId}/apply"})
+    @PostMapping({"/jobs/{jobId}/apply", "/v1/jobs/{jobId}/apply", "/jobs/{jobId}/applications", "/v1/jobs/{jobId}/applications"})
     public ResponseEntity<ApiResponse<JobApplicationResponse>> applyForJob(
             @PathVariable Long jobId,
             @RequestBody(required = false) com.hyrrapp.modules.application.dto.JobApplicationSubmissionRequest request,
@@ -110,7 +110,7 @@ public class JobApplicationController {
         return ResponseEntity.ok(ApiResponse.success("Application withdrawn successfully", response));
     }
 
-    @GetMapping
+    @GetMapping({"", "/me"})
     public ResponseEntity<ApiResponse<PageResponse<JobApplicationResponse>>> getMyApplications(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -128,8 +128,40 @@ public class JobApplicationController {
     public ResponseEntity<ApiResponse<JobApplicationResponse>> getMyApplicationById(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {
-        JobApplicationResponse response = jobApplicationService.getMyApplicationById(id, userPrincipal.getUsername());
+        boolean isHiringTeam = userPrincipal != null && userPrincipal.getAuthorities() != null &&
+                userPrincipal.getAuthorities().stream().anyMatch(a ->
+                        a.getAuthority().equals("ROLE_RECRUITER")
+                                || a.getAuthority().equals("ROLE_HIRING_MANAGER")
+                                || a.getAuthority().equals("ROLE_COMPANY_OWNER")
+                                || a.getAuthority().equals("ROLE_COMPANY_ADMIN")
+                                || a.getAuthority().equals("ROLE_ADMIN")
+                                || a.getAuthority().equals("ROLE_SUPER_ADMIN"));
+
+        JobApplicationResponse response;
+        if (isHiringTeam) {
+            try {
+                response = jobApplicationService.getRecruiterApplicationById(id, userPrincipal.getUsername());
+            } catch (org.springframework.security.access.AccessDeniedException | com.hyrrapp.common.exception.UnauthorizedException ex) {
+                response = jobApplicationService.getMyApplicationById(id, userPrincipal.getUsername());
+            }
+        } else {
+            response = jobApplicationService.getMyApplicationById(id, userPrincipal.getUsername());
+        }
         return ResponseEntity.ok(ApiResponse.success("Job application retrieved successfully", response));
+    }
+
+    @PostMapping("/{id}/notes")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.application.dto.ApplicationFullDetailsResponse>> addNote(
+            @PathVariable Long id,
+            @RequestBody java.util.Map<String, String> body,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String noteText = body.getOrDefault("note", body.getOrDefault("notes", body.get("content")));
+        if (noteText == null || noteText.isBlank()) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Note text is required");
+        }
+        com.hyrrapp.modules.application.dto.ApplicationFullDetailsResponse response =
+                jobApplicationService.addNote(id, noteText, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Note added successfully", response));
     }
 
     @PutMapping("/{id}")

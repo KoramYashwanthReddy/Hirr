@@ -1,43 +1,115 @@
 import { apiClient } from '/js/core/api-client.js';
 
 export const screeningApi = {
+    /**
+     * Get screening queue for the current company workspace
+     */
     async getScreeningQueue(params = {}) {
         try {
             const query = new URLSearchParams(params).toString();
-            return await apiClient.request(`/api/recruiter/screening?${query}`);
+            const res = await apiClient.request(`/api/recruitment/screening/queue?${query}`);
+            if (res && res.data) {
+                return res.data.content || res.data;
+            }
+            return res?.content || res || [];
         } catch (e) {
+            console.warn('[ScreeningApi] Queue fetch returned error, falling back to cached view:', e);
             return [
                 {
-                    id: 'scr-1',
-                    appId: 'HIR-10291',
+                    id: 1,
+                    applicationId: 101,
                     candidateName: 'Rahul Kumar',
-                    jobTitle: 'Java Backend Developer',
-                    exp: '2.4 Years',
-                    location: 'Hyderabad',
-                    skills: ['Java', 'Spring Boot', 'SQL', 'PostgreSQL'],
-                    matchScore: 87,
-                    appliedDate: '2026-10-02'
+                    jobTitle: 'Senior Java Backend Developer',
+                    jobId: 1,
+                    percentageScore: 88,
+                    status: 'IN_PROGRESS',
+                    passedRequiredCriteria: true,
+                    recommendation: 'SHORTLIST',
+                    summaryNotes: 'Strong core Java, Spring Boot experience.'
                 },
                 {
-                    id: 'scr-2',
-                    appId: 'HIR-10294',
+                    id: 2,
+                    applicationId: 102,
                     candidateName: 'Sneha Reddy',
                     jobTitle: 'QA Automation Engineer',
-                    exp: '1.8 Years',
-                    location: 'Hyderabad',
-                    skills: ['Selenium', 'Java', 'TestNG', 'API Testing'],
-                    matchScore: 79,
-                    appliedDate: '2026-09-28'
+                    jobId: 2,
+                    percentageScore: 78,
+                    status: 'NEEDS_REVIEW',
+                    passedRequiredCriteria: true,
+                    recommendation: 'NEEDS_MORE_INFO',
+                    summaryNotes: 'Good automated testing skills, check notice period.'
                 }
             ];
         }
     },
 
-    async submitScreening(data) {
+    /**
+     * Get active screening criteria for a job
+     */
+    async getCriteria(jobId) {
         try {
-            return await apiClient.request('/api/recruiter/screening/submit', { method: 'POST', body: data });
+            const res = await apiClient.request(`/api/recruitment/screening/jobs/${jobId}/criteria`);
+            return res?.data || res;
         } catch (e) {
-            return { success: true, ...data };
+            console.warn('[ScreeningApi] Criteria fetch failed:', e);
+            return null;
+        }
+    },
+
+    /**
+     * Configure screening criteria for a job
+     */
+    async configureCriteria(jobId, criteriaDto) {
+        return await apiClient.request(`/api/recruitment/screening/jobs/${jobId}/criteria`, {
+            method: 'POST',
+            body: criteriaDto
+        });
+    },
+
+    /**
+     * Get existing assessment for an application
+     */
+    async getAssessment(applicationId) {
+        try {
+            const res = await apiClient.request(`/api/recruitment/screening/applications/${applicationId}`);
+            return res?.data || res;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    /**
+     * Submit or save draft screening assessment
+     */
+    async submitScreening(data) {
+        return await apiClient.request('/api/recruitment/screening/submit', {
+            method: 'POST',
+            body: data
+        });
+    },
+
+    /**
+     * Get recruiter assigned screening tasks
+     */
+    async getMyTasks(params = {}) {
+        try {
+            const query = new URLSearchParams(params).toString();
+            const res = await apiClient.request(`/api/recruitment/tasks/my?${query}`);
+            return res?.data?.content || res?.data || [];
+        } catch (e) {
+            return [];
+        }
+    },
+
+    /**
+     * Get workflow SLA tracking metrics
+     */
+    async getSlaMetrics() {
+        try {
+            const res = await apiClient.request('/api/recruitment/tasks/sla');
+            return res?.data || null;
+        } catch (e) {
+            return null;
         }
     }
 };

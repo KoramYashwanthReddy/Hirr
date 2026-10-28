@@ -238,9 +238,13 @@ export const calendarClient = {
     },
 
     async grantPermission(calendarId, permissionData) {
+        const payload = { ...permissionData };
+        if (payload.accessLevel && !payload.permissionLevel) {
+            payload.permissionLevel = payload.accessLevel;
+        }
         const res = await apiClient.request(`/api/v1/calendars/${calendarId}/permissions`, {
             method: 'POST',
-            body: permissionData
+            body: payload
         });
         return res && res.data ? res.data : res;
     },
@@ -452,9 +456,9 @@ export const calendarClient = {
     },
 
     // Module 21: Calendar Synchronization & Conflict Reconciliation
-    async getConflicts(status = 'UNRESOLVED', page = 0, size = 50) {
+    async getConflicts(status = 'PENDING', page = 0, size = 50) {
         const query = new URLSearchParams();
-        if (status) query.append('status', status);
+        if (status) query.append('status', status === 'UNRESOLVED' ? 'PENDING' : status);
         query.append('page', page);
         query.append('size', size);
         const res = await apiClient.request(`/api/v1/calendar/conflicts?${query.toString()}`);

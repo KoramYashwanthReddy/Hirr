@@ -66,7 +66,16 @@ public class JobCompatibilityResponseDto implements Serializable {
     private List<String> skillGapsToAddress = new ArrayList<>();
 
     private String overallExplanation;
+    private String scoreInterpretation; // Compatibility heuristic based on structured attributes, not a hiring guarantee
+
+    @Builder.Default
+    private List<String> reasonCodes = new ArrayList<>();
+
+    @Builder.Default
+    private List<String> reasonDescriptions = new ArrayList<>();
+
     private Boolean hasApplied;
     private boolean insufficientData;
+    private boolean profileIncomplete;
     private LocalDateTime calculatedAt;
 }

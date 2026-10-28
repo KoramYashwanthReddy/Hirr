@@ -373,85 +373,22 @@ function updateFooterPagination(totalRecords, computedTotalPages, startIndex, en
 // ==================================================
 // BACKEND DATA SYNC & RENDERING
 // ==================================================
-function getFallbackCompanyJobs() {
-    return [
-        {
-            id: 1,
-            title: "Senior Java Platform Architect",
-            reqCode: "HIR-892",
-            department: "Engineering",
-            location: "Remote (India)",
-            status: "Active",
-            employmentType: "Full Time",
-            experienceLevel: "8+ Yrs Exp",
-            applicationsCount: 28,
-            createdOnFormatted: "Sep 12, 2026"
-        },
-        {
-            id: 2,
-            title: "Lead Frontend Engineer (React/TypeScript)",
-            reqCode: "HIR-895",
-            department: "Engineering",
-            location: "Hybrid (Bangalore)",
-            status: "Active",
-            employmentType: "Full Time",
-            experienceLevel: "6+ Yrs Exp",
-            applicationsCount: 20,
-            createdOnFormatted: "Sep 14, 2026"
-        },
-        {
-            id: 3,
-            title: "Principal Go Engineer",
-            reqCode: "HIR-898",
-            department: "Engineering",
-            location: "Remote (Global)",
-            status: "Active",
-            employmentType: "Full Time",
-            experienceLevel: "7+ Yrs Exp",
-            applicationsCount: 15,
-            createdOnFormatted: "Sep 16, 2026"
-        },
-        {
-            id: 4,
-            title: "Senior Product Manager - Core Platform",
-            reqCode: "HIR-901",
-            department: "Design",
-            location: "On-site (Mumbai)",
-            status: "Active",
-            employmentType: "Full Time",
-            experienceLevel: "5+ Yrs Exp",
-            applicationsCount: 18,
-            createdOnFormatted: "Sep 18, 2026"
-        },
-        {
-            id: 5,
-            title: "Principal BI Data Analyst",
-            reqCode: "HIR-904",
-            department: "Analytics",
-            location: "Remote (India)",
-            status: "Draft",
-            employmentType: "Full Time",
-            experienceLevel: "4+ Yrs Exp",
-            applicationsCount: 1,
-            createdOnFormatted: "Sep 20, 2026"
-        },
-        {
-            id: 6,
-            title: "Executive Technical Recruiter",
-            reqCode: "HIR-907",
-            department: "Engineering",
-            location: "Hybrid (Delhi)",
-            status: "Closed",
-            employmentType: "Full Time",
-            experienceLevel: "5+ Yrs Exp",
-            applicationsCount: 42,
-            createdOnFormatted: "Sep 05, 2026"
-        }
-    ];
-}
-
 async function getActiveCompanyId() {
     let companyId = null;
+    try {
+        const ctx = await jobsApi.getActiveCompanyContext();
+        if (ctx && ctx.companyId) {
+            companyId = ctx.companyId;
+            if (ctx.companyName) {
+                const headerCo = document.getElementById('co-header-company-name');
+                if (headerCo) headerCo.textContent = ctx.companyName;
+                const sideCo = document.getElementById('co-sidebar-company-name');
+                if (sideCo) sideCo.textContent = ctx.companyName;
+            }
+            return companyId;
+        }
+    } catch (e) {}
+
     try {
         const user = jobsApi.getCurrentUser();
         if (user && (user.companyId || user.company_id)) {
@@ -490,9 +427,12 @@ async function loadJobsData() {
     let statsData = {
         totalJobs: 0,
         activeJobs: 0,
+        publishedJobs: 0,
         pausedJobs: 0,
         closedJobs: 0,
         draftJobs: 0,
+        pendingApprovalJobs: 0,
+        expiringSoonJobs: 0,
         totalApplicants: 0,
         activePipeline: 0,
         totalHires: 0
@@ -501,7 +441,8 @@ async function loadJobsData() {
     try {
         const companyId = await getActiveCompanyId();
 
-        const [statsRes, jobsRes] = await Promise.all([
+        const [summaryRes, statsRes, jobsRes] = await Promise.all([
+            jobsApi.getDashboardSummary(companyId).catch(() => null),
             jobsApi.getJobStats(companyId).catch(() => null),
             jobsApi.getJobs(companyId, { size: 100 }).catch(() => null)
         ]);
@@ -511,33 +452,61 @@ async function loadJobsData() {
             jobList = fetched || [];
         }
 
-        if (!jobList || jobList.length === 0) {
-            jobList = getFallbackCompanyJobs();
-        }
-
-        const active = jobList.filter(j => (j.status || '').toUpperCase() === 'ACTIVE').length;
+        const active = jobList.filter(j => (j.status || '').toUpperCase() === 'ACTIVE' || (j.status || '').toUpperCase() === 'PUBLISHED').length;
         const draft = jobList.filter(j => (j.status || '').toUpperCase() === 'DRAFT').length;
         const paused = jobList.filter(j => (j.status || '').toUpperCase() === 'PAUSED').length;
-        const closed = jobList.filter(j => ['CLOSED', 'ARCHIVED'].includes((j.status || '').toUpperCase())).length;
+        const closed = jobList.filter(j => ['CLOSED', 'ARCHIVED', 'EXPIRED'].includes((j.status || '').toUpperCase())).length;
         const totalApps = jobList.reduce((acc, j) => acc + (j.applicationsCount || 0), 0);
 
-        if (statsRes && statsRes.data && (statsRes.data.totalJobs > 0 || statsRes.data.activeJobs > 0)) {
-            statsData = statsRes.data;
+        if (summaryRes && summaryRes.data) {
+            const sum = summaryRes.data;
+            statsData = {
+                totalJobs: sum.totalJobs ?? jobList.length,
+                activeJobs: sum.publishedJobs ?? sum.activeJobs ?? active,
+                publishedJobs: sum.publishedJobs ?? active,
+                pausedJobs: sum.pausedJobs ?? paused,
+                closedJobs: sum.closedJobs ?? closed,
+                draftJobs: sum.draftJobs ?? draft,
+                pendingApprovalJobs: sum.pendingApprovalJobs ?? 0,
+                expiringSoonJobs: sum.expiringSoonJobs ?? 0,
+                totalApplicants: sum.totalApplications ?? totalApps,
+                activePipeline: sum.totalApplications ? Math.max(0, sum.totalApplications - (sum.hiringFunnel?.hired || 0)) : totalApps,
+                totalHires: sum.hiringFunnel?.hired ?? 0,
+                quotaUsed: sum.quotaUsed ?? 0,
+                quotaLimit: sum.quotaLimit ?? 0,
+                quotaRemaining: sum.quotaRemaining ?? 0,
+                planName: sum.planName ?? 'Standard'
+            };
+        } else if (statsRes && statsRes.data) {
+            statsData = {
+                ...statsRes.data,
+                totalJobs: statsRes.data.totalJobs ?? jobList.length,
+                activeJobs: statsRes.data.activeJobs ?? active,
+                draftJobs: statsRes.data.draftJobs ?? draft,
+                pausedJobs: statsRes.data.pausedJobs ?? paused,
+                closedJobs: statsRes.data.closedJobs ?? closed,
+                totalApplicants: statsRes.data.totalApplicants ?? totalApps,
+                activePipeline: statsRes.data.activePipeline ?? totalApps,
+                totalHires: 0
+            };
         } else {
             statsData = {
                 totalJobs: jobList.length,
                 activeJobs: active,
+                publishedJobs: active,
                 pausedJobs: paused,
                 closedJobs: closed,
                 draftJobs: draft,
+                pendingApprovalJobs: 0,
+                expiringSoonJobs: 0,
                 totalApplicants: totalApps,
-                activePipeline: Math.max(0, totalApps),
-                totalHires: 29
+                activePipeline: totalApps,
+                totalHires: 0
             };
         }
     } catch (e) {
         console.warn('Backend job API call failed:', e);
-        jobList = getFallbackCompanyJobs();
+        showToast('Unable to load company jobs from server', 'error');
     }
 
     bindStats(statsData);
@@ -995,8 +964,8 @@ function bindJobDetailHeader(job) {
     if (ovExp && (job.experienceLevel || job.exp)) ovExp.textContent = job.experienceLevel || job.exp;
     if (ovOpenings && job.openingsCount !== undefined) ovOpenings.textContent = job.openingsCount;
     if (ovOwner && job.postedBy) ovOwner.textContent = job.postedBy;
-    if (ovRecruiter && job.recruiter) ovRecruiter.textContent = job.recruiter;
-    if (ovManager && job.hiringManager) ovManager.textContent = job.hiringManager;
+    if (ovRecruiter) ovRecruiter.textContent = job.assignedRecruiterName || job.recruiter || 'Unassigned';
+    if (ovManager) ovManager.textContent = job.assignedHiringManagerName || job.hiringManager || 'Unassigned';
 
     if (ovSalary) {
         if (job.salaryRange) {
@@ -1475,7 +1444,7 @@ function bindAnalyticsTab(apps) {
     }
 }
 
-function bindActivityTab(jobData, apps) {
+async function bindActivityTab(jobData, apps) {
     const container = document.querySelector('#dpanel-activity .co-timeline-list');
     const headerTitle = document.querySelector('#dpanel-activity .co-sec-title');
     const dtabActivity = document.querySelector('.co-dtab-item[data-dtab="activity"]');
@@ -1485,24 +1454,46 @@ function bindActivityTab(jobData, apps) {
 
     let events = [];
 
-    if (apps && apps.length > 0) {
-        apps.forEach((app, idx) => {
-            if (app.applicantName) {
-                events.push({
-                    initials: app.avatarInitials || app.applicantName.substring(0, 2).toUpperCase(),
-                    text: `<strong>${escapeHtml(app.applicantName)}</strong> applied for stage <span class="co-tag-stage blue">${escapeHtml(app.stage || 'Applied')}</span>`,
-                    time: app.appliedDate || 'Recently'
+    const companyId = await getActiveCompanyId();
+    const jobId = jobData?.id || jobData?.jobId;
+    if (companyId && jobId) {
+        try {
+            const actRes = await jobsApi.getJobActivity(companyId, jobId);
+            if (actRes && actRes.data && Array.isArray(actRes.data) && actRes.data.length > 0) {
+                actRes.data.forEach((item, idx) => {
+                    events.push({
+                        initials: (item.actorName || 'CO').substring(0, 2).toUpperCase(),
+                        color: idx === 0 ? 'green' : 'blue',
+                        text: `<strong>${escapeHtml(item.actorName || 'User')}</strong> (${escapeHtml(item.actorRole || 'Owner')}): ${escapeHtml(item.action)} - ${escapeHtml(item.details || '')}`,
+                        time: item.timestampFormatted || 'Recently'
+                    });
                 });
             }
-        });
+        } catch (e) {
+            console.warn('Could not fetch backend activity logs:', e);
+        }
     }
 
-    events.push({
-        initials: 'BR',
-        color: 'green',
-        text: `Requisition <strong>${escapeHtml(jobTitle)}</strong> (${escapeHtml(reqCode)}) created and published`,
-        time: jobData?.createdOnFormatted || jobData?.posted || 'Recently'
-    });
+    if (events.length === 0) {
+        if (apps && apps.length > 0) {
+            apps.forEach((app) => {
+                if (app.applicantName) {
+                    events.push({
+                        initials: app.avatarInitials || app.applicantName.substring(0, 2).toUpperCase(),
+                        text: `<strong>${escapeHtml(app.applicantName)}</strong> applied for stage <span class="co-tag-stage blue">${escapeHtml(app.stage || 'Applied')}</span>`,
+                        time: app.appliedDate || 'Recently'
+                    });
+                }
+            });
+        }
+
+        events.push({
+            initials: 'BR',
+            color: 'green',
+            text: `Requisition <strong>${escapeHtml(jobTitle)}</strong> (${escapeHtml(reqCode)}) created`,
+            time: jobData?.createdOnFormatted || jobData?.posted || 'Recently'
+        });
+    }
 
     const totalEvents = events.length;
 
@@ -2685,12 +2676,17 @@ function setupThreeDotsMenuHandlers() {
             if (!activePopoverJobContext) return;
 
             const isPaused = activePopoverJobContext.status.toUpperCase() === 'PAUSED';
-            const newStatus = isPaused ? 'ACTIVE' : 'PAUSED';
 
             try {
                 const companyId = await getActiveCompanyId();
-                await jobsApi.updateJobStatus(companyId, activePopoverJobContext.jobId, newStatus);
-                activePopoverJobContext.status = newStatus;
+                if (isPaused) {
+                    await jobsApi.publishJob(companyId, activePopoverJobContext.jobId);
+                    activePopoverJobContext.status = 'ACTIVE';
+                } else {
+                    await jobsApi.pauseJob(companyId, activePopoverJobContext.jobId);
+                    activePopoverJobContext.status = 'PAUSED';
+                }
+                const newStatus = activePopoverJobContext.status;
 
                 // Update UI pill if in detail view
                 const statusPill = document.getElementById('jd-status-pill');
@@ -2702,7 +2698,7 @@ function setupThreeDotsMenuHandlers() {
                 showToast(`Job requisition status updated to ${newStatus}`, 'success');
                 await loadJobsData();
             } catch(e) {
-                showToast('Failed to update job status', 'error');
+                showToast(e.message || 'Failed to update job status', 'error');
             }
         });
     }
@@ -2716,19 +2712,12 @@ function setupThreeDotsMenuHandlers() {
 
             try {
                 const companyId = await getActiveCompanyId();
-                const dupData = {
-                    title: `${activePopoverJobContext.title} (Copy)`,
-                    department: activePopoverJobContext.dept || 'Engineering',
-                    location: activePopoverJobContext.location || 'Remote (India)',
-                    status: 'DRAFT',
-                    openingsCount: 1,
-                    description: 'Duplicated job requisition'
-                };
-                await jobsApi.createJob(companyId, dupData);
-                showToast(`Requisition duplicated as Draft: "${dupData.title}"`, 'success');
+                const res = await jobsApi.duplicateJob(companyId, activePopoverJobContext.jobId);
+                const duplicatedTitle = res?.data?.title || `${activePopoverJobContext.title} (Copy)`;
+                showToast(`Requisition duplicated as Draft: "${duplicatedTitle}"`, 'success');
                 await loadJobsData();
             } catch(e) {
-                showToast('Failed to duplicate requisition', 'error');
+                showToast(e.message || 'Failed to duplicate requisition', 'error');
             }
         });
     }

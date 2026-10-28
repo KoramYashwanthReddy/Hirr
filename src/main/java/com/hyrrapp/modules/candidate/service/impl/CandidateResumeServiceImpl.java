@@ -50,6 +50,9 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
     private final ObjectProvider<CacheManager> cacheManagerProvider;
     private final ObjectProvider<DocumentMalwareScanner> malwareScannerProvider;
 
+    @Autowired(required = false)
+    private com.hyrrapp.modules.interview.repository.InterviewRepository interviewRepository;
+
     private record SharedResumeRecord(Long resumeId, Long userId, Instant expiresAt) {}
     private final Map<String, SharedResumeRecord> activeShares = new ConcurrentHashMap<>();
 
@@ -354,11 +357,18 @@ public class CandidateResumeServiceImpl implements CandidateResumeService {
                 a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("ROLE_ADMIN")
         );
         boolean isRecruiter = recruiterPrincipal.getAuthorities().stream().anyMatch(a ->
-                a.getAuthority().equals("ROLE_RECRUITER") || a.getAuthority().equals("ROLE_HIRING_MANAGER")
+                a.getAuthority().equals("ROLE_RECRUITER") || a.getAuthority().equals("ROLE_HIRING_MANAGER") ||
+                a.getAuthority().equals("ROLE_COMPANY_OWNER") || a.getAuthority().equals("ROLE_COMPANY_ADMIN")
         );
+        boolean isInterviewer = recruiterPrincipal.getAuthorities().stream().anyMatch(a ->
+                a.getAuthority().equals("ROLE_INTERVIEWER")
+        );
+        boolean isAssignedToInterview = isInterviewer && interviewRepository != null &&
+                interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId).stream()
+                        .anyMatch(iv -> iv.getInterviewer() != null && iv.getInterviewer().getId().equals(recruiterPrincipal.getId()));
 
-        if (!isSuperAdmin && !isRecruiter) {
-            throw new AccessDeniedException("Only authorized recruiters and hiring managers can access candidate application resumes");
+        if (!isSuperAdmin && !isRecruiter && !isAssignedToInterview) {
+            throw new AccessDeniedException("Only authorized recruiters, hiring managers, and assigned interviewers can access candidate application resumes");
         }
 
         UserDocument doc = userDocumentRepository.findById(resumeId)

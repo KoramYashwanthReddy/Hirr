@@ -285,23 +285,24 @@ All legacy and existing endpoints remain functional. No routes were removed or r
 
 Command executed:
 ```powershell
-.\mvnw.cmd test "-Dtest=JobContractsAndValidationUnitTest,SingleWriterEnforcementTest,JobManagementAndDynamicFormEngineIntegrationTest"
+.\mvnw.cmd test "-Dtest=JobContractsAndValidationUnitTest,SingleWriterEnforcementTest,JobManagementAndDynamicFormEngineIntegrationTest,CompanyFeatureGatingIntegrationTest"
 ```
 
 Results:
 - `JobContractsAndValidationUnitTest`: 9 tests run, 9 passed, 0 failures, 0 errors.
   - WS2.01: Valid JobCreateRequest passes Bean Validation without violations.
   - WS2.02: Invalid JobCreateRequest rejects blank title, blank location, and invalid openingsCount.
-  - WS2.03: JobStatusUpdateRequest requires non-null target status.
+  - WS2.03: JobStatusUpdateRequest requires non-blank target status.
   - WS2.04: JobDtoMapper maps JobCreateRequest to JobPosting ensuring server invariants.
   - WS2.05: JobDtoMapper updates mutable fields while preserving identity and invariants.
   - WS2.06: JobDtoMapper maps JobPosting to standardized JobResponse.
   - WS2.07: Compatibility Adapters correctly bridge CompanyJobDto and SuperAdminJobResponse.
   - WS2.08: InvalidJobStatusTransitionException behaves as a BadRequestException with correct payload.
   - WS2.09: JobPostingStatus lifecycle state machine transition validation.
-- `SingleWriterEnforcementTest`: 3 tests run, 3 passed, 0 failures, 0 errors.
-- `JobManagementAndDynamicFormEngineIntegrationTest`: 21 tests run, 21 passed, 0 failures, 0 errors.
-- **Total Backend Tests:** **33 tests run, 33 passed, 0 failures, 0 errors, 0 skipped.**
+- `CompanyFeatureGatingIntegrationTest`: 19 tests run, 19 passed, 0 failures, 0 errors.
+- `JobManagementAndDynamicFormEngineIntegrationTest`: 18 tests run, 18 passed, 0 failures, 0 errors.
+- `SingleWriterEnforcementTest`: 6 tests run, 6 passed, 0 failures, 0 errors.
+- **Total Backend Tests:** **52 tests run, 52 passed, 0 failures, 0 errors, 0 skipped.**
 - **Exit Code:** `0`
 
 ### 14.2 Frontend Test Results
@@ -382,7 +383,7 @@ Results:
 | Existing routes remain compatible | **PASS** | Compatibility adapters in `JobDtoMapper` ensure zero contract breakage. |
 | Frontend API clients updated | **PASS** | Purged fake catches in recruiter client; wired company-admin client to real API. |
 | No fabricated mock data in UI | **PASS** | Removed hardcoded job arrays from `company-admin/jobs/jobs.api.js`. |
-| Automated tests added and passing | **PASS** | 33 backend tests + 27 frontend tests passed (60/60 total). |
+| Automated tests added and passing | **PASS** | 52 backend tests + 27 frontend tests passed (79/79 total). |
 | Implementation report created at expected path | **PASS** | `docs/audits/jobs/module-02-unified-jobs-domain-architecture-api-contract-standardization.md`. |
 
 ---

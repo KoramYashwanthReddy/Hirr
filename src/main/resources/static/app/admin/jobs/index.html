@@ -1,0 +1,221 @@
+<div class="admin-view" id="view-jobs">
+    <div class="admin-jobs-wrapper">
+        <!-- HEADER & COMPANY SCOPE SELECTOR -->
+        <div class="admin-jobs-header">
+            <div class="admin-jobs-header-info">
+                <h1>
+                    <span>Job Operations & Company Controls</span>
+                    <span class="admin-scope-badge" id="admin-jobs-scope-badge">Company Scope</span>
+                </h1>
+                <p>Supervise job lifecycle, manage postings, review policy compliance, and enforce company controls.</p>
+            </div>
+            <div class="admin-jobs-header-controls">
+                <div class="admin-company-select-wrapper" id="admin-company-select-container">
+                    <label for="admin-job-company-select">Company Scope:</label>
+                    <select id="admin-job-company-select" class="admin-company-select">
+                        <option value="">All Authorized Companies</option>
+                    </select>
+                </div>
+                <button class="admin-btn admin-btn-secondary" id="btn-refresh-jobs" title="Refresh data">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- OPERATIONAL KPI METRICS GRID -->
+        <div class="admin-jobs-kpi-grid">
+            <div class="admin-kpi-card" data-filter="ALL" id="kpi-total">
+                <div class="admin-kpi-header">Total Jobs</div>
+                <div class="admin-kpi-value" id="val-total-jobs">-</div>
+            </div>
+            <div class="admin-kpi-card kpi-active" data-filter="ACTIVE" id="kpi-active">
+                <div class="admin-kpi-header">Active Listings</div>
+                <div class="admin-kpi-value" id="val-active-jobs">-</div>
+            </div>
+            <div class="admin-kpi-card kpi-pending" data-filter="PENDING_APPROVAL" id="kpi-pending">
+                <div class="admin-kpi-header">Pending Review</div>
+                <div class="admin-kpi-value" id="val-pending-jobs">-</div>
+            </div>
+            <div class="admin-kpi-card kpi-draft" data-filter="DRAFT" id="kpi-draft">
+                <div class="admin-kpi-header">Drafts</div>
+                <div class="admin-kpi-value" id="val-draft-jobs">-</div>
+            </div>
+            <div class="admin-kpi-card kpi-paused" data-filter="PAUSED" id="kpi-paused">
+                <div class="admin-kpi-header">Paused</div>
+                <div class="admin-kpi-value" id="val-paused-jobs">-</div>
+            </div>
+            <div class="admin-kpi-card kpi-closed" data-filter="CLOSED" id="kpi-closed">
+                <div class="admin-kpi-header">Closed</div>
+                <div class="admin-kpi-value" id="val-closed-jobs">-</div>
+            </div>
+            <div class="admin-kpi-card kpi-expired" data-filter="EXPIRED" id="kpi-expired">
+                <div class="admin-kpi-header">Expired</div>
+                <div class="admin-kpi-value" id="val-expired-jobs">-</div>
+            </div>
+            <div class="admin-kpi-card kpi-suspended" data-filter="SUSPENDED" id="kpi-suspended">
+                <div class="admin-kpi-header">Suspended</div>
+                <div class="admin-kpi-value" id="val-suspended-jobs">-</div>
+            </div>
+            <div class="admin-kpi-card kpi-moderation" data-tab="moderation" id="kpi-moderation">
+                <div class="admin-kpi-header">Moderation Alerts</div>
+                <div class="admin-kpi-value" id="val-moderation-jobs">-</div>
+            </div>
+        </div>
+
+        <!-- TABS NAVIGATION -->
+        <div class="admin-jobs-tabs">
+            <button class="admin-jobs-tab-btn active" id="tab-btn-jobs" data-target="panel-jobs">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                Authorized Job Postings
+            </button>
+            <button class="admin-jobs-tab-btn" id="tab-btn-moderation" data-target="panel-moderation">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Moderation Queue
+                <span class="tab-badge" id="tab-moderation-badge" style="display: none;">0</span>
+            </button>
+        </div>
+
+        <!-- PANEL 1: JOB POSTINGS -->
+        <div class="admin-tab-panel" id="panel-jobs">
+            <!-- TOOLBAR FILTERS -->
+            <div class="admin-jobs-toolbar">
+                <div class="admin-search-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="admin-job-search-input" placeholder="Search by job title, department, skills, ID...">
+                </div>
+                <select id="admin-job-status-filter" class="admin-filter-select">
+                    <option value="ALL">All Statuses</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="PENDING_APPROVAL">Pending Review</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="PAUSED">Paused</option>
+                    <option value="CLOSED">Closed</option>
+                    <option value="EXPIRED">Expired</option>
+                    <option value="SUSPENDED">Suspended</option>
+                </select>
+                <input type="text" id="admin-job-dept-filter" class="admin-filter-input" placeholder="Department...">
+                <select id="admin-job-type-filter" class="admin-filter-select">
+                    <option value="ALL">All Employment Types</option>
+                    <option value="FULL_TIME">Full-Time</option>
+                    <option value="PART_TIME">Part-Time</option>
+                    <option value="CONTRACT">Contract</option>
+                    <option value="INTERNSHIP">Internship</option>
+                    <option value="REMOTE">Remote</option>
+                </select>
+                <button class="admin-btn admin-btn-secondary" id="btn-reset-filters">Reset</button>
+            </div>
+
+            <!-- JOBS TABLE -->
+            <div class="admin-table-container">
+                <table class="admin-table" id="admin-jobs-table">
+                    <thead>
+                        <tr>
+                            <th>Job Requisition</th>
+                            <th>Company Scope</th>
+                            <th>Department & Location</th>
+                            <th>Status</th>
+                            <th>Timeline</th>
+                            <th>Flags</th>
+                            <th style="text-align: right;">Operations</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-jobs-tbody">
+                        <tr>
+                            <td colspan="7">
+                                <div class="admin-loading-state">
+                                    <div class="admin-spinner"></div>
+                                    <span>Loading authorized jobs...</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="admin-pagination-bar" id="admin-jobs-pagination">
+                    <span id="admin-jobs-page-info">Showing 0 of 0 jobs</span>
+                    <div class="admin-page-controls">
+                        <button class="admin-btn admin-btn-secondary admin-btn-sm" id="btn-prev-page" disabled>Previous</button>
+                        <span id="admin-current-page-num" style="padding: 0 8px; font-weight: 600;">1</span>
+                        <button class="admin-btn admin-btn-secondary admin-btn-sm" id="btn-next-page" disabled>Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 2: MODERATION QUEUE -->
+        <div class="admin-tab-panel" id="panel-moderation" style="display: none;">
+            <div class="admin-jobs-toolbar">
+                <div class="admin-search-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="admin-moderation-search-input" placeholder="Search report code, title, reporter, reason...">
+                </div>
+                <select id="admin-moderation-status-filter" class="admin-filter-select">
+                    <option value="ALL">All Reports</option>
+                    <option value="PENDING">Pending Review</option>
+                    <option value="UNDER_REVIEW">Under Review</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="DISMISSED">Dismissed</option>
+                    <option value="ESCALATED">Escalated</option>
+                </select>
+                <button class="admin-btn admin-btn-secondary" id="btn-refresh-moderation">Refresh Queue</button>
+            </div>
+
+            <div class="admin-table-container">
+                <table class="admin-table" id="admin-moderation-table">
+                    <thead>
+                        <tr>
+                            <th>Report Code</th>
+                            <th>Target Job</th>
+                            <th>Reporter</th>
+                            <th>Reason & Details</th>
+                            <th>Status</th>
+                            <th>Reported At</th>
+                            <th style="text-align: right;">Moderation Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-moderation-tbody">
+                        <tr>
+                            <td colspan="7">
+                                <div class="admin-loading-state">
+                                    <div class="admin-spinner"></div>
+                                    <span>Loading moderation queue...</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SLIDE-OUT JOB DETAIL DRAWER -->
+    <div class="admin-drawer-overlay" id="admin-job-drawer-overlay">
+        <div class="admin-drawer">
+            <div class="admin-drawer-header">
+                <h2 id="drawer-job-title">Job Requisition Details</h2>
+                <button class="admin-drawer-close" id="btn-close-drawer">&times;</button>
+            </div>
+            <div class="admin-drawer-body" id="drawer-job-body">
+                <!-- Dynamically populated -->
+            </div>
+            <div class="admin-drawer-footer" id="drawer-job-footer">
+                <!-- Dynamically populated action buttons -->
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRMATION / REASON MODAL -->
+    <div class="admin-modal-overlay" id="admin-action-modal-overlay">
+        <div class="admin-modal">
+            <div class="admin-modal-header" id="modal-action-title">Confirm Action</div>
+            <div class="admin-modal-body">
+                <p id="modal-action-prompt">Please provide notes or reasons for this administrative action.</p>
+                <textarea id="modal-action-reason" placeholder="Enter reason or operational notes..."></textarea>
+            </div>
+            <div class="admin-modal-footer">
+                <button class="admin-btn admin-btn-secondary" id="btn-modal-cancel">Cancel</button>
+                <button class="admin-btn admin-btn-primary" id="btn-modal-confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>

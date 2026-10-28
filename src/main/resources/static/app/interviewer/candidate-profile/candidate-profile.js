@@ -4,7 +4,14 @@ let profileData = null;
 
 export async function initCandidateProfile() {
     const params = new URLSearchParams(window.location.search);
-    const candidateId = params.get('id') || '101';
+    const candidateId = params.get('id');
+    if (!candidateId) {
+        const content = document.querySelector('.iv-content');
+        if (content) {
+            content.innerHTML = '<div class="iv-card" style="padding:32px; text-align:center;"><h3>No candidate ID specified.</h3><a href="/app/interviewer/candidates/candidates.html" class="iv-btn primary" style="margin-top:16px; display:inline-block;">Return to Candidates</a></div>';
+        }
+        return;
+    }
     setupTabSwitching();
     await loadProfile(candidateId);
 }
@@ -36,9 +43,18 @@ async function loadProfile(id) {
             renderResume(res.data.resume);
             renderApplication(res.data.application);
             renderHistory(res.data.interviewHistory);
+        } else {
+            const content = document.querySelector('.iv-content');
+            if (content) {
+                content.innerHTML = `<div class="iv-card" style="padding:32px; text-align:center;"><h3 style="color:#EF4444;">${res?.error || 'Candidate profile not found or unauthorized.'}</h3><p style="color:#64748B; margin-top:8px;">You can only view profiles for candidates assigned to your interviews.</p><a href="/app/interviewer/candidates/candidates.html" class="iv-btn secondary" style="margin-top:16px; display:inline-block;">Back to Candidates</a></div>`;
+            }
         }
     } catch (e) {
         console.error('Failed to load candidate profile:', e);
+        const content = document.querySelector('.iv-content');
+        if (content) {
+            content.innerHTML = `<div class="iv-card" style="padding:32px; text-align:center;"><h3 style="color:#EF4444;">Failed to load candidate profile.</h3><a href="/app/interviewer/candidates/candidates.html" class="iv-btn secondary" style="margin-top:16px; display:inline-block;">Back to Candidates</a></div>`;
+        }
     }
 }
 

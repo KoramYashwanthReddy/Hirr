@@ -28,6 +28,8 @@ public class OutboxTopicResolver {
         map.put("job_posting_created", "hyrrapp.jobs.lifecycle.v1");
         map.put("job_posting_published", "hyrrapp.jobs.lifecycle.v1");
         map.put("job_posting_closed", "hyrrapp.jobs.lifecycle.v1");
+        map.put("job_posting_expiring_soon", "hyrrapp.jobs.lifecycle.v1");
+        map.put("job_alert_matches_found", "hyrrapp.jobs.lifecycle.v1");
         map.put("job.form.version.published", "hyrrapp.jobs.forms.v1");
 
         // 2. Applications & Pipelines (hyrrapp-application-service)
@@ -39,6 +41,8 @@ public class OutboxTopicResolver {
         map.put("job_application.withdrawn", "hyrrapp.application.pipeline.v1");
         map.put("application_submitted", "hyrrapp.application.pipeline.v1");
         map.put("application_status_changed", "hyrrapp.application.pipeline.v1");
+        map.put("application_withdrawn", "hyrrapp.application.pipeline.v1");
+        map.put("recruiter_assigned", "hyrrapp.application.pipeline.v1");
 
         // 3. Interviews & Feedback (hyrrapp-interview-service)
         map.put("interview.scheduled", "hyrrapp.interview.lifecycle.v1");

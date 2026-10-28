@@ -32,6 +32,10 @@ public class NoOpRateLimitService implements RateLimitService {
         volatile long lastAccessedEpochSecond = Instant.now().getEpochSecond();
 
         boolean tryConsume(int maxPerMinute) {
+            return checkLimit(maxPerMinute).allowed();
+        }
+
+        RateLimitResult checkLimit(int maxPerMinute) {
             long currentSecond = Instant.now().getEpochSecond();
             this.lastAccessedEpochSecond = currentSecond;
             if (currentSecond - windowStartSecond >= 60) {
@@ -42,7 +46,12 @@ public class NoOpRateLimitService implements RateLimitService {
                     }
                 }
             }
-            return count.incrementAndGet() <= maxPerMinute;
+            int current = count.incrementAndGet();
+            long elapsed = currentSecond - windowStartSecond;
+            long reset = Math.max(1, 60 - elapsed);
+            boolean allowed = current <= maxPerMinute;
+            long remaining = Math.max(0, maxPerMinute - current);
+            return new RateLimitResult(allowed, maxPerMinute, remaining, reset);
         }
 
         boolean isExpired(long nowSecond) {
@@ -67,6 +76,11 @@ public class NoOpRateLimitService implements RateLimitService {
 
     @Override
     public boolean tryConsume(String rateType, String clientIp, int maxAllowedPerMinute) {
+        return checkLimit(rateType, clientIp, maxAllowedPerMinute).allowed();
+    }
+
+    @Override
+    public RateLimitResult checkLimit(String rateType, String clientIp, int maxAllowedPerMinute) {
         String key = (rateType != null ? rateType : "GLOBAL") + ":" + (clientIp != null ? clientIp : "UNKNOWN");
 
         TokenBucket bucket = buckets.get(key);
@@ -86,7 +100,7 @@ public class NoOpRateLimitService implements RateLimitService {
             }
             bucket = buckets.computeIfAbsent(key, k -> new TokenBucket());
         }
-        return bucket.tryConsume(maxAllowedPerMinute);
+        return bucket.checkLimit(maxAllowedPerMinute);
     }
 
     public void evictDormantBuckets() {

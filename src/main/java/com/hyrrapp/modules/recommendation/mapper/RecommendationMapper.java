@@ -35,6 +35,27 @@ public class RecommendationMapper {
         List<String> requiredSkills = parseSkillsList(job.getSkills());
         int clampedScore = clampScore(matchScore);
 
+        List<String> reasonCodes = new ArrayList<>();
+        List<String> reasonDescriptions = new ArrayList<>();
+        if (matchedSkills != null && !matchedSkills.isEmpty()) {
+            reasonCodes.add("SKILL_OVERLAP");
+            reasonDescriptions.add(String.format("You have %d matching skill(s) listed in your profile.", matchedSkills.size()));
+        }
+        if (matchHighlights != null) {
+            for (String hl : matchHighlights) {
+                if (hl.toLowerCase().contains("title")) {
+                    reasonCodes.add("CATEGORY_MATCH");
+                    reasonDescriptions.add("Matches your target job title preference.");
+                } else if (hl.toLowerCase().contains("location") || hl.toLowerCase().contains("remote")) {
+                    reasonCodes.add("LOCATION_PREFERENCE_MATCH");
+                    reasonDescriptions.add("Matches your preferred location or work mode.");
+                } else if (hl.toLowerCase().contains("level") || hl.toLowerCase().contains("seniority")) {
+                    reasonCodes.add("EXPERIENCE_COMPATIBLE");
+                    reasonDescriptions.add("Aligned with your stated experience level.");
+                }
+            }
+        }
+
         return JobRecommendationDto.builder()
                 .id(UUID.randomUUID().toString())
                 .category(RecommendationCategory.JOBS)
@@ -55,7 +76,11 @@ public class RecommendationMapper {
                 .matchScore(clampedScore)
                 .explanation(explanation != null ? explanation : "Matches your profile and career preferences")
                 .matchHighlights(matchHighlights != null ? matchHighlights : Collections.emptyList())
+                .reasonCodes(reasonCodes)
+                .reasonDescriptions(reasonDescriptions)
+                .scoreInterpretation("This compatibility score is a rule-based heuristic calculated from your structured profile and the job's stated requirements. It is an exploration guide and not an automated hiring decision or guarantee of qualification.")
                 .isSaved(isSaved)
+                .isStarred(isSaved)
                 .hasApplied(hasApplied)
                 .openingsCount(job.getOpeningsCount() != null ? job.getOpeningsCount() : 1)
                 .applicationDeadline(job.getApplicationDeadline())

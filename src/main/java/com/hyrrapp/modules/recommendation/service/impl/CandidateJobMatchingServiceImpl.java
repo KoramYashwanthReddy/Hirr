@@ -14,6 +14,7 @@ import com.hyrrapp.modules.application.repository.JobApplicationRepository;
 import com.hyrrapp.modules.recommendation.dto.CandidateRecommendationDto;
 import com.hyrrapp.modules.recommendation.dto.response.CareerReadinessDimensionDto;
 import com.hyrrapp.modules.recommendation.dto.response.JobCompatibilityResponseDto;
+import com.hyrrapp.modules.recommendation.dto.response.JobSkillsGapResponseDto;
 import com.hyrrapp.modules.recommendation.entity.CandidateJobMatch;
 import com.hyrrapp.modules.recommendation.entity.UserRecommendationPreference;
 import com.hyrrapp.modules.recommendation.enums.RecommendationCategory;
@@ -80,6 +81,13 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
         this.userProfilePrivacyRepository = repo;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.taxonomy.service.JobTaxonomyService> taxonomyServiceProvider;
+
+    public void setTaxonomyServiceProvider(org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.taxonomy.service.JobTaxonomyService> provider) {
+        this.taxonomyServiceProvider = provider;
+    }
+
     private static final long CACHE_TTL_SECONDS = 3600; // 60 minutes
     private static final Pattern DELIMITER_PATTERN = Pattern.compile("[,;|•\n]+");
 
@@ -124,6 +132,14 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
 
         if (!"ACTIVE".equalsIgnoreCase(job.getStatus())) {
             return buildInsufficientDataResponse(job, "This job posting is no longer active or accepting applications.");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (job.getExpiresAt() != null && job.getExpiresAt().isBefore(now)) {
+            return buildInsufficientDataResponse(job, "This job posting has expired.");
+        }
+        if (job.getScheduledPublishAt() != null && job.getScheduledPublishAt().isAfter(now)) {
+            return buildInsufficientDataResponse(job, "This job posting is not yet published.");
         }
 
         // 4. Check Redis Cache
@@ -306,7 +322,11 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
             evaluated.add(comp);
         }
 
-        evaluated.sort((a, b) -> Double.compare(b.getCompatibilityScore(), a.getCompatibilityScore()));
+        evaluated.sort((a, b) -> {
+            int cmp = Double.compare(b.getCompatibilityScore(), a.getCompatibilityScore());
+            if (cmp != 0) return cmp;
+            return Long.compare(b.getJobId() != null ? b.getJobId() : 0L, a.getJobId() != null ? a.getJobId() : 0L);
+        });
 
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), evaluated.size());
@@ -321,6 +341,144 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
                 .totalPages(totalPages)
                 .first(pageable.getPageNumber() == 0)
                 .last(pageable.getPageNumber() >= totalPages - 1)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobSkillsGapResponseDto getJobSkillsGap(UserPrincipal principal, Long jobId) {
+        securityValidator.assertUserNotAdmin(principal);
+        Long userId = principal.getId();
+
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("Job posting not found with ID: " + jobId));
+
+        if (!"ACTIVE".equalsIgnoreCase(job.getStatus())) {
+            throw new ResourceNotFoundException("Job posting is no longer active or accepting applications");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (job.getExpiresAt() != null && job.getExpiresAt().isBefore(now)) {
+            throw new ResourceNotFoundException("Job posting has expired");
+        }
+        if (job.getScheduledPublishAt() != null && job.getScheduledPublishAt().isAfter(now)) {
+            throw new ResourceNotFoundException("Job posting is not yet published");
+        }
+
+        // Load candidate profile skills
+        List<UserSkill> candidateUserSkills = userSkillRepository.findByUserIdWithSkill(userId);
+        List<String> candidateSkillNames = new ArrayList<>();
+        Set<String> normalizedCandidateSkills = new HashSet<>();
+        for (UserSkill us : candidateUserSkills) {
+            if (us.getSkill() != null && us.getSkill().getName() != null && !us.getSkill().getName().isBlank()) {
+                String originalName = us.getSkill().getName().trim();
+                candidateSkillNames.add(originalName);
+                normalizedCandidateSkills.add(normalizeSkillName(originalName));
+            }
+        }
+
+        // Resolve required and preferred skills from job
+        List<String> rawRequired;
+        List<String> rawPreferred;
+        if (job.getRequiredSkills() != null && !job.getRequiredSkills().isBlank()) {
+            rawRequired = parseSkills(job.getRequiredSkills());
+            rawPreferred = (job.getPreferredSkills() != null && !job.getPreferredSkills().isBlank())
+                    ? parseSkills(job.getPreferredSkills())
+                    : Collections.emptyList();
+        } else {
+            List<String> rawSkills = parseSkills(job.getSkills());
+            int splitIndex = (int) Math.ceil(rawSkills.size() * 0.65);
+            rawRequired = rawSkills.subList(0, Math.min(splitIndex, rawSkills.size()));
+            rawPreferred = (splitIndex < rawSkills.size())
+                    ? rawSkills.subList(splitIndex, rawSkills.size())
+                    : Collections.emptyList();
+        }
+
+        List<String> matchingRequired = new ArrayList<>();
+        List<String> missingRequired = new ArrayList<>();
+        for (String req : rawRequired) {
+            String norm = normalizeSkillName(req);
+            if (matchesAnyCandidateSkill(norm, normalizedCandidateSkills)) {
+                matchingRequired.add(req);
+            } else {
+                missingRequired.add(req);
+            }
+        }
+
+        List<String> matchingPreferred = new ArrayList<>();
+        List<String> missingPreferred = new ArrayList<>();
+        for (String pref : rawPreferred) {
+            String norm = normalizeSkillName(pref);
+            if (matchesAnyCandidateSkill(norm, normalizedCandidateSkills)) {
+                matchingPreferred.add(pref);
+            } else {
+                missingPreferred.add(pref);
+            }
+        }
+
+        Double reqCoverage = null;
+        if (!rawRequired.isEmpty()) {
+            reqCoverage = Math.round((matchingRequired.size() * 100.0 / rawRequired.size()) * 10.0) / 10.0;
+        }
+        Double prefCoverage = null;
+        if (!rawPreferred.isEmpty()) {
+            prefCoverage = Math.round((matchingPreferred.size() * 100.0 / rawPreferred.size()) * 10.0) / 10.0;
+        }
+
+        boolean profileIncomplete = candidateSkillNames.isEmpty();
+        String analysisStatus;
+        String summaryMessage;
+        String adviceMessage;
+
+        if (profileIncomplete) {
+            analysisStatus = "INSUFFICIENT_PROFILE_DATA";
+            summaryMessage = "Your profile does not currently list any skills. Add your technical competencies to see how you match this role.";
+            adviceMessage = "Update your profile with your verified skills and tools to evaluate required and preferred skill alignment.";
+        } else if (rawRequired.isEmpty() && rawPreferred.isEmpty()) {
+            analysisStatus = "NO_STRUCTURED_SKILLS";
+            summaryMessage = "This job posting has not specified structured required or preferred skills.";
+            adviceMessage = "Review the job description details for specific technical competencies.";
+        } else {
+            analysisStatus = "COMPLETE";
+            if (missingRequired.isEmpty()) {
+                summaryMessage = String.format("You match all %d required skill(s) listed for this position.", rawRequired.size());
+            } else {
+                summaryMessage = String.format("You match %d of %d required skill(s). %d skill(s) are not listed in your profile.",
+                        matchingRequired.size(), rawRequired.size(), missingRequired.size());
+            }
+
+            if (!missingRequired.isEmpty()) {
+                adviceMessage = "Note: Skills marked unlisted are simply not present in your HirrApp profile. If you have experience with these skills, add them to your profile.";
+            } else if (!missingPreferred.isEmpty()) {
+                adviceMessage = "You meet all core requirements. Developing listed preferred skills could give you an extra advantage.";
+            } else {
+                adviceMessage = "Your explicitly listed profile skills cover all required and preferred qualifications for this role.";
+            }
+        }
+
+        return JobSkillsGapResponseDto.builder()
+                .jobId(job.getId())
+                .jobTitle(job.getTitle())
+                .companyName(job.getCompany())
+                .analysisStatus(analysisStatus)
+                .isComplete("COMPLETE".equals(analysisStatus))
+                .profileIncomplete(profileIncomplete)
+                .candidateSkills(candidateSkillNames)
+                .requiredSkills(rawRequired)
+                .matchingRequiredSkills(matchingRequired)
+                .missingRequiredSkills(missingRequired)
+                .preferredSkills(rawPreferred)
+                .matchingPreferredSkills(matchingPreferred)
+                .missingPreferredSkills(missingPreferred)
+                .matchingRequiredCount(matchingRequired.size())
+                .totalRequiredCount(rawRequired.size())
+                .matchingPreferredCount(matchingPreferred.size())
+                .totalPreferredCount(rawPreferred.size())
+                .requiredSkillCoverage(reqCoverage)
+                .preferredSkillCoverage(prefCoverage)
+                .summaryMessage(summaryMessage)
+                .adviceMessage(adviceMessage)
+                .calculatedAt(now)
                 .build();
     }
 
@@ -455,18 +613,30 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
             boolean hasApplied
     ) {
         // Parse Job Skills
-        List<String> rawSkills = parseSkills(job.getSkills());
-        int splitIndex = (int) Math.ceil(rawSkills.size() * 0.65);
-        List<String> requiredSkills = rawSkills.subList(0, Math.min(splitIndex, rawSkills.size()));
-        List<String> preferredSkills = (splitIndex < rawSkills.size())
-                ? rawSkills.subList(splitIndex, rawSkills.size())
-                : Collections.emptyList();
+        List<String> requiredSkills;
+        List<String> preferredSkills;
+        if (job.getRequiredSkills() != null && !job.getRequiredSkills().isBlank()) {
+            requiredSkills = parseSkills(job.getRequiredSkills());
+            preferredSkills = (job.getPreferredSkills() != null && !job.getPreferredSkills().isBlank())
+                    ? parseSkills(job.getPreferredSkills())
+                    : Collections.emptyList();
+        } else {
+            List<String> rawSkills = parseSkills(job.getSkills());
+            int splitIndex = (int) Math.ceil(rawSkills.size() * 0.65);
+            requiredSkills = rawSkills.subList(0, Math.min(splitIndex, rawSkills.size()));
+            preferredSkills = (splitIndex < rawSkills.size())
+                    ? rawSkills.subList(splitIndex, rawSkills.size())
+                    : Collections.emptyList();
+        }
 
         Map<String, UserSkill> userSkillMap = new HashMap<>();
         if (userSkills != null) {
             for (UserSkill us : userSkills) {
                 if (us.getSkill() != null && us.getSkill().getName() != null) {
-                    userSkillMap.put(us.getSkill().getName().trim().toLowerCase(), us);
+                    String orig = us.getSkill().getName().trim().toLowerCase();
+                    userSkillMap.put(orig, us);
+                    String norm = normalizeSkillName(orig);
+                    userSkillMap.put(norm, us);
                 }
             }
         }
@@ -481,8 +651,11 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
             matchedReq.addAll(userSkillMap.keySet().stream().limit(3).map(this::capitalize).toList());
         } else {
             for (String req : requiredSkills) {
-                String norm = req.toLowerCase();
+                String norm = normalizeSkillName(req);
                 UserSkill us = userSkillMap.get(norm);
+                if (us == null) {
+                    us = userSkillMap.get(req.toLowerCase());
+                }
                 if (us != null) {
                     boolean isVerified = "VERIFIED".equalsIgnoreCase(us.getVerifiedStatus()) || "EVIDENCE_SUPPORTED".equalsIgnoreCase(us.getVerifiedStatus());
                     boolean isProficient = "INTERMEDIATE".equalsIgnoreCase(us.getProficiencyLevel())
@@ -513,8 +686,8 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
             matchedPref.addAll(userSkillMap.keySet().stream().skip(3).limit(2).map(this::capitalize).toList());
         } else {
             for (String pref : preferredSkills) {
-                String norm = pref.toLowerCase();
-                if (userSkillMap.containsKey(norm) || hasRelatedSkill(norm, userSkillMap.keySet())) {
+                String norm = normalizeSkillName(pref);
+                if (userSkillMap.containsKey(norm) || userSkillMap.containsKey(pref.toLowerCase()) || hasRelatedSkill(norm, userSkillMap.keySet())) {
                     matchedPref.add(capitalize(pref));
                 } else {
                     missingPref.add(capitalize(pref));
@@ -589,6 +762,39 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
             gaps.add("Consider developing complementary skills: " + String.join(", ", missingPref.subList(0, Math.min(2, missingPref.size()))));
         }
 
+        List<String> reasonCodes = new ArrayList<>();
+        List<String> reasonDescriptions = new ArrayList<>();
+
+        if (!matchedReq.isEmpty() || !matchedPref.isEmpty()) {
+            int totalMatched = matchedReq.size() + matchedPref.size();
+            reasonCodes.add("SKILL_OVERLAP");
+            reasonDescriptions.add(String.format("You have listed %d skill(s) that match this job's requirements (%d required, %d preferred).",
+                    totalMatched, matchedReq.size(), matchedPref.size()));
+        }
+        if (roleScore >= 8.0) {
+            reasonCodes.add("CATEGORY_MATCH");
+            reasonDescriptions.add("This job matches your target role or headline preferences.");
+        }
+        if (expScore >= 11.0) {
+            reasonCodes.add("EXPERIENCE_COMPATIBLE");
+            reasonDescriptions.add(String.format("Your recorded career tenure (%.1f years) aligns with the %s seniority level.",
+                    tenure, job.getExperienceLevel() != null ? job.getExperienceLevel() : "stated"));
+        }
+        if (locScore >= 4.0) {
+            reasonCodes.add("LOCATION_PREFERENCE_MATCH");
+            reasonDescriptions.add("The job's location or remote work arrangement matches your stated preferences.");
+        }
+        if (prefFitScore >= 7.0) {
+            reasonCodes.add("EMPLOYMENT_TYPE_MATCH");
+            reasonDescriptions.add("This position matches your selected employment type or department preference.");
+        }
+
+        boolean profileIncomplete = (userSkills == null || userSkills.isEmpty()) || (experiences == null || experiences.isEmpty());
+        if (profileIncomplete) {
+            reasonCodes.add("PROFILE_DATA_INCOMPLETE");
+            reasonDescriptions.add("Your profile has limited structured data. Add more skills and experience details to improve match accuracy.");
+        }
+
         String overallExplanation = generateMatchExplanation(job.getTitle(), job.getCompany(), totalScore, compLevel, matchedReq.size(), requiredSkills.size(), missingReq.size());
 
         return JobCompatibilityResponseDto.builder()
@@ -618,6 +824,10 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
                 .keyStrengths(keyStrengths)
                 .skillGapsToAddress(gaps)
                 .overallExplanation(overallExplanation)
+                .scoreInterpretation("This compatibility score is a rule-based heuristic calculated from your structured profile and the job's stated requirements. It is an exploration guide and not an automated hiring decision or guarantee of qualification.")
+                .reasonCodes(reasonCodes)
+                .reasonDescriptions(reasonDescriptions)
+                .profileIncomplete(profileIncomplete)
                 .hasApplied(hasApplied)
                 .insufficientData(false)
                 .calculatedAt(LocalDateTime.now())
@@ -908,5 +1118,32 @@ public class CandidateJobMatchingServiceImpl implements CandidateJobMatchingServ
                 .overallExplanation(message)
                 .calculatedAt(LocalDateTime.now())
                 .build();
+    }
+
+    private String normalizeSkillName(String skillName) {
+        if (skillName == null || skillName.isBlank()) return "";
+        String trimmed = skillName.trim();
+        if (taxonomyServiceProvider != null) {
+            var taxonomyService = taxonomyServiceProvider.getIfAvailable();
+            if (taxonomyService != null) {
+                try {
+                    String resolved = taxonomyService.resolveSkillAlias(trimmed);
+                    if (resolved != null && !resolved.isBlank()) {
+                        return resolved.toLowerCase().trim();
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return trimmed.toLowerCase();
+    }
+
+    private boolean matchesAnyCandidateSkill(String normReq, Set<String> normalizedCandidateSkills) {
+        if (normalizedCandidateSkills.contains(normReq)) return true;
+        for (String candSkill : normalizedCandidateSkills) {
+            if (candSkill.equalsIgnoreCase(normReq)) return true;
+            if (normalizeSkillName(candSkill).equals(normReq)) return true;
+        }
+        return false;
     }
 }

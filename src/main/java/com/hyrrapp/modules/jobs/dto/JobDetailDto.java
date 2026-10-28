@@ -1,0 +1,150 @@
+package com.hyrrapp.modules.jobs.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.hyrrapp.modules.jobs.form.dto.JobFormFieldDto;
+import com.hyrrapp.modules.search.dto.JobSearchResultDto;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Canonical Job Details & Transparency DTO for HirrApp Candidate & Recruitment Experience.
+ * Provides transparent job requirements, employer credentials, compensation ranges,
+ * application lifecycle, and user-specific interaction states.
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class JobDetailDto implements java.io.Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private Long id;
+    private Long companyId;
+    private Long userId;
+    private String title;
+    private String subtitle;
+    private String company;
+    private String companyName;
+    private String companyDomain;
+    private String companyLogoUrl;
+    private String logoText;
+    private String companyClass;
+    private String companyIndustry;
+    private String companySize;
+    private String companyWebsite;
+    private String companyDescription;
+    private String companyLocation;
+    private Boolean isCompanyVerified;
+    private String companyProfileUrl;
+
+    private EmployerTransparencyDto employer;
+
+    private String location;
+    private Long locationId;
+    private String workMode;
+    private String workplaceType;
+    private String employmentType;
+    private String department;
+    private Long categoryId;
+    private String categoryName;
+    private String experienceLevel;
+    private Integer minExperienceYears;
+    private Integer maxExperienceYears;
+    private String experienceRangeFormatted;
+    private String educationRequirement;
+    private String certificationsRequirement;
+
+    private String salary;
+    private String salaryRange;
+    private String salaryDisplay;
+    private BigDecimal salaryMin;
+    private BigDecimal salaryMax;
+    private String currency;
+    private String payPeriod;
+    private String compensationType;
+    private Boolean isSalaryNegotiable;
+    private Boolean isSalaryDisclosed;
+
+    public String getSalaryCurrency() {
+        return currency;
+    }
+
+    public String getSalaryDisplay() {
+        if (salaryDisplay != null) {
+            return salaryDisplay;
+        }
+        return salary != null ? salary : salaryRange;
+    }
+
+    private String description;
+    @Builder.Default
+    private List<String> responsibilities = new ArrayList<>();
+    private String skills;
+    @Builder.Default
+    private List<String> skillsList = new ArrayList<>();
+    private String requiredSkills;
+    @Builder.Default
+    private List<String> requiredSkillsList = new ArrayList<>();
+    private String preferredSkills;
+    @Builder.Default
+    private List<String> preferredSkillsList = new ArrayList<>();
+    private String requiredQualifications;
+    @Builder.Default
+    private List<String> requiredQualificationsList = new ArrayList<>();
+    private String preferredQualifications;
+    @Builder.Default
+    private List<String> preferredQualificationsList = new ArrayList<>();
+
+    private Integer openingsCount;
+    private Integer applicationsCount;
+    private Integer viewsCount;
+    private Integer savedCount;
+    private Boolean requireResume;
+    private Boolean autoReply;
+
+    private String status;
+    private String approvalStatus;
+    private Boolean isOpen;
+    private Boolean isExpired;
+    private Boolean isClosed;
+    private Boolean isPaused;
+
+    private Boolean hasApplied;
+    private String applicationStatus;
+    private Long applicationId;
+    private LocalDateTime appliedAt;
+    private Boolean canApply;
+
+    private Boolean isStarred;
+    private Boolean isSaved;
+    private Boolean easyApply;
+    private String externalApplyUrl;
+
+    private Boolean hasScreeningQuestions;
+    private List<JobFormFieldDto> screeningQuestions;
+
+    private Boolean isFeatured;
+    private String promotionTier;
+    private LocalDateTime promotionExpiresAt;
+
+    private LocalDateTime publishedAt;
+    private LocalDateTime expiresAt;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    private String postedTime;
+
+    @Builder.Default
+    private List<JobSearchResultDto.JobBadgeDto> badges = new ArrayList<>();
+
+    @Builder.Default
+    private List<JobSearchResultDto> relatedJobs = new ArrayList<>();
+}

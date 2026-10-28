@@ -242,12 +242,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({jakarta.persistence.OptimisticLockException.class, org.springframework.orm.ObjectOptimisticLockingFailureException.class})
     public ResponseEntity<ErrorResponse> handleOptimisticLockException(
             Exception ex, HttpServletRequest request) {
-        log.warn("Optimistic concurrency conflict: {}", ex.getMessage());
+        log.warn("Optimistic concurrency conflict on path {}: {}", request.getRequestURI(), ex.getMessage());
         ErrorResponse response = ErrorResponse.of(
                 HttpStatus.CONFLICT.value(),
                 HttpStatus.CONFLICT.getReasonPhrase(),
-                ErrorCode.CONFLICT,
-                "Resource was modified concurrently by another administrator. Please reload and try again.",
+                ErrorCode.CONCURRENCY_CONFLICT,
+                "The requested resource was modified concurrently by another transaction. Please refresh and retry.",
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
@@ -274,8 +274,8 @@ public class GlobalExceptionHandler {
         ErrorResponse response = ErrorResponse.of(
                 HttpStatus.CONFLICT.value(),
                 HttpStatus.CONFLICT.getReasonPhrase(),
-                ErrorCode.CONFLICT,
-                ex.getMessage(),
+                ErrorCode.IDEMPOTENCY_CONFLICT,
+                ex.getMessage() != null ? ex.getMessage() : "Idempotency key was previously used with a different request payload.",
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
@@ -288,11 +288,13 @@ public class GlobalExceptionHandler {
         ErrorResponse response = ErrorResponse.of(
                 HttpStatus.CONFLICT.value(),
                 HttpStatus.CONFLICT.getReasonPhrase(),
-                ErrorCode.CONFLICT,
-                ex.getMessage(),
+                ErrorCode.IDEMPOTENCY_IN_PROGRESS,
+                ex.getMessage() != null ? ex.getMessage() : "A request with this idempotency key is currently being processed. Please retry shortly.",
                 request.getRequestURI()
         );
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .header("Retry-After", "5")
+                .body(response);
     }
 
     @ExceptionHandler(com.hyrrapp.modules.billing.idempotency.IdempotencyReconciliationRequiredException.class)

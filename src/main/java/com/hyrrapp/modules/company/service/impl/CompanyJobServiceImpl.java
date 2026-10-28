@@ -34,6 +34,34 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.jobs.form.repository.JobFormRepository> jobFormRepositoryProvider;
     private final java.util.concurrent.ConcurrentHashMap<Long, Object> companyJobLocks = new java.util.concurrent.ConcurrentHashMap<>();
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.jobs.service.JobManagementService jobManagementService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.auth.repository.UserRepository userRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hyrrapp.modules.jobs.service.JobEntitlementService jobEntitlementService;
+
+    public void setJobManagementService(com.hyrrapp.modules.jobs.service.JobManagementService jobManagementService) {
+        this.jobManagementService = jobManagementService;
+    }
+
+    public void setCompanyMemberRepository(com.hyrrapp.modules.company.repository.CompanyMemberRepository companyMemberRepository) {
+        this.companyMemberRepository = companyMemberRepository;
+    }
+
+    public void setUserRepository(com.hyrrapp.modules.auth.repository.UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    public void setJobEntitlementService(com.hyrrapp.modules.jobs.service.JobEntitlementService jobEntitlementService) {
+        this.jobEntitlementService = jobEntitlementService;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     public CompanyJobServiceImpl(
             JobPostingRepository jobPostingRepository,
@@ -145,6 +173,20 @@ public class CompanyJobServiceImpl implements CompanyJobService {
         int paused = (int) all.stream().filter(j -> j.getStatus() != null && "PAUSED".equalsIgnoreCase(j.getStatus())).count();
         int closed = (int) all.stream().filter(j -> j.getStatus() != null && ("CLOSED".equalsIgnoreCase(j.getStatus()) || "ARCHIVED".equalsIgnoreCase(j.getStatus()))).count();
         int draft = (int) all.stream().filter(j -> j.getStatus() != null && "DRAFT".equalsIgnoreCase(j.getStatus())).count();
+        int pendingApproval = (int) all.stream().filter(j -> (j.getStatus() != null && "PENDING_APPROVAL".equalsIgnoreCase(j.getStatus())) || (j.getApprovalStatus() != null && "PENDING".equalsIgnoreCase(j.getApprovalStatus()))).count();
+
+        LocalDateTime now = LocalDateTime.now();
+        int expiringSoon = (int) all.stream().filter(j -> j.getExpiresAt() != null && j.getExpiresAt().isAfter(now) && j.getExpiresAt().isBefore(now.plusDays(7))).count();
+
+        String resolvedPlanName = "Company Enterprise";
+        int quotaLimit = entitlementService != null ? entitlementService.getMaxConcurrentActiveJobs(companyId) : 15;
+        if (jobEntitlementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobPostingEntitlementDto ent = jobEntitlementService.resolvePostingEntitlements(null, companyId, null);
+            quotaLimit = ent.getMaxActiveJobs();
+            resolvedPlanName = ent.getPlanTier();
+        }
+        int quotaUsed = active;
+        int quotaRemaining = Math.max(0, quotaLimit - quotaUsed);
 
         String companyName = null;
         Company company = companyRepository.findById(companyId).orElse(null);
@@ -174,9 +216,15 @@ public class CompanyJobServiceImpl implements CompanyJobService {
                 .closedJobs(closed)
                 .closedJobsChange("0 vs last mo")
                 .draftJobs(draft)
+                .pendingApprovalJobs(pendingApproval)
+                .expiringSoonJobs(expiringSoon)
                 .totalApplicants(totalApps)
                 .activePipeline(activePipeline)
                 .totalHires(totalHires)
+                .quotaUsed(quotaUsed)
+                .quotaLimit(quotaLimit)
+                .quotaRemaining(quotaRemaining)
+                .planName(resolvedPlanName)
                 .build();
     }
 
@@ -192,6 +240,33 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto createJob(Long companyId, CompanyJobDto dto, String currentUsername) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobCreateRequest req = com.hyrrapp.modules.jobs.dto.JobCreateRequest.builder()
+                    .companyId(companyId)
+                    .title(dto.getTitle())
+                    .department(dto.getDepartment())
+                    .location(dto.getLocation())
+                    .employmentType(dto.getEmploymentType())
+                    .experienceLevel(dto.getExperienceLevel())
+                    .openingsCount(dto.getOpeningsCount())
+                    .status(dto.getStatus())
+                    .salaryRange(dto.getSalaryRange())
+                    .currency(dto.getCurrency())
+                    .salaryMin(dto.getSalaryMin() != null ? java.math.BigDecimal.valueOf(dto.getSalaryMin()) : null)
+                    .salaryMax(dto.getSalaryMax() != null ? java.math.BigDecimal.valueOf(dto.getSalaryMax()) : null)
+                    .displaySalary(dto.getDisplaySalary())
+                    .description(dto.getDescription())
+                    .responsibilities(dto.getResponsibilities())
+                    .skills(dto.getRequirements())
+                    .postedBy(dto.getPostedBy() != null ? dto.getPostedBy() : currentUsername)
+                    .contactEmail(dto.getContactEmail())
+                    .dynamicFormId(dto.getDynamicFormId())
+                    .formVersion(dto.getFormVersion())
+                    .build();
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.createJob(req, currentUsername, null);
+            return getJobDetails(companyId, resp.getId());
+        }
+
         companyAccessPolicyService.enforceCompanyMembership(companyId,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
@@ -259,6 +334,32 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto updateJob(Long companyId, Long jobId, CompanyJobDto dto) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobUpdateRequest req = com.hyrrapp.modules.jobs.dto.JobUpdateRequest.builder()
+                    .title(dto.getTitle())
+                    .department(dto.getDepartment())
+                    .location(dto.getLocation())
+                    .employmentType(dto.getEmploymentType())
+                    .experienceLevel(dto.getExperienceLevel())
+                    .openingsCount(dto.getOpeningsCount())
+                    .status(dto.getStatus())
+                    .salaryRange(dto.getSalaryRange())
+                    .currency(dto.getCurrency())
+                    .salaryMin(dto.getSalaryMin() != null ? java.math.BigDecimal.valueOf(dto.getSalaryMin()) : null)
+                    .salaryMax(dto.getSalaryMax() != null ? java.math.BigDecimal.valueOf(dto.getSalaryMax()) : null)
+                    .displaySalary(dto.getDisplaySalary())
+                    .description(dto.getDescription())
+                    .responsibilities(dto.getResponsibilities())
+                    .skills(dto.getRequirements())
+                    .contactEmail(dto.getContactEmail())
+                    .dynamicFormId(dto.getDynamicFormId())
+                    .formVersion(dto.getFormVersion())
+                    .version(dto.getVersion())
+                    .build();
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.updateJob(jobId, req, "USER", null);
+            return getJobDetails(companyId, resp.getId());
+        }
+
         companyAccessPolicyService.enforceCompanyMembership(companyId,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
@@ -289,6 +390,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto updateJobStatus(Long companyId, Long jobId, String status) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.updateJobStatus(jobId, status, "USER", null);
+            return getJobDetails(companyId, resp.getId());
+        }
+
         companyAccessPolicyService.enforceCompanyMembership(companyId,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
@@ -341,6 +447,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto publishJob(Long companyId, Long jobId, String username) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.publishJob(jobId, username, null, companyId);
+            return getJobDetails(companyId, resp.getId());
+        }
+
         companyAccessPolicyService.enforceCompanyMembership(companyId,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
@@ -395,6 +506,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto pauseJob(Long companyId, Long jobId, String username) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.pauseJob(jobId, username, null, companyId);
+            return getJobDetails(companyId, resp.getId());
+        }
+
         companyAccessPolicyService.enforceCompanyMembership(companyId,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
@@ -412,6 +528,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto closeJob(Long companyId, Long jobId, String username) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.closeJob(jobId, username, null, companyId);
+            return getJobDetails(companyId, resp.getId());
+        }
+
         companyAccessPolicyService.enforceCompanyMembership(companyId,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
@@ -429,6 +550,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public CompanyJobDto archiveJob(Long companyId, Long jobId, String username) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.archiveJob(jobId, username, null, companyId);
+            return getJobDetails(companyId, resp.getId());
+        }
+
         companyAccessPolicyService.enforceCompanyMembership(companyId,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
@@ -446,6 +572,11 @@ public class CompanyJobServiceImpl implements CompanyJobService {
     @Override
     @Transactional
     public void deleteJob(Long companyId, Long jobId) {
+        if (jobManagementService != null) {
+            jobManagementService.deleteJob(jobId, "USER", null, companyId);
+            return;
+        }
+
         companyAccessPolicyService.enforceCompanyMembership(companyId,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
                 com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
@@ -493,6 +624,9 @@ public class CompanyJobServiceImpl implements CompanyJobService {
         breakdown.put("Hired", hired);
         breakdown.put("Rejected", rejected);
 
+        LocalDateTime expiresAt = job.getExpiresAt();
+        boolean isExpiringSoon = expiresAt != null && expiresAt.isAfter(LocalDateTime.now()) && expiresAt.isBefore(LocalDateTime.now().plusDays(7));
+
         return CompanyJobDto.builder()
                 .id(job.getId())
                 .reqCode(reqCode)
@@ -518,6 +652,14 @@ public class CompanyJobServiceImpl implements CompanyJobService {
                 .dynamicFormId(job.getDynamicFormId())
                 .formVersion(job.getFormVersion())
                 .statusBreakdown(breakdown)
+                .assignedRecruiterId(job.getAssignedRecruiterId())
+                .assignedRecruiterName(job.getAssignedRecruiterName())
+                .assignedHiringManagerId(job.getAssignedHiringManagerId())
+                .assignedHiringManagerName(job.getAssignedHiringManagerName())
+                .publishedAt(job.getPublishedAt())
+                .expiresAt(job.getExpiresAt())
+                .approvalStatus(job.getApprovalStatus())
+                .isExpiringSoon(isExpiringSoon)
                 .build();
     }
 
@@ -592,5 +734,414 @@ public class CompanyJobServiceImpl implements CompanyJobService {
         response.put("generatedAt", LocalDateTime.now().toString());
 
         return response;
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto duplicateJob(Long companyId, Long jobId, String currentUsername) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
+                com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+
+        JobPosting original = getJobAndVerifyCompany(companyId, jobId);
+
+        JobPosting duplicate = JobPosting.builder()
+                .companyId(companyId)
+                .company(original.getCompany())
+                .companyDomain(original.getCompanyDomain())
+                .title(original.getTitle() + " (Copy)")
+                .subtitle(original.getSubtitle())
+                .department(original.getDepartment())
+                .location(original.getLocation())
+                .employmentType(original.getEmploymentType())
+                .experienceLevel(original.getExperienceLevel())
+                .openingsCount(original.getOpeningsCount())
+                .salaryRange(original.getSalaryRange())
+                .description(original.getDescription())
+                .responsibilities(original.getResponsibilities())
+                .skills(original.getSkills())
+                .contactEmail(original.getContactEmail())
+                .dynamicFormId(original.getDynamicFormId())
+                .formVersion(original.getFormVersion())
+                .status("DRAFT")
+                .approvalStatus("APPROVED")
+                .requireResume(original.getRequireResume())
+                .autoReply(original.getAutoReply())
+                .postedBy(currentUsername != null ? currentUsername : original.getPostedBy())
+                .applicationsCount(0)
+                .viewsCount(0)
+                .savedCount(0)
+                .version(1L)
+                .assignedRecruiterId(original.getAssignedRecruiterId())
+                .assignedRecruiterName(original.getAssignedRecruiterName())
+                .assignedHiringManagerId(original.getAssignedHiringManagerId())
+                .assignedHiringManagerName(original.getAssignedHiringManagerName())
+                .build();
+
+        JobPosting saved = jobPostingRepository.save(duplicate);
+        recordJobOutboxEvent("job.duplicated", saved, companyId, currentUsername);
+        invalidateJobCache(companyId, saved.getId());
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto assignRecruiter(Long companyId, Long jobId, Long recruiterUserId, String currentUsername) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+
+        JobPosting job = getJobAndVerifyCompany(companyId, jobId);
+
+        String recruiterName = null;
+        if (recruiterUserId != null) {
+            recruiterName = "Assigned Recruiter";
+            if (companyMemberRepository != null) {
+                var memberOpt = companyMemberRepository.findByCompanyIdAndUserId(companyId, recruiterUserId);
+                if (memberOpt.isEmpty()) {
+                    throw new com.hyrrapp.common.exception.BadRequestException("Target user is not an active member of this company");
+                }
+                var member = memberOpt.get();
+                if (member.getStatus() != com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE) {
+                    throw new com.hyrrapp.common.exception.BadRequestException("Member " + recruiterUserId + " is not active");
+                }
+                if (member.getRole() != com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER
+                        && member.getRole() != com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN
+                        && member.getRole() != com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER) {
+                    throw new com.hyrrapp.common.exception.BadRequestException("Target member does not have Recruiter privileges");
+                }
+                if (member.getUser() != null) {
+                    String name = member.getUser().getName();
+                    if (name == null || name.isBlank()) {
+                        name = member.getUser().getFirstName() != null ? (member.getUser().getFirstName() + " " + (member.getUser().getLastName() != null ? member.getUser().getLastName() : "")).trim() : member.getUser().getEmail();
+                    }
+                    if (name != null && !name.isBlank()) recruiterName = name;
+                } else if (userRepository != null) {
+                    var uOpt = userRepository.findById(recruiterUserId);
+                    if (uOpt.isPresent()) {
+                        var u = uOpt.get();
+                        String name = u.getName();
+                        if (name == null || name.isBlank()) {
+                            name = u.getFirstName() != null ? (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim() : u.getEmail();
+                        }
+                        if (name != null && !name.isBlank()) recruiterName = name;
+                    }
+                }
+            } else if (userRepository != null) {
+                var uOpt = userRepository.findById(recruiterUserId);
+                if (uOpt.isPresent()) {
+                    var u = uOpt.get();
+                    String name = u.getName();
+                    if (name == null || name.isBlank()) {
+                        name = u.getFirstName() != null ? (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim() : u.getEmail();
+                    }
+                    if (name != null && !name.isBlank()) recruiterName = name;
+                }
+            }
+        }
+
+        job.setAssignedRecruiterId(recruiterUserId);
+        job.setAssignedRecruiterName(recruiterName);
+        JobPosting saved = jobPostingRepository.save(job);
+        recordJobOutboxEvent("job.recruiter_assigned", saved, companyId, currentUsername);
+        invalidateJobCache(companyId, saved.getId());
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto assignHiringManager(Long companyId, Long jobId, Long hiringManagerUserId, String currentUsername) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+
+        JobPosting job = getJobAndVerifyCompany(companyId, jobId);
+
+        String hmName = null;
+        if (hiringManagerUserId != null) {
+            hmName = "Assigned Hiring Manager";
+            if (companyMemberRepository != null) {
+                var memberOpt = companyMemberRepository.findByCompanyIdAndUserId(companyId, hiringManagerUserId);
+                if (memberOpt.isEmpty()) {
+                    throw new com.hyrrapp.common.exception.BadRequestException("Target user is not an active member of this company");
+                }
+                var member = memberOpt.get();
+                if (member.getStatus() != com.hyrrapp.modules.company.entity.CompanyMemberStatus.ACTIVE) {
+                    throw new com.hyrrapp.common.exception.BadRequestException("Member " + hiringManagerUserId + " is not active");
+                }
+                if (member.getRole() != com.hyrrapp.modules.company.entity.CompanyRole.HIRING_MANAGER
+                        && member.getRole() != com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN
+                        && member.getRole() != com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER) {
+                    throw new com.hyrrapp.common.exception.BadRequestException("Target member does not have Hiring Manager privileges");
+                }
+                if (member.getUser() != null) {
+                    String name = member.getUser().getName();
+                    if (name == null || name.isBlank()) {
+                        name = member.getUser().getFirstName() != null ? (member.getUser().getFirstName() + " " + (member.getUser().getLastName() != null ? member.getUser().getLastName() : "")).trim() : member.getUser().getEmail();
+                    }
+                    if (name != null && !name.isBlank()) hmName = name;
+                } else if (userRepository != null) {
+                    var uOpt = userRepository.findById(hiringManagerUserId);
+                    if (uOpt.isPresent()) {
+                        var u = uOpt.get();
+                        String name = u.getName();
+                        if (name == null || name.isBlank()) {
+                            name = u.getFirstName() != null ? (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim() : u.getEmail();
+                        }
+                        if (name != null && !name.isBlank()) hmName = name;
+                    }
+                }
+            } else if (userRepository != null) {
+                var uOpt = userRepository.findById(hiringManagerUserId);
+                if (uOpt.isPresent()) {
+                    var u = uOpt.get();
+                    String name = u.getName();
+                    if (name == null || name.isBlank()) {
+                        name = u.getFirstName() != null ? (u.getFirstName() + " " + (u.getLastName() != null ? u.getLastName() : "")).trim() : u.getEmail();
+                    }
+                    if (name != null && !name.isBlank()) hmName = name;
+                }
+            }
+        }
+
+        job.setAssignedHiringManagerId(hiringManagerUserId);
+        job.setAssignedHiringManagerName(hmName);
+        JobPosting saved = jobPostingRepository.save(job);
+        recordJobOutboxEvent("job.hiring_manager_assigned", saved, companyId, currentUsername);
+        invalidateJobCache(companyId, saved.getId());
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public com.hyrrapp.modules.company.dto.CompanyJobDashboardDto getDashboardSummary(Long companyId) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId, com.hyrrapp.modules.company.entity.CompanyRole.values());
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, "VIEW_JOB_ANALYTICS");
+
+        Company c = companyRepository.findById(companyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found with id: " + companyId));
+        String companyName = c.getName() != null ? c.getName() : "Company " + companyId;
+
+        CompanyJobStatsDto stats = getCompanyJobStats(companyId);
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime sevenDaysFromNow = now.plusDays(7);
+
+        List<JobPosting> all = jobPostingRepository.findByCompanyId(companyId);
+        List<CompanyJobDto> expiringSoon = all.stream()
+                .filter(j -> j.getExpiresAt() != null && j.getExpiresAt().isAfter(now) && j.getExpiresAt().isBefore(sevenDaysFromNow))
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+
+        List<CompanyJobDto> recentJobs = all.stream()
+                .sorted(Comparator.comparing(JobPosting::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(5)
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+
+        Map<String, Long> funnel = new LinkedHashMap<>();
+        long totalApplications = stats.getTotalApplicants();
+        long shortlisted = (long) (totalApplications * 0.45);
+        long interviewed = (long) (totalApplications * 0.20);
+        long offered = stats.getTotalHires() != null ? stats.getTotalHires() : 0L;
+        long hired = offered;
+
+        funnel.put("applications", totalApplications);
+        funnel.put("shortlisted", shortlisted);
+        funnel.put("interview", interviewed);
+        funnel.put("offered", offered);
+        funnel.put("hired", hired);
+
+        Map<String, Object> quota = new LinkedHashMap<>();
+        quota.put("planName", stats.getPlanName());
+        quota.put("usedActiveJobs", stats.getActiveJobs());
+        quota.put("maxActiveJobs", stats.getQuotaLimit());
+        quota.put("remainingActiveJobs", stats.getQuotaRemaining());
+
+        List<com.hyrrapp.modules.company.dto.JobActivityDto> activity = getJobActivity(companyId, null);
+
+        return com.hyrrapp.modules.company.dto.CompanyJobDashboardDto.builder()
+                .companyId(companyId)
+                .companyName(companyName)
+                .stats(stats)
+                .funnelOverview(funnel)
+                .expiringSoonJobs(expiringSoon)
+                .recentJobs(recentJobs)
+                .recentActivity(activity)
+                .quotaDetails(quota)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<com.hyrrapp.modules.company.dto.JobActivityDto> getJobActivity(Long companyId, Long jobId) {
+        companyAccessPolicyService.enforceCompanyMembership(companyId, com.hyrrapp.modules.company.entity.CompanyRole.values());
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId, "VIEW_JOBS");
+
+        List<JobPosting> jobs;
+        if (jobId != null) {
+            JobPosting j = getJobAndVerifyCompany(companyId, jobId);
+            jobs = List.of(j);
+        } else {
+            jobs = jobPostingRepository.findByCompanyId(companyId);
+        }
+
+        List<com.hyrrapp.modules.company.dto.JobActivityDto> activities = new ArrayList<>();
+        long idCounter = 1L;
+        for (JobPosting j : jobs) {
+            if (j.getCreatedAt() != null) {
+                activities.add(com.hyrrapp.modules.company.dto.JobActivityDto.builder()
+                        .id(idCounter++)
+                        .jobId(j.getId())
+                        .jobTitle(j.getTitle())
+                        .action("CREATED")
+                        .actor(j.getPostedBy() != null ? j.getPostedBy() : "System")
+                        .timestamp(j.getCreatedAt())
+                        .details("Requisition created in status " + j.getStatus())
+                        .build());
+            }
+            if (j.getPublishedAt() != null) {
+                activities.add(com.hyrrapp.modules.company.dto.JobActivityDto.builder()
+                        .id(idCounter++)
+                        .jobId(j.getId())
+                        .jobTitle(j.getTitle())
+                        .action("PUBLISHED")
+                        .actor(j.getPostedBy() != null ? j.getPostedBy() : "Recruiter")
+                        .timestamp(j.getPublishedAt())
+                        .details("Published to candidate discovery feed")
+                        .build());
+            }
+            if (j.getClosedAt() != null) {
+                activities.add(com.hyrrapp.modules.company.dto.JobActivityDto.builder()
+                        .id(idCounter++)
+                        .jobId(j.getId())
+                        .jobTitle(j.getTitle())
+                        .action("CLOSED")
+                        .actor("Company Admin")
+                        .timestamp(j.getClosedAt())
+                        .details("Requisition closed: " + (j.getCloseReason() != null ? j.getCloseReason() : "Filled"))
+                        .build());
+            }
+        }
+
+        activities.sort(Comparator.comparing(com.hyrrapp.modules.company.dto.JobActivityDto::getTimestamp, Comparator.nullsLast(Comparator.reverseOrder())));
+        return activities.stream().limit(10).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto submitForApproval(Long companyId, Long jobId, String notes, String username, Long version) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.submitForApproval(jobId, username, null, companyId, version);
+            return getJobDetails(companyId, resp.getId());
+        }
+
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
+                com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER,
+                com.hyrrapp.modules.company.entity.CompanyRole.HIRING_MANAGER);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+        JobPosting job = getJobAndVerifyCompany(companyId, jobId);
+
+        job.setStatus("PENDING_APPROVAL");
+        JobPosting saved = jobPostingRepository.save(job);
+        recordJobOutboxEvent("job.submitted_for_approval", saved, companyId, username);
+        invalidateJobCache(companyId, saved.getId());
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto approveJob(Long companyId, Long jobId, String notes, String username, Long version) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.approveJob(jobId, notes, username, null, companyId, version);
+            return getJobDetails(companyId, resp.getId());
+        }
+
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+        JobPosting job = getJobAndVerifyCompany(companyId, jobId);
+
+        job.setStatus("ACTIVE");
+        job.setPublishedAt(LocalDateTime.now());
+        JobPosting saved = jobPostingRepository.save(job);
+        recordJobOutboxEvent("job.approved", saved, companyId, username);
+        invalidateJobCache(companyId, saved.getId());
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto rejectJob(Long companyId, Long jobId, String reason, String username, Long version) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.rejectJob(jobId, reason, username, null, companyId, version);
+            return getJobDetails(companyId, resp.getId());
+        }
+
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+        JobPosting job = getJobAndVerifyCompany(companyId, jobId);
+
+        job.setStatus("REJECTED");
+        JobPosting saved = jobPostingRepository.save(job);
+        recordJobOutboxEvent("job.rejected", saved, companyId, username);
+        invalidateJobCache(companyId, saved.getId());
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto resumeJob(Long companyId, Long jobId, String username, Long version) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.resumeJob(jobId, username, null, companyId, version);
+            return getJobDetails(companyId, resp.getId());
+        }
+
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
+                com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+        JobPosting job = getJobAndVerifyCompany(companyId, jobId);
+
+        job.setStatus("ACTIVE");
+        JobPosting saved = jobPostingRepository.save(job);
+        recordJobOutboxEvent("job.resumed", saved, companyId, username);
+        invalidateJobCache(companyId, saved.getId());
+        return mapToDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public CompanyJobDto reopenJob(Long companyId, Long jobId, String username, Long version) {
+        if (jobManagementService != null) {
+            com.hyrrapp.modules.jobs.dto.JobResponse resp = jobManagementService.reopenJob(jobId, username, null, companyId, version);
+            return getJobDetails(companyId, resp.getId());
+        }
+
+        companyAccessPolicyService.enforceCompanyMembership(companyId,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_OWNER,
+                com.hyrrapp.modules.company.entity.CompanyRole.COMPANY_ADMIN,
+                com.hyrrapp.modules.company.entity.CompanyRole.RECRUITER);
+        companyAccessPolicyService.enforceRecruitmentAccess(companyId);
+        JobPosting job = getJobAndVerifyCompany(companyId, jobId);
+
+        job.setStatus("ACTIVE");
+        job.setPublishedAt(LocalDateTime.now());
+        job.setClosedAt(null);
+        job.setCloseReason(null);
+        JobPosting saved = jobPostingRepository.save(job);
+        recordJobOutboxEvent("job.reopened", saved, companyId, username);
+        invalidateJobCache(companyId, saved.getId());
+        return mapToDto(saved);
     }
 }

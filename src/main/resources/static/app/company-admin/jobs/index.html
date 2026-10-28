@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="/app/company-admin/layout/topbar/topbar.css">
     <link rel="stylesheet" href="/app/company-admin/layout/profile-menu/profile-menu.css">
     <link rel="stylesheet" href="/app/company-admin/jobs/jobs.css">
+    <link rel="stylesheet" href="/js/components/job-form/job-form.css">
 </head>
 <body class="ca-body">
 
@@ -62,8 +63,8 @@
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
                             </div>
                         </div>
-                        <h2 class="ca-stat-value">42</h2>
-                        <span class="ca-stat-trend positive">↑ 12% vs last mo</span>
+                        <h2 class="ca-stat-value" id="ca-stat-total-jobs">0</h2>
+                        <span class="ca-stat-trend positive" id="ca-stat-total-trend">● Active Requisitions</span>
                     </div>
 
                     <!-- Active Jobs -->
@@ -74,8 +75,8 @@
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                             </div>
                         </div>
-                        <h2 class="ca-stat-value">28</h2>
-                        <span class="ca-stat-trend positive">↑ 27% published</span>
+                        <h2 class="ca-stat-value" id="ca-stat-active-jobs">0</h2>
+                        <span class="ca-stat-trend positive" id="ca-stat-active-trend">● Published & Open</span>
                     </div>
 
                     <!-- Drafts -->
@@ -86,8 +87,8 @@
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                             </div>
                         </div>
-                        <h2 class="ca-stat-value">6</h2>
-                        <span class="ca-stat-trend warning">↓ 14% unpublished</span>
+                        <h2 class="ca-stat-value" id="ca-stat-draft-jobs">0</h2>
+                        <span class="ca-stat-trend warning" id="ca-stat-draft-trend">● Incomplete Drafts</span>
                     </div>
 
                     <!-- Pending Approval -->
@@ -98,8 +99,8 @@
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                             </div>
                         </div>
-                        <h2 class="ca-stat-value">3</h2>
-                        <span class="ca-stat-trend warning">● Needs Review</span>
+                        <h2 class="ca-stat-value" id="ca-stat-pending-jobs">0</h2>
+                        <span class="ca-stat-trend warning" id="ca-stat-pending-trend">● Needs Review</span>
                     </div>
 
                     <!-- Closed Jobs -->
@@ -110,8 +111,8 @@
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
                             </div>
                         </div>
-                        <h2 class="ca-stat-value">5</h2>
-                        <span class="ca-stat-trend neutral">Archived positions</span>
+                        <h2 class="ca-stat-value" id="ca-stat-closed-jobs">0</h2>
+                        <span class="ca-stat-trend neutral" id="ca-stat-closed-trend">● Archived Requisitions</span>
                     </div>
 
                     <!-- Total Applications -->
@@ -122,8 +123,8 @@
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                             </div>
                         </div>
-                        <h2 class="ca-stat-value">1,284</h2>
-                        <span class="ca-stat-trend positive">↑ 36% talent pool</span>
+                        <h2 class="ca-stat-value" id="ca-stat-applications">0</h2>
+                        <span class="ca-stat-trend positive" id="ca-stat-applications-trend">● Talent Submissions</span>
                     </div>
                 </div>
 
@@ -131,27 +132,27 @@
                 <div class="ca-tabs-bar" id="ca-jobs-tabs">
                     <button type="button" class="ca-tab-btn active" data-status="All">
                         <span>All Jobs</span>
-                        <span class="ca-tab-badge">42</span>
+                        <span class="ca-tab-badge" id="ca-tab-badge-all">0</span>
                     </button>
                     <button type="button" class="ca-tab-btn" data-status="Active">
                         <span>Active</span>
-                        <span class="ca-tab-badge">28</span>
+                        <span class="ca-tab-badge" id="ca-tab-badge-active">0</span>
                     </button>
                     <button type="button" class="ca-tab-btn" data-status="Draft">
                         <span>Drafts</span>
-                        <span class="ca-tab-badge">6</span>
+                        <span class="ca-tab-badge" id="ca-tab-badge-draft">0</span>
                     </button>
                     <button type="button" class="ca-tab-btn" data-status="Pending">
                         <span>Pending Approval</span>
-                        <span class="ca-tab-badge warning">3</span>
+                        <span class="ca-tab-badge warning" id="ca-tab-badge-pending">0</span>
                     </button>
                     <button type="button" class="ca-tab-btn" data-status="Closed">
                         <span>Closed</span>
-                        <span class="ca-tab-badge">5</span>
+                        <span class="ca-tab-badge" id="ca-tab-badge-closed">0</span>
                     </button>
                     <button type="button" class="ca-tab-btn" data-status="Archived">
                         <span>Archived</span>
-                        <span class="ca-tab-badge">0</span>
+                        <span class="ca-tab-badge" id="ca-tab-badge-archived">0</span>
                     </button>
                 </div>
 
@@ -191,7 +192,7 @@
                 <!-- 5. Sub-info Indicator Bar -->
                 <div class="ca-controls-bar">
                     <div class="ca-showing-indicator">
-                        <span class="dot-blue">●</span> Displaying <strong id="ca-showing-count">8 of 42</strong> Job Postings
+                        <span class="dot-blue">●</span> Displaying <strong id="ca-showing-count">Loading requisitions...</strong>
                     </div>
                 </div>
 
@@ -202,26 +203,21 @@
 
                 <!-- 7. Refined Bottom Pagination Bar -->
                 <div class="ca-pagination-bar">
-                    <div class="ca-pagination-info">
-                        Showing <strong>1-8</strong> of <strong>42</strong> jobs
+                    <div class="ca-pagination-info" id="ca-pagination-info">
+                        Showing <strong>0</strong> jobs
                     </div>
                     <div class="ca-pagination-controls">
                         <div class="ca-rows-per-page">
                             <span>Rows per page:</span>
                             <select class="ca-filter-select-sm" id="ca-rows-per-page">
-                                <option value="12">12</option>
+                                <option value="9">9</option>
+                                <option value="12" selected>12</option>
                                 <option value="24">24</option>
                                 <option value="48">48</option>
                             </select>
                         </div>
-                        <div class="ca-pagination-buttons">
-                            <button type="button" class="ca-page-btn" disabled aria-label="Previous Page">&lt;</button>
-                            <button type="button" class="ca-page-btn active">1</button>
-                            <button type="button" class="ca-page-btn">2</button>
-                            <button type="button" class="ca-page-btn">3</button>
-                            <button type="button" class="ca-page-btn">4</button>
-                            <button type="button" class="ca-page-btn">5</button>
-                            <button type="button" class="ca-page-btn" aria-label="Next Page">&gt;</button>
+                        <div class="ca-pagination-buttons" id="ca-pagination-buttons">
+                            <!-- Populated dynamically -->
                         </div>
                     </div>
                 </div>
@@ -329,6 +325,7 @@
             </div>
             <div class="ca-modal-footer">
                 <button type="button" class="ca-btn-export" id="ca-close-job-modal-btn">Close</button>
+                <button type="button" class="ca-btn-add-member" id="modal-edit-job-btn" style="background: #2563EB;">Edit Requisition</button>
                 <button type="button" class="ca-btn-add-member" id="modal-manage-btn">Manage Job &rarr;</button>
             </div>
         </div>

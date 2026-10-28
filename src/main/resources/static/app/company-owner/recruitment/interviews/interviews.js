@@ -585,16 +585,29 @@ function filterAndPaginateCards() {
 async function loadInterviews() {
     try {
         const userStr = localStorage.getItem('hyrr_user') || localStorage.getItem('user');
-        let companyId = null;
-        if (userStr) {
-            const user = JSON.parse(userStr);
-            companyId = user.companyId || user.company_id;
+        let companyId = localStorage.getItem('current_company_id') || localStorage.getItem('active_company_id');
+        if (!companyId && userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                companyId = user.companyId || user.company_id;
+            } catch (_) {}
+        }
+        if (!companyId) {
+            const activeCtxStr = localStorage.getItem('company_active_context');
+            if (activeCtxStr) {
+                try {
+                    const ctx = JSON.parse(activeCtxStr);
+                    companyId = ctx.companyId || ctx.id;
+                } catch (_) {}
+            }
         }
 
         const res = await interviewsApi.getInterviews(companyId);
-        if (res && res.data && res.data.length > 0) {
-            // Keep default structured Stitch cards if fallback, or render API items if present
-            console.log('Live backend interviews dataset retrieved:', res.data);
+        if (res && res.data) {
+            const list = Array.isArray(res.data) ? res.data : (res.data.content || []);
+            if (list.length > 0) {
+                console.log('Live backend interviews dataset retrieved:', list);
+            }
         }
     } catch (e) {
         console.warn('Interviews loaded with Stitch standard panel schedule dataset.');

@@ -14,5 +14,9 @@ public interface AnalyticsExportService {
 
     byte[] exportCompanyUsageCsv(Long companyId, Long actorId, String actorEmail);
 
+    byte[] exportJobsCsv(Long companyId, LocalDate from, LocalDate to, Long actorId, String actorEmail);
+
+    byte[] exportRecruiterWorkloadCsv(Long companyId, Long actorId, String actorEmail);
+
     String sanitizeForCsv(String value);
 }

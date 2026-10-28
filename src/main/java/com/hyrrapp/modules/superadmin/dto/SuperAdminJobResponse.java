@@ -36,6 +36,25 @@ public class SuperAdminJobResponse {
     private String skills;
     private Integer viewsCount;
     private Integer savedCount;
+    private Long companyId;
+    private Long userId;
+    private Long version;
+    private String approvalStatus;
+    private String approvalNotes;
+    private String approvedBy;
+    private LocalDateTime approvedAt;
+    private String closeReason;
+    private LocalDateTime closedAt;
+    private LocalDateTime pausedAt;
+    private LocalDateTime publishedAt;
+    private LocalDateTime expiresAt;
+    private LocalDateTime scheduledPublishAt;
+    private Long assignedRecruiterId;
+    private String assignedRecruiterName;
+    private Long assignedHiringManagerId;
+    private String assignedHiringManagerName;
+    private Integer flagsCount;
+    private Boolean publiclyDiscoverable;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

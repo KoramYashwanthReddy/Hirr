@@ -109,8 +109,12 @@
          * Fetch available billing accounts for the authenticated user
          */
         getBillingAccountOptions: function() {
-            return apiRequest('/api/v1/billing/accounts/options', {
+            return apiRequest('/api/v1/billing/account/options', {
                 method: 'GET'
+            }).catch(function() {
+                return apiRequest('/api/v1/billing/accounts/options', {
+                    method: 'GET'
+                });
             });
         }
     };

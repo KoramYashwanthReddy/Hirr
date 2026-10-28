@@ -24,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -122,7 +123,7 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public NotificationResponse createNotification(CreateNotificationCommand command) {
         if (command == null || command.getUserId() == null || command.getType() == null) {
             throw new IllegalArgumentException("Notification command and recipient/type are required");
@@ -216,6 +217,12 @@ public class NotificationServiceImpl implements NotificationService {
         com.hyrrapp.modules.email.entity.EmailType emailType = com.hyrrapp.modules.email.entity.EmailType.GENERAL;
         if (notification.getType() == NotificationType.APPLICATION_CREATED) emailType = com.hyrrapp.modules.email.entity.EmailType.APPLICATION_CREATED;
         else if (notification.getType() == NotificationType.APPLICATION_STATUS_CHANGED) emailType = com.hyrrapp.modules.email.entity.EmailType.APPLICATION_STATUS_CHANGED;
+        else if (notification.getType() == NotificationType.APPLICATION_WITHDRAWN) emailType = com.hyrrapp.modules.email.entity.EmailType.APPLICATION_WITHDRAWN;
+        else if (notification.getType() == NotificationType.RECRUITER_ASSIGNED) emailType = com.hyrrapp.modules.email.entity.EmailType.RECRUITER_ASSIGNED;
+        else if (notification.getType() == NotificationType.JOB_ALERT) emailType = com.hyrrapp.modules.email.entity.EmailType.JOB_ALERT;
+        else if (notification.getType() == NotificationType.JOB_CLOSING_SOON) emailType = com.hyrrapp.modules.email.entity.EmailType.JOB_CLOSING_SOON;
+        else if (notification.getType() == NotificationType.JOB_PUBLISHED) emailType = com.hyrrapp.modules.email.entity.EmailType.JOB_PUBLISHED;
+        else if (notification.getType() == NotificationType.JOB_EXPIRED) emailType = com.hyrrapp.modules.email.entity.EmailType.JOB_EXPIRED;
         else if (notification.getType() == NotificationType.INTERVIEW_CREATED) emailType = com.hyrrapp.modules.email.entity.EmailType.INTERVIEW_CREATED;
         else if (notification.getType() == NotificationType.INTERVIEW_RESCHEDULED) emailType = com.hyrrapp.modules.email.entity.EmailType.INTERVIEW_RESCHEDULED;
         else if (notification.getType() == NotificationType.INTERVIEW_CANCELLED) emailType = com.hyrrapp.modules.email.entity.EmailType.INTERVIEW_CANCELLED;
@@ -289,7 +296,7 @@ public class NotificationServiceImpl implements NotificationService {
             return true;
         }
         return switch (type) {
-            case APPLICATION_CREATED -> pref.isApplicationNotificationsEnabled();
+            case APPLICATION_CREATED, APPLICATION_WITHDRAWN, RECRUITER_ASSIGNED -> pref.isApplicationNotificationsEnabled();
             case APPLICATION_STATUS_CHANGED -> pref.isApplicationStatusNotificationsEnabled();
             case INTERVIEW_CREATED, INTERVIEW_RESCHEDULED, INTERVIEW_CANCELLED, INTERVIEW_COMPLETED, INTERVIEW_NO_SHOW ->
                     pref.isInterviewNotificationsEnabled();
@@ -313,7 +320,7 @@ public class NotificationServiceImpl implements NotificationService {
                     pref.isVerificationNotificationsEnabled();
             case VERIFICATION_SLA_WARNING, VERIFICATION_SLA_BREACHED, VERIFICATION_ESCALATED ->
                     pref.isDeadlineReminderNotificationsEnabled();
-            case GENERAL, COMPANY_INVITATION, ROLE_ACTIVATED, INVITATION_ACCEPTED, INVITATION_REVOKED, INVITATION_EXPIRED,
+            case GENERAL, JOB_ALERT, JOB_PUBLISHED, JOB_CLOSING_SOON, JOB_EXPIRED, COMPANY_INVITATION, ROLE_ACTIVATED, INVITATION_ACCEPTED, INVITATION_REVOKED, INVITATION_EXPIRED,
                     EMAIL_VERIFICATION_COMPLETED, NETWORK_NEW_FOLLOWER, NETWORK_COMPANY_FOLLOWER ->
                     pref.isGeneralNotificationsEnabled();
             default -> true;

@@ -131,21 +131,175 @@ window.JobsAPI = (function() {
             return null;
         },
 
-        async toggleJobStatus(id, status) {
-            const endpoints = [
-                `/api/super-admin/jobs/${id}/status`,
-                `/api/admin/jobs/${id}/status`
-            ];
-            for (const url of endpoints) {
-                try {
-                    const res = await fetch(url, {
-                        method: 'PATCH',
-                        headers: getHeaders(),
-                        body: JSON.stringify({ status })
-                    });
-                    if (res.ok) return await res.json();
-                } catch (e) {}
+        async fetchPlatformDashboard() {
+            try {
+                const res = await fetch('/api/super-admin/jobs/dashboard', { headers: getHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    return data.data || data;
+                }
+            } catch (e) {
+                console.error('JobsAPI fetchPlatformDashboard error:', e);
             }
+            return null;
+        },
+
+        async performJobAction(id, action, reason = null, version = null, notes = null) {
+            try {
+                const res = await fetch(`/api/super-admin/jobs/${id}/action`, {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ action, reason, version, notes })
+                });
+                if (res.ok) {
+                    return await res.json();
+                } else {
+                    const err = await res.json();
+                    throw new Error(err.message || 'Action failed');
+                }
+            } catch (e) {
+                console.error('JobsAPI performJobAction error:', e);
+                throw e;
+            }
+        },
+
+        async suspendJob(id, reason) {
+            return this.performJobAction(id, 'SUSPEND', reason);
+        },
+
+        async restoreJob(id, reason) {
+            return this.performJobAction(id, 'RESTORE', reason);
+        },
+
+        async pauseJob(id) {
+            return this.performJobAction(id, 'PAUSE');
+        },
+
+        async resumeJob(id, version) {
+            return this.performJobAction(id, 'RESUME', null, version);
+        },
+
+        async closeJob(id, reason, version) {
+            return this.performJobAction(id, 'CLOSE', reason, version);
+        },
+
+        async reopenJob(id, version) {
+            return this.performJobAction(id, 'REOPEN', null, version);
+        },
+
+        async approveJob(id, notes, version) {
+            return this.performJobAction(id, 'APPROVE', null, version, notes);
+        },
+
+        async rejectJob(id, reason, version) {
+            return this.performJobAction(id, 'REJECT', reason, version);
+        },
+
+        async fetchJobDetail(id) {
+            try {
+                const res = await fetch(`/api/super-admin/jobs/${id}/detail`, { headers: getHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    return data.data || data;
+                }
+            } catch (e) {
+                console.error('JobsAPI fetchJobDetail error:', e);
+            }
+            return null;
+        },
+
+        async fetchCompanyJobActivity(companyId) {
+            try {
+                const res = await fetch(`/api/super-admin/jobs/company-activity/${companyId}`, { headers: getHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    return data.data || data;
+                }
+            } catch (e) {
+                console.error('JobsAPI fetchCompanyJobActivity error:', e);
+            }
+            return null;
+        },
+
+        async fetchAllCompanyJobActivities(page = 0, size = 20) {
+            try {
+                const res = await fetch(`/api/super-admin/jobs/company-activity?page=${page}&size=${size}`, { headers: getHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    return data.data || data;
+                }
+            } catch (e) {
+                console.error('JobsAPI fetchAllCompanyJobActivities error:', e);
+            }
+            return null;
+        },
+
+        async fetchQuotaOversight() {
+            try {
+                const res = await fetch('/api/super-admin/jobs/quotas', { headers: getHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    return data.data || data;
+                }
+            } catch (e) {
+                console.error('JobsAPI fetchQuotaOversight error:', e);
+            }
+            return null;
+        },
+
+        async fetchJobModerationCases(status = '', query = '', page = 0, size = 20) {
+            try {
+                const res = await fetch(`/api/super-admin/jobs/moderation-cases?status=${encodeURIComponent(status)}&query=${encodeURIComponent(query)}&page=${page}&size=${size}`, { headers: getHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    return data.data || data;
+                }
+            } catch (e) {
+                console.error('JobsAPI fetchJobModerationCases error:', e);
+            }
+            return null;
+        },
+
+        async recordJobModerationDecision(reportId, action, reason = '', assignedTo = null, notes = null) {
+            try {
+                const res = await fetch(`/api/super-admin/jobs/moderation-cases/${reportId}/decision`, {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ action, reason, assignedTo, notes })
+                });
+                if (res.ok) {
+                    return await res.json();
+                } else {
+                    const err = await res.json();
+                    throw new Error(err.message || 'Decision failed');
+                }
+            } catch (e) {
+                console.error('JobsAPI recordJobModerationDecision error:', e);
+                throw e;
+            }
+        },
+
+        async toggleJobStatus(id, status, reason = null) {
+            try {
+                const res = await fetch(`/api/super-admin/jobs/${id}/action`, {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({
+                        action: status === 'Suspended' ? 'SUSPEND' : 'RESTORE',
+                        reason: reason || (status === 'Suspended' ? 'Policy violation flagged by Super Admin' : 'Cleared by Super Admin review')
+                    })
+                });
+                if (res.ok) return await res.json();
+            } catch (e) {}
+
+            try {
+                const res = await fetch(`/api/super-admin/jobs/${id}/status`, {
+                    method: 'PATCH',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ status })
+                });
+                if (res.ok) return await res.json();
+            } catch (e) {}
             return { success: true, message: 'Status updated' };
         }
     };

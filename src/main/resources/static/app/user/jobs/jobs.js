@@ -12,6 +12,7 @@ import { initJobAlertsModal } from './job-alerts-modal/job-alerts-modal.js';
 import { initEditJobAlertModal } from './edit-job-alert-modal/edit-job-alert-modal.js';
 import { initPreferencesMatchModal } from './preferences-match-modal/preferences-match-modal.js';
 import { recommendationTracker } from '/js/components/recommendation-tracker.js';
+import { openApplyJobModal } from '../job-detail/apply-job-modal/apply-job-modal.js';
 
 let allDbJobs = [];
 let allJobsPool = [];
@@ -86,6 +87,35 @@ async function initJobsPage() {
     const hash = window.location.hash.substring(1);
     const hashParams = new URLSearchParams(hash);
 
+    const urlQ = params.get('q') || params.get('query');
+    const urlLoc = params.get('location');
+    const urlSort = params.get('sort') || params.get('sortBy');
+    const urlWorkplace = params.get('workplace') || params.get('workMode');
+    const urlExp = params.get('experienceLevel');
+    const urlDate = params.get('datePosted') || params.get('postedWithin');
+    const urlEasy = params.get('easyApply');
+    const urlUnder10 = params.get('under10Applicants');
+
+    if (urlQ) {
+        activeFilters.searchQuery = urlQ;
+        const stickyInput = document.getElementById('sticky-search-input');
+        if (stickyInput) stickyInput.value = urlQ;
+        const queryInput = document.getElementById('input-search-query');
+        if (queryInput) queryInput.value = urlQ;
+    }
+    if (urlLoc) {
+        const locInput = document.getElementById('input-search-location');
+        if (locInput) locInput.value = urlLoc;
+    }
+    if (urlSort) activeFilters.sort = urlSort;
+    if (urlWorkplace) activeFilters.workplace = urlWorkplace.split(',').map(s => s.trim()).filter(Boolean);
+    if (urlExp) activeFilters.experienceLevel = urlExp.split(',').map(s => s.trim()).filter(Boolean);
+    if (urlDate) activeFilters.datePosted = urlDate;
+    if (urlEasy === 'true') activeFilters.easyApply = true;
+    if (urlUnder10 === 'true') activeFilters.under10Applicants = true;
+
+    updatePillUI('all');
+
     const hashJobId = hashParams.get('job');
     const hashCat = hashParams.get('category');
     const storedView = sessionStorage.getItem('active_job_view');
@@ -104,7 +134,7 @@ async function initJobsPage() {
     document.documentElement.classList.remove('preload-split-view');
 
     // First load real database jobs
-    await loadJobs();
+    await loadJobs(urlQ || '', urlLoc || '');
 
     if (shouldOpenSaved) {
         window.showSavedJobsView();
@@ -233,7 +263,11 @@ function normalizeDbJob(j) {
         matchedSkills: j.matchedSkills || [],
         hasApplied: j.hasApplied === true,
         isSaved: j.isSaved === true,
+        isFeatured: j.isFeatured === true,
+        promotionTier: j.promotionTier || null,
+        promotionExpiresAt: j.promotionExpiresAt || null,
         badges: [
+            ...(j.isFeatured === true ? [{ type: 'featured', text: (j.promotionTier === 'URGENT_HIRING' ? 'Urgent' : 'Featured') }] : []),
             ...(j.matchScore ? [{ type: 'match-score', text: `${j.matchScore}% Match` }] : []),
             { type: 'easy-apply', text: 'Easy Apply' },
             { type: 'meta', text: postedTime }
@@ -271,24 +305,47 @@ async function loadJobs(query = '', location = '') {
         const effectiveQuery = (query || activeFilters.searchQuery || '').trim();
         const effectiveLocation = (location || '').trim();
 
-        // Build Recommendation API parameters compliant with Module 30 & Module 31
-        const recParams = {
-            page: 0,
-            size: 50,
-            sort: activeFilters.sort || 'RELEVANCE'
-        };
-        if (effectiveQuery) recParams.query = effectiveQuery;
-        if (effectiveLocation) recParams.location = effectiveLocation;
-        if (activeFilters.workplace && activeFilters.workplace.length > 0) {
-            recParams.workArrangement = activeFilters.workplace[0];
-        }
+        const hasCustomFilters = Boolean(
+            effectiveQuery ||
+            effectiveLocation ||
+            (activeFilters.workplace && activeFilters.workplace.length > 0) ||
+            (activeFilters.experienceLevel && activeFilters.experienceLevel.length > 0) ||
+            (activeFilters.datePosted && activeFilters.datePosted !== 'any') ||
+            activeFilters.easyApply ||
+            activeFilters.under10Applicants ||
+            (activeFilters.sort && activeFilters.sort !== 'RELEVANCE')
+        );
 
-        // Primary: Personalized Recommendation Engine Feed (Modules 11, 26, 30, 31)
-        res = await jobsApi.getRecommendedJobs(recParams);
+        if (hasCustomFilters) {
+            let postedWithinDays = null;
+            if (activeFilters.datePosted === '24h') postedWithinDays = 1;
+            else if (activeFilters.datePosted === 'week') postedWithinDays = 7;
+            else if (activeFilters.datePosted === 'month') postedWithinDays = 30;
 
-        if (!res || !res.data || !res.data.content || res.data.content.length === 0) {
-            // Fallback to standard job search if recommendation feed is empty
-            res = await jobsApi.searchJobs(effectiveQuery, effectiveLocation, 0, 50);
+            const searchParams = {
+                page: 0,
+                size: 50,
+                q: effectiveQuery,
+                location: effectiveLocation,
+                workplace: activeFilters.workplace,
+                experienceLevels: activeFilters.experienceLevel,
+                postedWithin: postedWithinDays,
+                easyApply: activeFilters.easyApply || undefined,
+                under10Applicants: activeFilters.under10Applicants || undefined,
+                sort: activeFilters.sort || 'RELEVANCE'
+            };
+            res = await jobsApi.searchJobs(searchParams);
+        } else {
+            // Default discovery feed uses recommendation engine
+            const recParams = {
+                page: 0,
+                size: 50,
+                sort: activeFilters.sort || 'RELEVANCE'
+            };
+            res = await jobsApi.getRecommendedJobs(recParams);
+            if (!res || !res.data || !res.data.content || res.data.content.length === 0) {
+                res = await jobsApi.searchJobs('', '', 0, 50);
+            }
         }
 
         if (res && res.data && res.data.content && res.data.content.length > 0) {
@@ -307,10 +364,41 @@ async function loadJobs(query = '', location = '') {
     // ONLY real database jobs — No demo or mock fallback jobs
     allJobsPool = [...allDbJobs];
 
+    syncUrlWithFilters();
     applyFilters();
 }
 
+function syncUrlWithFilters() {
+    if (!window.history || !window.history.replaceState) return;
+    const p = new URLSearchParams(window.location.search);
+    if (activeFilters.searchQuery) p.set('q', activeFilters.searchQuery);
+    else p.delete('q');
+
+    if (activeFilters.datePosted && activeFilters.datePosted !== 'any') p.set('datePosted', activeFilters.datePosted);
+    else p.delete('datePosted');
+
+    if (activeFilters.workplace && activeFilters.workplace.length > 0) p.set('workplace', activeFilters.workplace.join(','));
+    else p.delete('workplace');
+
+    if (activeFilters.experienceLevel && activeFilters.experienceLevel.length > 0) p.set('experienceLevel', activeFilters.experienceLevel.join(','));
+    else p.delete('experienceLevel');
+
+    if (activeFilters.easyApply) p.set('easyApply', 'true');
+    else p.delete('easyApply');
+
+    if (activeFilters.under10Applicants) p.set('under10Applicants', 'true');
+    else p.delete('under10Applicants');
+
+    if (activeFilters.sort && activeFilters.sort !== 'RELEVANCE') p.set('sort', activeFilters.sort);
+    else p.delete('sort');
+
+    const qs = p.toString();
+    const newUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+    window.history.replaceState(null, '', newUrl);
+}
+
 function applyFilters() {
+    syncUrlWithFilters();
     const q = (activeFilters.searchQuery || '').toLowerCase().trim();
     const dateOpt = activeFilters.datePosted;
     const easyOnly = activeFilters.easyApply;
@@ -551,6 +639,12 @@ function renderJobCard(job, category = 'recommended') {
                 <div class="lk-job-item-details">
                     <div class="lk-job-item-title-row">
                         <h3 class="lk-job-item-title" title="${safeTitle}">${safeTitle}</h3>
+                        ${job.isFeatured ? `
+                            <span class="lk-promoted-pill ${job.promotionTier === 'URGENT_HIRING' ? 'urgent' : 'featured'}" style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; padding:2px 8px; border-radius:12px; background:${job.promotionTier === 'URGENT_HIRING' ? '#FEF2F2' : '#EFF6FF'}; color:${job.promotionTier === 'URGENT_HIRING' ? '#DC2626' : '#2563EB'}; border:1px solid ${job.promotionTier === 'URGENT_HIRING' ? '#FECACA' : '#BFDBFE'}; margin-left:6px;">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                ${job.promotionTier === 'URGENT_HIRING' ? 'Urgent' : 'Promoted'}
+                            </span>
+                        ` : ''}
                         ${matchBadgeHtml}
                         <svg class="lk-verified-badge" width="14" height="14" viewBox="0 0 24 24" fill="#0A66C2" title="Verified Posting"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
                     </div>
@@ -1812,21 +1906,52 @@ window.applyJob = async function (arg1, arg2) {
         jobId = arg2;
     }
 
+    if (!jobId) return;
+
+    const job = allDbJobs.find(j => String(j.id) === String(jobId) || String(j.rawId) === String(jobId)) || { id: jobId, title: 'Job Listing' };
+
+    const markAppliedOnUI = () => {
+        if (btn) {
+            btn.textContent = 'Applied ✓';
+            btn.style.background = '#057642';
+            btn.style.color = '#FFFFFF';
+            btn.style.border = 'none';
+            btn.style.cursor = 'default';
+            btn.disabled = true;
+        }
+        if (job) job.hasApplied = true;
+    };
+
+    // Open standard apply modal allowing candidate to choose saved resume, upload a new one, and answer questions
+    if (typeof openApplyJobModal === 'function') {
+        openApplyJobModal(job, (result) => {
+            recommendationTracker.trackBusinessAction('JOB_APPLIED', 'JOBS', jobId);
+            markAppliedOnUI();
+            showJobToast('Application submitted successfully!', 'success');
+        });
+        return;
+    }
+
+    // Direct fallback if modal is unavailable
+    const prevText = btn ? btn.textContent : '';
+    const prevDisabled = btn ? btn.disabled : false;
     if (btn) {
-        btn.textContent = 'Applied ✓';
-        btn.style.background = '#057642';
-        btn.style.color = '#FFFFFF';
-        btn.style.border = 'none';
-        btn.style.cursor = 'default';
+        btn.textContent = 'Applying...';
         btn.disabled = true;
     }
 
     try {
         recommendationTracker.trackBusinessAction('JOB_APPLIED', 'JOBS', jobId);
         await jobsApi.applyForJob(jobId);
+        markAppliedOnUI();
         showJobToast('Application submitted successfully!', 'success');
     } catch (e) {
-        console.log('Applied for job:', jobId);
+        if (btn) {
+            btn.textContent = prevText;
+            btn.disabled = prevDisabled;
+        }
+        const msg = (e && e.message) ? e.message : 'Could not apply for job. Please try again.';
+        showJobToast(msg, 'error');
     }
 };
 
@@ -2254,12 +2379,25 @@ window.hideJobFromMenu = function (jobId, event) {
     showJobToast('Job hidden from feed', 'info');
 };
 
-window.reportJobFromMenu = function (jobId, event) {
+if (typeof window !== 'undefined') {
+    window.jobsApi = jobsApi;
+}
+
+window.reportJobFromMenu = async function (jobId, event) {
     if (event) event.stopPropagation();
     const targetMenu = document.getElementById(`lk-detail-menu-${jobId}`);
     if (targetMenu) targetMenu.classList.remove('show');
 
-    showJobToast('Thank you. We will review this job listing.', 'success');
+    try {
+        if (typeof window.openReportJobModal === 'function') {
+            window.openReportJobModal(jobId, 'Job Posting', 'Company');
+        } else {
+            const modalModule = await import('../job-detail/report-job-modal/report-job-modal.js');
+            modalModule.openReportJobModal(jobId, 'Job Posting', 'Company');
+        }
+    } catch (e) {
+        showJobToast('Thank you. We will review this job listing.', 'success');
+    }
 };
 
 document.addEventListener('click', function (e) {

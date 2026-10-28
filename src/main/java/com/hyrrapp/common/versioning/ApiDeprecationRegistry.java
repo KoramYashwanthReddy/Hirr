@@ -74,7 +74,15 @@ public class ApiDeprecationRegistry implements ApplicationListener<ContextRefres
     public void onApplicationEvent(ContextRefreshedEvent event) {
         ApplicationContext context = event.getApplicationContext();
         try {
-            RequestMappingHandlerMapping mapping = context.getBean(RequestMappingHandlerMapping.class);
+            Map<String, RequestMappingHandlerMapping> mappings = context.getBeansOfType(RequestMappingHandlerMapping.class);
+            RequestMappingHandlerMapping mapping = mappings.getOrDefault(
+                    "requestMappingHandlerMapping",
+                    mappings.values().stream().findFirst().orElse(null)
+            );
+            if (mapping == null) {
+                log.debug("No RequestMappingHandlerMapping found in ApplicationContext");
+                return;
+            }
             Map<RequestMappingInfo, HandlerMethod> handlerMethods = mapping.getHandlerMethods();
 
             handlerMethods.forEach((info, method) -> {

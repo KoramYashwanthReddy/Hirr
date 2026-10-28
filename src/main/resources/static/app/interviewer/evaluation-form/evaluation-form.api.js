@@ -3,37 +3,51 @@ import { apiClient } from '/js/core/api-client.js';
 export const evaluationFormApi = {
     async getEvaluationDetails(interviewId) {
         try {
-            return await apiClient.request(`/api/interviewer/evaluations/${interviewId}`, { method: 'GET' });
-        } catch (e) {
-            return {
-                success: true,
-                data: {
-                    interviewId: interviewId || 201,
-                    candidateId: 101,
-                    candidateName: 'Rahul Kumar',
-                    position: 'Java Backend Developer',
-                    round: 'Technical Round',
-                    date: 'Oct 5, 2026',
-                    draft: {
-                        scores: {
-                            technicalKnowledge: 4,
-                            problemSolving: 4,
-                            java: 5,
-                            springBoot: 4,
-                            databaseSql: 4,
-                            systemDesign: 3,
-                            communication: 4,
-                            analyticalThinking: 4,
-                            roleFit: 5
-                        },
-                        strengths: 'Strong knowledge of Java multithreading, Spring Boot starters, and SQL query tuning.',
-                        improvements: 'Could expand experience on distributed caching (Redis) and event-driven architecture.',
-                        technicalAssessment: 'Candidate solved the live coding challenge efficiently with O(N) time complexity.',
-                        overallFeedback: 'Overall solid technical candidate with great communication skills.',
-                        recommendation: 'HIRE',
-                        overallRating: 4
-                    }
+            const [ivRes, draftRes] = await Promise.all([
+                apiClient.request(`/api/interviewer/interviews/${interviewId}`, { method: 'GET' }),
+                apiClient.request(`/api/interviewer/evaluations/${interviewId}/draft`, { method: 'GET' }).catch(() => ({ data: null }))
+            ]);
+
+            if (ivRes && ivRes.data) {
+                const iv = ivRes.data;
+                const candName = iv.candidateName || (iv.candidate ? iv.candidate.name : 'Candidate');
+                const candId = iv.candidateId || (iv.candidate ? iv.candidate.id : '');
+                const jobTitle = iv.jobTitle || 'Role';
+                const roundStr = iv.round ? String(iv.round).replace(/_/g, ' ') : 'Interview';
+
+                let dateStr = iv.date || '-';
+                if (iv.scheduledAt) {
+                    try {
+                        const d = new Date(iv.scheduledAt);
+                        dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    } catch (ignored) {}
                 }
+
+                return {
+                    success: true,
+                    data: {
+                        interviewId: iv.id,
+                        candidateId: candId,
+                        candidateName: candName,
+                        position: jobTitle,
+                        round: roundStr,
+                        date: dateStr,
+                        draft: draftRes && draftRes.data ? draftRes.data : null
+                    }
+                };
+            }
+
+            return {
+                success: false,
+                data: null,
+                error: 'Interview not found'
+            };
+        } catch (e) {
+            console.error('Failed to load evaluation details:', e);
+            return {
+                success: false,
+                data: null,
+                error: e.message || 'Failed to load evaluation form'
             };
         }
     },
@@ -45,18 +59,26 @@ export const evaluationFormApi = {
                 body: evaluationData
             });
         } catch (e) {
-            return { success: true, message: 'Draft saved successfully!' };
+            console.error('Failed to save draft:', e);
+            return {
+                success: false,
+                error: e.message || 'Failed to save evaluation draft'
+            };
         }
     },
 
     async submitEvaluation(interviewId, evaluationData) {
         try {
-            return await apiClient.request(`/api/interviewer/evaluations/${interviewId}/submit`, {
+            return await apiClient.request(`/api/interviewer/interviews/${interviewId}/evaluation`, {
                 method: 'POST',
                 body: evaluationData
             });
         } catch (e) {
-            return { success: true, message: 'Evaluation submitted successfully!' };
+            console.error('Failed to submit evaluation:', e);
+            return {
+                success: false,
+                error: e.message || 'Failed to submit evaluation'
+            };
         }
     }
 };

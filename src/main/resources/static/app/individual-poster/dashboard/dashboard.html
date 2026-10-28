@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Individual Job Poster Dashboard — HirrApp</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) {
+                window.location.replace('/auth/login/?redirect=' + encodeURIComponent(window.location.pathname));
+            }
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/individual-poster/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/individual-poster/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/individual-poster/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/js/components/job-form/job-form.css">
+</head>
+<body class="ip-dashboard-body">
+
+    <!-- Individual Poster Sidebar -->
+    <div id="individual-poster-sidebar"></div>
+
+    <!-- Individual Poster Topbar -->
+    <div id="individual-poster-topbar"></div>
+
+    <!-- Main Content Container -->
+    <main class="ip-main-content" id="main-content" role="main">
+
+        <!-- Verification Banner (Dynamic) -->
+        <section class="ip-verification-banner" id="ip-verif-banner" style="display: none;" aria-label="Verification Notice">
+            <div class="ip-vb-left">
+                <div class="ip-vb-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <div>
+                    <h2 class="ip-vb-title" id="ip-vb-title">Complete Identity Verification</h2>
+                    <p class="ip-vb-desc" id="ip-vb-desc">Individual job posting requires verified identity for trust and safety.</p>
+                </div>
+            </div>
+            <a href="/app/individual-poster/verification/verification.html" class="ip-vb-action-btn" id="ip-vb-btn">Verify Now</a>
+        </section>
+
+        <!-- Header Greeting & Quick Actions -->
+        <header class="ip-dash-header">
+            <div>
+                <h1 class="ip-dash-title" id="ip-greeting">Welcome to Your Job Poster Workspace</h1>
+                <p class="ip-dash-subtitle">Manage your direct recruitment listings, track applications, and oversee job lifecycles.</p>
+            </div>
+            <div>
+                <button type="button" class="ip-topbar-post-btn" id="ip-dash-create-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>+ Create New Requisition</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI Summary Cards -->
+        <section class="ip-kpi-grid" aria-label="Performance Metrics Overview">
+            <article class="ip-kpi-card">
+                <div class="ip-kpi-card-header">
+                    <span class="ip-kpi-title">Total Created</span>
+                    <div class="ip-kpi-icon blue" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                    </div>
+                </div>
+                <div class="ip-kpi-value" id="kpi-total-jobs">0</div>
+                <div class="ip-kpi-meta">Lifetime job posts</div>
+            </article>
+
+            <article class="ip-kpi-card">
+                <div class="ip-kpi-card-header">
+                    <span class="ip-kpi-title">Active Listings</span>
+                    <div class="ip-kpi-icon green" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </div>
+                </div>
+                <div class="ip-kpi-value" id="kpi-active-jobs">0</div>
+                <div class="ip-kpi-meta" id="kpi-active-meta">0 of 1 slot used</div>
+            </article>
+
+            <article class="ip-kpi-card">
+                <div class="ip-kpi-card-header">
+                    <span class="ip-kpi-title">Draft Requisitions</span>
+                    <div class="ip-kpi-icon amber" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    </div>
+                </div>
+                <div class="ip-kpi-value" id="kpi-draft-jobs">0</div>
+                <div class="ip-kpi-meta">Unpublished drafts</div>
+            </article>
+
+            <article class="ip-kpi-card">
+                <div class="ip-kpi-card-header">
+                    <span class="ip-kpi-title">Remaining Posts</span>
+                    <div class="ip-kpi-icon purple" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </div>
+                </div>
+                <div class="ip-kpi-value" id="kpi-remaining-posts">1</div>
+                <div class="ip-kpi-meta" id="kpi-plan-type-meta">Lifetime allowance</div>
+            </article>
+        </section>
+
+        <!-- Two Column Main Layout -->
+        <div class="ip-dash-columns">
+            
+            <!-- Left: Recent Job Posts -->
+            <section class="ip-dash-card" aria-label="Recent Job Requisitions">
+                <div class="ip-dash-card-header">
+                    <h2 class="ip-dash-card-title">Recent Job Requisitions</h2>
+                    <a href="/app/individual-poster/jobs/jobs.html" class="ip-dash-card-link">View All Jobs &rarr;</a>
+                </div>
+
+                <div class="ip-table-wrapper">
+                    <table class="ip-table" id="ip-recent-jobs-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Job Title</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Location / Mode</th>
+                                <th scope="col">Created Date</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ip-recent-jobs-tbody">
+                            <tr>
+                                <td colspan="5" class="ip-empty-state">
+                                    <div class="ip-empty-desc">Loading recent job postings...</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Right: Quota Breakdown & Shortcuts -->
+            <aside class="ip-sidebar-cards">
+                
+                <!-- Quota Card -->
+                <div class="ip-quota-card" aria-label="Subscription Entitlement Breakdown">
+                    <div class="ip-qc-header">
+                        <span class="ip-qc-plan-title" id="ip-qc-plan-name">FREE PLAN</span>
+                        <span class="ip-qc-badge" id="ip-qc-badge">Individual</span>
+                    </div>
+
+                    <div class="ip-qc-item">
+                        <div class="ip-qc-item-row">
+                            <span class="ip-qc-item-label">Eligible Post Credits</span>
+                            <span class="ip-qc-item-val" id="ip-qc-posts-ratio">1 / 1</span>
+                        </div>
+                        <div class="ip-qc-bar-bg">
+                            <div class="ip-qc-bar-fill" id="ip-qc-posts-bar" style="width: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="ip-qc-item">
+                        <div class="ip-qc-item-row">
+                            <span class="ip-qc-item-label">Active Job Slots</span>
+                            <span class="ip-qc-item-val" id="ip-qc-active-ratio">0 / 1</span>
+                        </div>
+                        <div class="ip-qc-bar-bg">
+                            <div class="ip-qc-bar-fill" id="ip-qc-active-bar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <p style="font-size:0.75rem; color:#64748B; margin:12px 0 0 0;" id="ip-qc-explanation">
+                        Free tier provides 1 lifetime post credit and 1 active listing slot.
+                    </p>
+
+                    <a href="/app/user/subscription/subscription.html" class="ip-qc-upgrade-btn">
+                        Upgrade for More Monthly Posts &rarr;
+                    </a>
+                </div>
+
+                <!-- Shortcuts Card -->
+                <div class="ip-quota-card" aria-label="Quick Actions">
+                    <h3 style="font-size:0.875rem; font-weight:700; color:#0F172A; margin:0 0 12px 0;">Quick Resources</h3>
+                    <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px;">
+                        <li>
+                            <a href="/app/individual-poster/verification/verification.html" style="font-size:0.8125rem; color:#2563EB; text-decoration:none; display:flex; align-items:center; gap:6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                <span>Check Identity Verification Status</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/app/user/jobs/jobs.html" style="font-size:0.8125rem; color:#2563EB; text-decoration:none; display:flex; align-items:center; gap:6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <span>Browse Public Listings on HirrApp</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/app/user/dashboard/dashboard.html" style="font-size:0.8125rem; color:#2563EB; text-decoration:none; display:flex; align-items:center; gap:6px;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg>
+                                <span>Switch to Candidate Job Seeker Portal</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+            </aside>
+        </div>
+
+    </main>
+
+    <!-- Mount point for Dynamic Job Form Engine (Module 05) -->
+    <div id="jf-modal-mount"></div>
+
+    <script type="module" src="/app/individual-poster/dashboard/dashboard.js"></script>
+</body>
+</html>

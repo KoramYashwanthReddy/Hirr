@@ -183,7 +183,8 @@ function openDetailModal(app) {
             <div><strong style="color:#64748B;">Status:</strong> <div><span class="usr-badge ${getBadgeClass(status)}">${status}</span></div></div>
             <div><strong style="color:#64748B;">Applied Date:</strong> <div>${app.appliedDate || app.createdAt ? new Date(app.createdAt || app.appliedDate).toLocaleString() : 'N/A'}</div></div>
             <div><strong style="color:#64748B;">Current Stage:</strong> <div>${app.stage || status}</div></div>
-            ${app.resumeId ? `<div><strong style="color:#64748B;">Resume Attached:</strong> <div>Document #${escapeHtml(String(app.resumeId))}</div></div>` : ''}
+            ${app.resumeDocumentId || app.resumeId ? `<div><strong style="color:#64748B;">Resume Attached:</strong> <div>Document #${escapeHtml(String(app.resumeDocumentId || app.resumeId))}</div></div>` : ''}
+            ${app.jobId ? `<div><strong style="color:#64748B;">Job Listing:</strong> <div><a href="/app/user/job-detail/job-detail.html?id=${app.jobId}" target="_blank" style="color:#0A66C2; text-decoration:none; font-weight:600;">View Job Posting ↗</a></div></div>` : ''}
             ${app.withdrawnAt ? `<div><strong style="color:#64748B;">Withdrawn At:</strong> <div>${new Date(app.withdrawnAt).toLocaleString()}</div></div>` : ''}
         </div>
         ${answersHtml}

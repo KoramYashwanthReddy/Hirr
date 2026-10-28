@@ -18,5 +18,7 @@ public interface UserInterestDimensionRepository extends JpaRepository<UserInter
     Optional<UserInterestDimension> findByProfileIdAndDimensionAndDimensionKey(
             Long profileId, InterestDimension dimension, String dimensionKey);
 
-    void deleteByProfileId(Long profileId);
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
+    @org.springframework.data.jpa.repository.Query("DELETE FROM UserInterestDimension d WHERE d.profile.id = :profileId")
+    void deleteByProfileId(@org.springframework.data.repository.query.Param("profileId") Long profileId);
 }

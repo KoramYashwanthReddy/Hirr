@@ -1,4 +1,5 @@
 import { recruiterApi, authApi } from './api.js';
+import { jobsAdapter } from '/js/api/adapters/jobs.adapter.js';
 import { storage } from '/js/core/storage.js';
 import '/js/core/logout-guard.js';
 
@@ -78,20 +79,26 @@ async function initRecruiterModule() {
 
     document.getElementById('btn-create-job')?.addEventListener('click', async () => {
         const title = prompt('Enter Job Title:');
-        if (!title) return;
+        if (!title || !title.trim()) return;
         const company = prompt('Enter Company Name:');
         if (!company) return;
-        const location = prompt('Enter Location (e.g. Remote / San Francisco):', 'Remote');
+        const location = prompt('Enter Location (e.g. Remote / Bengaluru):', 'Remote');
+        const department = prompt('Enter Department:', 'Engineering') || 'Engineering';
 
         try {
-            const res = await recruiterApi.createJob({
-                title, company, location, employmentType: 'FULL_TIME', status: 'ACTIVE'
+            const res = await jobsAdapter.createJob({
+                title: title.trim(),
+                company: company.trim(),
+                location: location.trim(),
+                department: department.trim(),
+                employmentType: 'Full-time',
+                status: 'ACTIVE'
             });
-            if (res.success) {
+            if (res && (res.success || res.data)) {
                 alert('Job created successfully!');
                 window.location.reload();
             } else {
-                alert('Error: ' + res.message);
+                alert('Error: ' + (res?.message || 'Failed to create job'));
             }
         } catch (err) {
             alert('Failed to create job: ' + err.message);

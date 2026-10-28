@@ -31,4 +31,25 @@ public interface ModerationReportRepository extends JpaRepository<ModerationRepo
     long countByTargetType(String targetType);
 
     long countByStatus(String status);
+
+    java.util.List<ModerationReport> findByTargetTypeAndTargetIdOrderByCreatedAtDesc(String targetType, Long targetId);
+
+    long countByTargetTypeAndTargetId(String targetType, Long targetId);
+
+    long countByTargetTypeAndTargetIdIn(String targetType, java.util.Collection<Long> targetIds);
+
+    long countByTargetTypeAndTargetIdInAndStatus(String targetType, java.util.Collection<Long> targetIds, String status);
+
+    @Query("SELECT r FROM ModerationReport r WHERE " +
+           "r.targetType = 'JOB' AND r.targetId IN :jobIds AND " +
+           "(:status IS NULL OR :status = '' OR :status = 'ALL' OR UPPER(r.status) = UPPER(:status)) AND " +
+           "(:query IS NULL OR :query = '' OR " +
+           " LOWER(r.reportCode) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(r.targetTitle) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(r.reporter) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+           " LOWER(r.reason) LIKE LOWER(CONCAT('%', :query, '%')))")
+    Page<ModerationReport> findJobReportsInJobIds(@Param("jobIds") java.util.Collection<Long> jobIds,
+                                                 @Param("query") String query,
+                                                 @Param("status") String status,
+                                                 Pageable pageable);
 }

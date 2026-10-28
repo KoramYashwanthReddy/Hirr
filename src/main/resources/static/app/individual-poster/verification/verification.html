@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Identity Verification — Individual Poster Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) {
+                window.location.replace('/auth/login/?redirect=' + encodeURIComponent(window.location.pathname));
+            }
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/individual-poster/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/individual-poster/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/individual-poster/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/individual-poster/verification/verification.css">
+</head>
+<body class="ip-verif-body">
+
+    <!-- Sidebar and Topbar -->
+    <div id="individual-poster-sidebar"></div>
+    <div id="individual-poster-topbar"></div>
+
+    <!-- Main Content Container -->
+    <main class="ip-verif-container" id="main-content" role="main">
+
+        <!-- Status Overview Card -->
+        <section class="ip-verif-card" aria-label="Verification Status Overview">
+            <span class="ip-verif-status-badge not_requested" id="status-badge">NOT_REQUESTED</span>
+            <h1 style="font-size: 1.35rem; font-weight: 800; color: #0F172A; margin: 0 0 6px 0;" id="status-title">
+                Individual Job Poster Identity Verification
+            </h1>
+            <p style="color: #64748B; font-size: 0.875rem; margin: 0 0 16px 0;" id="status-message">
+                Verify your professional identity to activate public publishing privileges on HirrApp.
+            </p>
+
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px 16px; font-size: 0.8125rem; color: #334155;" id="next-step-box">
+                <strong>Next Step:</strong> <span id="next-step-text">Fill in the professional verification form below and submit for review.</span>
+            </div>
+        </section>
+
+        <!-- Verification Form Card -->
+        <section class="ip-verif-card" id="form-card" aria-label="Verification Application Form">
+            <h2 style="font-size: 1.1rem; font-weight: 700; color: #0F172A; margin: 0 0 4px 0;">
+                Application Form
+            </h2>
+            <p style="color: #64748B; font-size: 0.8125rem; margin: 0 0 20px 0;">
+                Please provide truthful identity credentials. All submissions are reviewed for compliance with platform trust & safety guidelines.
+            </p>
+
+            <form id="verif-form" novalidate>
+                <div class="ip-form-grid">
+                    <div class="ip-form-group">
+                        <label for="prof-title" class="ip-form-label">Professional Title <span class="required">*</span></label>
+                        <input type="text" id="prof-title" class="ip-form-input" placeholder="e.g. Lead Consultant, Angel Investor, Founder" required maxlength="150">
+                        <span class="ip-field-error" id="err-prof-title">Professional title is required</span>
+                    </div>
+
+                    <div class="ip-form-group">
+                        <label for="org-name" class="ip-form-label">Business or Project Name</label>
+                        <input type="text" id="org-name" class="ip-form-input" placeholder="e.g. Yashwanth Advisory Group" maxlength="150">
+                    </div>
+
+                    <div class="ip-form-group">
+                        <label for="verif-method" class="ip-form-label">Verification Method <span class="required">*</span></label>
+                        <select id="verif-method" class="ip-form-select" required>
+                            <option value="LINKEDIN">LinkedIn Profile Verification</option>
+                            <option value="GOVERNMENT_ID">Government Issued Photo ID</option>
+                            <option value="WORK_EMAIL">Corporate Domain Work Email</option>
+                        </select>
+                    </div>
+
+                    <div class="ip-form-group">
+                        <label for="work-email" class="ip-form-label">Work or Contact Email</label>
+                        <input type="email" id="work-email" class="ip-form-input" placeholder="e.g. yashwanth@advisory.io" maxlength="150">
+                    </div>
+
+                    <div class="ip-form-group">
+                        <label for="linkedin-url" class="ip-form-label">LinkedIn Profile URL</label>
+                        <input type="url" id="linkedin-url" class="ip-form-input" placeholder="https://www.linkedin.com/in/username" maxlength="255">
+                    </div>
+
+                    <div class="ip-form-group">
+                        <label for="website-url" class="ip-form-label">Personal Website / Portfolio</label>
+                        <input type="url" id="website-url" class="ip-form-input" placeholder="https://yourdomain.com" maxlength="255">
+                    </div>
+
+                    <div class="ip-form-group full-width">
+                        <label for="identity-proof" class="ip-form-label">Identity Proof Reference Number</label>
+                        <input type="text" id="identity-proof" class="ip-form-input" placeholder="e.g. Passport/National ID number or verified handle" maxlength="255">
+                        <span class="ip-form-hint">Used strictly for compliance verification. Never shared with candidates or third parties.</span>
+                    </div>
+
+                    <div class="ip-form-group full-width">
+                        <label for="notes" class="ip-form-label">Additional Verification Notes</label>
+                        <textarea id="notes" class="ip-form-textarea" rows="3" placeholder="Briefly describe what roles you plan to recruit for..." maxlength="2000"></textarea>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
+                    <a href="/app/individual-poster/dashboard/dashboard.html" class="ip-btn-secondary" style="text-decoration: none; padding: 10px 18px;">
+                        Cancel
+                    </a>
+                    <button type="submit" class="ip-btn-primary" id="btn-submit-verif" style="padding: 10px 24px;">
+                        Submit Verification Request
+                    </button>
+                </div>
+            </form>
+        </section>
+
+    </main>
+
+    <script type="module" src="/app/individual-poster/verification/verification.js"></script>
+</body>
+</html>

@@ -7,6 +7,7 @@ import './navigation/script.js';
 import './dashboard/script.js';
 import './users/script.js';
 import './companies/script.js';
+import './jobs/jobs.js';
 import './applications/script.js';
 import './interviews/script.js';
 import './automation/script.js';
@@ -68,6 +69,7 @@ async function initAdminModule() {
     await safeRun(async () => { if (typeof window.ensureDashboardViewLoaded === 'function') await window.ensureDashboardViewLoaded(); }, 'ensureDashboardViewLoaded');
     await safeRun(async () => { if (typeof window.ensureUsersViewLoaded === 'function') await window.ensureUsersViewLoaded(); }, 'ensureUsersViewLoaded');
     await safeRun(async () => { if (typeof window.ensureCompaniesViewLoaded === 'function') await window.ensureCompaniesViewLoaded(); }, 'ensureCompaniesViewLoaded');
+    await safeRun(async () => { if (typeof window.ensureJobsViewLoaded === 'function') await window.ensureJobsViewLoaded(); }, 'ensureJobsViewLoaded');
     await safeRun(async () => { if (typeof window.ensureApplicationsViewLoaded === 'function') await window.ensureApplicationsViewLoaded(); }, 'ensureApplicationsViewLoaded');
     await safeRun(async () => { if (typeof window.ensureInterviewsViewLoaded === 'function') await window.ensureInterviewsViewLoaded(); }, 'ensureInterviewsViewLoaded');
     await safeRun(async () => { if (typeof window.ensureAutomationsViewLoaded === 'function') await window.ensureAutomationsViewLoaded(); }, 'ensureAutomationsViewLoaded');

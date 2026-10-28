@@ -917,3 +917,56 @@
     .ca-jobs-grid { grid-template-columns: 1fr; }
     .ca-pagination-bar { flex-direction: column; gap: 12px; align-items: flex-start; }
 }
+
+/* Popover & Action Menus */
+.ca-card-popover {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 28px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    width: 170px;
+    z-index: 50;
+    padding: 4px 0;
+}
+
+.popover-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 12px;
+    background: none;
+    border: none;
+    font-size: 0.8125rem;
+    color: #334155;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.popover-item:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.popover-item.text-danger {
+    color: #DC2626;
+}
+
+.popover-item.text-danger:hover {
+    background: #FEF2F2;
+    color: #B91C1C;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.spin {
+    animation: spin 1s linear infinite;
+}
+

@@ -127,7 +127,7 @@ public class NotificationController {
         return ResponseEntity.ok(ApiResponse.success("Notification preferences retrieved successfully", response));
     }
 
-    @PutMapping("/preferences")
+    @org.springframework.web.bind.annotation.RequestMapping(value = "/preferences", method = {org.springframework.web.bind.annotation.RequestMethod.PUT, org.springframework.web.bind.annotation.RequestMethod.PATCH})
     public ResponseEntity<ApiResponse<NotificationPreferenceResponse>> updatePreferences(
             @AuthenticationPrincipal UserDetails userDetails,
             @Valid @RequestBody UpdateNotificationPreferenceRequest request

@@ -43,7 +43,13 @@ public class ConditionEvaluator {
             "priority",
             "durationMinutes",
             "location",
-            "interviewStatus"
+            "interviewStatus",
+            "jobId",
+            "jobStatus",
+            "recruiterId",
+            "assignedRecruiterId",
+            "candidateId",
+            "actor"
     );
 
     private static final Set<String> WHITELISTED_OPERATORS = Set.of(

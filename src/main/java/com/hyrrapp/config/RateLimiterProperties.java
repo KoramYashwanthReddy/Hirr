@@ -26,4 +26,16 @@ public class RateLimiterProperties {
     private int workspaceQuotaConsumeRequestsPerMinute = 60;
     private int adminReconciliationRequestsPerMinute = 20;
     private int subscriptionLifecycleRequestsPerMinute = 30;
+
+    // Module 33: Job Recruitment, Application, Bulk & Search Tiered Limits
+    private int jobMutationRequestsPerMinute = 60;
+    private int jobApplicationRequestsPerMinute = 40;
+    private int jobBulkRequestsPerMinute = 15;
+    private int jobSearchRequestsPerMinute = 300;
+    private int jobReadRequestsPerMinute = 600;
+
+    // Module 33: Trusted Proxy Configuration (anti-spoofing)
+    private boolean trustForwardedHeaders = false;
+    private java.util.List<String> trustedProxies = new java.util.ArrayList<>(java.util.List.of("127.0.0.1", "0:0:0:0:0:0:0:1", "::1"));
 }
+

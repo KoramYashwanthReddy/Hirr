@@ -96,6 +96,12 @@ public class SuperAdminController {
         return ResponseEntity.ok(ApiResponse.success("Analytics overview retrieved successfully", response));
     }
 
+    @GetMapping("/jobs/dashboard")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminPlatformJobDashboardDto>> getPlatformDashboard() {
+        com.hyrrapp.modules.superadmin.dto.SuperAdminPlatformJobDashboardDto dashboard = superAdminJobService.getPlatformDashboard();
+        return ResponseEntity.ok(ApiResponse.success("Platform job dashboard retrieved successfully", dashboard));
+    }
+
     @GetMapping("/jobs/stats")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.JobStatsResponse>> getJobStats() {
         com.hyrrapp.modules.superadmin.dto.JobStatsResponse stats = superAdminJobService.getJobStats();
@@ -121,6 +127,12 @@ public class SuperAdminController {
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> getJobById(@PathVariable Long id) {
         com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.getJobById(id);
         return ResponseEntity.ok(ApiResponse.success("Job details retrieved successfully", response));
+    }
+
+    @GetMapping("/jobs/{id}/detail")
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> getJobDetail(@PathVariable Long id) {
+        java.util.Map<String, Object> response = superAdminJobService.getJobDetail(id);
+        return ResponseEntity.ok(ApiResponse.success("Comprehensive job detail retrieved successfully", response));
     }
 
     @GetMapping("/jobs/{id}/applications")
@@ -157,6 +169,118 @@ public class SuperAdminController {
                 .body(ApiResponse.success("Job created successfully", response));
     }
 
+    @PostMapping("/jobs/{id}/action")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> performJobAction(
+            @PathVariable Long id,
+            @Valid @RequestBody com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest request,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id, request, actor);
+        return ResponseEntity.ok(ApiResponse.success("Job lifecycle operation executed successfully", response));
+    }
+
+    @PostMapping("/jobs/{id}/publish")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> publishJob(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id,
+                com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest.builder().action("PUBLISH").build(), actor);
+        return ResponseEntity.ok(ApiResponse.success("Job published successfully", response));
+    }
+
+    @PostMapping("/jobs/{id}/pause")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> pauseJob(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id,
+                com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest.builder().action("PAUSE").build(), actor);
+        return ResponseEntity.ok(ApiResponse.success("Job paused successfully", response));
+    }
+
+    @PostMapping("/jobs/{id}/resume")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> resumeJob(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long version,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id,
+                com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest.builder().action("RESUME").version(version).build(), actor);
+        return ResponseEntity.ok(ApiResponse.success("Job resumed successfully", response));
+    }
+
+    @PostMapping("/jobs/{id}/close")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> closeJob(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason,
+            @RequestParam(required = false) Long version,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id,
+                com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest.builder().action("CLOSE").reason(reason != null ? reason : "Closed by Super Admin").version(version).build(), actor);
+        return ResponseEntity.ok(ApiResponse.success("Job closed successfully", response));
+    }
+
+    @PostMapping("/jobs/{id}/reopen")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> reopenJob(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long version,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id,
+                com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest.builder().action("REOPEN").version(version).build(), actor);
+        return ResponseEntity.ok(ApiResponse.success("Job reopened successfully", response));
+    }
+
+    @PostMapping("/jobs/{id}/approve")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> approveJob(
+            @PathVariable Long id,
+            @RequestParam(required = false) String notes,
+            @RequestParam(required = false) Long version,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id,
+                com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest.builder().action("APPROVE").notes(notes).version(version).build(), actor);
+        return ResponseEntity.ok(ApiResponse.success("Job approved successfully", response));
+    }
+
+    @PostMapping("/jobs/{id}/reject")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> rejectJob(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason,
+            @RequestParam(required = false) Long version,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id,
+                com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest.builder().action("REJECT").reason(reason != null ? reason : "Rejected by Super Admin").version(version).build(), actor);
+        return ResponseEntity.ok(ApiResponse.success("Job rejected successfully", response));
+    }
+
+    @PostMapping("/jobs/{id}/suspend")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> suspendJob(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason,
+            @RequestParam(required = false) Long version,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id,
+                com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest.builder().action("SUSPEND").reason(reason != null ? reason : "Policy violation - suspended by Super Admin").version(version).build(), actor);
+        return ResponseEntity.ok(ApiResponse.success("Job suspended successfully", response));
+    }
+
+    @PostMapping("/jobs/{id}/restore")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> restoreJob(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason,
+            @RequestParam(required = false) Long version,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse response = superAdminJobService.performLifecycleAction(id,
+                com.hyrrapp.modules.superadmin.dto.SuperAdminJobActionRequest.builder().action("RESTORE").reason(reason != null ? reason : "Restored by Super Admin after review").version(version).build(), actor);
+        return ResponseEntity.ok(ApiResponse.success("Job restored successfully", response));
+    }
+
     @PatchMapping("/jobs/{id}/status")
     public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobResponse>> updateJobStatus(
             @PathVariable Long id,
@@ -174,6 +298,52 @@ public class SuperAdminController {
         String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
         superAdminJobService.deleteJob(id, actor);
         return ResponseEntity.ok(ApiResponse.success("Job deleted successfully", null));
+    }
+
+    @GetMapping("/jobs/company-activity")
+    public ResponseEntity<ApiResponse<PageResponse<com.hyrrapp.modules.superadmin.dto.CompanyJobActivitySummaryDto>>> getAllCompanyJobActivities(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        PageResponse<com.hyrrapp.modules.superadmin.dto.CompanyJobActivitySummaryDto> response =
+                superAdminJobService.getAllCompanyJobActivities(pageable);
+        return ResponseEntity.ok(ApiResponse.success("Company job activities retrieved successfully", response));
+    }
+
+    @GetMapping("/jobs/company-activity/{companyId}")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.CompanyJobActivitySummaryDto>> getCompanyJobActivity(
+            @PathVariable Long companyId) {
+        com.hyrrapp.modules.superadmin.dto.CompanyJobActivitySummaryDto response = superAdminJobService.getCompanyJobActivity(companyId);
+        return ResponseEntity.ok(ApiResponse.success("Company job activity retrieved successfully", response));
+    }
+
+    @GetMapping("/jobs/quotas")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.PlatformQuotaOversightDto>> getQuotaOversight() {
+        com.hyrrapp.modules.superadmin.dto.PlatformQuotaOversightDto response = superAdminJobService.getQuotaOversight();
+        return ResponseEntity.ok(ApiResponse.success("Platform quota oversight retrieved successfully", response));
+    }
+
+    @GetMapping("/jobs/moderation-cases")
+    public ResponseEntity<ApiResponse<PageResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobModerationCaseDto>>> getJobModerationCases(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String query,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        PageResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobModerationCaseDto> response =
+                superAdminJobService.getJobModerationCases(status, query, pageable);
+        return ResponseEntity.ok(ApiResponse.success("Job moderation cases retrieved successfully", response));
+    }
+
+    @PostMapping("/jobs/moderation-cases/{reportId}/decision")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.superadmin.dto.SuperAdminJobModerationCaseDto>> recordJobModerationDecision(
+            @PathVariable Long reportId,
+            @Valid @RequestBody com.hyrrapp.modules.superadmin.dto.SuperAdminModerationDecisionRequest request,
+            @AuthenticationPrincipal UserPrincipal currentSuperAdmin) {
+        String actor = currentSuperAdmin != null ? currentSuperAdmin.getUsername() : "superadmin@hyrrapp.com";
+        com.hyrrapp.modules.superadmin.dto.SuperAdminJobModerationCaseDto response =
+                superAdminJobService.recordModerationDecision(reportId, request, actor);
+        return ResponseEntity.ok(ApiResponse.success("Moderation decision recorded successfully", response));
     }
 
     @PostMapping(value = "/companies", consumes = MediaType.APPLICATION_JSON_VALUE)

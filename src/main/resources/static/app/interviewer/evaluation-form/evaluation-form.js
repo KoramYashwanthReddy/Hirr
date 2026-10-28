@@ -5,9 +5,17 @@ let currentCandidateId = null;
 
 export async function initEvaluationForm() {
     const params = new URLSearchParams(window.location.search);
-    currentInterviewId = params.get('id') || '201';
-    currentCandidateId = params.get('candidateId') || '101';
+    currentInterviewId = params.get('id');
+    currentCandidateId = params.get('candidateId');
     const isViewOnly = params.get('viewOnly') === 'true';
+
+    if (!currentInterviewId) {
+        const form = document.getElementById('eval-main-form');
+        if (form) {
+            form.innerHTML = '<div class="iv-card" style="padding:32px; text-align:center;"><h3>No interview ID specified.</h3><a href="/app/interviewer/evaluations/evaluations.html" class="iv-btn primary" style="margin-top:16px; display:inline-block;">Return to Evaluations</a></div>';
+        }
+        return;
+    }
 
     await loadEvaluationData(currentInterviewId);
     setupFormListeners(isViewOnly);
@@ -26,6 +34,11 @@ async function loadEvaluationData(id) {
 
             if (data.draft) {
                 populateForm(data.draft);
+            }
+        } else {
+            const form = document.getElementById('eval-main-form');
+            if (form) {
+                form.innerHTML = `<div class="iv-card" style="padding:32px; text-align:center;"><h3 style="color:#EF4444;">${res?.error || 'Evaluation not available or already submitted.'}</h3><a href="/app/interviewer/evaluations/evaluations.html" class="iv-btn secondary" style="margin-top:16px; display:inline-block;">Back to Evaluations</a></div>`;
             }
         }
     } catch (e) {
@@ -108,10 +121,19 @@ function setupFormListeners(isViewOnly) {
         finalSubmitBtn.onclick = async () => {
             modal.style.display = 'none';
             const payload = collectFormData();
+            finalSubmitBtn.disabled = true;
+            finalSubmitBtn.textContent = 'Submitting...';
+
             const res = await evaluationFormApi.submitEvaluation(currentInterviewId, payload);
+            finalSubmitBtn.disabled = false;
+            finalSubmitBtn.textContent = 'Confirm & Submit Evaluation';
+
             if (res && res.success) {
                 document.getElementById('eval-main-form').style.display = 'none';
                 document.getElementById('eval-success-view').style.display = 'block';
+            } else {
+                errorAlert.innerHTML = `<strong>Submission Failed:</strong> ${res?.error || 'Unable to submit evaluation. You may have already evaluated this interview.'}`;
+                errorAlert.style.display = 'block';
             }
         };
     }

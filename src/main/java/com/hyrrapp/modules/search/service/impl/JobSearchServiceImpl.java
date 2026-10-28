@@ -74,15 +74,57 @@ public class JobSearchServiceImpl implements JobSearchService {
         int size = Math.min(50, Math.max(1, criteria.getSize() > 0 ? criteria.getSize() : 20));
 
         // Determine JPA sort
-        String sortType = (criteria.getSort() != null) ? criteria.getSort().toUpperCase() : "RELEVANCE";
+        String sortType = criteria.getEffectiveSort().toUpperCase();
         Sort jpaSort;
-        if ("NEWEST".equals(sortType) || "MOST_RECENT".equals(sortType)) {
-            jpaSort = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
-        } else if ("APPLICANTS".equals(sortType)) {
-            jpaSort = Sort.by(Sort.Direction.ASC, "applicationsCount").and(Sort.by(Sort.Direction.DESC, "createdAt"));
-        } else {
-            // Default RELEVANCE uses standard DB ordering as baseline, then re-ranks if query is provided
-            jpaSort = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
+        switch (sortType) {
+            case "NEWEST":
+            case "MOST_RECENT":
+                jpaSort = Sort.by(Sort.Direction.DESC, "isFeatured")
+                        .and(Sort.by(Sort.Direction.DESC, "createdAt"))
+                        .and(Sort.by(Sort.Direction.DESC, "id"));
+                break;
+            case "OLDEST":
+                jpaSort = Sort.by(Sort.Direction.ASC, "createdAt")
+                        .and(Sort.by(Sort.Direction.ASC, "id"));
+                break;
+            case "SALARY_HIGH":
+            case "SALARY_DESC":
+                jpaSort = Sort.by(Sort.Direction.DESC, "salaryMax")
+                        .and(Sort.by(Sort.Direction.DESC, "salaryMin"))
+                        .and(Sort.by(Sort.Direction.DESC, "id"));
+                break;
+            case "SALARY_LOW":
+            case "SALARY_ASC":
+                jpaSort = Sort.by(Sort.Direction.ASC, "salaryMin")
+                        .and(Sort.by(Sort.Direction.ASC, "salaryMax"))
+                        .and(Sort.by(Sort.Direction.ASC, "id"));
+                break;
+            case "TITLE_ASC":
+                jpaSort = Sort.by(Sort.Direction.ASC, "title")
+                        .and(Sort.by(Sort.Direction.DESC, "id"));
+                break;
+            case "TITLE_DESC":
+                jpaSort = Sort.by(Sort.Direction.DESC, "title")
+                        .and(Sort.by(Sort.Direction.DESC, "id"));
+                break;
+            case "FEATURED":
+            case "FEATURED_FIRST":
+                jpaSort = Sort.by(Sort.Direction.DESC, "isFeatured")
+                        .and(Sort.by(Sort.Direction.DESC, "createdAt"))
+                        .and(Sort.by(Sort.Direction.DESC, "id"));
+                break;
+            case "APPLICANTS":
+                jpaSort = Sort.by(Sort.Direction.DESC, "isFeatured")
+                        .and(Sort.by(Sort.Direction.ASC, "applicationsCount"))
+                        .and(Sort.by(Sort.Direction.DESC, "createdAt"))
+                        .and(Sort.by(Sort.Direction.DESC, "id"));
+                break;
+            case "RELEVANCE":
+            default:
+                jpaSort = Sort.by(Sort.Direction.DESC, "isFeatured")
+                        .and(Sort.by(Sort.Direction.DESC, "createdAt"))
+                        .and(Sort.by(Sort.Direction.DESC, "id"));
+                break;
         }
 
         Pageable pageable = PageRequest.of(page, size, jpaSort);
@@ -116,7 +158,8 @@ public class JobSearchServiceImpl implements JobSearchService {
         // Re-rank in-memory if sorting by RELEVANCE and query tokens were provided
         if ("RELEVANCE".equals(sortType) && queryTokens.length > 0) {
             dtoList.sort(Comparator
-                    .comparingInt(JobSearchResultDto::getRelevanceScore).reversed()
+                    .comparing(JobSearchResultDto::getIsFeatured, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparingInt(JobSearchResultDto::getRelevanceScore).reversed()
                     .thenComparing(JobSearchResultDto::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
                     .thenComparing(JobSearchResultDto::getId, Comparator.nullsLast(Comparator.reverseOrder()))
             );
@@ -460,11 +503,21 @@ public class JobSearchServiceImpl implements JobSearchService {
         }
 
         List<JobBadgeDto> badges = new ArrayList<>();
+        boolean hasPromotion = j.hasActivePromotion();
+        if (hasPromotion) {
+            String badgeText = "URGENT_HIRING".equalsIgnoreCase(j.getPromotionTier()) ? "Urgent Hiring" : "Featured";
+            badges.add(new JobBadgeDto("featured", badgeText));
+        }
         badges.add(new JobBadgeDto("easy-apply", "Easy Apply"));
         if (j.getApplicationsCount() != null && j.getApplicationsCount() < 10) {
             badges.add(new JobBadgeDto("early-applicant", "Early Applicant"));
         }
         badges.add(new JobBadgeDto("meta", postedTime));
+
+        boolean isDisclosed = !Boolean.FALSE.equals(j.getIsSalaryDisclosed());
+        String salaryDisplay = isDisclosed ? (j.getFormattedSalary(false) != null ? j.getFormattedSalary(false) : "Competitive Compensation") : "Competitive";
+        Integer salaryMin = (isDisclosed && j.getSalaryMin() != null) ? j.getSalaryMin().intValue() : null;
+        Integer salaryMax = (isDisclosed && j.getSalaryMax() != null) ? j.getSalaryMax().intValue() : null;
 
         return JobSearchResultDto.builder()
                 .id(j.getId())
@@ -474,15 +527,34 @@ public class JobSearchServiceImpl implements JobSearchService {
                 .company(j.getCompany() != null ? j.getCompany() : "Enterprise Company")
                 .companyDomain(j.getCompanyDomain())
                 .location(j.getLocation() != null ? j.getLocation() : "Remote / On-site")
+                .locationId(j.getLocationId())
+                .categoryId(j.getCategoryId())
                 .employmentType(j.getEmploymentType() != null ? j.getEmploymentType() : "Full-time")
                 .department(j.getDepartment() != null ? j.getDepartment() : "Engineering")
                 .experienceLevel(exp)
                 .workplaceType(wp)
-                .salary(j.getSalaryRange() != null ? j.getSalaryRange() : "Competitive Compensation")
+                .salary(salaryDisplay)
+                .salaryMin(salaryMin)
+                .salaryMax(salaryMax)
+                .currency(j.getCurrency() != null ? j.getCurrency() : "INR")
+                .payPeriod(j.getPayPeriod() != null ? j.getPayPeriod() : "ANNUAL")
+                .compensationType(j.getCompensationType() != null ? j.getCompensationType() : "RANGE")
+                .isSalaryNegotiable(Boolean.TRUE.equals(j.getIsSalaryNegotiable()))
+                .isSalaryDisclosed(isDisclosed)
                 .description(j.getDescription())
                 .responsibilities(responsibilitiesList)
                 .skills(j.getSkills())
                 .skillsList(skillsList)
+                .requiredSkills(j.getRequiredSkills())
+                .preferredSkills(j.getPreferredSkills())
+                .requiredQualifications(j.getRequiredQualifications())
+                .preferredQualifications(j.getPreferredQualifications())
+                .minExperienceYears(j.getMinExperienceYears())
+                .maxExperienceYears(j.getMaxExperienceYears())
+                .experienceRangeFormatted(j.getFormattedExperienceRange())
+                .educationRequirement(j.getEducationRequirement())
+                .certificationsRequirement(j.getCertificationsRequirement())
+                .hasScreeningQuestions(Boolean.TRUE.equals(j.getHasScreeningQuestions()) || j.getDynamicFormId() != null)
                 .applicantsCount(j.getApplicationsCount() != null ? j.getApplicationsCount() : 0)
                 .openingsCount(j.getOpeningsCount() != null ? j.getOpeningsCount() : 1)
                 .requireResume(j.getRequireResume() != null ? j.getRequireResume() : true)
@@ -496,6 +568,9 @@ public class JobSearchServiceImpl implements JobSearchService {
                 .hasApplied(hasApplied)
                 .easyApply(true)
                 .earlyApplicant(j.getApplicationsCount() != null && j.getApplicationsCount() < 10)
+                .isFeatured(hasPromotion)
+                .promotionTier(hasPromotion ? j.getPromotionTier() : null)
+                .promotionExpiresAt(hasPromotion ? j.getPromotionExpiresAt() : null)
                 .badges(badges)
                 .build();
     }
@@ -558,4 +633,5 @@ public class JobSearchServiceImpl implements JobSearchService {
         if (idx < 0) return text;
         return text.substring(0, idx) + "<b>" + text.substring(idx, idx + term.length()) + "</b>" + text.substring(idx + term.length());
     }
+
 }

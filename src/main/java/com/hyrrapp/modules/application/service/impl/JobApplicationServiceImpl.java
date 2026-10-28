@@ -554,6 +554,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         log.info("Adding note to application ID: {} by user: {}", id, username);
         JobApplication app = jobApplicationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("JobApplication", "id", id));
+        if (applicationRecruiterAuthorization != null) {
+            applicationRecruiterAuthorization.authorizeApplication(app, username, "MANAGE_APPLICATIONS");
+        }
         String existingNotes = app.getNotes() != null ? app.getNotes() : "";
         app.setNotes((existingNotes + "\n[" + username + "]: " + noteText).trim());
         jobApplicationRepository.save(app);
@@ -630,8 +633,31 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         }
 
         String jobStatus = job.getStatus() != null ? job.getStatus().trim().toUpperCase() : "ACTIVE";
+        if ("DELETED".equals(jobStatus)) {
+            throw new com.hyrrapp.common.exception.ResourceNotFoundException("JobPosting", "id", jobId);
+        }
+        if ("SUSPENDED".equals(jobStatus)) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Job is suspended and not accepting applications");
+        }
+
+        if ("CLOSED".equals(jobStatus) || (job.getClosedAt() != null && !job.getClosedAt().isAfter(java.time.LocalDateTime.now()))) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Job is currently closed and not accepting applications");
+        }
+
         if (!"ACTIVE".equals(jobStatus) && !"PUBLISHED".equals(jobStatus)) {
             throw new com.hyrrapp.common.exception.BadRequestException("Job is currently " + jobStatus.toLowerCase() + " and not accepting applications");
+        }
+
+        if (job.getApprovalStatus() != null && !"APPROVED".equalsIgnoreCase(job.getApprovalStatus())) {
+            throw new com.hyrrapp.common.exception.BadRequestException("Job is not approved and not accepting applications");
+        }
+
+        if (job.getExpiresAt() != null && job.getExpiresAt().isBefore(java.time.LocalDateTime.now())) {
+            throw new com.hyrrapp.common.exception.BadRequestException("This job listing has expired and is no longer accepting applications");
+        }
+
+        if (job.getScheduledPublishAt() != null && job.getScheduledPublishAt().isAfter(java.time.LocalDateTime.now())) {
+            throw new com.hyrrapp.common.exception.BadRequestException("This job is scheduled for future publication and is not yet open for applications");
         }
 
         // Check application deadline
@@ -653,31 +679,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
             throw new com.hyrrapp.common.exception.BadRequestException("You have already submitted an active application for this job (" + job.getTitle() + ")");
         }
 
-        // 3. Dynamic Form Answer Validation
-        Long formVersionId = request != null ? request.getFormVersionId() : null;
-        String sanitizedAnswersJson = null;
-        com.hyrrapp.modules.jobs.form.service.DynamicJobFormService formService =
-                dynamicJobFormServiceProvider != null ? dynamicJobFormServiceProvider.getIfAvailable() : null;
-        if (formService != null) {
-            com.hyrrapp.modules.jobs.form.dto.JobFormVersionDto publishedVersion = formService.getPublishedVersionForJob(jobId);
-            if (publishedVersion != null) {
-                formVersionId = publishedVersion.getId();
-                java.util.Map<String, Object> answers = (request != null && request.getFormAnswers() != null)
-                        ? request.getFormAnswers() : java.util.Collections.emptyMap();
-                com.hyrrapp.modules.jobs.form.dto.JobFormValidationResultDto valResult =
-                        formService.validateSubmission(jobId, publishedVersion.getId(), answers);
-                if (!valResult.isValid()) {
-                    throw new com.hyrrapp.common.exception.BadRequestException("Application form validation failed: " + valResult.getErrors());
-                }
-                try {
-                    sanitizedAnswersJson = objectMapper.writeValueAsString(valResult.getSanitizedAnswers());
-                } catch (Exception e) {
-                    sanitizedAnswersJson = "{}";
-                }
-            }
-        }
-
-        // 4. Resume Validation & Binding
+        // 3. Resume Validation & Binding
         Long resumeDocId = request != null ? request.getResumeDocumentId() : null;
         if (resumeDocId != null) {
             userDocumentRepository.findByIdAndUserIdAndActiveTrue(resumeDocId, user.getId())
@@ -688,6 +690,48 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                     .orElse(null);
             if (resumeDocId == null && Boolean.TRUE.equals(job.getRequireResume())) {
                 throw new com.hyrrapp.common.exception.BadRequestException("A resume is required to apply for this job. Please upload or select a primary resume.");
+            }
+        }
+
+        // 4. Dynamic Form Answer Validation
+        Long formVersionId = request != null ? request.getFormVersionId() : null;
+        String sanitizedAnswersJson = null;
+        com.hyrrapp.modules.jobs.form.service.DynamicJobFormService formService =
+                dynamicJobFormServiceProvider != null ? dynamicJobFormServiceProvider.getIfAvailable() : null;
+        if (formService != null) {
+            com.hyrrapp.modules.jobs.form.dto.JobFormVersionDto publishedVersion = formService.getPublishedVersionForJob(jobId);
+            if (publishedVersion != null) {
+                formVersionId = publishedVersion.getId();
+                java.util.Map<String, Object> answers = (request != null && request.getFormAnswers() != null)
+                        ? new java.util.HashMap<>(request.getFormAnswers()) : new java.util.HashMap<>();
+
+                // Auto-bind candidate profile details and resume attachment to standard schema fields
+                if (resumeDocId != null && (!answers.containsKey("resume_doc") || answers.get("resume_doc") == null || String.valueOf(answers.get("resume_doc")).isBlank())) {
+                    answers.put("resume_doc", "RESUME_ATTACHMENT_" + resumeDocId);
+                }
+                if (user.getEmail() != null && (!answers.containsKey("candidate_email") || answers.get("candidate_email") == null || String.valueOf(answers.get("candidate_email")).isBlank())) {
+                    answers.put("candidate_email", user.getEmail());
+                }
+                String fullName = user.getName() != null ? user.getName() : ((user.getFirstName() != null ? user.getFirstName() : "") + " " + (user.getLastName() != null ? user.getLastName() : "")).trim();
+                if (!fullName.isEmpty() && (!answers.containsKey("full_name") || answers.get("full_name") == null || String.valueOf(answers.get("full_name")).isBlank())) {
+                    answers.put("full_name", fullName);
+                }
+                if (user.getPhone() != null && (!answers.containsKey("candidate_phone") || answers.get("candidate_phone") == null || String.valueOf(answers.get("candidate_phone")).isBlank())) {
+                    answers.put("candidate_phone", user.getPhone());
+                }
+
+                com.hyrrapp.modules.jobs.form.dto.JobFormValidationResultDto valResult =
+                        formService.validateSubmission(jobId, publishedVersion.getId(), answers);
+                if (valResult != null && !valResult.isValid()) {
+                    throw new com.hyrrapp.common.exception.BadRequestException("Application form validation failed: " + valResult.getErrors());
+                }
+                if (valResult != null && valResult.getSanitizedAnswers() != null) {
+                    try {
+                        sanitizedAnswersJson = objectMapper.writeValueAsString(valResult.getSanitizedAnswers());
+                    } catch (Exception e) {
+                        sanitizedAnswersJson = "{}";
+                    }
+                }
             }
         }
 

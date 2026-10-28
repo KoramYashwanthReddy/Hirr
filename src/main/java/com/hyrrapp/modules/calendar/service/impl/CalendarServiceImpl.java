@@ -74,8 +74,19 @@ public class CalendarServiceImpl implements CalendarService {
     @Transactional
     public CalendarDto getOrCreatePrimaryCalendar(String userEmail) {
         User user = getUser(userEmail);
-        Calendar primary = calendarRepository.findByOwnerUserIdAndIsPrimaryTrue(user.getId())
-                .orElseGet(() -> createDefaultPersonalCalendar(user));
+        List<Calendar> primaries = calendarRepository.findAllByOwnerUserIdAndIsPrimaryTrue(user.getId());
+        Calendar primary;
+        if (primaries.isEmpty()) {
+            primary = createDefaultPersonalCalendar(user);
+        } else {
+            primary = primaries.get(0);
+            if (primaries.size() > 1) {
+                for (int i = 1; i < primaries.size(); i++) {
+                    primaries.get(i).setPrimary(false);
+                }
+                calendarRepository.saveAll(primaries.subList(1, primaries.size()));
+            }
+        }
 
         long eventCount = calendarEventRepository.countByCalendarId(primary.getId());
         return CalendarMapper.toCalendarDto(primary, eventCount);
@@ -191,6 +202,26 @@ public class CalendarServiceImpl implements CalendarService {
             builder.ownerUser(user);
         }
 
+        if (Boolean.TRUE.equals(request.getIsPrimary())) {
+            if (request.getScope() == CalendarScope.PERSONAL) {
+                List<Calendar> prevPrimaries = calendarRepository.findAllByOwnerUserIdAndIsPrimaryTrue(user.getId());
+                for (Calendar prev : prevPrimaries) {
+                    prev.setPrimary(false);
+                }
+                if (!prevPrimaries.isEmpty()) {
+                    calendarRepository.saveAll(prevPrimaries);
+                }
+            } else if (request.getScope() == CalendarScope.ORGANIZATION && request.getCompanyId() != null) {
+                List<Calendar> prevPrimaries = calendarRepository.findAllByCompanyIdAndIsPrimaryTrue(request.getCompanyId());
+                for (Calendar prev : prevPrimaries) {
+                    prev.setPrimary(false);
+                }
+                if (!prevPrimaries.isEmpty()) {
+                    calendarRepository.saveAll(prevPrimaries);
+                }
+            }
+        }
+
         Calendar saved = calendarRepository.save(builder.build());
         auditService.recordAuditEvent(user.getEmail(), user.getRole().name(), "CALENDAR_CREATED", "CALENDAR", String.valueOf(saved.getId()), "ALLOWED", "LOW", "Created calendar " + saved.getName());
         log.info("Created calendar ID {} with scope {} by user {}", saved.getId(), saved.getScope(), user.getEmail());
@@ -225,11 +256,25 @@ public class CalendarServiceImpl implements CalendarService {
         if (request.getIsPrimary() != null && Boolean.TRUE.equals(request.getIsPrimary())) {
             // Unset previous primary for this owner
             if (calendar.getScope() == CalendarScope.PERSONAL && calendar.getOwnerUser() != null) {
-                calendarRepository.findByOwnerUserIdAndIsPrimaryTrue(calendar.getOwnerUser().getId())
-                        .ifPresent(prev -> {
-                            prev.setPrimary(false);
-                            calendarRepository.save(prev);
-                        });
+                List<Calendar> prevPrimaries = calendarRepository.findAllByOwnerUserIdAndIsPrimaryTrue(calendar.getOwnerUser().getId());
+                for (Calendar prev : prevPrimaries) {
+                    if (!prev.getId().equals(calendar.getId())) {
+                        prev.setPrimary(false);
+                    }
+                }
+                if (!prevPrimaries.isEmpty()) {
+                    calendarRepository.saveAll(prevPrimaries);
+                }
+            } else if (calendar.getScope() == CalendarScope.ORGANIZATION && calendar.getCompany() != null) {
+                List<Calendar> prevPrimaries = calendarRepository.findAllByCompanyIdAndIsPrimaryTrue(calendar.getCompany().getId());
+                for (Calendar prev : prevPrimaries) {
+                    if (!prev.getId().equals(calendar.getId())) {
+                        prev.setPrimary(false);
+                    }
+                }
+                if (!prevPrimaries.isEmpty()) {
+                    calendarRepository.saveAll(prevPrimaries);
+                }
             }
             calendar.setPrimary(true);
         }
@@ -594,8 +639,10 @@ public class CalendarServiceImpl implements CalendarService {
     @Transactional
     public CalendarOverviewResponse getOverview(String userEmail) {
         User user = getUser(userEmail);
-        Calendar primary = calendarRepository.findByOwnerUserIdAndIsPrimaryTrue(user.getId())
-                .orElseGet(() -> createDefaultPersonalCalendar(user));
+        CalendarDto primaryDto = getOrCreatePrimaryCalendar(userEmail);
+        Calendar primary = calendarRepository.findById(primaryDto.getId())
+                .orElseGet(() -> calendarRepository.findByOwnerUserIdAndIsPrimaryTrue(user.getId())
+                        .orElseGet(() -> createDefaultPersonalCalendar(user)));
 
         List<CalendarDto> accessible = listAccessibleCalendars(userEmail);
 

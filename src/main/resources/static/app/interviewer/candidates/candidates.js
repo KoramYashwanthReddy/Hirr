@@ -56,27 +56,41 @@ function renderTable(list) {
         return;
     }
 
-    tbody.innerHTML = list.map(item => `
-        <tr>
-            <td>
-                <div>
-                    <a href="/app/interviewer/candidate-profile/candidate-profile.html?id=${item.id}" class="cand-profile-link">${item.name}</a>
-                    <span class="cand-sub">${item.email}</span>
-                </div>
-            </td>
-            <td>${item.position}</td>
-            <td>${item.experience}</td>
-            <td><span class="iv-tag">${item.round}</span></td>
-            <td><strong>${item.date}</strong> at ${item.time}</td>
-            <td><span class="status-badge scheduled">${item.status}</span></td>
-            <td style="text-align: right;">
-                <div style="display:flex; gap:6px; justify-content:flex-end;">
-                    <a href="/app/interviewer/candidate-profile/candidate-profile.html?id=${item.id}" class="iv-btn secondary sm">View Profile</a>
-                    <a href="/app/interviewer/evaluation-form/evaluation-form.html?id=${item.interviewId}&candidateId=${item.id}" class="iv-btn primary sm">Evaluate</a>
-                </div>
-            </td>
-        </tr>
-    `).join('');
+    tbody.innerHTML = list.map(item => {
+        const name = item.name || 'Candidate';
+        const email = item.email || '';
+        const position = item.position || item.jobTitle || 'Role';
+        const exp = item.experience || 'On profile';
+        const round = item.round ? String(item.round).replace(/_/g, ' ') : 'Interview';
+        const dateStr = item.date || item.scheduledDate || '-';
+        const timeStr = item.time || item.scheduledTime || '-';
+        const rawStatus = item.status ? String(item.status) : 'SCHEDULED';
+        const statusDisplay = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).toLowerCase();
+        const statusClass = rawStatus.toLowerCase().includes('eval') ? 'in-review' : 'scheduled';
+        const ivId = item.interviewId || '';
+
+        return `
+            <tr>
+                <td>
+                    <div>
+                        <a href="/app/interviewer/candidate-profile/candidate-profile.html?id=${item.id}" class="cand-profile-link">${name}</a>
+                        <span class="cand-sub">${email}</span>
+                    </div>
+                </td>
+                <td>${position}</td>
+                <td>${exp}</td>
+                <td><span class="iv-tag">${round}</span></td>
+                <td><strong>${dateStr}</strong> at ${timeStr}</td>
+                <td><span class="status-badge ${statusClass}">${statusDisplay}</span></td>
+                <td style="text-align: right;">
+                    <div style="display:flex; gap:6px; justify-content:flex-end;">
+                        <a href="/app/interviewer/candidate-profile/candidate-profile.html?id=${item.id}" class="iv-btn secondary sm">View Profile</a>
+                        ${ivId ? `<a href="/app/interviewer/evaluation-form/evaluation-form.html?id=${ivId}&candidateId=${item.id}" class="iv-btn primary sm">Evaluate</a>` : ''}
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
 }
 
 if (document.readyState === 'loading') {

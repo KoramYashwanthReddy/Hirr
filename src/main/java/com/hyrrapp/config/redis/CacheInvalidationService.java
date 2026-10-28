@@ -23,24 +23,35 @@ public class CacheInvalidationService {
     private final CacheManager cacheManager;
     private final InvalidationFailureTracker failureTracker;
     private final RedisCacheObservabilityMetrics observabilityMetrics;
+    private final ObjectProvider<com.hyrrapp.modules.search.service.JobSearchService> jobSearchServiceProvider;
 
     @org.springframework.beans.factory.annotation.Autowired
     public CacheInvalidationService(CacheService cacheService,
                                     RedisKeyService redisKeyService,
                                     ObjectProvider<CacheManager> cacheManagerProvider,
                                     ObjectProvider<InvalidationFailureTracker> failureTrackerProvider,
-                                    ObjectProvider<RedisCacheObservabilityMetrics> observabilityMetricsProvider) {
+                                    ObjectProvider<RedisCacheObservabilityMetrics> observabilityMetricsProvider,
+                                    ObjectProvider<com.hyrrapp.modules.search.service.JobSearchService> jobSearchServiceProvider) {
         this.cacheService = cacheService;
         this.redisKeyService = redisKeyService;
         this.cacheManager = cacheManagerProvider != null ? cacheManagerProvider.getIfAvailable() : null;
         this.failureTracker = failureTrackerProvider != null ? failureTrackerProvider.getIfAvailable() : null;
         this.observabilityMetrics = observabilityMetricsProvider != null ? observabilityMetricsProvider.getIfAvailable() : null;
+        this.jobSearchServiceProvider = jobSearchServiceProvider;
+    }
+
+    public CacheInvalidationService(CacheService cacheService,
+                                    RedisKeyService redisKeyService,
+                                    ObjectProvider<CacheManager> cacheManagerProvider,
+                                    ObjectProvider<InvalidationFailureTracker> failureTrackerProvider,
+                                    ObjectProvider<RedisCacheObservabilityMetrics> observabilityMetricsProvider) {
+        this(cacheService, redisKeyService, cacheManagerProvider, failureTrackerProvider, observabilityMetricsProvider, null);
     }
 
     public CacheInvalidationService(CacheService cacheService,
                                     RedisKeyService redisKeyService,
                                     ObjectProvider<CacheManager> cacheManagerProvider) {
-        this(cacheService, redisKeyService, cacheManagerProvider, null, null);
+        this(cacheService, redisKeyService, cacheManagerProvider, null, null, null);
     }
 
     /**
@@ -101,6 +112,7 @@ public class CacheInvalidationService {
     public void invalidateUserProfile(Long userId) {
         if (userId == null) return;
         executeTransactionAware(() -> {
+            cacheService.delete(redisKeyService.getPublicProfileKey(userId));
             invalidateUserDashboard(userId);
             invalidateCandidateCache(null, userId);
             invalidateCandidateDiscovery(null);
@@ -114,6 +126,7 @@ public class CacheInvalidationService {
         if (companyId == null) return;
         executeTransactionAware(() -> {
             cacheService.delete(redisKeyService.getCompanyDashboardKey(companyId));
+            cacheService.delete(redisKeyService.getPublicCompanyKey(companyId));
             clearSpringCache("hirr_dashboard");
             invalidateCompanyRecommendations(null);
             log.debug("Invalidated company dashboard cache for companyId {}", companyId);
@@ -125,6 +138,7 @@ public class CacheInvalidationService {
         executeTransactionAware(() -> {
             cacheService.delete(redisKeyService.getCompanyVerificationKey(companyId));
             cacheService.delete(redisKeyService.getCompanyDashboardKey(companyId));
+            cacheService.delete(redisKeyService.getPublicCompanyKey(companyId));
             clearSpringCache("hirr_company_verification");
             clearSpringCache("hirr_dashboard");
             clearSpringCache("hirr_jobs");
@@ -143,20 +157,39 @@ public class CacheInvalidationService {
 
     public void invalidateJobCache(Long companyId, Long jobId) {
         executeTransactionAware(() -> {
+            if (jobId != null) {
+                cacheService.delete(redisKeyService.getPublicJobKey(jobId));
+                cacheService.delete("hirr:jobs:public:html:" + jobId);
+                cacheService.delete("hirr:jobs:public:seo:" + jobId);
+                invalidateSimilarJobs(jobId);
+                invalidateCandidateJobMatch(null, jobId);
+            }
             if (companyId != null && jobId != null) {
                 cacheService.delete(redisKeyService.getCompanyJobKey(companyId, jobId));
                 cacheService.delete(redisKeyService.getTenantScopedKey(companyId, "job", "detail", jobId));
             }
-            if (jobId != null) {
-                invalidateSimilarJobs(jobId);
-                invalidateCandidateJobMatch(null, jobId);
-            }
             if (companyId != null) {
+                cacheService.delete(redisKeyService.getJobSearchFiltersKey(companyId));
                 invalidateCandidateDiscovery(companyId);
             }
+            cacheService.delete(redisKeyService.getJobSearchFiltersKey(null));
+            cacheService.deletePattern("hirr:jobs:search:*");
             clearSpringCache("hirr_jobs");
+            clearSpringCache("job_search_filters");
             clearSpringCache("hirr_dashboard");
-            log.debug("Invalidated job cache for jobId {} under company {}", jobId, companyId);
+
+            if (jobSearchServiceProvider != null) {
+                com.hyrrapp.modules.search.service.JobSearchService searchService = jobSearchServiceProvider.getIfAvailable();
+                if (searchService != null) {
+                    try {
+                        searchService.evictSearchCache();
+                    } catch (Exception ex) {
+                        log.debug("Failed to evict in-memory search filter cache: {}", ex.getMessage());
+                    }
+                }
+            }
+
+            log.debug("Invalidated job cache, public job DTO, search filters, and discovery for jobId {} under company {}", jobId, companyId);
         }, "job:" + (companyId != null ? companyId + ":" : "") + jobId);
     }
 
@@ -523,7 +556,7 @@ public class CacheInvalidationService {
         }, "clear_all");
     }
 
-    private void clearSpringCache(String cacheName) {
+    public void clearSpringCache(String cacheName) {
         if (cacheManager == null) return;
         try {
             Cache cache = cacheManager.getCache(cacheName);

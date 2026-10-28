@@ -24,7 +24,18 @@ public class JobPerformanceMetricsDto {
     private long hiredCount;
 
     @Builder.Default
+    private long viewsCount = 0;
+    @Builder.Default
+    private long savedCount = 0;
+
+    @Builder.Default
     private BigDecimal conversionRate = BigDecimal.ZERO;
     @Builder.Default
     private BigDecimal interviewRate = BigDecimal.ZERO;
+    @Builder.Default
+    private BigDecimal viewToApplicationRate = BigDecimal.ZERO;
+
+    private java.time.LocalDateTime publishedAt;
+    private java.time.LocalDateTime expiresAt;
+    private java.time.LocalDateTime closedAt;
 }

@@ -30,6 +30,12 @@ public interface SuperAdminAuditLogRepository extends JpaRepository<SuperAdminAu
 
     List<SuperAdminAuditLog> findByTargetIdOrderByTimestampDesc(Long targetId);
 
+    Page<SuperAdminAuditLog> findByTargetIdOrderByTimestampDesc(Long targetId, Pageable pageable);
+
+    Page<SuperAdminAuditLog> findByTargetIdAndTenantIdOrderByTimestampDesc(Long targetId, Long tenantId, Pageable pageable);
+
+    List<SuperAdminAuditLog> findByTargetIdAndTenantIdOrderByTimestampDesc(Long targetId, Long tenantId);
+
     long countByTargetId(Long targetId);
 
     @Query("SELECT l FROM SuperAdminAuditLog l WHERE " +

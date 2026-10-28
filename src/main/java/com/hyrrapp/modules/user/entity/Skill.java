@@ -7,7 +7,10 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "skills", indexes = {
-        @Index(name = "idx_skills_name", columnList = "name", unique = true)
+        @Index(name = "idx_skills_name", columnList = "name", unique = true),
+        @Index(name = "idx_skills_search_key", columnList = "search_key"),
+        @Index(name = "idx_skills_is_active", columnList = "is_active"),
+        @Index(name = "idx_skills_category_id", columnList = "category_id")
 })
 @Getter
 @Setter
@@ -26,11 +29,40 @@ public class Skill {
     @Column(name = "category", length = 100)
     private String category;
 
+    @Column(name = "search_key", length = 150)
+    private String searchKey;
+
+    @Column(name = "is_active", nullable = false)
+    @Builder.Default
+    private Boolean isActive = true;
+
+    @Column(name = "description", length = 500)
+    private String description;
+
+    @Column(name = "category_id")
+    private Long categoryId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+        if (this.isActive == null) {
+            this.isActive = true;
+        }
+        if (this.searchKey == null && this.name != null) {
+            this.searchKey = this.name.trim().toLowerCase().replaceAll("\\s+", " ");
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        if (this.isActive == null) {
+            this.isActive = true;
+        }
+        if (this.name != null) {
+            this.searchKey = this.name.trim().toLowerCase().replaceAll("\\s+", " ");
+        }
     }
 }

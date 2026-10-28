@@ -7,6 +7,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 /**
  * Standardized Request DTO for changing a job's lifecycle status.
  */
@@ -21,4 +23,8 @@ public class JobStatusUpdateRequest {
     private String status;
 
     private String reason;
+
+    private LocalDateTime scheduledPublishAt;
+
+    private Long version;
 }

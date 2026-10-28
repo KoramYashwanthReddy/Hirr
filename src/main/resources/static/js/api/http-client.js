@@ -138,6 +138,7 @@ export class HttpClient {
         const headers = {
             'Accept': options.responseType === 'blob' ? '*/*' : 'application/json',
             'X-Correlation-ID': options.correlationId,
+            ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
             ...(!isFormData && options.body && typeof options.body === 'object' ? { 'Content-Type': 'application/json' } : {}),
             ...options.headers
         };

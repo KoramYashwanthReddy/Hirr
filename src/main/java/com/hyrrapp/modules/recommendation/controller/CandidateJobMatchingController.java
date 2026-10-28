@@ -30,7 +30,7 @@ public class CandidateJobMatchingController {
     /**
      * Evaluates compatibility of the authenticated candidate against a target job posting.
      */
-    @GetMapping("/match/jobs/{jobId}")
+    @GetMapping({"/match/jobs/{jobId}", "/jobs/{jobId}/match"})
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<JobCompatibilityResponseDto>> evaluateJobCompatibility(
             @AuthenticationPrincipal UserPrincipal principal,
@@ -38,6 +38,19 @@ public class CandidateJobMatchingController {
     ) {
         JobCompatibilityResponseDto response = matchingService.evaluateJobCompatibility(principal, jobId);
         return ResponseEntity.ok(ApiResponse.success("Job compatibility evaluation retrieved successfully", response));
+    }
+
+    /**
+     * Retrieves structured skills gap analysis for the authenticated candidate against a target job posting.
+     */
+    @GetMapping({"/match/jobs/{jobId}/skills-gap", "/jobs/{jobId}/skills-gap"})
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.recommendation.dto.response.JobSkillsGapResponseDto>> getJobSkillsGap(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long jobId
+    ) {
+        com.hyrrapp.modules.recommendation.dto.response.JobSkillsGapResponseDto response = matchingService.getJobSkillsGap(principal, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Skills gap analysis retrieved successfully", response));
     }
 
     /**

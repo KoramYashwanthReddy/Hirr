@@ -95,18 +95,31 @@ if (typeof window !== 'undefined') {
     };
 }
 
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 export function renderJobDetailHTML(job) {
     if (!job) return `<div style="padding:40px; text-align:center; color:#64748B;">Job details not found.</div>`;
 
-    const companyName = job.company || 'Enterprise Company';
+    const emp = job.employer || {};
+    const companyName = job.company || emp.name || 'Enterprise Company';
     const jobTitle = job.title || 'Untitled Role';
     const location = job.location || 'Remote / On-site';
     const postedTime = job.postedTime || (job.createdAt ? formatRelativeTime(job.createdAt) : 'Recently posted');
     const applicantsCount = (job.applicationsCount !== undefined && job.applicationsCount !== null) ? job.applicationsCount : (job.applicantsCount || 0);
-    const salary = job.salaryRange || job.salary || 'Competitive Compensation';
+    const salary = job.salaryDisplay || job.salaryRange || job.salary || 'Competitive';
     const workplaceType = job.workplaceType || (location.toLowerCase().includes('remote') ? 'Remote' : (location.toLowerCase().includes('hybrid') ? 'Hybrid' : 'On-site'));
     const jobType = job.employmentType || job.jobType || 'Full-time';
-    const department = job.department || 'Engineering';
+    const department = job.department || emp.industry || 'Engineering';
+    const isVerified = !!(job.verified || job.isVerified || emp.isVerified);
+    const isStarred = !!job.isStarred;
 
     let responsibilities = [];
     if (job.responsibilities) {
@@ -138,18 +151,51 @@ export function renderJobDetailHTML(job) {
         }
     }, 40);
 
+    const parseItems = (val) => {
+        if (!val) return [];
+        if (Array.isArray(val)) return val;
+        if (typeof val === 'string') {
+            return val.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+        }
+        return [];
+    };
+
+    const reqSkills = parseItems(job.requiredSkills);
+    const prefSkills = parseItems(job.preferredSkills);
+    const reqQuals = parseItems(job.requiredQualifications);
+    const prefQuals = parseItems(job.preferredQualifications);
+    const expRange = job.experienceRangeFormatted || 
+        (job.minExperienceYears != null && job.maxExperienceYears != null ? 
+            `${job.minExperienceYears} - ${job.maxExperienceYears} years` : 
+            (job.minExperienceYears != null ? `${job.minExperienceYears}+ years` : ''));
+
+    // Dynamic Apply button based on application status and external apply URL
+    let applyButtonHtml = '';
+    let stickyApplyButtonHtml = '';
+    if (job.hasApplied) {
+        applyButtonHtml = `<button class="lk-btn-primary-apply" disabled style="background:#057642; cursor:default;">✓ Applied${job.applicationStatus ? ` (${escapeHtml(job.applicationStatus)})` : ''}</button>`;
+        stickyApplyButtonHtml = `<button class="lk-btn-primary-apply" disabled style="background:#057642; cursor:default;">✓ Applied</button>`;
+    } else if (job.externalApplyUrl) {
+        applyButtonHtml = `<a href="${escapeHtml(job.externalApplyUrl)}" target="_blank" rel="noopener noreferrer" class="lk-btn-primary-apply" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px;">Apply on Company Site ↗</a>`;
+        stickyApplyButtonHtml = `<a href="${escapeHtml(job.externalApplyUrl)}" target="_blank" rel="noopener noreferrer" class="lk-btn-primary-apply" style="text-decoration:none;">Apply ↗</a>`;
+    } else if (job.canApply !== false) {
+        applyButtonHtml = `<button class="lk-btn-primary-apply" onclick="window.applyJob('${job.id}')">⚡ Easy Apply</button>`;
+        stickyApplyButtonHtml = `<button class="lk-btn-primary-apply" onclick="window.applyJob('${job.id}')">⚡ Easy Apply</button>`;
+    } else {
+        applyButtonHtml = `<button class="lk-btn-primary-apply" disabled style="background:#94A3B8; cursor:not-allowed;">Applications Closed</button>`;
+        stickyApplyButtonHtml = `<button class="lk-btn-primary-apply" disabled style="background:#94A3B8; cursor:not-allowed;">Closed</button>`;
+    }
+
     return `
         <!-- Sticky Top Bar (shows smoothly on scroll) -->
         <div class="lk-sticky-detail-topbar" id="lk-sticky-detail-topbar">
             <div class="lk-sticky-topbar-left">
-                <h4 class="lk-sticky-job-title" onclick="window.location.href='/app/user/job-detail/job-detail.html?id=${job.id}'" title="View full job detail page" style="cursor: pointer;">${jobTitle}</h4>
-                <p class="lk-sticky-job-sub">${companyName} &bull; ${location}</p>
+                <h4 class="lk-sticky-job-title" onclick="window.location.href='/app/user/job-detail/job-detail.html?id=${job.id}'" title="View full job detail page" style="cursor: pointer;">${escapeHtml(jobTitle)}</h4>
+                <p class="lk-sticky-job-sub">${escapeHtml(companyName)} &bull; ${escapeHtml(location)}</p>
             </div>
             <div class="lk-sticky-topbar-right">
-                <button class="lk-btn-secondary-save" id="btn-save-sticky-${job.id}" onclick="window.saveJob(this, '${job.id}')">Save</button>
-                <button class="lk-btn-primary-apply" onclick="window.applyJob('${job.id}')">
-                    ⚡ Easy Apply
-                </button>
+                <button class="lk-btn-secondary-save" id="btn-save-sticky-${job.id}" onclick="window.saveJob(this, '${job.id}')" style="${isStarred ? 'color:#057642; border-color:#057642;' : ''}">${isStarred ? '✓ Saved' : 'Save'}</button>
+                ${stickyApplyButtonHtml}
                 <button class="lk-btn-sticky-more" onclick="window.toggleJobDetailMenu('${job.id}', event)" title="More options">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
                 </button>
@@ -162,8 +208,11 @@ export function renderJobDetailHTML(job) {
             <div class="lk-detail-header-section">
                 <div class="lk-detail-top-company-row">
                     <div class="lk-detail-comp-brand">
-                        <div class="lk-detail-sm-logo ${job.companyClass || 'default'}">${job.logoText || logoChar}</div>
-                        <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(companyName)}${job.companyId ? `&companyId=${job.companyId}` : ''}" class="lk-detail-comp-title" style="color: inherit; text-decoration: none;">${companyName}</a>
+                        <div class="lk-detail-sm-logo ${job.companyClass || 'default'}">${escapeHtml(job.logoText || emp.logoText || logoChar)}</div>
+                        <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(companyName)}${job.companyId ? `&companyId=${job.companyId}` : ''}" class="lk-detail-comp-title" style="color: inherit; text-decoration: none;">${escapeHtml(companyName)}</a>
+                        ${isVerified ? `
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#0A66C2" title="Verified Employer"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                        ` : ''}
                         <div id="lk-company-follow-btn-container-${job.id}" class="lk-detail-follow-btn-wrap" style="margin-left: 10px;"></div>
                     </div>
 
@@ -177,13 +226,13 @@ export function renderJobDetailHTML(job) {
                         <div class="lk-detail-dropdown-menu" id="lk-detail-menu-${job.id}">
                             <button class="lk-dropdown-item" onclick="window.saveJobFromMenu('${job.id}', event)">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                                <span id="menu-save-text-${job.id}">Save job</span>
+                                <span id="menu-save-text-${job.id}">${isStarred ? 'Saved ✓' : 'Save job'}</span>
                             </button>
                             <button class="lk-dropdown-item" onclick="window.copyJobLink('${job.id}', event)">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                                 <span>Copy link</span>
                             </button>
-                            <button class="lk-dropdown-item" onclick="window.shareJobFromMenu('${job.id}', '${jobTitle.replace(/'/g, "\\'")}', event)">
+                            <button class="lk-dropdown-item" onclick="window.shareJobFromMenu('${job.id}', '${escapeHtml(jobTitle).replace(/'/g, "\\'")}', event)">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
                                 <span>Share via...</span>
                             </button>
@@ -200,32 +249,38 @@ export function renderJobDetailHTML(job) {
                     </div>
                 </div>
 
-                <h1 class="lk-detail-main-title" onclick="window.location.href='/app/user/job-detail/job-detail.html?id=${job.id}'" title="View full job detail page" style="cursor: pointer;">${jobTitle}</h1>
+                <h1 class="lk-detail-main-title" onclick="window.location.href='/app/user/job-detail/job-detail.html?id=${job.id}'" title="View full job detail page" style="cursor: pointer;">${escapeHtml(jobTitle)}</h1>
 
                 <p class="lk-detail-submeta-line">
-                    ${location} &bull; ${postedTime} &bull; ${applicantsCount} applicant${applicantsCount === 1 ? '' : 's'}
+                    ${escapeHtml(location)} &bull; ${escapeHtml(postedTime)} &bull; ${applicantsCount} applicant${applicantsCount === 1 ? '' : 's'}
                 </p>
 
                 <div class="lk-detail-pills-row">
-                    <span class="lk-attr-pill" onclick="window.openPreferencesMatchModal('${salary}', '${workplaceType}', '${jobType}')">
-                        ${salary}
+                    <span class="lk-attr-pill" onclick="window.openPreferencesMatchModal('${escapeHtml(salary)}', '${escapeHtml(workplaceType)}', '${escapeHtml(jobType)}')">
+                        ${escapeHtml(salary)}
                     </span>
-                    <span class="lk-attr-pill" onclick="window.openPreferencesMatchModal('${salary}', '${workplaceType}', '${jobType}')">
+                    <span class="lk-attr-pill" onclick="window.openPreferencesMatchModal('${escapeHtml(salary)}', '${escapeHtml(workplaceType)}', '${escapeHtml(jobType)}')">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                        ${workplaceType}
+                        ${escapeHtml(workplaceType)}
                     </span>
-                    <span class="lk-attr-pill" onclick="window.openPreferencesMatchModal('${salary}', '${workplaceType}', '${jobType}')">
+                    <span class="lk-attr-pill" onclick="window.openPreferencesMatchModal('${escapeHtml(salary)}', '${escapeHtml(workplaceType)}', '${escapeHtml(jobType)}')">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-                        ${jobType}
+                        ${escapeHtml(jobType)}
                     </span>
+                    ${expRange ? `
+                    <span class="lk-attr-pill">
+                        💼 ${escapeHtml(expRange)}
+                    </span>` : ''}
+                    ${job.hasScreeningQuestions ? `
+                    <span class="lk-attr-pill" style="background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0;">
+                        📋 Screening Questions
+                    </span>` : ''}
                 </div>
 
                 <div class="lk-detail-action-buttons">
-                    <button class="lk-btn-primary-apply" onclick="window.applyJob('${job.id}')">
-                        ⚡ Easy Apply
-                    </button>
-                    <button class="lk-btn-secondary-save" id="btn-save-detail-${job.id}" onclick="window.saveJob(this, '${job.id}')">
-                        Save
+                    ${applyButtonHtml}
+                    <button class="lk-btn-secondary-save" id="btn-save-detail-${job.id}" onclick="window.saveJob(this, '${job.id}')" style="${isStarred ? 'color:#057642; border-color:#057642;' : ''}">
+                        ${isStarred ? '✓ Saved' : 'Save'}
                     </button>
                 </div>
             </div>
@@ -238,14 +293,14 @@ export function renderJobDetailHTML(job) {
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="#92400E"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                             Verified Opportunity
                         </span>
-                        <h4 class="lk-pmatch-title">Direct posting for <strong>${jobTitle}</strong> at ${companyName}</h4>
+                        <h4 class="lk-pmatch-title">Direct posting for <strong>${escapeHtml(jobTitle)}</strong> at ${escapeHtml(companyName)}</h4>
                     </div>
                 </div>
 
-                <p class="lk-pmatch-subtext">Department: ${department} &bull; Location: ${location} &bull; Type: ${jobType}</p>
+                <p class="lk-pmatch-subtext">Department: ${escapeHtml(department)} &bull; Location: ${escapeHtml(location)} &bull; Type: ${escapeHtml(jobType)}</p>
 
                 <div class="lk-pmatch-chips-row">
-                    <button class="lk-pmatch-chip" onclick="window.openPreferencesMatchModal('${salary}', '${workplaceType}', '${jobType}')">
+                    <button class="lk-pmatch-chip" onclick="window.openPreferencesMatchModal('${escapeHtml(salary)}', '${escapeHtml(workplaceType)}', '${escapeHtml(jobType)}')">
                         <span class="star-icon">&#10022;</span> Check profile preferences match
                     </button>
                     <button class="lk-pmatch-chip" onclick="window.applyJob('${job.id}')">
@@ -257,40 +312,82 @@ export function renderJobDetailHTML(job) {
             <!-- 3. About the Job Section -->
             <div class="lk-about-job-container">
                 <h3 class="lk-about-job-heading">About the job</h3>
+
+                <!-- Compensation Transparency Box -->
+                <div class="lk-compensation-box" style="margin: 14px 0 18px; padding: 12px 16px; background: #F8FAFC; border-radius: 8px; border-left: 4px solid #0A66C2;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 4px;">
+                        <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #0A66C2;">Compensation &amp; Transparency</span>
+                        <span style="font-size: 11px; color: #64748B;">Policy: ${job.isSalaryDisclosed === false ? 'Confidential' : 'Disclosed'}</span>
+                    </div>
+                    <div style="font-size: 16px; font-weight: 700; color: #0F172A;">
+                        ${escapeHtml(salary)}
+                    </div>
+                    <p style="font-size: 11px; color: #64748B; margin-top: 4px; margin-bottom: 0;">
+                        ${salary === 'Competitive' ? 'Salary for this position is confidential.' : 'Base salary range disclosed in accordance with pay transparency standards.'}
+                    </p>
+                </div>
                 
                 <h4 class="lk-about-job-subheading">About The Opportunity</h4>
                 <p class="lk-about-job-text">
-                    ${job.description || 'No detailed description provided for this job posting in the database.'}
+                    ${escapeHtml(job.description || 'No detailed description provided for this job posting in the database.')}
                 </p>
 
                 ${responsibilities.length > 0 ? `
                     <h4 class="lk-about-job-subheading">Role &amp; Responsibilities</h4>
                     <ul class="lk-square-bullet-list">
-                        ${responsibilities.map(r => `<li>${r}</li>`).join('')}
+                        ${responsibilities.map(r => `<li>${escapeHtml(r)}</li>`).join('')}
                     </ul>
                 ` : ''}
 
-                ${skillsList.length > 0 ? `
+                ${reqSkills.length > 0 ? `
+                    <h4 class="lk-about-job-subheading">Required Skills</h4>
+                    <ul class="lk-square-bullet-list lk-skills-vertical-list">
+                        ${reqSkills.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+                    </ul>
+                ` : (skillsList.length > 0 ? `
                     <h4 class="lk-about-job-subheading">Skills &amp; Qualifications</h4>
                     <ul class="lk-square-bullet-list lk-skills-vertical-list">
-                        ${skillsList.map(s => `<li>${s}</li>`).join('')}
+                        ${skillsList.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+                    </ul>
+                ` : '')}
+
+                ${prefSkills.length > 0 ? `
+                    <h4 class="lk-about-job-subheading">Preferred Skills</h4>
+                    <ul class="lk-square-bullet-list lk-skills-vertical-list">
+                        ${prefSkills.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
                     </ul>
                 ` : ''}
 
-                <h4 class="lk-about-job-subheading" style="margin-top:16px;">Job Overview &amp; Position Info</h4>
+                ${reqQuals.length > 0 ? `
+                    <h4 class="lk-about-job-subheading">Required Qualifications</h4>
+                    <ul class="lk-square-bullet-list">
+                        ${reqQuals.map(q => `<li>${escapeHtml(q)}</li>`).join('')}
+                    </ul>
+                ` : ''}
+
+                ${prefQuals.length > 0 ? `
+                    <h4 class="lk-about-job-subheading">Preferred Qualifications</h4>
+                    <ul class="lk-square-bullet-list">
+                        ${prefQuals.map(q => `<li>${escapeHtml(q)}</li>`).join('')}
+                    </ul>
+                ` : ''}
+
+                <h4 class="lk-about-job-subheading" style="margin-top:16px;">Job Overview &amp; Requirements</h4>
                 <ul class="lk-square-bullet-list">
-                    <li>Company: ${companyName}</li>
-                    <li>Job Title: ${jobTitle}</li>
-                    <li>Location: ${location}</li>
-                    <li>Employment Type: ${jobType} (${workplaceType})</li>
-                    <li>Department: ${department}</li>
-                    ${job.openingsCount ? `<li>Total Openings: ${job.openingsCount}</li>` : ''}
-                    ${job.experienceLevel ? `<li>Experience Level: ${job.experienceLevel}</li>` : ''}
+                    <li>Company: ${escapeHtml(companyName)}</li>
+                    <li>Job Title: ${escapeHtml(jobTitle)}</li>
+                    <li>Location: ${escapeHtml(location)}</li>
+                    <li>Employment Type: ${escapeHtml(jobType)} (${escapeHtml(workplaceType)})</li>
+                    <li>Department: ${escapeHtml(department)}</li>
+                    ${expRange ? `<li>Experience: ${escapeHtml(expRange)}</li>` : (job.experienceLevel ? `<li>Experience Level: ${escapeHtml(job.experienceLevel)}</li>` : '')}
+                    ${job.educationRequirement ? `<li>Education: ${escapeHtml(job.educationRequirement)}</li>` : ''}
+                    ${job.certificationsRequirement ? `<li>Certifications: ${escapeHtml(job.certificationsRequirement)}</li>` : ''}
+                    ${job.openingsCount ? `<li>Total Openings: ${escapeHtml(job.openingsCount)}</li>` : ''}
                 </ul>
 
                 ${skillsFooter ? `
                     <p class="lk-about-skills-footer">
-                        ${skillsFooter}
+                        ${escapeHtml(skillsFooter)}
                     </p>
                 ` : ''}
             </div>
@@ -304,7 +401,7 @@ export function renderJobDetailHTML(job) {
                     </div>
                 </div>
 
-                <h3 class="lk-insights-main-title">Applicant activity for ${jobTitle}</h3>
+                <h3 class="lk-insights-main-title">Applicant activity for ${escapeHtml(jobTitle)}</h3>
                 <p class="lk-insights-main-sub">Real-time candidate statistics from database</p>
 
                 <h4 class="lk-insights-sec-title">Applications Status</h4>
@@ -314,14 +411,14 @@ export function renderJobDetailHTML(job) {
                         <span class="lk-stat-label">Total Applicants</span>
                     </div>
                     <div class="lk-stat-box">
-                        <span class="lk-stat-big-val">${job.openingsCount || 1}</span>
+                        <span class="lk-stat-big-val">${escapeHtml(job.openingsCount || 1)}</span>
                         <span class="lk-stat-label">Total Open Positions</span>
                     </div>
                 </div>
 
                 <div class="lk-insight-sec-block">
                     <h4 class="lk-insights-sec-title">Posting Status</h4>
-                    <p class="lk-insight-level-desc">Posting Status: <strong>${job.status || 'ACTIVE'}</strong></p>
+                    <p class="lk-insight-level-desc">Posting Status: <strong>${escapeHtml(job.status || 'ACTIVE')}</strong></p>
                     <div class="lk-navy-bar-track"><div class="lk-navy-bar-fill" style="width: 100%;"></div></div>
                 </div>
             </div>
@@ -335,12 +432,12 @@ export function renderJobDetailHTML(job) {
                     </div>
                 </div>
 
-                <h3 class="lk-insights-main-title">Posting Metrics for ${companyName}</h3>
+                <h3 class="lk-insights-main-title">Posting Metrics for ${escapeHtml(companyName)}</h3>
                 <p class="lk-insights-main-sub">Live backend job posting records</p>
 
                 <div class="lk-trend-stats-grid">
                     <div class="lk-tstat-col">
-                        <span class="lk-tstat-num">${job.openingsCount || 1}</span>
+                        <span class="lk-tstat-num">${escapeHtml(job.openingsCount || 1)}</span>
                         <span class="lk-tstat-lbl">Openings</span>
                     </div>
                     <div class="lk-tstat-col">
@@ -348,7 +445,7 @@ export function renderJobDetailHTML(job) {
                         <span class="lk-tstat-lbl">Total Applicants</span>
                     </div>
                     <div class="lk-tstat-col">
-                        <span class="lk-tstat-num">${department}</span>
+                        <span class="lk-tstat-num">${escapeHtml(department)}</span>
                         <span class="lk-tstat-lbl">Department</span>
                     </div>
                 </div>
@@ -367,7 +464,7 @@ export function renderJobDetailHTML(job) {
                     </div>
 
                     <div class="lk-graph-xaxis">
-                        <span>Created: ${postedTime}</span>
+                        <span>Created: ${escapeHtml(postedTime)}</span>
                     </div>
                 </div>
             </div>

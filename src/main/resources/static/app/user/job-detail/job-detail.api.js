@@ -21,17 +21,51 @@ export const jobDetailApi = {
     async getJobCompatibility(jobId) {
         try {
             const token = storage.getToken();
-            const response = await fetch(`/api/v1/recommendations/match/jobs/${jobId}`, {
+            const response = await fetch(`/api/jobs/${jobId}/match`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
                 }
             });
-            if (!response.ok) return null;
+            if (!response.ok) {
+                // Fallback to v1 endpoint
+                const fb = await fetch(`/api/v1/recommendations/match/jobs/${jobId}`, {
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+                });
+                if (!fb.ok) return null;
+                const fbRes = await fb.json();
+                return fbRes.data || fbRes;
+            }
             const res = await response.json();
             return res.data || res;
         } catch (err) {
             console.warn('[JobDetailAPI] Error fetching job compatibility:', err);
+            return null;
+        }
+    },
+
+    async getJobSkillsGap(jobId) {
+        try {
+            const token = storage.getToken();
+            const response = await fetch(`/api/jobs/${jobId}/skills-gap`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            if (!response.ok) {
+                // Fallback to v1 endpoint
+                const fb = await fetch(`/api/v1/recommendations/match/jobs/${jobId}/skills-gap`, {
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+                });
+                if (!fb.ok) return null;
+                const fbRes = await fb.json();
+                return fbRes.data || fbRes;
+            }
+            const res = await response.json();
+            return res.data || res;
+        } catch (err) {
+            console.warn('[JobDetailAPI] Error fetching skills gap:', err);
             return null;
         }
     },
@@ -71,15 +105,39 @@ export const jobDetailApi = {
             return [];
         }
     },
-
-    async applyForJob(jobId, payload) {
+    async uploadResume(file, description = '', isPrimary = false) {
         const token = storage.getToken();
-        const response = await fetch(`/api/jobs/${jobId}/apply`, {
+        const formData = new FormData();
+        formData.append('file', file);
+        if (description) formData.append('description', description);
+        if (isPrimary) formData.append('isPrimary', 'true');
+
+        const response = await fetch('/api/v1/candidates/me/resumes', {
             method: 'POST',
             headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
+                'Authorization': `Bearer ${token}`
             },
+            body: formData
+        });
+        const res = await response.json().catch(() => null);
+        if (!response.ok) {
+            throw new Error((res && res.message) ? res.message : `Failed to upload resume (${response.status})`);
+        }
+        return res.data || res;
+    },
+
+    async applyForJob(jobId, payload, idempotencyKey = null) {
+        const token = storage.getToken();
+        const headers = {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+        };
+        if (idempotencyKey) {
+            headers['Idempotency-Key'] = idempotencyKey;
+        }
+        const response = await fetch(`/api/jobs/${jobId}/applications`, {
+            method: 'POST',
+            headers: headers,
             body: JSON.stringify(payload || {})
         });
         const res = await response.json().catch(() => null);
@@ -106,5 +164,34 @@ export const jobDetailApi = {
         } catch (err) {
             return null;
         }
+    },
+
+    async toggleSaveJob(jobId, currentlySaved) {
+        const token = storage.getToken();
+        const url = `/api/jobs/${jobId}/star`;
+        const method = currentlySaved ? 'DELETE' : 'PUT';
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        if (!response.ok) {
+            throw new Error(`Failed to update saved job (${response.status})`);
+        }
+        return await response.json().catch(() => ({ success: true }));
+    },
+
+    async getStarStatus(jobId) {
+        const token = storage.getToken();
+        const response = await fetch(`/api/jobs/${jobId}/star-status`, {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        if (!response.ok) return { data: { starred: false, savedCount: 0 } };
+        return await response.json();
     }
 };

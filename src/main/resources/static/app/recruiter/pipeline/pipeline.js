@@ -3,18 +3,49 @@ import { initTopbar } from '/app/recruiter/layout/topbar/topbar.js';
 import { pipelineApi } from './pipeline.api.js';
 
 let pipelineData = { stages: [], candidates: [], columns: [] };
+let activeJobId = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     initSidebar();
     initTopbar();
 
-    await loadPipeline();
+    const urlParams = new URLSearchParams(window.location.search);
+    activeJobId = urlParams.get('jobId') || urlParams.get('job_id');
+
+    const initialParams = {};
+    if (activeJobId) {
+        initialParams.jobId = activeJobId;
+        const jobBadge = document.getElementById('pipeline-job-badge');
+        if (jobBadge) {
+            jobBadge.textContent = `Job: #${activeJobId}`;
+            jobBadge.style.display = 'inline-block';
+        }
+    }
+
+    await loadPipeline(initialParams);
     setupEventListeners();
 });
 
 async function loadPipeline(params = {}) {
-    pipelineData = await pipelineApi.getPipeline(params);
-    renderBoard();
+    const finalParams = { ...params };
+    if (activeJobId && !finalParams.jobId) {
+        finalParams.jobId = activeJobId;
+    }
+    try {
+        pipelineData = await pipelineApi.getPipeline(finalParams);
+        renderBoard();
+    } catch (err) {
+        console.error('Failed to load recruitment pipeline:', err);
+        const board = document.getElementById('kanban-board');
+        if (board) {
+            board.innerHTML = `
+                <div style="grid-column: 1 / -1; padding: 48px; text-align: center; color: #EF4444; background: #FEF2F2; border-radius: 8px; border: 1px solid #FCA5A5;">
+                    <div style="font-weight: 700; font-size: 1.1rem; margin-bottom: 6px;">Unable to load recruitment pipeline</div>
+                    <p style="color: #991B1B; font-size: 0.9rem;">${err.message || 'Please verify your permissions or try refreshing the page.'}</p>
+                </div>
+            `;
+        }
+    }
 }
 
 function renderBoard() {
@@ -52,7 +83,7 @@ function renderBoard() {
                             No candidates
                         </div>
                     ` : stageCands.map(c => `
-                        <div class="rc-kanban-card" data-id="${c.id}" data-name="${c.name || 'Candidate'}" data-app-id="${c.appId || c.id}">
+                        <div class="rc-kanban-card" data-id="${c.id}" data-name="${c.name || 'Candidate'}" data-app-id="${c.appId || c.id}" data-version="${c.version ?? ''}">
                             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                                 <div>
                                     <div style="font-weight:700; color:#0F172A; font-size:0.9rem;">${c.name}</div>
@@ -83,7 +114,7 @@ function renderBoard() {
                                 <span style="font-size:0.72rem; color:#94A3B8;">${c.location || 'Remote'}</span>
                                 <div style="display:flex; gap:6px;">
                                     <button class="rc-btn-sm rc-btn-secondary btn-assign-cand" data-id="${c.id}" data-name="${c.name}" style="padding:2px 6px; font-size:0.7rem;">Assign</button>
-                                    <button class="rc-btn-sm rc-btn-primary btn-move-cand" data-id="${c.id}" data-name="${c.name}" style="padding:2px 6px; font-size:0.7rem;">Move</button>
+                                    <button class="rc-btn-sm rc-btn-primary btn-move-cand" data-id="${c.id}" data-name="${c.name}" data-version="${c.version ?? ''}" style="padding:2px 6px; font-size:0.7rem;">Move</button>
                                 </div>
                             </div>
                         </div>
@@ -99,8 +130,10 @@ function renderBoard() {
             e.stopPropagation();
             const id = e.target.getAttribute('data-id');
             const name = e.target.getAttribute('data-name');
+            const version = e.target.getAttribute('data-version') || '';
             document.getElementById('move-app-id').value = id;
             document.getElementById('move-cand-name').value = name;
+            document.getElementById('move-app-version').value = version;
             document.getElementById('modal-move-stage').style.display = 'flex';
         });
     });
@@ -169,13 +202,20 @@ function setupEventListeners() {
         const newStage = document.getElementById('move-target-stage').value;
         const reason = document.getElementById('move-reason').value;
         const notes = document.getElementById('move-notes').value;
+        const version = document.getElementById('move-app-version').value;
 
         try {
-            await pipelineApi.moveCandidateStage(appId, newStage, reason, notes);
+            await pipelineApi.moveCandidateStage(appId, newStage, reason, notes, version ? Number(version) : null);
             document.getElementById('modal-move-stage').style.display = 'none';
             await loadPipeline();
         } catch (err) {
-            alert('Failed to move stage: ' + (err.message || 'Validation error'));
+            if (err.status === 409 || (err.message && err.message.toLowerCase().includes('concurrent'))) {
+                alert('Conflict detected: This application was modified by another team member. The pipeline will now refresh with current data.');
+                document.getElementById('modal-move-stage').style.display = 'none';
+                await loadPipeline();
+            } else {
+                alert('Failed to move stage: ' + (err.message || 'Validation error'));
+            }
         }
     });
 

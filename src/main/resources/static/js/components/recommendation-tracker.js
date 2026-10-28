@@ -123,11 +123,21 @@ class RecommendationTracker {
      */
     async trackClick(category, targetId, position = null, trackingId = null, placement = 'CARD_CLICK') {
         try {
+            const categoryPrefixMap = {
+                'JOBS': 'JOB',
+                'SIMILAR_JOBS': 'JOB',
+                'COMPANIES': 'COMPANY',
+                'PEOPLE': 'PEOPLE',
+                'SKILLS': 'SKILL',
+                'CAREER_GROWTH': 'CAREER_GROWTH'
+            };
+            const prefix = categoryPrefixMap[category] || category;
+            const activityType = `${prefix}_RECOMMENDATION_CLICKED`;
             const idempotencyKey = `click:${category}:${targetId}:${Date.now()}`;
             return await apiClient.request('/api/v1/recommendations/tracking/activities', {
                 method: 'POST',
                 body: {
-                    activityType: `${category}_RECOMMENDATION_CLICKED`,
+                    activityType,
                     category,
                     targetId: parseInt(targetId, 10),
                     position: position !== null ? parseInt(position, 10) : null,

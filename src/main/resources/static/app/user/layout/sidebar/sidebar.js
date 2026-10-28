@@ -92,6 +92,21 @@ function renderSidebar() {
                     </div>
 
                     <div class="usr-nav-section">
+                        <div class="usr-nav-section-title">POST JOBS (DIRECT HIRE)</div>
+                        <ul class="usr-nav-menu">
+                            <li class="usr-nav-item" data-path="/individual-poster/">
+                                <a href="/app/individual-poster/dashboard/dashboard.html" class="usr-nav-link">
+                                    <span class="usr-nav-link-left">
+                                        <span class="usr-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+                                        <span class="usr-nav-label">Individual Poster Workspace</span>
+                                    </span>
+                                    <span class="usr-nav-badge primary">Employer</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="usr-nav-section">
                         <div class="usr-nav-section-title">ACCOUNT & SETTINGS</div>
                         <ul class="usr-nav-menu">
                             <li class="usr-nav-item" data-path="/profile/">

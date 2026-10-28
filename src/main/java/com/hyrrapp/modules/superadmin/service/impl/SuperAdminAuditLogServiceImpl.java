@@ -257,7 +257,8 @@ public class SuperAdminAuditLogServiceImpl implements SuperAdminAuditLogService 
                                 (l.getActorEmail() != null && l.getActorEmail().toLowerCase().contains(q)) ||
                                 (l.getDetails() != null && l.getDetails().toLowerCase().contains(q)) ||
                                 (l.getEventRef() != null && l.getEventRef().toLowerCase().contains(q)) ||
-                                (l.getIpAddress() != null && l.getIpAddress().toLowerCase().contains(q));
+                                (l.getIpAddress() != null && l.getIpAddress().toLowerCase().contains(q)) ||
+                                (l.getTargetId() != null && String.valueOf(l.getTargetId()).equals(q));
                         if (!match) return false;
                     }
                     return true;

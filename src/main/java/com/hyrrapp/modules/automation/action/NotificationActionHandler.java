@@ -36,6 +36,12 @@ public class NotificationActionHandler implements AutomationActionHandler {
         NotificationType notifType = switch (event.getEventType()) {
             case APPLICATION_CREATED -> NotificationType.APPLICATION_CREATED;
             case APPLICATION_STATUS_CHANGED -> NotificationType.APPLICATION_STATUS_CHANGED;
+            case APPLICATION_WITHDRAWN -> NotificationType.APPLICATION_WITHDRAWN;
+            case RECRUITER_ASSIGNED -> NotificationType.RECRUITER_ASSIGNED;
+            case JOB_POSTING_PUBLISHED -> NotificationType.JOB_PUBLISHED;
+            case JOB_POSTING_CLOSED -> NotificationType.JOB_EXPIRED;
+            case JOB_POSTING_EXPIRING_SOON -> NotificationType.JOB_CLOSING_SOON;
+            case JOB_ALERT_MATCHES_FOUND -> NotificationType.JOB_ALERT;
             case INTERVIEW_CREATED -> NotificationType.INTERVIEW_CREATED;
             case INTERVIEW_RESCHEDULED -> NotificationType.INTERVIEW_RESCHEDULED;
             case INTERVIEW_CANCELLED -> NotificationType.INTERVIEW_CANCELLED;
@@ -57,7 +63,11 @@ public class NotificationActionHandler implements AutomationActionHandler {
                 ? RelatedResourceType.CALENDAR_EVENT
                 : ("INTERVIEW".equalsIgnoreCase(event.getAggregateType())
                     ? RelatedResourceType.INTERVIEW
-                    : RelatedResourceType.APPLICATION);
+                    : ("JOB_ALERT".equalsIgnoreCase(event.getAggregateType())
+                        ? RelatedResourceType.JOB_ALERT
+                        : ("JOB_POSTING".equalsIgnoreCase(event.getAggregateType()) || "JOB".equalsIgnoreCase(event.getAggregateType())
+                            ? RelatedResourceType.JOB
+                            : RelatedResourceType.APPLICATION)));
 
         String company = (String) payload.getOrDefault("company", "Company");
         String jobTitle = (String) payload.getOrDefault("jobTitle", "Position");

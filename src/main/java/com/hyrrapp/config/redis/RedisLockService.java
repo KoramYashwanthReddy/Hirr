@@ -63,6 +63,8 @@ public class RedisLockService implements LockService {
         }
     }
 
+    private final java.util.concurrent.atomic.AtomicLong lastLockWarnEpochMs = new java.util.concurrent.atomic.AtomicLong(0);
+
     @Override
     public LockHandle acquireLock(String domain, String resourceId, long expireSeconds) {
         if (!isOperational() || stringRedisTemplate == null) {
@@ -79,7 +81,11 @@ public class RedisLockService implements LockService {
                 return new LockHandle(this, domain, resourceId, lockValue);
             }
         } catch (Exception ex) {
-            log.warn("Failed to acquire Redis lock for key [{}]: {}", lockKey, ex.getMessage());
+            long now = System.currentTimeMillis();
+            long last = lastLockWarnEpochMs.get();
+            if (now - last > 30_000 && lastLockWarnEpochMs.compareAndSet(last, now)) {
+                log.warn("Failed to acquire Redis lock for key [{}]: {} (further lock warnings suppressed for 30s)", lockKey, ex.getMessage());
+            }
         }
         return null;
     }
@@ -100,7 +106,11 @@ public class RedisLockService implements LockService {
                 log.debug("Redis lock for key [{}] was already expired or owned by another process", lockKey);
             }
         } catch (Exception ex) {
-            log.warn("Failed to release Redis lock for key [{}]: {}", lockKey, ex.getMessage());
+            long now = System.currentTimeMillis();
+            long last = lastLockWarnEpochMs.get();
+            if (now - last > 30_000 && lastLockWarnEpochMs.compareAndSet(last, now)) {
+                log.warn("Failed to release Redis lock for key [{}]: {} (further lock warnings suppressed for 30s)", lockKey, ex.getMessage());
+            }
         }
     }
 

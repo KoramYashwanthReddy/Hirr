@@ -167,4 +167,125 @@ public class CompanyJobController {
         com.hyrrapp.modules.jobs.form.dto.JobFormDto form = dynamicJobFormService.getFormForJob(companyId, jobId);
         return ResponseEntity.ok(ApiResponse.success("Job application form retrieved", form));
     }
+
+    @PostMapping("/{jobId}/duplicate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> duplicateJob(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        CompanyJobDto duplicated = companyJobService.duplicateJob(companyId, jobId, username);
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(ApiResponse.success("Job requisition duplicated successfully into draft", duplicated));
+    }
+
+    @PostMapping("/{jobId}/assign-recruiter")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> assignRecruiter(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @jakarta.validation.Valid @RequestBody com.hyrrapp.modules.company.dto.TeamAssignmentRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        CompanyJobDto updated = companyJobService.assignRecruiter(companyId, jobId, request.getUserId(), username);
+        return ResponseEntity.ok(ApiResponse.success("Recruiter assigned successfully", updated));
+    }
+
+    @PostMapping("/{jobId}/assign-hiring-manager")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> assignHiringManager(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @jakarta.validation.Valid @RequestBody com.hyrrapp.modules.company.dto.TeamAssignmentRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        CompanyJobDto updated = companyJobService.assignHiringManager(companyId, jobId, request.getUserId(), username);
+        return ResponseEntity.ok(ApiResponse.success("Hiring Manager assigned successfully", updated));
+    }
+
+    @GetMapping("/dashboard-summary")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'HIRING_MANAGER')")
+    public ResponseEntity<ApiResponse<com.hyrrapp.modules.company.dto.CompanyJobDashboardDto>> getDashboardSummary(
+            @PathVariable Long companyId) {
+        com.hyrrapp.modules.company.dto.CompanyJobDashboardDto summary = companyJobService.getDashboardSummary(companyId);
+        return ResponseEntity.ok(ApiResponse.success("Company recruitment dashboard summary retrieved successfully", summary));
+    }
+
+    @GetMapping("/{jobId}/activity")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'HIRING_MANAGER')")
+    public ResponseEntity<ApiResponse<java.util.List<com.hyrrapp.modules.company.dto.JobActivityDto>>> getJobActivity(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId) {
+        java.util.List<com.hyrrapp.modules.company.dto.JobActivityDto> activities = companyJobService.getJobActivity(companyId, jobId);
+        return ResponseEntity.ok(ApiResponse.success("Job activity history retrieved successfully", activities));
+    }
+
+    @PostMapping("/{jobId}/submit-approval")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER', 'HIRING_MANAGER')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> submitForApproval(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @RequestBody(required = false) com.hyrrapp.modules.jobs.dto.JobApprovalRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        String notes = request != null ? request.getNotes() : null;
+        Long version = request != null ? request.getVersion() : null;
+        CompanyJobDto updated = companyJobService.submitForApproval(companyId, jobId, notes, username, version);
+        return ResponseEntity.ok(ApiResponse.success("Job submitted for approval", updated));
+    }
+
+    @PostMapping("/{jobId}/approve")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> approveJob(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @RequestBody(required = false) com.hyrrapp.modules.jobs.dto.JobApprovalRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        String notes = request != null ? request.getNotes() : null;
+        Long version = request != null ? request.getVersion() : null;
+        CompanyJobDto approved = companyJobService.approveJob(companyId, jobId, notes, username, version);
+        return ResponseEntity.ok(ApiResponse.success("Job requisition approved successfully", approved));
+    }
+
+    @PostMapping("/{jobId}/reject")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> rejectJob(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @RequestBody(required = false) com.hyrrapp.modules.jobs.dto.JobApprovalRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        String reason = request != null ? request.getReason() : "Requisition rejected by Company Admin";
+        Long version = request != null ? request.getVersion() : null;
+        CompanyJobDto rejected = companyJobService.rejectJob(companyId, jobId, reason, username, version);
+        return ResponseEntity.ok(ApiResponse.success("Job requisition rejected", rejected));
+    }
+
+    @PostMapping("/{jobId}/resume")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> resumeJob(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @RequestBody(required = false) com.hyrrapp.modules.jobs.dto.JobApprovalRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        Long version = request != null ? request.getVersion() : null;
+        CompanyJobDto resumed = companyJobService.resumeJob(companyId, jobId, username, version);
+        return ResponseEntity.ok(ApiResponse.success("Job requisition resumed", resumed));
+    }
+
+    @PostMapping("/{jobId}/reopen")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'RECRUITER')")
+    public ResponseEntity<ApiResponse<CompanyJobDto>> reopenJob(
+            @PathVariable Long companyId,
+            @PathVariable Long jobId,
+            @RequestBody(required = false) com.hyrrapp.modules.jobs.dto.JobApprovalRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        String username = userPrincipal != null ? userPrincipal.getUsername() : "USER";
+        Long version = request != null ? request.getVersion() : null;
+        CompanyJobDto reopened = companyJobService.reopenJob(companyId, jobId, username, version);
+        return ResponseEntity.ok(ApiResponse.success("Job requisition reopened and active", reopened));
+    }
 }

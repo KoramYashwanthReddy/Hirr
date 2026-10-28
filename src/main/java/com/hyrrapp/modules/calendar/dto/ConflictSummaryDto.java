@@ -15,4 +15,12 @@ public class ConflictSummaryDto {
     private long totalPending;
     private long totalResolved;
     private List<CalendarSyncConflictDto> latestConflicts;
+
+    public long getUnresolvedCount() {
+        return totalPending;
+    }
+
+    public long getTotalConflicts() {
+        return totalPending + totalResolved;
+    }
 }

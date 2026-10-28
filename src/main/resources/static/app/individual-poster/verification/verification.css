@@ -1,0 +1,113 @@
+/* Individual Poster Verification Styles */
+body.ip-verif-body {
+    background-color: #F8FAFC;
+    color: #0F172A;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+.ip-verif-container {
+    margin-left: 260px;
+    padding: 28px 32px 64px 32px;
+    transition: margin-left 0.2s ease;
+    min-height: calc(100vh - 64px);
+    max-width: 900px;
+}
+
+@media (max-width: 900px) {
+    .ip-verif-container {
+        margin-left: 0 !important;
+        padding: 20px 16px 48px 16px;
+    }
+}
+
+.ip-verif-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    margin-bottom: 24px;
+}
+
+.ip-verif-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+}
+
+.ip-verif-status-badge.verified { background: #ECFDF5; color: #047857; }
+.ip-verif-status-badge.pending_review { background: #FFFBEB; color: #B45309; }
+.ip-verif-status-badge.not_requested { background: #EFF6FF; color: #1D4ED8; }
+.ip-verif-status-badge.rejected { background: #FEF2F2; color: #B91C1C; }
+.ip-verif-status-badge.suspended { background: #FEF2F2; color: #7F1D1D; }
+
+.ip-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 640px) {
+    .ip-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ip-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ip-form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.ip-form-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.ip-form-label .required {
+    color: #EF4444;
+}
+
+.ip-form-input, .ip-form-select, .ip-form-textarea {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.875rem;
+    color: #0F172A;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.ip-form-input:focus, .ip-form-select:focus, .ip-form-textarea:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.ip-form-hint {
+    font-size: 0.75rem;
+    color: #64748B;
+}
+
+.ip-field-error {
+    font-size: 0.75rem;
+    color: #EF4444;
+    display: none;
+}

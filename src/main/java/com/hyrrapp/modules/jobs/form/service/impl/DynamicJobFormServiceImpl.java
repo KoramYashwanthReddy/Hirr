@@ -99,7 +99,9 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Transactional
     public JobFormDto getFormForJob(Long companyId, Long jobId) {
         verifyJobOwnership(companyId, jobId);
-        Optional<JobForm> existing = jobFormRepository.findByCompanyIdAndJobId(companyId, jobId);
+        Optional<JobForm> existing = companyId != null
+                ? jobFormRepository.findByCompanyIdAndJobId(companyId, jobId)
+                : jobFormRepository.findByJobId(jobId);
         if (existing.isPresent()) {
             JobForm form = existing.get();
             List<JobFormFieldDto> fields = loadCurrentDraftFields(form);
@@ -252,6 +254,13 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
     @Override
     @Transactional(readOnly = true)
     public JobFormVersionDto getPublishedVersionForJob(Long jobId) {
+        JobPosting job = jobPostingRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
+        String jobStatus = job.getStatus() != null ? job.getStatus().trim().toUpperCase() : "ACTIVE";
+        if ("ARCHIVED".equals(jobStatus) || "DELETED".equals(jobStatus)) {
+            throw new ResourceNotFoundException("JobPosting", "id", jobId);
+        }
+
         Optional<JobForm> formOpt = jobFormRepository.findByJobId(jobId);
         if (formOpt.isEmpty() || formOpt.get().getPublishedVersion() == null) {
             // Return fallback default standard published form version
@@ -459,11 +468,20 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
             }
             case SINGLE_CHOICE, DROPDOWN -> {
                 List<String> options = field.getOptions() != null ? field.getOptions() : Collections.emptyList();
-                boolean matches = options.stream().anyMatch(opt -> opt.equalsIgnoreCase(strVal));
-                if (!matches && !strVal.isEmpty()) {
+                String resolvedVal = strVal;
+                if (options.stream().anyMatch(o -> o.equalsIgnoreCase("Yes")) && options.stream().anyMatch(o -> o.equalsIgnoreCase("No"))) {
+                    if ("true".equalsIgnoreCase(strVal) || "1".equals(strVal) || "y".equalsIgnoreCase(strVal) || "authorized".equalsIgnoreCase(strVal) || strVal.toLowerCase().startsWith("yes")) {
+                        resolvedVal = options.stream().filter(o -> o.equalsIgnoreCase("Yes")).findFirst().orElse("Yes");
+                    } else if ("false".equalsIgnoreCase(strVal) || "0".equals(strVal) || "n".equalsIgnoreCase(strVal) || strVal.toLowerCase().startsWith("no")) {
+                        resolvedVal = options.stream().filter(o -> o.equalsIgnoreCase("No")).findFirst().orElse("No");
+                    }
+                }
+                final String checkVal = resolvedVal;
+                boolean matches = options.stream().anyMatch(opt -> opt.equalsIgnoreCase(checkVal));
+                if (!matches && !checkVal.isEmpty()) {
                     errors.put(field.getFieldKey(), "Selected option is not allowed. Choose from: " + options);
                 } else {
-                    sanitized.put(field.getFieldKey(), strVal);
+                    sanitized.put(field.getFieldKey(), resolvedVal);
                 }
             }
             case MULTIPLE_CHOICE -> {
@@ -579,7 +597,7 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         JobForm form = jobFormRepository.findById(formId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application form not found with id: " + formId));
 
-        if (form.getCompanyId() == null || !form.getCompanyId().equals(companyId)) {
+        if (companyId != null && form.getCompanyId() != null && !form.getCompanyId().equals(companyId)) {
             throw new ResourceNotFoundException("Form " + formId + " does not belong to company " + companyId);
         }
         return form;
@@ -589,7 +607,7 @@ public class DynamicJobFormServiceImpl implements DynamicJobFormService {
         JobPosting job = jobPostingRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job posting not found with id: " + jobId));
 
-        if (job.getCompanyId() == null || !job.getCompanyId().equals(companyId)) {
+        if (companyId != null && job.getCompanyId() != null && !job.getCompanyId().equals(companyId)) {
             throw new ResourceNotFoundException("Job " + jobId + " does not belong to company " + companyId);
         }
     }

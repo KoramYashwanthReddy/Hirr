@@ -18,7 +18,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     Page<Notification> findByUserId(Long userId, Pageable pageable);
 
+    java.util.List<Notification> findByUserId(Long userId);
+
     Page<Notification> findByUserIdAndStatus(Long userId, NotificationStatus status, Pageable pageable);
+
+    long countByUserId(Long userId);
 
     long countByUserIdAndStatus(Long userId, NotificationStatus status);
 

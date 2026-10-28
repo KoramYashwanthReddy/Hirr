@@ -236,8 +236,11 @@ public class CalendarConflictReconciliationServiceImpl implements CalendarConfli
     @Transactional(readOnly = true)
     public Page<CalendarSyncConflictDto> listConflicts(String userEmail, ConflictResolutionStatus status, Pageable pageable) {
         User user = getUser(userEmail);
-        Page<CalendarSyncConflict> page = (status != null)
-                ? conflictRepository.findByUserIdAndResolutionStatus(user.getId(), status, pageable)
+        ConflictResolutionStatus targetStatus = (status == ConflictResolutionStatus.UNRESOLVED)
+                ? ConflictResolutionStatus.PENDING
+                : status;
+        Page<CalendarSyncConflict> page = (targetStatus != null)
+                ? conflictRepository.findByUserIdAndResolutionStatus(user.getId(), targetStatus, pageable)
                 : conflictRepository.findByUserId(user.getId(), pageable);
 
         return page.map(CalendarMapper::toConflictDto);

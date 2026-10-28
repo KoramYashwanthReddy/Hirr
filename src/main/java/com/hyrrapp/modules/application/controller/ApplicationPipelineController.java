@@ -28,6 +28,7 @@ import java.util.List;
 public class ApplicationPipelineController {
 
     private final ApplicationPipelineService pipelineService;
+    private final org.springframework.beans.factory.ObjectProvider<com.hyrrapp.modules.application.service.RecruitmentPipelineService> recruitmentPipelineServiceProvider;
 
     @PatchMapping("/{id}/status")
     public ResponseEntity<ApiResponse<JobApplicationResponse>> updateStatus(
@@ -38,6 +39,33 @@ public class ApplicationPipelineController {
         return ResponseEntity.ok(ApiResponse.success("Application status updated successfully", response));
     }
 
+    @PatchMapping({"/{id}/stage", "/{id}/phase"})
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> updateStage(
+            @PathVariable Long id,
+            @Valid @RequestBody com.hyrrapp.modules.application.dto.PipelineStageMoveRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        com.hyrrapp.modules.application.service.RecruitmentPipelineService recruitmentPipelineService =
+                recruitmentPipelineServiceProvider.getIfAvailable();
+        if (recruitmentPipelineService == null) {
+            throw new IllegalStateException("RecruitmentPipelineService is not available");
+        }
+        JobApplicationResponse response = recruitmentPipelineService.moveApplicationStage(id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Application stage updated successfully", response));
+    }
+
+    @PostMapping({"/{id}/assign", "/{id}/recruiter"})
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> assignRecruiter(
+            @PathVariable Long id,
+            @Valid @RequestBody com.hyrrapp.modules.application.dto.RecruiterAssignmentRequest request,
+            @AuthenticationPrincipal UserPrincipal userPrincipal) {
+        com.hyrrapp.modules.application.service.RecruitmentPipelineService recruitmentPipelineService =
+                recruitmentPipelineServiceProvider.getIfAvailable();
+        if (recruitmentPipelineService == null) {
+            throw new IllegalStateException("RecruitmentPipelineService is not available");
+        }
+        JobApplicationResponse response = recruitmentPipelineService.assignRecruiter(id, request, userPrincipal.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Recruiter assigned successfully", response));
+    }
 
     @PostMapping("/{id}/reopen")
     public ResponseEntity<ApiResponse<JobApplicationResponse>> reopenApplication(
@@ -47,7 +75,7 @@ public class ApplicationPipelineController {
         return ResponseEntity.ok(ApiResponse.success("Application reopened successfully", response));
     }
 
-    @GetMapping("/{id}/status-history")
+    @GetMapping({"/{id}/status-history", "/{id}/stage-history", "/{id}/history"})
     public ResponseEntity<ApiResponse<List<ApplicationStatusHistoryResponse>>> getStatusHistory(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal userPrincipal) {

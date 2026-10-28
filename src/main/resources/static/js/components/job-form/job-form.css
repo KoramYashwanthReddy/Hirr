@@ -1,0 +1,793 @@
+/* ==========================================================================
+   HirrApp Dynamic Job Creation Form Engine Styles (Module 05)
+   Enterprise recruitment form styles, stepped wizard, validation states,
+   autosave badges, and accessible responsive controls.
+   ========================================================================== */
+
+:root {
+    --jf-primary: #2563EB;
+    --jf-primary-hover: #1D4ED8;
+    --jf-success: #10B981;
+    --jf-success-hover: #059669;
+    --jf-warning: #F59E0B;
+    --jf-danger: #EF4444;
+    --jf-bg: #FFFFFF;
+    --jf-surface: #F8FAFC;
+    --jf-border: #E2E8F0;
+    --jf-border-focus: #3B82F6;
+    --jf-text: #0F172A;
+    --jf-text-muted: #64748B;
+    --jf-radius: 8px;
+    --jf-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Modal Backdrop */
+.jf-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.jf-modal-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Main Form Modal Container */
+.jf-modal-container {
+    background: var(--jf-bg);
+    width: 100%;
+    max-width: 960px;
+    max-height: 90vh;
+    border-radius: 12px;
+    box-shadow: var(--jf-shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: scale(0.96) translateY(10px);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.jf-modal-backdrop.open .jf-modal-container {
+    transform: scale(1) translateY(0);
+}
+
+/* Header */
+.jf-header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--jf-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FFFFFF;
+}
+
+.jf-header-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.jf-header-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--jf-text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.jf-autosave-indicator {
+    font-size: 0.75rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    background: #F1F5F9;
+    color: var(--jf-text-muted);
+    transition: all 0.2s ease;
+}
+
+.jf-autosave-indicator.saved {
+    background: #ECFDF5;
+    color: #065F46;
+}
+
+.jf-autosave-indicator.saving {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.jf-autosave-indicator.dirty {
+    background: #EFF6FF;
+    color: #1E40AF;
+}
+
+.jf-btn-close {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--jf-text-muted);
+    padding: 6px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+}
+
+.jf-btn-close:hover {
+    background: #F1F5F9;
+    color: var(--jf-text);
+}
+
+/* Step Wizard Navigation Bar */
+.jf-steps-bar {
+    display: flex;
+    background: var(--jf-surface);
+    border-bottom: 1px solid var(--jf-border);
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.jf-steps-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.jf-step-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--jf-text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.jf-step-item:hover {
+    color: var(--jf-text);
+}
+
+.jf-step-item.active {
+    color: var(--jf-primary);
+    border-bottom-color: var(--jf-primary);
+}
+
+.jf-step-item.completed {
+    color: var(--jf-success);
+}
+
+.jf-step-number {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #E2E8F0;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6875rem;
+    font-weight: 700;
+}
+
+.jf-step-item.active .jf-step-number {
+    background: var(--jf-primary);
+    color: #FFFFFF;
+}
+
+.jf-step-item.completed .jf-step-number {
+    background: var(--jf-success);
+    color: #FFFFFF;
+}
+
+/* Body / Form Content */
+.jf-body {
+    padding: 28px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+/* Validation Alert Banner */
+.jf-alert-banner {
+    display: none;
+    margin-bottom: 20px;
+    padding: 14px 18px;
+    border-radius: var(--jf-radius);
+    background: #FEF2F2;
+    border: 1px solid #FCA5A5;
+    color: #991B1B;
+    font-size: 0.875rem;
+}
+
+.jf-alert-banner.visible {
+    display: block;
+}
+
+.jf-alert-title {
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.jf-alert-list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 0.8125rem;
+}
+
+.jf-alert-list li {
+    margin-bottom: 3px;
+}
+
+/* Form Sections */
+.jf-section {
+    display: none;
+}
+
+.jf-section.active {
+    display: block;
+    animation: jfFadeIn 0.2s ease;
+}
+
+@keyframes jfFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.jf-section-header {
+    margin-bottom: 24px;
+}
+
+.jf-section-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--jf-text);
+    margin: 0 0 6px 0;
+}
+
+.jf-section-desc {
+    font-size: 0.875rem;
+    color: var(--jf-text-muted);
+    margin: 0;
+}
+
+/* Form Layout Grid */
+.jf-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.jf-col-full {
+    grid-column: 1 / -1;
+}
+
+/* Form Controls */
+.jf-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+}
+
+.jf-field-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.jf-required-star {
+    color: var(--jf-danger);
+}
+
+.jf-input,
+.jf-select,
+.jf-textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--jf-border);
+    border-radius: var(--jf-radius);
+    background: #FFFFFF;
+    color: var(--jf-text);
+    font-size: 0.875rem;
+    font-family: inherit;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.jf-input:focus,
+.jf-select:focus,
+.jf-textarea:focus {
+    border-color: var(--jf-border-focus);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.jf-textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.jf-input.error,
+.jf-select.error,
+.jf-textarea.error {
+    border-color: var(--jf-danger);
+    background-color: #FEF2F2;
+}
+
+.jf-error-msg {
+    font-size: 0.75rem;
+    color: var(--jf-danger);
+    display: none;
+    margin-top: 2px;
+}
+
+.jf-error-msg.visible {
+    display: block;
+}
+
+.jf-help-text {
+    font-size: 0.75rem;
+    color: var(--jf-text-muted);
+    margin-top: 2px;
+}
+
+/* Checkbox Toggle Group */
+.jf-checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--jf-border);
+    border-radius: var(--jf-radius);
+    background: var(--jf-surface);
+    cursor: pointer;
+}
+
+.jf-checkbox-group input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--jf-primary);
+    cursor: pointer;
+}
+
+.jf-checkbox-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--jf-text);
+    cursor: pointer;
+}
+
+/* Review Summary Panel */
+.jf-review-card {
+    background: var(--jf-surface);
+    border: 1px solid var(--jf-border);
+    border-radius: var(--jf-radius);
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.jf-review-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--jf-border);
+    font-size: 0.875rem;
+}
+
+.jf-review-row:last-child {
+    border-bottom: none;
+}
+
+.jf-review-label {
+    font-weight: 600;
+    color: var(--jf-text-muted);
+}
+
+.jf-review-value {
+    color: var(--jf-text);
+    text-align: right;
+    max-width: 60%;
+    word-break: break-word;
+}
+
+/* Footer / Actions */
+.jf-footer {
+    padding: 18px 28px;
+    border-top: 1px solid var(--jf-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FFFFFF;
+}
+
+.jf-footer-left,
+.jf-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.jf-btn {
+    padding: 10px 20px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: var(--jf-radius);
+    cursor: pointer;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.15s ease;
+}
+
+.jf-btn-secondary {
+    background: #FFFFFF;
+    border-color: var(--jf-border);
+    color: var(--jf-text);
+}
+
+.jf-btn-secondary:hover {
+    background: #F1F5F9;
+    border-color: #CBD5E1;
+}
+
+.jf-btn-primary {
+    background: var(--jf-primary);
+    color: #FFFFFF;
+}
+
+.jf-btn-primary:hover {
+    background: var(--jf-primary-hover);
+}
+
+.jf-btn-publish {
+    background: var(--jf-success);
+    color: #FFFFFF;
+}
+
+.jf-btn-publish:hover {
+    background: var(--jf-success-hover);
+}
+
+.jf-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .jf-grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .jf-modal-container {
+        max-height: 96vh;
+    }
+
+    .jf-header,
+    .jf-body,
+    .jf-footer {
+        padding: 16px;
+    }
+}
+
+/* ==========================================================================
+   Module 06 — Concurrency Conflict Resolution Styles
+   ========================================================================== */
+
+.jf-conflict-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(2px);
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.jf-conflict-backdrop.visible {
+    display: flex;
+}
+
+.jf-conflict-dialog {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 680px;
+    border-radius: 12px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border: 1px solid #FCD34D;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: jfModalSlideIn 0.2s ease-out;
+}
+
+@keyframes jfModalSlideIn {
+    from { transform: scale(0.96) translateY(-10px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.jf-conflict-header {
+    background: #FFFBEB;
+    border-bottom: 1px solid #FDE68A;
+    padding: 18px 24px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.jf-conflict-icon {
+    font-size: 1.6rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.jf-conflict-title-wrap h3 {
+    margin: 0 0 4px 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #92400E;
+}
+
+.jf-conflict-title-wrap p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #78350F;
+    line-height: 1.45;
+}
+
+.jf-conflict-body {
+    padding: 20px 24px;
+    max-height: 55vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.jf-conflict-summary-box {
+    background: #F8FAFC;
+    border: 1px solid var(--jf-border);
+    border-radius: var(--jf-radius);
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    color: var(--jf-text);
+    display: flex;
+    justify-content: space-between;
+}
+
+.jf-conflict-diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    border: 1px solid var(--jf-border);
+    border-radius: var(--jf-radius);
+    overflow: hidden;
+}
+
+.jf-conflict-diff-table th {
+    background: #F1F5F9;
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 1px solid var(--jf-border);
+}
+
+.jf-conflict-diff-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--jf-border);
+    vertical-align: top;
+}
+
+.jf-diff-local {
+    background: #EFF6FF;
+    color: #1E40AF;
+    font-weight: 500;
+}
+
+.jf-diff-server {
+    background: #FEF3C7;
+    color: #92400E;
+    font-weight: 500;
+}
+
+.jf-diff-field-name {
+    font-weight: 600;
+    color: var(--jf-text);
+    width: 25%;
+}
+
+.jf-conflict-actions {
+    background: #F8FAFC;
+    border-top: 1px solid var(--jf-border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.jf-btn-warning {
+    background: #D97706;
+    color: #FFFFFF;
+}
+
+.jf-btn-warning:hover {
+    background: #B45309;
+}
+
+.jf-btn-danger-outline {
+    background: transparent;
+    border: 1px solid #DC2626;
+    color: #DC2626;
+}
+
+.jf-btn-danger-outline:hover {
+    background: #FEF2F2;
+}
+
+/* ==========================================================================
+   Module 07 — Job Lifecycle, Status Badges & Scheduling Controls
+   ========================================================================== */
+
+.jf-header-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+.jf-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 9999px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.jf-status-draft { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+.jf-status-pending_approval { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+.jf-status-scheduled { background: #E0E7FF; color: #3730A3; border: 1px solid #C7D2FE; }
+.jf-status-active, .jf-status-published { background: #DEF7EC; color: #03543F; border: 1px solid #A4F4CF; }
+.jf-status-paused { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+.jf-status-closed { background: #F3F4F6; color: #4B5563; border: 1px solid #D1D5DB; }
+.jf-status-rejected { background: #FDE8E8; color: #9B1C1C; border: 1px solid #F8B4B4; }
+.jf-status-expired { background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; }
+
+.jf-schedule-badge, .jf-expiration-badge {
+    font-size: 0.75rem;
+    color: #64748B;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 4px;
+    padding: 2px 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Section G Publishing Mode Selector */
+.jf-publish-mode-selector {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.jf-publish-mode-card {
+    border: 2px solid var(--jf-border);
+    border-radius: var(--jf-radius);
+    padding: 14px;
+    cursor: pointer;
+    background: #FFFFFF;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.jf-publish-mode-card:hover {
+    border-color: #93C5FD;
+    background: #F8FAFC;
+}
+
+.jf-publish-mode-card.selected {
+    border-color: var(--jf-primary);
+    background: #EFF6FF;
+}
+
+.jf-publish-mode-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--jf-text);
+}
+
+.jf-publish-mode-desc {
+    font-size: 0.75rem;
+    color: var(--jf-text-muted);
+    margin: 0;
+    line-height: 1.35;
+}
+
+.jf-schedule-config-box, .jf-approval-config-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: var(--jf-radius);
+    padding: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.jf-timezone-note {
+    font-size: 0.75rem;
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.jf-btn-schedule {
+    background: #4F46E5;
+    color: #FFFFFF;
+    border: none;
+}
+
+.jf-btn-schedule:hover {
+    background: #4338CA;
+}
+
+.jf-btn-submit-approval {
+    background: #D97706;
+    color: #FFFFFF;
+    border: none;
+}
+
+.jf-btn-submit-approval:hover {
+    background: #B45309;
+}
+

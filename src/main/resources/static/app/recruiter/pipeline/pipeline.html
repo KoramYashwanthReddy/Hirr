@@ -36,7 +36,10 @@
             <main class="rc-content">
                 <div class="rc-page-header">
                     <div>
-                        <h1 class="rc-page-title">Recruitment Pipeline</h1>
+                        <div style="display:flex; align-items:center;">
+                            <h1 class="rc-page-title">Recruitment Pipeline</h1>
+                            <span id="pipeline-job-badge" style="display:none; margin-left:12px; font-size:0.8rem; font-weight:600; padding:4px 10px; background:#EFF6FF; color:#1D4ED8; border-radius:12px; border:1px solid #BFDBFE;"></span>
+                        </div>
                         <p class="rc-page-subtitle">Kanban recruitment pipeline board. Track candidate workflow, move stages, and assign recruiters.</p>
                     </div>
                 </div>
@@ -69,6 +72,7 @@
             <h2 style="font-size:1.15rem; font-weight:700; margin-bottom:12px; color:#0F172A;">Move Recruitment Stage</h2>
             <form id="form-move-stage">
                 <input type="hidden" id="move-app-id">
+                <input type="hidden" id="move-app-version">
                 <div class="rc-form-group">
                     <label class="rc-form-label">Candidate Name</label>
                     <input type="text" class="rc-text-input" id="move-cand-name" style="width:100%;" readonly>

@@ -129,8 +129,147 @@ export const hiringManagerApi = {
             method: 'POST',
             body
         });
+    },
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MODULE 13: JOB REQUISITIONS & APPROVAL WORKFLOW
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Retrieves paginated job requisitions for the hiring manager's company.
+     */
+    async getRequisitions(params = {}) {
+        const cleanParams = {};
+        for (const [key, value] of Object.entries(params)) {
+            if (value !== undefined && value !== null && value !== '') {
+                cleanParams[key] = value;
+            }
+        }
+        const query = new URLSearchParams(cleanParams).toString();
+        return await apiClient.request(`/api/hiring-manager/requisitions${query ? '?' + query : ''}`, { method: 'GET' });
+    },
+
+    /**
+     * Retrieves full requisition details by ID.
+     */
+    async getRequisition(id) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}`, { method: 'GET' });
+    },
+
+    /**
+     * Creates a new job requisition draft.
+     */
+    async createRequisition(data) {
+        return await apiClient.request('/api/hiring-manager/requisitions', {
+            method: 'POST',
+            body: data
+        });
+    },
+
+    /**
+     * Updates an existing job requisition in DRAFT or CHANGES_REQUESTED status.
+     */
+    async updateRequisition(id, data) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}`, {
+            method: 'PUT',
+            body: data
+        });
+    },
+
+    /**
+     * Submits a draft requisition for administrative approval.
+     */
+    async submitRequisition(id, version = null) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}/submit`, {
+            method: 'POST',
+            body: version !== null ? { version } : {}
+        });
+    },
+
+    /**
+     * Resubmits a requisition after addressing requested changes.
+     */
+    async resubmitRequisition(id, data = {}) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}/resubmit`, {
+            method: 'POST',
+            body: data
+        });
+    },
+
+    /**
+     * Commences/claims review on a submitted requisition.
+     */
+    async startReview(id, version = null) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}/review`, {
+            method: 'POST',
+            body: version !== null ? { version } : {}
+        });
+    },
+
+    /**
+     * Approves a requisition (Company Owner or Company Admin only).
+     */
+    async approveRequisition(id, notes = '', version = null) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}/approve`, {
+            method: 'POST',
+            body: { notes, version }
+        });
+    },
+
+    /**
+     * Rejects a requisition with mandatory reason.
+     */
+    async rejectRequisition(id, reason, version = null) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}/reject`, {
+            method: 'POST',
+            body: { reason, version }
+        });
+    },
+
+    /**
+     * Requests changes on a requisition with mandatory feedback.
+     */
+    async requestChanges(id, feedback, version = null) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}/request-changes`, {
+            method: 'POST',
+            body: { feedback, version }
+        });
+    },
+
+    /**
+     * Cancels a requisition.
+     */
+    async cancelRequisition(id, reason = '', version = null) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}/cancel`, {
+            method: 'POST',
+            body: { reason, version }
+        });
+    },
+
+    /**
+     * Converts an approved requisition into a canonical job posting.
+     */
+    async convertToJobPosting(id, publishImmediately = false) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}/convert-job?publishImmediately=${publishImmediately}`, {
+            method: 'POST'
+        });
+    },
+
+    /**
+     * Retrieves the audit history timeline for a requisition.
+     */
+    async getRequisitionAudits(id) {
+        return await apiClient.request(`/api/hiring-manager/requisitions/${id}/activity`, { method: 'GET' });
+    },
+
+    /**
+     * Retrieves active company members for recruiter assignment.
+     */
+    async getRecruiterTeam() {
+        return await apiClient.request('/api/recruiter/team', { method: 'GET' });
     }
 };
+
 
 export const authApi = {
     async getOnboardingStatus() {

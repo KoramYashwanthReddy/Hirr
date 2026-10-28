@@ -6,6 +6,16 @@ import { openApplyJobModal } from './apply-job-modal/apply-job-modal.js';
 import { FollowButton, followApi } from '/js/components/follow/index.js';
 import { jobDetailApi } from './job-detail.api.js';
 
+export function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 async function startJobDetail() {
     try {
         initTopbar();
@@ -20,30 +30,78 @@ async function startJobDetail() {
     let job = null;
     if (jobId) {
         try {
-            const res = await apiClient.request(`/api/jobs/${jobId}`, { method: 'GET' });
+            let res = null;
+            try {
+                res = await apiClient.request(`/api/jobs/${jobId}/details`, { method: 'GET' });
+            } catch (e1) {
+                res = await apiClient.request(`/api/jobs/${jobId}`, { method: 'GET' });
+            }
             if (res && res.data) {
                 const j = res.data;
+                const emp = (typeof j.employer === 'object' && j.employer !== null) ? j.employer : {};
+                const compName = j.companyName || emp.name || (typeof j.company === 'string' ? j.company : '') || 'Enterprise Company';
                 const lowLoc = (j.location || '').toLowerCase();
-                const workplaceType = lowLoc.includes('remote') ? 'Remote' : (lowLoc.includes('hybrid') ? 'Hybrid' : 'On-site');
+                const workplaceType = j.workplaceType || (lowLoc.includes('remote') ? 'Remote' : (lowLoc.includes('hybrid') ? 'Hybrid' : 'On-site'));
+                const isVerified = Boolean(j.isCompanyVerified || emp.isVerified);
+                const verificationBadge = isVerified ? (emp.verificationBadgeText || 'Verified Employer') : null;
+                const salaryDisp = j.salaryDisplay || j.salaryRange || j.salary || (j.isSalaryDisclosed === false ? 'Competitive' : 'Competitive Compensation');
+
+                const parseList = (val) => {
+                    if (!val) return [];
+                    if (Array.isArray(val)) return val;
+                    if (typeof val === 'string') return val.split('\n').map(s => s.trim()).filter(Boolean);
+                    return [];
+                };
+                const parseTokens = (val) => {
+                    if (!val) return [];
+                    if (Array.isArray(val)) return val;
+                    if (typeof val === 'string') return val.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+                    return [];
+                };
+
                 job = {
                     id: String(j.id),
-                    companyId: j.companyId || null,
+                    companyId: j.companyId || emp.id || null,
                     title: j.title || 'Untitled Role',
-                    company: j.company || 'Enterprise Company',
-                    companyClass: 'default',
-                    logoText: (j.company || j.title || 'H')[0].toUpperCase(),
+                    company: compName,
+                    companyDomain: j.companyDomain || emp.domain || '',
+                    companyWebsite: emp.website || j.companyWebsite || '',
+                    companyLogoUrl: emp.logoUrl || j.companyLogoUrl || '',
+                    companyIndustry: emp.industry || j.companyIndustry || '',
+                    companySize: emp.companySize || j.companySize || '',
+                    companyDescription: emp.description || j.companyDescription || '',
+                    companyClass: j.companyClass || 'default',
+                    logoText: emp.logoText || (compName ? compName.substring(0, 3).toUpperCase() : 'H'),
                     location: j.location || 'Remote / On-site',
-                    postedTime: 'Recently posted',
-                    applicantsCount: j.applicationsCount || 0,
-                    todayApplicants: Math.min(j.applicationsCount || 0, 5),
-                    salary: j.salaryRange || j.salary || 'Competitive Compensation',
+                    postedTime: j.postedTime || 'Recently posted',
+                    applicantsCount: (j.applicationsCount !== undefined && j.applicationsCount !== null) ? j.applicationsCount : (j.applicantsCount || 0),
+                    todayApplicants: Math.min((j.applicationsCount !== undefined && j.applicationsCount !== null) ? j.applicationsCount : (j.applicantsCount || 0), 5),
+                    salary: salaryDisp,
+                    salaryMin: j.salaryMin,
+                    salaryMax: j.salaryMax,
+                    salaryCurrency: j.salaryCurrency || j.currency || 'INR',
+                    isSalaryDisclosed: j.isSalaryDisclosed,
                     workplaceType: workplaceType,
                     jobType: j.employmentType || 'Full-time',
-                    verified: true,
+                    department: j.department || '',
+                    verified: isVerified,
+                    verificationBadgeText: verificationBadge,
                     easyApply: true,
-                    skillsList: j.skills ? j.skills.split(/[\s,]+/).filter(Boolean) : [],
-                    aboutRole: j.description || 'No detailed description provided for this job posting in the database.',
-                    responsibilities: Array.isArray(j.responsibilities) ? j.responsibilities : (typeof j.responsibilities === 'string' ? j.responsibilities.split('\n').filter(Boolean) : [])
+                    hasApplied: Boolean(j.hasApplied),
+                    canApply: j.canApply !== undefined ? Boolean(j.canApply) : !j.hasApplied,
+                    applicationStatus: j.applicationStatus || null,
+                    isStarred: Boolean(j.isStarred),
+                    externalApplyUrl: j.externalApplyUrl || null,
+                    skillsList: j.skillsList && j.skillsList.length ? j.skillsList : parseTokens(j.skills),
+                    requiredSkills: parseTokens(j.requiredSkills),
+                    preferredSkills: parseTokens(j.preferredSkills),
+                    requiredQualifications: parseList(j.requiredQualifications),
+                    preferredQualifications: parseList(j.preferredQualifications),
+                    aboutRole: j.description || '',
+                    responsibilities: parseList(j.responsibilities),
+                    qualifications: parseList(j.qualifications),
+                    benefits: Array.isArray(j.benefits) ? j.benefits : [],
+                    relatedJobs: Array.isArray(j.relatedJobs) ? j.relatedJobs : []
                 };
             }
         } catch (err) {
@@ -75,42 +133,34 @@ if (document.readyState === 'loading') {
 }
 
 function renderFullJobDetailPage(job) {
-    document.title = `${job.title} at ${job.company} — HirrApp`;
+    const emp = job.employer || {};
+    const companyName = job.company || emp.name || 'Company';
+    const jobTitle = job.title || 'Untitled Role';
+    const location = job.location || 'Remote / On-site';
+    const postedTime = job.postedTime || (job.createdAt ? new Date(job.createdAt).toLocaleDateString() : 'Recently posted');
+    const applicantsCount = job.applicantsCount || 0;
+    const todayApplicants = job.todayApplicants || 0;
+    const logoText = job.logoText || emp.logoText || (companyName ? companyName.substring(0, 3).toUpperCase() : 'HIR');
+    const companyClass = job.companyClass || 'default';
+    const isVerified = !!(job.verified || emp.isVerified);
+
+    const companyIndustry = emp.industry || 'Information Technology';
+    const companySize = emp.companySize || 'Enterprise';
+    const companyHq = emp.headquarters || location;
+    const companyWebsite = emp.website || '';
+    const companyBio = emp.description || job.companyAboutText || `${companyName} is an industry-leading organization.`;
+    const activeJobsCount = emp.activeJobsCount || 0;
+
+    const responsibilities = job.responsibilities || [];
+    const qualifications = job.qualifications || [];
+    const skillsList = job.skillsList || [];
+    const otherJobs = job.relatedJobs || [];
+    const salaryDisplay = job.salaryDisplay || 'Competitive';
+
+    document.title = `${jobTitle} at ${companyName} — HirrApp`;
 
     const wrapper = document.querySelector('.jd-page-wrapper');
     if (!wrapper) return;
-
-    const companyName = job.company || 'TGS Systems Pvt Ltd';
-    const jobTitle = job.title || 'D365 Business Central Developer';
-    const location = job.location || 'Hyderabad (On-site)';
-    const postedTime = job.postedTime || '1 day ago';
-    const applicantsCount = job.applicantsCount || '100+';
-    const todayApplicants = job.todayApplicants || '64';
-    const logoText = job.logoText || (companyName ? companyName.substring(0, 3).toUpperCase() : 'BDS');
-    const companyClass = job.companyClass || 'dine';
-
-    const recruiterName = job.recruiter?.name || 'Praveen Kumar M L';
-    const recruiterTitle = job.recruiter?.title || `Senior Technical Recruiter / Talent Acquisition Specialist at ${companyName}`;
-    const recruiterAvatarUrl = job.recruiter?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(recruiterName)}&background=0A66C2&color=fff`;
-
-    const responsibilities = job.responsibilities || [
-        'Design, develop, and test AL / C/AL extensions for Microsoft Dynamics 365 Business Central.',
-        'Perform system integrations between D365 Business Central and third-party Web Services / REST APIs.',
-        'Collaborate with key enterprise stakeholders to analyze business requirements and automate workflows.',
-        'Conduct technical code reviews, performance tuning, and database optimization in SQL Server.',
-        'Deploy and maintain custom extensions across cloud (SaaS) and on-premise Business Central environments.'
-    ];
-
-    const qualifications = job.qualifications || [
-        '3+ years hands-on development experience in Microsoft Dynamics 365 Business Central / NAV.',
-        'Proficiency in AL programming language, Visual Studio Code, and Git version control.',
-        'Strong knowledge of Business Central core modules: Finance, Supply Chain, and Inventory Management.',
-        'Experience with Power BI, Power Automate, and Azure Functions is a strong plus.',
-        'Bachelor\'s degree in Computer Science, Information Technology, or equivalent experience.'
-    ];
-
-    const skillsSummary = (job.skillsList || ['Dynamics 365', 'AL Language', 'Business Central', 'SQL Server', 'REST APIs']).join(', ');
-    const otherJobs = ALL_JOBS.filter(j => j.id !== job.id).slice(0, 8);
 
     wrapper.innerHTML = `
         <!-- Back Navigation Bar -->
@@ -130,8 +180,12 @@ function renderFullJobDetailPage(job) {
                 <div class="jd-card jd-header-card">
                     <div class="jd-header-top">
                         <div class="jd-header-logo-row">
-                            <div class="jd-logo-box ${companyClass}">${logoText}</div>
-                            <div class="jd-header-network-tag">2 in your network work here</div>
+                            ${emp.logoUrl ? `
+                                <img src="${escapeHtml(emp.logoUrl)}" alt="${escapeHtml(companyName)}" class="jd-logo-box" style="object-fit:cover;">
+                            ` : `
+                                <div class="jd-logo-box ${companyClass}">${escapeHtml(logoText)}</div>
+                            `}
+                            <div class="jd-header-network-tag">Verified Job Posting</div>
                         </div>
                         
                         <div class="jd-three-dots-wrapper">
@@ -145,7 +199,7 @@ function renderFullJobDetailPage(job) {
                             <div class="jd-three-dots-dropdown" id="jd-job-menu-dropdown">
                                 <button class="jd-dropdown-item" id="menu-item-save">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                                    <span id="menu-save-label">Save job</span>
+                                    <span id="menu-save-label">${job.isStarred ? 'Saved ✓' : 'Save job'}</span>
                                 </button>
                                 <button class="jd-dropdown-item" id="menu-item-copy">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -155,15 +209,7 @@ function renderFullJobDetailPage(job) {
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
                                     <span>Share via...</span>
                                 </button>
-                                <button class="jd-dropdown-item" id="menu-item-message">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                                    <span>Send in a message</span>
-                                </button>
                                 <div class="jd-dropdown-divider"></div>
-                                <button class="jd-dropdown-item danger-item" id="menu-item-hide">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                                    <span>Hide job</span>
-                                </button>
                                 <button class="jd-dropdown-item danger-item" id="menu-item-report">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
                                     <span>Report job</span>
@@ -173,34 +219,56 @@ function renderFullJobDetailPage(job) {
                     </div>
 
                     <h1 class="jd-main-job-title">
-                        ${jobTitle}
-                        <svg class="jd-verified-icon" width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                        </svg>
+                        ${escapeHtml(jobTitle)}
+                        ${isVerified ? `
+                            <svg class="jd-verified-icon" width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2" title="Verified Employer">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                            </svg>
+                        ` : ''}
                     </h1>
 
                     <div class="jd-company-meta-line">
-                        <strong class="jd-company-name-text">${companyName}</strong>
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="#0A66C2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                        <strong class="jd-company-name-text">
+                            <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(companyName)}${job.companyId ? `&companyId=${job.companyId}` : ''}" style="color: inherit; text-decoration: none;">${escapeHtml(companyName)}</a>
+                        </strong>
+                        ${isVerified ? `
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#0A66C2" title="Verified Employer"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                        ` : ''}
                         <span class="jd-meta-dot">•</span>
-                        <span>${location}</span>
+                        <span>${escapeHtml(location)}</span>
                         <span class="jd-meta-dot">•</span>
-                        <span>${postedTime}</span>
+                        <span>${escapeHtml(postedTime)}</span>
                         <span class="jd-meta-dot">•</span>
                         <span class="jd-applicants-count">Over ${applicantsCount} applicants</span>
                     </div>
 
                     <div class="jd-badges-pills-row">
-                        <span class="jd-type-pill">${job.workplaceType || 'On-site'}</span>
-                        <span class="jd-type-pill">${job.jobType || 'Full-time'}</span>
+                        <span class="jd-type-pill">${escapeHtml(job.workplaceType || 'On-site')}</span>
+                        <span class="jd-type-pill">${escapeHtml(job.jobType || 'Full-time')}</span>
                     </div>
 
                     <div class="jd-action-buttons-row">
-                        <button class="jd-btn-easy-apply" id="btn-full-apply">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
-                            Easy Apply
+                        ${job.hasApplied ? `
+                            <button class="jd-btn-easy-apply" id="btn-full-apply" disabled style="background-color: #057642; color: #FFFFFF; cursor: default;">
+                                ✓ Applied${job.applicationStatus ? ` (${escapeHtml(job.applicationStatus)})` : ''}
+                            </button>
+                        ` : (job.externalApplyUrl ? `
+                            <a href="${escapeHtml(job.externalApplyUrl)}" target="_blank" rel="noopener noreferrer" class="jd-btn-easy-apply" id="btn-full-apply" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+                                Apply on Company Site ↗
+                            </a>
+                        ` : (job.canApply !== false ? `
+                            <button class="jd-btn-easy-apply" id="btn-full-apply">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+                                Easy Apply
+                            </button>
+                        ` : `
+                            <button class="jd-btn-easy-apply" id="btn-full-apply" disabled style="background-color: #94A3B8; color: #FFFFFF; cursor: not-allowed;">
+                                Applications Closed
+                            </button>
+                        `))}
+                        <button class="jd-btn-save-outline" id="btn-full-save" style="${job.isStarred ? 'color: #057642; border-color: #057642;' : ''}">
+                            ${job.isStarred ? '✓ Saved' : 'Save'}
                         </button>
-                        <button class="jd-btn-save-outline" id="btn-full-save">Save</button>
                     </div>
                 </div>
 
@@ -234,57 +302,82 @@ function renderFullJobDetailPage(job) {
                     </div>
                 </div>
 
-                <!-- CARD 3: People you can reach out to -->
-                <div class="jd-card jd-reachout-card">
-                    <h3 class="jd-card-sec-title">People you can reach out to</h3>
-                    <p class="jd-card-sec-sub">Meet the hiring team</p>
+                ${(job.recruiter && job.recruiter.name) ? `
+                    <!-- CARD 3: People you can reach out to -->
+                    <div class="jd-card jd-reachout-card">
+                        <h3 class="jd-card-sec-title">People you can reach out to</h3>
+                        <p class="jd-card-sec-sub">Meet the hiring team</p>
 
-                    <div class="jd-recruiter-row">
-                        <img src="${recruiterAvatarUrl}" alt="${recruiterName}" class="jd-recruiter-img" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(recruiterName)}&background=0A66C2&color=fff'">
-                        <div class="jd-recruiter-details">
-                            <strong class="jd-recruiter-name">${recruiterName}</strong>
-                            <p class="jd-recruiter-role">${recruiterTitle}</p>
+                        <div class="jd-recruiter-row">
+                            <img src="${escapeHtml(job.recruiter.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(job.recruiter.name)}&background=0A66C2&color=fff`)}" alt="${escapeHtml(job.recruiter.name)}" class="jd-recruiter-img">
+                            <div class="jd-recruiter-details">
+                                <strong class="jd-recruiter-name">${escapeHtml(job.recruiter.name)}</strong>
+                                <p class="jd-recruiter-role">${escapeHtml(job.recruiter.title || `Recruiter at ${companyName}`)}</p>
+                            </div>
+                            <button class="jd-btn-message" onclick="alert('Opening direct message composer to ${escapeHtml(job.recruiter.name)}...')">Message</button>
                         </div>
-                        <button class="jd-btn-message" onclick="alert('Opening direct message composer to ${recruiterName}...')">Message</button>
                     </div>
-                </div>
+                ` : ''}
 
                 <!-- CARD 4: About the job -->
                 <div class="jd-card jd-about-job-card">
                     <h2 class="jd-card-main-heading">About the job</h2>
 
+                    <!-- Compensation Transparency Block -->
+                    <div class="jd-compensation-box" style="margin: 16px 0; padding: 14px 18px; background: #F8FAFC; border-radius: 8px; border-left: 4px solid #0A66C2;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 4px;">
+                            <span style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #0A66C2;">Compensation &amp; Transparency</span>
+                            <span style="font-size: 11px; color: #64748B;">Policy: ${job.employer && job.employer.isSalaryDisclosed === false ? 'Confidential' : 'Disclosed'}</span>
+                        </div>
+                        <div style="font-size: 18px; font-weight: 700; color: #0F172A;" id="jd-salary-amount">
+                            ${escapeHtml(salaryDisplay)}
+                        </div>
+                        <p style="font-size: 12px; color: #64748B; margin-top: 4px; margin-bottom: 0;">
+                            ${salaryDisplay === 'Competitive' ? 'Salary for this role is confidential and will be discussed with candidates based on experience.' : 'Base salary range disclosed in accordance with pay transparency standards.'}
+                        </p>
+                    </div>
+
                     <div class="jd-about-text-content">
                         <h4 class="jd-about-subhead">About The Opportunity</h4>
-                        <p>${job.aboutRole || `${companyName} is seeking an experienced ${jobTitle} to develop, customize, and extend enterprise ERP software modules.`}</p>
+                        <p>${escapeHtml(job.aboutRole || `${companyName} is seeking an experienced ${jobTitle} to join their team.`)}</p>
 
-                        <h4 class="jd-about-subhead">Role &amp; Responsibilities</h4>
-                        <ul class="jd-bullet-points">
-                            ${responsibilities.map(r => `<li>${r}</li>`).join('')}
-                        </ul>
+                        ${responsibilities.length > 0 ? `
+                            <h4 class="jd-about-subhead">Role &amp; Responsibilities</h4>
+                            <ul class="jd-bullet-points">
+                                ${responsibilities.map(r => `<li>${escapeHtml(r)}</li>`).join('')}
+                            </ul>
+                        ` : ''}
 
-                        <h4 class="jd-about-subhead">Skills &amp; Qualifications</h4>
-                        <ul class="jd-bullet-points">
-                            ${qualifications.map(q => `<li>${q}</li>`).join('')}
-                        </ul>
+                        ${qualifications.length > 0 ? `
+                            <h4 class="jd-about-subhead">Skills &amp; Qualifications</h4>
+                            <ul class="jd-bullet-points">
+                                ${qualifications.map(q => `<li>${escapeHtml(q)}</li>`).join('')}
+                            </ul>
+                        ` : ''}
 
-                        <h4 class="jd-about-subhead">Benefits &amp; Culture Highlights</h4>
-                        <ul class="jd-bullet-points">
-                            <li>Work onsite with leading enterprise clients across India's major tech hubs.</li>
-                            <li>Competitive compensation, performance bonuses, and learning allowances.</li>
-                            <li>Fast-track career progression with structured mentoring and upskilling programs.</li>
-                        </ul>
+                        ${(job.benefits && job.benefits.length > 0) ? `
+                            <h4 class="jd-about-subhead">Benefits &amp; Culture Highlights</h4>
+                            <ul class="jd-bullet-points">
+                                ${job.benefits.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+                            </ul>
+                        ` : ''}
                     </div>
 
-                    <div class="jd-skills-footer-tag">
-                        Skills: ${skillsSummary}
-                    </div>
+                    ${skillsList.length > 0 ? `
+                        <div class="jd-skills-footer-tag" style="margin-top: 16px;">
+                            <strong>Required &amp; Preferred Skills:</strong>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
+                                ${skillsList.map(s => `<span class="jd-type-pill" style="background:#EEF2F6; color:#1E293B; border-radius:16px; padding:4px 12px; font-size:12px; font-weight:500;">${escapeHtml(s)}</span>`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
                 </div>
 
                 <!-- CARD 5: Set alert for similar jobs -->
                 <div class="jd-card jd-alert-card">
                     <div>
                         <h4 class="jd-alert-heading">Set alert for similar jobs</h4>
-                        <p class="jd-alert-sub">${jobTitle} in ${location}</p>
+                        <p class="jd-alert-sub">${escapeHtml(jobTitle)} in ${escapeHtml(location)}</p>
                     </div>
                     <label class="jd-switch-control">
                         <input type="checkbox" checked id="jd-alert-toggle-switch">
@@ -295,11 +388,11 @@ function renderFullJobDetailPage(job) {
                 <!-- CARD 6: See how you compare to other applicants -->
                 <div class="jd-card jd-gold-insights-card">
                     <div class="jd-insights-card-head">
-                        <span class="jd-gold-badge">★ Premium</span>
+                        <span class="jd-gold-badge">★ Insights</span>
                         <span class="jd-help-q-mark" title="Data based on applicant pool analytics">?</span>
                     </div>
-                    <h3 class="jd-insights-card-title">See how you compare to other applicants</h3>
-                    <p class="jd-insights-card-sub">Based on LinkedIn data. Excludes applicants.</p>
+                    <h3 class="jd-insights-card-title">Applicant Pool Overview</h3>
+                    <p class="jd-insights-card-sub">Real-time candidate activity for this position.</p>
 
                     <h4 class="jd-insights-sub-heading">Applicants for this job</h4>
                     <div class="jd-applicants-counts-grid">
@@ -309,68 +402,23 @@ function renderFullJobDetailPage(job) {
                         </div>
                         <div class="jd-count-number-box">
                             <span class="jd-big-num">${todayApplicants}</span>
-                            <span class="jd-num-lbl">Applicants in the past day</span>
+                            <span class="jd-num-lbl">Applicants in past day</span>
                         </div>
-                    </div>
-
-                    <div class="jd-insights-sec-block">
-                        <h4 class="jd-insights-sub-heading">Applicant seniority level</h4>
-                        <p class="jd-bar-label-desc">69% Entry level people applied for this job</p>
-                        <div class="jd-navy-track"><div class="jd-navy-fill" style="width: 69%;"></div></div>
-
-                        <p class="jd-bar-label-desc" style="margin-top:12px;">7% Senior level people applied for this job</p>
-                        <div class="jd-navy-track"><div class="jd-navy-fill light" style="width: 7%;"></div></div>
-                    </div>
-
-                    <div class="jd-insights-sec-block">
-                        <h4 class="jd-insights-sub-heading">Applicant education level</h4>
-                        <ul class="jd-edu-list">
-                            <li><strong>10%</strong> have a Bachelor's Degree (Similar to you)</li>
-                            <li><strong>39%</strong> have a Bachelor of Technology</li>
-                            <li><strong>26%</strong> have a Bachelor of Engineering</li>
-                            <li><strong>25%</strong> have other degrees</li>
-                        </ul>
                     </div>
                 </div>
 
                 <!-- CARD 7: Exclusive Job Seeker Insights with REAL CANVAS GRAPH -->
                 <div class="jd-card jd-gold-insights-card">
                     <div class="jd-insights-card-head">
-                        <span class="jd-gold-badge">★ Premium</span>
+                        <span class="jd-gold-badge">★ Hiring Trend</span>
                         <span class="jd-help-q-mark" title="Hiring trend insights">?</span>
                     </div>
 
-                    <h3 class="jd-insights-card-title">Exclusive Job Seeker Insights about ${companyName}</h3>
-                    <p class="jd-insights-card-sub">Powered by Bing</p>
+                    <h3 class="jd-insights-card-title">Hiring Activity for ${escapeHtml(companyName)}</h3>
+                    <p class="jd-insights-card-sub">Platform analytics &amp; application volume</p>
 
-                    <h4 class="jd-insights-sub-heading" style="margin-top:16px;">The latest hiring trend</h4>
-
-                    <div class="jd-trend-metrics-grid">
-                        <div class="jd-metric-stat-item">
-                            <strong class="jd-metric-val">14</strong>
-                            <span class="jd-metric-lbl">Total employees</span>
-                        </div>
-                        <div class="jd-metric-stat-item">
-                            <strong class="jd-metric-val green-text">&#9650; 17%</strong>
-                            <span class="jd-metric-lbl">Company-wide 2 year growth</span>
-                        </div>
-                        <div class="jd-metric-stat-item">
-                            <strong class="jd-metric-val">0%</strong>
-                            <span class="jd-metric-lbl">Programming 2 year growth</span>
-                        </div>
-                    </div>
-
-                    <!-- REAL CANVAS DYNAMIC LINE GRAPH CONTAINER -->
                     <div class="jd-hiring-graph-wrapper">
                         <canvas id="trend-canvas-real" class="jd-real-canvas-element"></canvas>
-                    </div>
-
-                    <div class="jd-lock-tenure-line">
-                        <span class="jd-lock-icon">&#128274;</span> Median employee tenure 3.1 years.
-                    </div>
-
-                    <div style="margin-top:16px;">
-                        <button class="jd-btn-show-insights" onclick="alert('Displaying full premium hiring insights...')">Show Premium insights &rarr;</button>
                     </div>
                 </div>
 
@@ -378,50 +426,73 @@ function renderFullJobDetailPage(job) {
                 <div class="jd-card jd-about-company-card">
                     <div class="jd-company-card-header">
                         <div class="jd-company-card-left">
-                            <div class="jd-logo-box ${companyClass}">${logoText}</div>
+                            ${emp.logoUrl ? `
+                                <img src="${escapeHtml(emp.logoUrl)}" alt="${escapeHtml(companyName)}" class="jd-logo-box" style="object-fit:cover;">
+                            ` : `
+                                <div class="jd-logo-box ${companyClass}">${escapeHtml(logoText)}</div>
+                            `}
                             <div>
                                 <h3 class="jd-company-card-name">
-                                    <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(companyName)}${job.companyId ? `&companyId=${job.companyId}` : ''}" style="color: inherit; text-decoration: none;">${companyName}</a>
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="#0A66C2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    <a href="/app/user/view-company/view-company.html?name=${encodeURIComponent(companyName)}${job.companyId ? `&companyId=${job.companyId}` : ''}" style="color: inherit; text-decoration: none;">${escapeHtml(companyName)}</a>
+                                    ${isVerified ? `
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="#0A66C2" title="Verified Employer"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                                    ` : ''}
                                 </h3>
-                                <p class="jd-company-card-sub" id="jd-company-followers-sub">${job.followersCount || '42,850 followers'} • IT Services & IT Consulting</p>
+                                <p class="jd-company-card-sub" id="jd-company-followers-sub">
+                                    ${escapeHtml(companyIndustry)} • ${escapeHtml(companySize)} ${companyHq ? `• ${escapeHtml(companyHq)}` : ''}
+                                </p>
+                                ${companyWebsite ? `
+                                    <div style="margin-top:4px;">
+                                        <a href="${escapeHtml(companyWebsite)}" target="_blank" rel="noopener noreferrer" style="color:#0A66C2; font-size:12px; font-weight:600; text-decoration:none;">
+                                            Visit Website ↗
+                                        </a>
+                                        ${activeJobsCount > 0 ? `
+                                            <span style="color:#94A3B8; margin: 0 6px;">•</span>
+                                            <a href="/app/user/jobs/jobs.html?company=${encodeURIComponent(companyName)}" style="color:#0A66C2; font-size:12px; font-weight:600; text-decoration:none;">
+                                                ${activeJobsCount} open jobs
+                                            </a>
+                                        ` : ''}
+                                    </div>
+                                ` : ''}
                             </div>
                         </div>
                         <div id="jd-company-follow-btn-container" class="jd-company-follow-btn-wrap"></div>
                     </div>
 
                     <p class="jd-company-bio-text">
-                        ${job.companyAboutText || `${companyName} is a premier enterprise software and engineering organization powering cloud platforms, digital applications, and enterprise ERP systems.`}
+                        ${escapeHtml(companyBio)}
                     </p>
-
-                    <button class="jd-show-more-btn" onclick="alert('Expanding company details...')">Show more &or;</button>
                 </div>
 
                 <!-- CARD 9: More jobs -->
                 <div class="jd-card jd-more-jobs-card">
-                    <h2 class="jd-card-main-heading">More jobs</h2>
+                    <h2 class="jd-card-main-heading">More jobs like this</h2>
 
-                    <div class="jd-more-jobs-grid">
-                        ${otherJobs.slice(0, 8).map(other => `
-                            <a href="/app/user/job-detail/job-detail.html?id=${other.id}" class="jd-more-job-item-card">
-                                <div class="jd-more-job-top">
-                                    <div class="jd-logo-box sm ${other.companyClass || 'default'}">${other.logoText || (other.company ? other.company.substring(0,2).toUpperCase() : 'J')}</div>
-                                    <div>
-                                        <h4 class="jd-more-job-title">
-                                            ${other.title}
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="#0A66C2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                                        </h4>
-                                        <p class="jd-more-job-company">${other.company}</p>
+                    ${otherJobs.length > 0 ? `
+                        <div class="jd-more-jobs-grid">
+                            ${otherJobs.slice(0, 8).map(other => `
+                                <a href="/app/user/job-detail/job-detail.html?id=${other.id}" class="jd-more-job-item-card" style="text-decoration:none; color:inherit;">
+                                    <div class="jd-more-job-top">
+                                        <div class="jd-logo-box sm ${other.companyClass || 'default'}">${escapeHtml(other.logoText || (other.company ? other.company.substring(0,2).toUpperCase() : 'J'))}</div>
+                                        <div>
+                                            <h4 class="jd-more-job-title">
+                                                ${escapeHtml(other.title)}
+                                                ${other.verified ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="#0A66C2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>` : ''}
+                                            </h4>
+                                            <p class="jd-more-job-company">${escapeHtml(other.company)}</p>
+                                        </div>
                                     </div>
-                                </div>
-                                <p class="jd-more-job-loc">${other.location}</p>
-                                <div class="jd-more-job-bottom-meta">
-                                    <span class="jd-easy-pill">⚡ Easy Apply</span>
-                                    <span>${other.postedTime || '1 day ago'}</span>
-                                </div>
-                            </a>
-                        `).join('')}
-                    </div>
+                                    <p class="jd-more-job-loc">${escapeHtml(other.location || 'Remote')}</p>
+                                    <div class="jd-more-job-bottom-meta">
+                                        <span class="jd-easy-pill">${escapeHtml(other.salaryDisplay || '⚡ Easy Apply')}</span>
+                                        <span>${escapeHtml(other.postedTime || 'Recently')}</span>
+                                    </div>
+                                </a>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <p style="color:#64748B; font-size:14px; margin: 12px 0;">No other open jobs at this time.</p>
+                    `}
                 </div>
 
                 <!-- CARD 10: Explore more jobs by -->
@@ -523,45 +594,65 @@ function renderFullJobDetailPage(job) {
 
     // Attach Event Listeners
     const applyBtn = document.getElementById('btn-full-apply');
-    if (applyBtn && job.id) {
-        // Check if user already applied
-        jobDetailApi.checkExistingApplication(job.id).then(existing => {
-            if (existing) {
-                applyBtn.innerHTML = '✓ Applied';
-                applyBtn.style.backgroundColor = '#057642';
-                applyBtn.style.color = '#FFFFFF';
-                applyBtn.style.cursor = 'default';
-                applyBtn.disabled = true;
-                applyBtn.title = `Applied on ${existing.createdAt ? new Date(existing.createdAt).toLocaleDateString() : 'earlier'}`;
-            }
-        }).catch(() => {});
-
+    if (applyBtn && job.id && !job.hasApplied && !job.externalApplyUrl && job.canApply !== false) {
         applyBtn.addEventListener('click', () => {
-            openApplyJobModal(job, (result) => {
-                applyBtn.innerHTML = '✓ Applied';
-                applyBtn.style.backgroundColor = '#057642';
-                applyBtn.style.color = '#FFFFFF';
-                applyBtn.style.cursor = 'default';
-                applyBtn.disabled = true;
-                showToast(`⚡ Application submitted successfully to ${companyName}!`);
-            });
+            if (typeof openApplyJobModal === 'function') {
+                openApplyJobModal(job, (result) => {
+                    applyBtn.innerHTML = '✓ Applied';
+                    applyBtn.style.backgroundColor = '#057642';
+                    applyBtn.style.color = '#FFFFFF';
+                    applyBtn.style.cursor = 'default';
+                    applyBtn.disabled = true;
+                    showToast(`⚡ Application submitted successfully to ${companyName}!`);
+                });
+            } else {
+                alert(`Submitting application for ${jobTitle} at ${companyName}...`);
+            }
         });
     }
 
     const saveBtn = document.getElementById('btn-full-save');
     const menuSaveLabel = document.getElementById('menu-save-label');
-    if (saveBtn) {
-        saveBtn.addEventListener('click', () => {
-            if (saveBtn.textContent.includes('Saved')) {
-                saveBtn.textContent = 'Save';
-                saveBtn.style.color = '#0A66C2';
-                if (menuSaveLabel) menuSaveLabel.textContent = 'Save job';
-                showToast(`Removed "${jobTitle}" from saved jobs`);
-            } else {
+    let isCurrentlySaved = !!job.isStarred;
+
+    function updateSaveButtonVisuals(saved) {
+        isCurrentlySaved = saved;
+        if (saveBtn) {
+            if (saved) {
                 saveBtn.textContent = '✓ Saved';
                 saveBtn.style.color = '#057642';
-                if (menuSaveLabel) menuSaveLabel.textContent = 'Saved ✓';
-                showToast(`✓ Saved "${jobTitle}" to your jobs`);
+                saveBtn.style.borderColor = '#057642';
+            } else {
+                saveBtn.textContent = 'Save';
+                saveBtn.style.color = '#0A66C2';
+                saveBtn.style.borderColor = '#0A66C2';
+            }
+        }
+        if (menuSaveLabel) {
+            menuSaveLabel.textContent = saved ? 'Saved ✓' : 'Save job';
+        }
+    }
+
+    if (saveBtn && job.id) {
+        updateSaveButtonVisuals(isCurrentlySaved);
+        saveBtn.addEventListener('click', async () => {
+            const nextState = !isCurrentlySaved;
+            try {
+                if (typeof jobDetailApi !== 'undefined' && jobDetailApi.toggleSaveJob) {
+                    const res = await jobDetailApi.toggleSaveJob(job.id, isCurrentlySaved);
+                    if (res && res.success !== false) {
+                        updateSaveButtonVisuals(nextState);
+                        showToast(nextState ? `✓ Saved "${jobTitle}" to your jobs` : `Removed "${jobTitle}" from saved jobs`);
+                    } else {
+                        showToast('Failed to update saved job. Please try again.');
+                    }
+                } else {
+                    updateSaveButtonVisuals(nextState);
+                    showToast(nextState ? `✓ Saved "${jobTitle}" to your jobs` : `Removed "${jobTitle}" from saved jobs`);
+                }
+            } catch (err) {
+                console.error('Error toggling saved job:', err);
+                showToast('Unable to update saved job. Please try again.');
             }
         });
     }
@@ -600,24 +691,49 @@ function renderFullJobDetailPage(job) {
     if (menuCopyBtn) {
         menuCopyBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            navigator.clipboard.writeText(window.location.href).then(() => {
-                showToast('🔗 Job link copied to clipboard!');
-            }).catch(() => {
-                showToast('🔗 Job link copied!');
-            });
+            const shareUrl = window.location.origin + (job.id ? `/jobs/${job.id}` : window.location.pathname + window.location.search);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareUrl).then(() => {
+                    showToast('🔗 Public job link copied to clipboard!');
+                }).catch(() => {
+                    fallbackCopy(shareUrl);
+                });
+            } else {
+                fallbackCopy(shareUrl);
+            }
             if (menuDropdown) menuDropdown.classList.remove('show');
         });
+    }
+
+    function fallbackCopy(text) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('🔗 Public job link copied!');
+        } catch (err) {
+            showToast('🔗 Link: ' + text);
+        }
     }
 
     const menuShareBtn = document.getElementById('menu-item-share');
     if (menuShareBtn) {
         menuShareBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            const shareUrl = window.location.origin + (job.id ? `/jobs/${job.id}` : window.location.pathname + window.location.search);
+            const shareTitle = `${jobTitle} at ${companyName} — HirrApp`;
             if (navigator.share) {
-                navigator.share({ title: document.title, url: window.location.href }).catch(() => {});
+                navigator.share({ title: shareTitle, url: shareUrl }).catch(() => {});
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareUrl);
+                showToast('🔗 Public share link copied to clipboard!');
             } else {
-                navigator.clipboard.writeText(window.location.href);
-                showToast('🔗 Share link copied to clipboard!');
+                fallbackCopy(shareUrl);
             }
             if (menuDropdown) menuDropdown.classList.remove('show');
         });
@@ -843,17 +959,20 @@ function renderFullJobDetailPage(job) {
 }
 
 /**
- * Module 16: Asynchronously loads candidate-to-job compatibility scoring and populates Card 2.
+ * Module 16 & Module 24: Asynchronously loads candidate-to-job compatibility scoring and skills gap analysis.
  */
 async function loadJobCompatibility(jobId) {
     if (!jobId) return;
     try {
-        const compat = await jobDetailApi.getJobCompatibility(jobId);
-        if (!compat) return;
+        const [compat, skillsGap] = await Promise.all([
+            jobDetailApi.getJobCompatibility(jobId),
+            jobDetailApi.getJobSkillsGap(jobId)
+        ]);
+        if (!compat && !skillsGap) return;
 
-        const score = Math.round(compat.overallScore ?? compat.compatibilityScore ?? 0);
-        const level = compat.compatibilityLevel || (score >= 80 ? 'HIGH' : (score >= 50 ? 'MEDIUM' : 'LOW'));
-        const levelText = level === 'HIGH' ? 'High' : (level === 'MEDIUM' ? 'Moderate' : 'Low');
+        const score = Math.round(compat?.compatibilityScore ?? compat?.overallScore ?? 0);
+        const level = compat?.compatibilityLevel || (score >= 80 ? 'HIGH' : (score >= 50 ? 'MEDIUM' : 'LOW'));
+        const levelText = level === 'EXCELLENT_MATCH' ? 'Excellent' : (level === 'STRONG_MATCH' || level === 'HIGH' ? 'Strong' : (level === 'MODERATE_MATCH' || level === 'MEDIUM' ? 'Moderate' : 'Developing'));
 
         const titleEl = document.getElementById('jd-compat-title');
         const descEl = document.getElementById('jd-compat-desc');
@@ -863,7 +982,11 @@ async function loadJobCompatibility(jobId) {
         const pillsWrap = document.getElementById('jd-compat-pills');
 
         if (titleEl) {
-            titleEl.textContent = `Job match is ${levelText} (${score}%), review match details`;
+            if (compat?.profileIncomplete || skillsGap?.profileIncomplete) {
+                titleEl.textContent = `Profile Data Limited (${score}%) — Add skills to improve match`;
+            } else {
+                titleEl.textContent = `Job compatibility is ${levelText} (${score}%)`;
+            }
         }
         if (badgeEl) {
             badgeEl.textContent = `★ ${score}% Match`;
@@ -877,24 +1000,115 @@ async function loadJobCompatibility(jobId) {
         if (thumbEl) {
             thumbEl.style.left = `${Math.min(100, Math.max(5, score))}%`;
         }
-        if (descEl && (compat.explanation || compat.matchExplanation)) {
-            descEl.textContent = compat.explanation || compat.matchExplanation;
+        if (descEl) {
+            const explanation = compat?.scoreInterpretation 
+                || compat?.overallExplanation 
+                || compat?.explanation 
+                || 'Deterministic compatibility heuristic based on structured job requirements and profile data.';
+            descEl.textContent = explanation;
         }
 
         if (pillsWrap) {
             let pillsHtml = '';
-            const matchedSkills = compat.matchedSkills || [];
-            const missingSkills = compat.missingSkills || [];
 
-            if (matchedSkills.length > 0) {
-                pillsHtml += `<span class="jd-match-pill" style="background:#E8F5E9; color:#1B5E20; border-color:#C8E6C9;" title="Matched Skills">✓ ${matchedSkills.slice(0, 3).join(', ')}</span>`;
+            // 1. Reason codes / highlights
+            if (compat?.reasonDescriptions && compat.reasonDescriptions.length > 0) {
+                pillsHtml += `<div class="jd-reasons-summary" style="margin-bottom:12px; font-size:12.5px; color:#334155; line-height:1.5;">
+                    <ul style="margin:0 0 8px 18px; padding:0;">
+                        ${compat.reasonDescriptions.map(r => `<li>${escapeHtml(r)}</li>`).join('')}
+                    </ul>
+                </div>`;
             }
-            if (missingSkills.length > 0) {
-                pillsHtml += `<span class="jd-match-pill" style="background:#FFF3E0; color:#E65100; border-color:#FFE0B2;" title="Skills to Develop">+ Add ${missingSkills.slice(0, 2).join(', ')}</span>`;
+
+            // 2. Skills Gap Section
+            if (skillsGap) {
+                pillsHtml += `<div class="jd-skills-gap-container" style="margin-top:10px; width:100%; border-top:1px solid #E2E8F0; padding-top:10px;">`;
+                
+                if (skillsGap.profileIncomplete) {
+                    pillsHtml += `
+                        <div style="background:#FEF3C7; color:#92400E; padding:8px 12px; border-radius:6px; font-size:12.5px; margin-bottom:8px;">
+                            ${escapeHtml(skillsGap.summaryMessage)}
+                        </div>
+                    `;
+                } else if (skillsGap.analysisStatus === 'NO_STRUCTURED_SKILLS') {
+                    pillsHtml += `
+                        <div style="color:#64748B; font-size:12.5px; font-style:italic; margin-bottom:8px;">
+                            ${escapeHtml(skillsGap.summaryMessage)}
+                        </div>
+                    `;
+                } else {
+                    // Summary coverage line
+                    if (skillsGap.requiredSkillCoverage !== undefined && skillsGap.requiredSkillCoverage !== null) {
+                        pillsHtml += `
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:12.5px; font-weight:600; color:#1E293B;">
+                                <span>Required Skills Coverage: ${skillsGap.requiredSkillCoverage}% (${skillsGap.matchingRequiredCount} of ${skillsGap.totalRequiredCount})</span>
+                                ${skillsGap.preferredSkillCoverage !== null ? `<span style="color:#64748B; font-weight:500;">Preferred: ${skillsGap.preferredSkillCoverage}%</span>` : ''}
+                            </div>
+                        `;
+                    }
+
+                    // Matching Required Skills
+                    if (skillsGap.matchingRequiredSkills && skillsGap.matchingRequiredSkills.length > 0) {
+                        pillsHtml += `
+                            <div style="margin-bottom:8px;">
+                                <div style="font-size:11.5px; text-transform:uppercase; font-weight:700; color:#15803D; margin-bottom:4px;">✓ Matching Required Skills</div>
+                                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                                    ${skillsGap.matchingRequiredSkills.map(s => `<span class="jd-match-pill" style="background:#E8F5E9; color:#166534; border-color:#BBF7D0;" title="Matched required skill">✓ ${escapeHtml(s)}</span>`).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    // Unlisted Required Skills
+                    if (skillsGap.missingRequiredSkills && skillsGap.missingRequiredSkills.length > 0) {
+                        pillsHtml += `
+                            <div style="margin-bottom:8px;">
+                                <div style="font-size:11.5px; text-transform:uppercase; font-weight:700; color:#D97706; margin-bottom:4px;">Required Skills — Not listed in your profile</div>
+                                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                                    ${skillsGap.missingRequiredSkills.map(s => `<span class="jd-match-pill" style="background:#FEF3C7; color:#B45309; border-color:#FDE68A;" title="Not listed in your profile">+ Add ${escapeHtml(s)}</span>`).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    // Matching Preferred Skills
+                    if (skillsGap.matchingPreferredSkills && skillsGap.matchingPreferredSkills.length > 0) {
+                        pillsHtml += `
+                            <div style="margin-bottom:8px;">
+                                <div style="font-size:11.5px; text-transform:uppercase; font-weight:700; color:#0369A1; margin-bottom:4px;">★ Matching Preferred Skills</div>
+                                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                                    ${skillsGap.matchingPreferredSkills.map(s => `<span class="jd-match-pill" style="background:#E0F2FE; color:#075985; border-color:#BAE6FD;" title="Matched preferred skill">★ ${escapeHtml(s)}</span>`).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    // Unlisted Preferred Skills
+                    if (skillsGap.missingPreferredSkills && skillsGap.missingPreferredSkills.length > 0) {
+                        pillsHtml += `
+                            <div style="margin-bottom:8px;">
+                                <div style="font-size:11.5px; text-transform:uppercase; font-weight:700; color:#64748B; margin-bottom:4px;">Preferred Skills — Not listed in your profile</div>
+                                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                                    ${skillsGap.missingPreferredSkills.map(s => `<span class="jd-match-pill" style="background:#F1F5F9; color:#475569; border-color:#CBD5E1;" title="Not listed in your profile">${escapeHtml(s)}</span>`).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    if (skillsGap.adviceMessage) {
+                        pillsHtml += `
+                            <p style="font-size:11.5px; color:#64748B; margin:8px 0 0 0; line-height:1.4;">${escapeHtml(skillsGap.adviceMessage)}</p>
+                        `;
+                    }
+                }
+                pillsHtml += `</div>`;
             }
+
+            // Profile update link
             pillsHtml += `
-                <button class="jd-match-pill" onclick="window.location.href='/app/user/profile/profile.html'">+ Update Profile</button>
-                <button class="jd-match-pill" onclick="alert('Dimension Breakdown:\\nSkills: ' + Math.round(compat.requiredSkillsScore || 0) + '%\\nExperience: ' + Math.round(compat.experienceScore || 0) + '%\\nSeniority: ' + Math.round(compat.seniorityScore || 0) + '%')">View Breakdown</button>
+                <div style="margin-top:12px; display:flex; gap:8px;">
+                    <button class="jd-match-pill" style="background:#0A66C2; color:#fff; border:none; font-weight:600;" onclick="window.location.href='/app/user/profile/profile.html'">+ Edit Skills in Profile</button>
+                </div>
             `;
             pillsWrap.innerHTML = pillsHtml;
         }

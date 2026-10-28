@@ -41,5 +41,14 @@ public class CompanyJobDto {
     private String contactEmail;
     private Long dynamicFormId;
     private Integer formVersion;
+    private Long version;
     private Map<String, Integer> statusBreakdown;
+    private Long assignedRecruiterId;
+    private String assignedRecruiterName;
+    private Long assignedHiringManagerId;
+    private String assignedHiringManagerName;
+    private LocalDateTime publishedAt;
+    private LocalDateTime expiresAt;
+    private String approvalStatus;
+    private Boolean isExpiringSoon;
 }

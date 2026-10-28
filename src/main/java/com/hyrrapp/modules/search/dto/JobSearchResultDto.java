@@ -16,7 +16,9 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class JobSearchResultDto {
+public class JobSearchResultDto implements java.io.Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private Long id;
     private Long companyId;
@@ -25,6 +27,9 @@ public class JobSearchResultDto {
     private String company;
     private String companyDomain;
     private String location;
+    private Long locationId;
+    private Long categoryId;
+    private String categoryName;
     private String employmentType;
     private String department;
     private String experienceLevel;
@@ -42,6 +47,22 @@ public class JobSearchResultDto {
     @Builder.Default
     private List<String> skillsList = new ArrayList<>();
     
+    private String currency;
+    private String payPeriod;
+    private String compensationType;
+    private Boolean isSalaryNegotiable;
+    private Boolean isSalaryDisclosed;
+    private String requiredSkills;
+    private String preferredSkills;
+    private String requiredQualifications;
+    private String preferredQualifications;
+    private Integer minExperienceYears;
+    private Integer maxExperienceYears;
+    private String experienceRangeFormatted;
+    private String educationRequirement;
+    private String certificationsRequirement;
+    private Boolean hasScreeningQuestions;
+
     private Integer applicantsCount;
     private Integer openingsCount;
     private Boolean requireResume;
@@ -56,6 +77,9 @@ public class JobSearchResultDto {
     private Boolean hasApplied;
     private Boolean easyApply;
     private Boolean earlyApplicant;
+    private Boolean isFeatured;
+    private String promotionTier;
+    private LocalDateTime promotionExpiresAt;
     
     @Builder.Default
     private List<JobBadgeDto> badges = new ArrayList<>();

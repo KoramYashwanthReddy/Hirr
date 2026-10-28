@@ -76,5 +76,36 @@ export const analyticsAdapter = {
         return await httpClient.get('/api/v1/analytics/superadmin/usage/aggregate', {
             params: { page, size, status }
         });
+    },
+
+    /**
+     * Retrieves recruiter and hiring team workload metrics.
+     * Route: GET /api/v1/analytics/recruiters/workload
+     */
+    async getRecruiterWorkload(recruiterId = null, period = '30d', from = null, to = null) {
+        const params = { period };
+        if (recruiterId) params.recruiterId = recruiterId;
+        if (from) params.from = from;
+        if (to) params.to = to;
+        return await httpClient.get('/api/v1/analytics/recruiters/workload', { params });
+    },
+
+    /**
+     * Retrieves individual job performance metrics (views, saves, conversion rates).
+     * Route: GET /api/v1/analytics/recruitment/jobs/{jobId}
+     */
+    async getJobPerformance(jobId) {
+        return await httpClient.get(`/api/v1/analytics/recruitment/jobs/${encodeURIComponent(jobId)}`);
+    },
+
+    /**
+     * Retrieves recruitment overview metrics.
+     * Route: GET /api/v1/analytics/recruitment/overview
+     */
+    async getRecruitmentOverview(period = '30d', from = null, to = null) {
+        const params = { period };
+        if (from) params.from = from;
+        if (to) params.to = to;
+        return await httpClient.get('/api/v1/analytics/recruitment/overview', { params });
     }
 };

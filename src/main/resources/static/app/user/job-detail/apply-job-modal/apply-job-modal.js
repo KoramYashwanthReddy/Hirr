@@ -1,4 +1,5 @@
 import { jobDetailApi } from '../job-detail.api.js';
+import { storage } from '/js/core/storage.js';
 
 let modalOverlay = null;
 let currentJob = null;
@@ -6,6 +7,7 @@ let resumesList = [];
 let formVersion = null;
 let selectedResumeId = null;
 let onCompleteCallback = null;
+let resumeMode = 'SAVED'; // 'SAVED' or 'UPLOAD'
 
 export async function openApplyJobModal(job, onSuccess) {
     currentJob = job;
@@ -28,6 +30,9 @@ export async function openApplyJobModal(job, onSuccess) {
         // Auto-select primary or first resume
         const primary = resumesList.find(r => r.isPrimary || r.primary);
         selectedResumeId = primary ? (primary.id || primary.resumeId) : (resumesList[0]?.id || resumesList[0]?.resumeId || null);
+
+        // If user has no existing resumes, open directly in UPLOAD mode
+        resumeMode = resumesList.length > 0 ? 'SAVED' : 'UPLOAD';
 
         renderForm();
     } catch (err) {
@@ -92,54 +97,21 @@ function renderForm() {
     const dialog = modalOverlay.querySelector('#ajm-dialog-card');
     const fields = formVersion?.fields || [];
 
-    let resumesHtml = '';
-    if (resumesList.length > 0) {
-        resumesHtml = `
-            <div class="ajm-section">
-                <h4 class="ajm-section-title">📄 Select Resume</h4>
-                <p class="ajm-section-desc">Choose which resume to submit with this application.</p>
-                <div class="ajm-resumes-list">
-                    ${resumesList.map(r => {
-                        const id = r.id || r.resumeId;
-                        const isSelected = String(id) === String(selectedResumeId);
-                        const isPrim = r.isPrimary || r.primary;
-                        const name = r.originalFilename || r.fileName || r.name || 'Resume Document';
-                        return `
-                            <label class="ajm-resume-option ${isSelected ? 'selected' : ''}" data-resume-id="${id}">
-                                <div class="ajm-resume-left">
-                                    <input type="radio" name="ajm_selected_resume" value="${id}" class="ajm-resume-radio" ${isSelected ? 'checked' : ''}>
-                                    <div>
-                                        <div class="ajm-resume-name">${escapeHtml(name)}</div>
-                                        <div class="ajm-resume-meta">Uploaded on ${r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'Active'}</div>
-                                    </div>
-                                </div>
-                                ${isPrim ? '<span class="ajm-primary-badge">PRIMARY</span>' : ''}
-                            </label>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
-    } else {
-        resumesHtml = `
-            <div class="ajm-section">
-                <h4 class="ajm-section-title">📄 Resume</h4>
-                <div style="padding: 12px; background: #F1F5F9; border-radius: 8px; font-size: 0.85rem; color: #475569;">
-                    No uploaded resumes found on your profile. Your application will be submitted with your candidate profile details.
-                    <a href="/app/user/profile/profile.html" target="_blank" style="color: #0A66C2; text-decoration: underline; font-weight: 600;">Manage Resumes</a>
-                </div>
-            </div>
-        `;
-    }
+    // Filter out redundant resume question from screening questions since handled in Section 1
+    const screeningFields = fields.filter(f => {
+        const k = (f.fieldKey || f.id || '').toLowerCase();
+        const t = (f.fieldType || '').toUpperCase();
+        return k !== 'resume_doc' && k !== 'resume' && t !== 'FILE_UPLOAD';
+    });
 
     let questionsHtml = '';
-    if (fields.length > 0) {
+    if (screeningFields.length > 0) {
         questionsHtml = `
             <div class="ajm-section">
-                <h4 class="ajm-section-title">📋 Application Questions</h4>
-                <p class="ajm-section-desc">Please complete the screening questions requested by ${escapeHtml(currentJob.company)}.</p>
+                <h4 class="ajm-section-title">📋 Screening Questions</h4>
+                <p class="ajm-section-desc">Please complete the screening questions requested by ${escapeHtml(currentJob.company || 'the employer')}.</p>
                 <div style="display:flex; flex-direction:column; gap:16px;">
-                    ${fields.map(f => renderFieldHtml(f)).join('')}
+                    ${screeningFields.map(f => renderFieldHtml(f)).join('')}
                 </div>
             </div>
         `;
@@ -155,7 +127,36 @@ function renderForm() {
         </div>
         <div class="ajm-body">
             <div class="ajm-error-box" id="ajm-error-box"></div>
-            ${resumesHtml}
+
+            <!-- Two-Option Resume Section (Primary/Saved vs Upload) -->
+            <div class="ajm-section">
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <h4 class="ajm-section-title">📄 Resume <span class="ajm-req-star">*</span></h4>
+                    <span style="font-size: 0.75rem; color: #64748B;">PDF, DOC, DOCX up to 10MB</span>
+                </div>
+                <p class="ajm-section-desc">Choose your saved primary resume or upload a new one for this application.</p>
+
+                <!-- Mode Switcher Tabs -->
+                <div class="ajm-resume-tabs">
+                    <button type="button" class="ajm-tab-btn ${resumeMode === 'SAVED' ? 'active' : ''}" id="ajm-tab-saved">
+                        <span>⭐ Primary / Saved Resume</span> ${resumesList.length > 0 ? `(${resumesList.length})` : ''}
+                    </button>
+                    <button type="button" class="ajm-tab-btn ${resumeMode === 'UPLOAD' ? 'active' : ''}" id="ajm-tab-upload">
+                        <span>📤 Upload New Resume</span>
+                    </button>
+                </div>
+
+                <!-- Pane 1: Saved / Primary Resumes -->
+                <div id="ajm-pane-saved" style="${resumeMode === 'SAVED' ? '' : 'display:none;'}">
+                    ${renderSavedResumesList()}
+                </div>
+
+                <!-- Pane 2: Upload New Resume Dropzone -->
+                <div id="ajm-pane-upload" style="${resumeMode === 'UPLOAD' ? '' : 'display:none;'}">
+                    ${renderUploadDropzone()}
+                </div>
+            </div>
+
             ${questionsHtml}
         </div>
         <div class="ajm-footer">
@@ -164,23 +165,217 @@ function renderForm() {
         </div>
     `;
 
-    // Event listeners
+    // Bind Core Dialog Actions
     dialog.querySelector('#ajm-btn-close')?.addEventListener('click', closeApplyModal);
     dialog.querySelector('#ajm-btn-cancel')?.addEventListener('click', closeApplyModal);
+    dialog.querySelector('#ajm-btn-submit')?.addEventListener('click', handleSubmit);
 
+    // Bind Tab Switching
+    const tabSaved = dialog.querySelector('#ajm-tab-saved');
+    const tabUpload = dialog.querySelector('#ajm-tab-upload');
+    const paneSaved = dialog.querySelector('#ajm-pane-saved');
+    const paneUpload = dialog.querySelector('#ajm-pane-upload');
+
+    tabSaved?.addEventListener('click', () => {
+        resumeMode = 'SAVED';
+        tabSaved.classList.add('active');
+        tabUpload.classList.remove('active');
+        paneSaved.style.display = '';
+        paneUpload.style.display = 'none';
+
+        if (!selectedResumeId && resumesList.length > 0) {
+            const prim = resumesList.find(r => r.isPrimary || r.primary) || resumesList[0];
+            selectedResumeId = prim.id || prim.resumeId;
+            renderForm();
+        }
+    });
+
+    tabUpload?.addEventListener('click', () => {
+        resumeMode = 'UPLOAD';
+        tabUpload.classList.add('active');
+        tabSaved.classList.remove('active');
+        paneUpload.style.display = '';
+        paneSaved.style.display = 'none';
+    });
+
+    dialog.querySelector('#ajm-btn-switch-upload')?.addEventListener('click', () => {
+        tabUpload?.click();
+    });
+
+    // Bind Saved Resumes Selection
     dialog.querySelectorAll('.ajm-resume-option').forEach(el => {
-        el.addEventListener('click', (e) => {
+        el.addEventListener('click', () => {
             const rad = el.querySelector('input[type="radio"]');
             if (rad) {
                 rad.checked = true;
                 selectedResumeId = rad.value;
                 dialog.querySelectorAll('.ajm-resume-option').forEach(o => o.classList.remove('selected'));
                 el.classList.add('selected');
+                const errorBox = dialog.querySelector('#ajm-error-box');
+                if (errorBox) errorBox.classList.remove('active');
             }
         });
     });
 
-    dialog.querySelector('#ajm-btn-submit')?.addEventListener('click', handleSubmit);
+    // Bind Dropzone & File Upload
+    const dropzone = dialog.querySelector('#ajm-dropzone-box');
+    const fileInput = dialog.querySelector('#ajm-resume-file-input');
+    const spinner = dialog.querySelector('#ajm-upload-spinner');
+    const dropzonePrompt = dialog.querySelector('#ajm-dropzone-prompt');
+    const errorBox = dialog.querySelector('#ajm-error-box');
+
+    if (dropzone && fileInput) {
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer?.files?.length > 0) {
+                uploadSelectedFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files?.length > 0) {
+                uploadSelectedFile(fileInput.files[0]);
+            }
+        });
+    }
+
+    dialog.querySelector('#ajm-btn-replace-upload')?.addEventListener('click', () => {
+        resumesList.forEach(r => delete r._justUploaded);
+        renderForm();
+    });
+
+    async function uploadSelectedFile(file) {
+        if (!file) return;
+        const validExtensions = ['.pdf', '.doc', '.docx'];
+        const fileName = file.name.toLowerCase();
+        if (!validExtensions.some(ext => fileName.endsWith(ext))) {
+            showFieldError(errorBox, 'Unsupported file format. Please upload a PDF or Word document (.pdf, .doc, .docx).');
+            return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+            showFieldError(errorBox, 'File size exceeds 10MB limit. Please upload a smaller document.');
+            return;
+        }
+
+        const makePrimaryCheck = dialog.querySelector('#ajm-make-primary-check');
+        const isPrimary = makePrimaryCheck ? makePrimaryCheck.checked : (resumesList.length === 0);
+
+        if (dropzonePrompt) dropzonePrompt.style.display = 'none';
+        if (spinner) spinner.style.display = 'flex';
+        errorBox.classList.remove('active');
+        errorBox.textContent = '';
+
+        try {
+            const uploaded = await jobDetailApi.uploadResume(file, 'Uploaded for ' + (currentJob.title || 'application'), isPrimary);
+            const newId = uploaded.id || uploaded.resumeId;
+
+            const resumeItem = {
+                id: newId,
+                resumeId: newId,
+                originalFilename: uploaded.originalFilename || file.name,
+                fileName: uploaded.originalFilename || file.name,
+                isPrimary: isPrimary || uploaded.isPrimary,
+                primary: isPrimary || uploaded.isPrimary,
+                createdAt: new Date().toISOString(),
+                _justUploaded: true
+            };
+
+            if (isPrimary) {
+                resumesList.forEach(r => { r.isPrimary = false; r.primary = false; });
+            }
+
+            resumesList.unshift(resumeItem);
+            selectedResumeId = newId;
+
+            renderForm();
+        } catch (err) {
+            if (spinner) spinner.style.display = 'none';
+            if (dropzonePrompt) dropzonePrompt.style.display = '';
+            showFieldError(errorBox, err.message || 'Failed to upload resume. Please try again.');
+        }
+    }
+}
+
+function renderSavedResumesList() {
+    if (resumesList.length === 0) {
+        return `
+            <div style="padding: 20px; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.9rem; color: #475569; font-weight: 500;">No saved resumes found on your profile.</div>
+                <div style="font-size: 0.8rem; color: #64748B; margin-top: 4px;">Upload a resume directly below to proceed with your application.</div>
+                <button type="button" id="ajm-btn-switch-upload" class="ajm-btn ajm-btn-primary" style="margin-top: 12px; padding: 6px 16px; font-size: 0.85rem;">
+                    Upload Resume
+                </button>
+            </div>
+        `;
+    }
+
+    return `
+        <div class="ajm-resumes-list">
+            ${resumesList.map(r => {
+                const id = r.id || r.resumeId;
+                const isSelected = String(id) === String(selectedResumeId);
+                const isPrim = r.isPrimary || r.primary;
+                const name = r.originalFilename || r.fileName || r.name || 'Resume Document';
+                return `
+                    <label class="ajm-resume-option ${isSelected ? 'selected' : ''}" data-resume-id="${id}">
+                        <div class="ajm-resume-left">
+                            <input type="radio" name="ajm_selected_resume" value="${id}" class="ajm-resume-radio" ${isSelected ? 'checked' : ''}>
+                            <div>
+                                <div class="ajm-resume-name">${escapeHtml(name)}</div>
+                                <div class="ajm-resume-meta">Uploaded on ${r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'Active'}</div>
+                            </div>
+                        </div>
+                        ${isPrim ? '<span class="ajm-primary-badge">PRIMARY</span>' : ''}
+                    </label>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+function renderUploadDropzone() {
+    const freshlyUploaded = resumesList.find(r => String(r.id || r.resumeId) === String(selectedResumeId) && r._justUploaded);
+    if (freshlyUploaded) {
+        const name = freshlyUploaded.originalFilename || freshlyUploaded.fileName || 'Resume Document';
+        return `
+            <div class="ajm-uploaded-card">
+                <div class="ajm-uploaded-left">
+                    <span class="ajm-uploaded-icon">✅</span>
+                    <div>
+                        <div class="ajm-uploaded-name">${escapeHtml(name)}</div>
+                        <div class="ajm-uploaded-meta">Uploaded & selected for this application</div>
+                    </div>
+                </div>
+                <button type="button" class="ajm-uploaded-btn-change" id="ajm-btn-replace-upload">Upload Another</button>
+            </div>
+        `;
+    }
+
+    return `
+        <div class="ajm-dropzone" id="ajm-dropzone-box">
+            <input type="file" id="ajm-resume-file-input" accept=".pdf,.doc,.docx" style="display:none;">
+            <div id="ajm-dropzone-prompt" style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                <div class="ajm-dropzone-icon">📄</div>
+                <div class="ajm-dropzone-title"><strong>Click to upload</strong> or drag and drop your resume</div>
+                <div class="ajm-dropzone-sub">PDF or Word document (max 10MB)</div>
+            </div>
+            <div id="ajm-upload-spinner" style="display:none;" class="ajm-uploading-state">
+                <span>⏳ Uploading resume to your profile...</span>
+            </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:0.85rem; color:#475569; cursor:pointer;">
+            <input type="checkbox" id="ajm-make-primary-check" ${resumesList.length === 0 ? 'checked' : ''}>
+            <span>Set as my primary profile resume</span>
+        </label>
+    `;
 }
 
 function renderFieldHtml(field) {
@@ -215,7 +410,8 @@ function renderFieldHtml(field) {
         `;
     }
 
-    if (type === 'SELECT' && Array.isArray(field.options)) {
+    const isChoice = type === 'SELECT' || type === 'SINGLE_CHOICE' || type === 'DROPDOWN';
+    if (isChoice && Array.isArray(field.options) && field.options.length > 0) {
         return `
             <div class="ajm-field-group">
                 <label class="ajm-field-label" for="field-${key}">${label} ${reqBadge}</label>
@@ -228,11 +424,22 @@ function renderFieldHtml(field) {
         `;
     }
 
+    // Pre-fill profile defaults
+    const currentUser = storage.getUser() || {};
+    let defaultVal = '';
+    if (key === 'candidate_email' || type === 'EMAIL') {
+        defaultVal = currentUser.email || '';
+    } else if (key === 'full_name') {
+        defaultVal = currentUser.fullName || currentUser.name || '';
+    } else if (key === 'candidate_phone') {
+        defaultVal = currentUser.phone || '';
+    }
+
     const inputType = type === 'NUMBER' ? 'number' : (type === 'EMAIL' ? 'email' : 'text');
     return `
         <div class="ajm-field-group">
             <label class="ajm-field-label" for="field-${key}">${label} ${reqBadge}</label>
-            <input type="${inputType}" id="field-${key}" name="${key}" class="ajm-input" placeholder="${placeholder}" ${isReq ? 'data-required="true"' : ''}>
+            <input type="${inputType}" id="field-${key}" name="${key}" value="${escapeHtml(defaultVal)}" class="ajm-input" placeholder="${placeholder}" ${isReq ? 'data-required="true"' : ''}>
             ${help}
         </div>
     `;
@@ -246,12 +453,30 @@ async function handleSubmit() {
     errorBox.classList.remove('active');
     errorBox.textContent = '';
 
-    // Validate answers
+    // Verify resume selection
+    if (!selectedResumeId) {
+        showFieldError(errorBox, 'A resume is required to apply for this job. Please upload or select a primary resume.');
+        const tabUpload = dialog.querySelector('#ajm-tab-upload');
+        tabUpload?.click();
+        return;
+    }
+
+    // Validate screening answers
     const answers = {};
     const fields = formVersion?.fields || [];
+    const currentUser = storage.getUser() || {};
 
     for (const field of fields) {
         const key = field.fieldKey || field.id;
+        const k = (key || '').toLowerCase();
+        const t = (field.fieldType || '').toUpperCase();
+
+        // If resume question, auto-bind the selected resume
+        if (k === 'resume_doc' || k === 'resume' || t === 'FILE_UPLOAD') {
+            answers[key] = String(selectedResumeId);
+            continue;
+        }
+
         const el = dialog.querySelector(`[name="${key}"]`);
         if (!el) continue;
 
@@ -265,26 +490,40 @@ async function handleSubmit() {
         } else {
             val = el.value?.trim() || '';
             if (field.required && !val) {
-                showFieldError(errorBox, `Please fill in required field: ${field.label || key}`);
-                el.focus();
-                return;
+                // If standard field and missing, fallback to current user profile if available
+                if (key === 'candidate_email' && currentUser.email) {
+                    val = currentUser.email;
+                } else if (key === 'full_name' && (currentUser.fullName || currentUser.name)) {
+                    val = currentUser.fullName || currentUser.name;
+                } else {
+                    showFieldError(errorBox, `Please fill in required field: ${field.label || key}`);
+                    el.focus();
+                    return;
+                }
             }
         }
         answers[key] = val;
     }
 
+    // Ensure resume_doc is present
+    answers['resume_doc'] = String(selectedResumeId);
+
     // Submit payload
     const payload = {
-        resumeId: selectedResumeId ? String(selectedResumeId) : null,
+        resumeId: String(selectedResumeId),
+        resumeDocumentId: Number(selectedResumeId),
         formVersionId: formVersion?.id || null,
-        answers: Object.keys(answers).length > 0 ? answers : null
+        answers: answers,
+        formAnswers: answers
     };
+
+    const idempotencyKey = 'app-' + currentJob.id + '-' + selectedResumeId + '-' + Date.now();
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submitting...';
 
     try {
-        const result = await jobDetailApi.applyForJob(currentJob.id, payload);
+        const result = await jobDetailApi.applyForJob(currentJob.id, payload, idempotencyKey);
         renderSuccess(result);
         if (onCompleteCallback) {
             onCompleteCallback(result);
@@ -310,7 +549,7 @@ function renderSuccess(result) {
         <div class="ajm-header">
             <div>
                 <h3 class="ajm-header-title">Application Submitted</h3>
-                <p class="ajm-header-subtitle">${escapeHtml(currentJob.company)}</p>
+                <p class="ajm-header-subtitle">${escapeHtml(currentJob.company || 'Application Submitted')}</p>
             </div>
             <button class="ajm-close-btn" id="ajm-btn-close">&times;</button>
         </div>

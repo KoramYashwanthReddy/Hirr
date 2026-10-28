@@ -28,9 +28,21 @@ public interface CalendarRepository extends JpaRepository<Calendar, Long>, JpaSp
 
     List<Calendar> findByCompanyId(Long companyId);
 
-    Optional<Calendar> findByOwnerUserIdAndIsPrimaryTrue(Long userId);
+    List<Calendar> findAllByOwnerUserIdAndIsPrimaryTrue(Long userId);
 
-    Optional<Calendar> findByCompanyIdAndIsPrimaryTrue(Long companyId);
+    List<Calendar> findAllByCompanyIdAndIsPrimaryTrue(Long companyId);
+
+    Optional<Calendar> findFirstByOwnerUserIdAndIsPrimaryTrueOrderByIdAsc(Long userId);
+
+    default Optional<Calendar> findByOwnerUserIdAndIsPrimaryTrue(Long userId) {
+        return findFirstByOwnerUserIdAndIsPrimaryTrueOrderByIdAsc(userId);
+    }
+
+    Optional<Calendar> findFirstByCompanyIdAndIsPrimaryTrueOrderByIdAsc(Long companyId);
+
+    default Optional<Calendar> findByCompanyIdAndIsPrimaryTrue(Long companyId) {
+        return findFirstByCompanyIdAndIsPrimaryTrueOrderByIdAsc(companyId);
+    }
 
     List<Calendar> findByOwnerUserIdAndScope(Long userId, CalendarScope scope);
 

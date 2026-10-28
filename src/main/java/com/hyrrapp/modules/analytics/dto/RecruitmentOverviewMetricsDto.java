@@ -40,5 +40,18 @@ public class RecruitmentOverviewMetricsDto {
     @Builder.Default
     private Double averageTimeToHireDays = 0.0;
 
+    private long pausedJobs;
+    private long expiredJobs;
+    private long totalJobViews;
+    private long totalJobSaves;
+
+    private Long previousPeriodApplications;
+    @Builder.Default
+    private BigDecimal applicationsGrowthRate = BigDecimal.ZERO;
+
+    private Long previousPeriodHires;
+    @Builder.Default
+    private BigDecimal hiresGrowthRate = BigDecimal.ZERO;
+
     private String periodLabel;
 }

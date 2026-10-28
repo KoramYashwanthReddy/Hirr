@@ -25,4 +25,8 @@ public class CalendarPermissionDto {
     private String grantedByName;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    public CalendarAccessLevel getAccessLevel() {
+        return permissionLevel;
+    }
 }

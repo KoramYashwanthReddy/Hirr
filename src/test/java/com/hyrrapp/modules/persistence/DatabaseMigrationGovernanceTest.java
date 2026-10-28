@@ -75,11 +75,11 @@ public class DatabaseMigrationGovernanceTest {
         // Sort versions
         versionList.sort(Comparator.comparingInt(MigrationVersion::major).thenComparingInt(MigrationVersion::minor));
 
-        // Verify starting bound (V19.1) and current bound (V74.1)
+        // Verify starting bound (V19.1) and current bound (V80.1)
         assertEquals(19, versionList.get(0).major(), "Expected migration sequence to begin at V19");
         assertEquals(1, versionList.get(0).minor(), "Expected first migration to be V19_1");
-        assertEquals(74, versionList.get(versionList.size() - 1).major(), "Expected latest migration to be V74");
-        assertEquals(1, versionList.get(versionList.size() - 1).minor(), "Expected latest migration to be V74_1");
+        assertEquals(86, versionList.get(versionList.size() - 1).major(), "Expected latest migration to be V86");
+        assertEquals(1, versionList.get(versionList.size() - 1).minor(), "Expected latest migration to be V86_1");
     }
 
     @Test

@@ -135,6 +135,9 @@ CREATE TABLE IF NOT EXISTS notifications (
 )^^^
 
 ALTER TABLE notifications ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(255)^^^
+ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_related_resource_type_check^^^
+ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_type_check^^^
+ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_status_check^^^
 
 CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications (user_id)^^^
 CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications (user_id, created_at DESC)^^^
@@ -817,6 +820,8 @@ CREATE INDEX IF NOT EXISTS idx_audit_category ON super_admin_audit_logs (categor
 CREATE INDEX IF NOT EXISTS idx_audit_severity ON super_admin_audit_logs (severity)^^^
 CREATE INDEX IF NOT EXISTS idx_audit_tenant_id ON super_admin_audit_logs (tenant_id)^^^
 CREATE INDEX IF NOT EXISTS idx_audit_correlation_id ON super_admin_audit_logs (correlation_id)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_target_id ON super_admin_audit_logs (target_id)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_target_tenant ON super_admin_audit_logs (target_id, tenant_id)^^^
 
 -- 24. USER PROFILES TABLE (Basic Profile Foundation)
 CREATE TABLE IF NOT EXISTS user_profiles (
@@ -5158,6 +5163,7 @@ CREATE TABLE IF NOT EXISTS job_postings (
 ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 0^^^
 ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS dynamic_form_id BIGINT^^^
 ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS form_version INT^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS external_apply_url VARCHAR(1000)^^^
 
 CREATE INDEX IF NOT EXISTS idx_job_postings_company_id ON job_postings (company_id)^^^
 CREATE INDEX IF NOT EXISTS idx_job_postings_status ON job_postings (status)^^^
@@ -8783,4 +8789,1082 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_migration_ledger_id ON migration_ledger_re
 CREATE INDEX IF NOT EXISTS idx_migration_ledger_status ON migration_ledger_records (status)^^^
 CREATE INDEX IF NOT EXISTS idx_migration_ledger_source_target ON migration_ledger_records (source_domain, target_domain)^^^
 CREATE INDEX IF NOT EXISTS idx_migration_ledger_table ON migration_ledger_records (table_name)^^^
+
+-- ============================================================
+-- MODULE 03: CANONICAL JOBS DOMAIN ENRICHMENT & INTEGRITY
+-- ============================================================
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS user_id BIGINT^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS published_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE job_postings ALTER COLUMN company DROP NOT NULL^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_user_id ON job_postings (user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_published_at ON job_postings (published_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_expires_at ON job_postings (expires_at)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_status_published ON job_postings (status, published_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_user_status ON job_postings (user_id, status)^^^
+
+CREATE TABLE IF NOT EXISTS job_stars (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    job_id BIGINT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_job_stars_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_stars_job FOREIGN KEY (job_id) REFERENCES job_postings(id) ON DELETE CASCADE,
+    CONSTRAINT uq_job_stars_user_job UNIQUE (user_id, job_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_stars_user_created ON job_stars (user_id, created_at DESC)^^^
+CREATE INDEX IF NOT EXISTS idx_job_stars_job_id ON job_stars (job_id)^^^
+
+CREATE TABLE IF NOT EXISTS job_posting_quotas (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT,
+    company_id BIGINT,
+    account_type VARCHAR(30) NOT NULL DEFAULT 'INDIVIDUAL',
+    plan_tier VARCHAR(50) NOT NULL DEFAULT 'FREE',
+    billing_period_start TIMESTAMP WITHOUT TIME ZONE,
+    billing_period_end TIMESTAMP WITHOUT TIME ZONE,
+    total_posts_allocated INT NOT NULL DEFAULT 1,
+    posts_consumed INT NOT NULL DEFAULT 0,
+    max_active_jobs INT NOT NULL DEFAULT 1,
+    active_jobs_count INT NOT NULL DEFAULT 0,
+    listing_duration_days INT NOT NULL DEFAULT 30,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_job_posting_quotas_user_period UNIQUE (user_id, billing_period_start),
+    CONSTRAINT fk_job_posting_quotas_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_posting_quotas_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_posting_quotas_user ON job_posting_quotas (user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_posting_quotas_company ON job_posting_quotas (company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_posting_quotas_period ON job_posting_quotas (billing_period_start, billing_period_end)^^^
+
+-- ============================================================
+-- MODULE 07: JOB LIFECYCLE, SCHEDULING, APPROVAL & EXPIRATION
+-- ============================================================
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS scheduled_publish_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS closed_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS close_reason VARCHAR(255)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS paused_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS approval_status VARCHAR(50) DEFAULT 'APPROVED'^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS approval_notes VARCHAR(1000)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS approved_by VARCHAR(255)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS approved_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_scheduled ON job_postings (status, scheduled_publish_at)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_approval_status ON job_postings (approval_status)^^^
+
+-- ============================================================
+-- MODULE 13: HIRING MANAGER REQUISITIONS & APPROVAL WORKFLOW
+-- ============================================================
+CREATE TABLE IF NOT EXISTS job_requisitions (
+    id BIGSERIAL PRIMARY KEY,
+    requisition_number VARCHAR(50) NOT NULL,
+    company_id BIGINT NOT NULL,
+    company_name VARCHAR(255),
+    department VARCHAR(100),
+    hiring_manager_id BIGINT NOT NULL,
+    hiring_manager_name VARCHAR(100),
+    hiring_manager_email VARCHAR(100),
+    title VARCHAR(255) NOT NULL,
+    justification TEXT,
+    employment_type VARCHAR(50),
+    work_arrangement VARCHAR(50),
+    location VARCHAR(255),
+    openings_count INT NOT NULL DEFAULT 1,
+    experience_level VARCHAR(50),
+    salary_range VARCHAR(100),
+    required_skills TEXT,
+    preferred_qualifications TEXT,
+    target_hiring_date DATE,
+    priority VARCHAR(30) NOT NULL DEFAULT 'MEDIUM',
+    status VARCHAR(50) NOT NULL DEFAULT 'DRAFT',
+    approval_policy VARCHAR(50) DEFAULT 'STANDARD',
+    job_posting_id BIGINT,
+    assigned_recruiter_id BIGINT,
+    assigned_recruiter_name VARCHAR(255),
+    reviewer_id BIGINT,
+    reviewer_name VARCHAR(255),
+    reviewer_notes TEXT,
+    changes_feedback TEXT,
+    submitted_at TIMESTAMP WITHOUT TIME ZONE,
+    decision_at TIMESTAMP WITHOUT TIME ZONE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uq_job_requisition_number UNIQUE (requisition_number),
+    CONSTRAINT fk_job_requisitions_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_requisitions_hm FOREIGN KEY (hiring_manager_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_requisitions_company ON job_requisitions (company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_requisitions_hm ON job_requisitions (hiring_manager_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_requisitions_status ON job_requisitions (status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_requisitions_company_status ON job_requisitions (company_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_requisitions_job_posting ON job_requisitions (job_posting_id)^^^
+
+CREATE TABLE IF NOT EXISTS job_requisition_audits (
+    id BIGSERIAL PRIMARY KEY,
+    requisition_id BIGINT NOT NULL,
+    requisition_number VARCHAR(50),
+    company_id BIGINT NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    previous_status VARCHAR(50),
+    new_status VARCHAR(50),
+    actor_id BIGINT,
+    actor_name VARCHAR(100),
+    actor_email VARCHAR(100),
+    actor_role VARCHAR(50),
+    notes TEXT,
+    timestamp TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_requisition_audits_req FOREIGN KEY (requisition_id) REFERENCES job_requisitions(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_requisition_audits_req ON job_requisition_audits (requisition_id)^^^
+CREATE INDEX IF NOT EXISTS idx_requisition_audits_company ON job_requisition_audits (company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_requisition_audits_timestamp ON job_requisition_audits (requisition_id, timestamp DESC)^^^
+
+-- -----------------------------------------------------------------------------
+-- MODULE 14: INTERVIEWER JOB ACCESS & HIRING COLLABORATION
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS interview_evaluation_drafts (
+    id BIGSERIAL PRIMARY KEY,
+    interview_id BIGINT NOT NULL,
+    interviewer_id BIGINT NOT NULL,
+    draft_data_json TEXT NOT NULL,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_interview_eval_draft_interview FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE CASCADE,
+    CONSTRAINT fk_interview_eval_draft_interviewer FOREIGN KEY (interviewer_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uk_interview_eval_draft UNIQUE (interview_id, interviewer_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_eval_draft_interview ON interview_evaluation_drafts (interview_id)^^^
+CREATE INDEX IF NOT EXISTS idx_interview_eval_draft_interviewer ON interview_evaluation_drafts (interviewer_id)^^^
+
+CREATE TABLE IF NOT EXISTS interview_notes (
+    id BIGSERIAL PRIMARY KEY,
+    interview_id BIGINT NOT NULL,
+    author_id BIGINT NOT NULL,
+    author_name VARCHAR(150),
+    note_text VARCHAR(2000) NOT NULL,
+    is_private BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_interview_notes_interview FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE CASCADE,
+    CONSTRAINT fk_interview_notes_author FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_interview_notes_interview ON interview_notes (interview_id)^^^
+CREATE INDEX IF NOT EXISTS idx_interview_notes_author ON interview_notes (author_id)^^^
+
+-- -----------------------------------------------------------------------------
+-- MODULE 17: SUBSCRIPTION ENTITLEMENTS, POSTING QUOTAS & USAGE METERING
+-- -----------------------------------------------------------------------------
+CREATE UNIQUE INDEX IF NOT EXISTS uq_job_posting_quotas_company_period
+    ON job_posting_quotas (company_id, billing_period_start)
+    WHERE company_id IS NOT NULL^^^
+
+CREATE TABLE IF NOT EXISTS job_quota_usage_ledger (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT,
+    company_id BIGINT,
+    job_id BIGINT,
+    account_type VARCHAR(30) NOT NULL DEFAULT 'INDIVIDUAL',
+    plan_tier VARCHAR(50) NOT NULL DEFAULT 'FREE',
+    operation_type VARCHAR(50) NOT NULL,
+    credit_delta INT NOT NULL DEFAULT 0,
+    posts_consumed_after INT NOT NULL DEFAULT 0,
+    active_jobs_after INT NOT NULL DEFAULT 0,
+    billing_period_start TIMESTAMP WITHOUT TIME ZONE,
+    billing_period_end TIMESTAMP WITHOUT TIME ZONE,
+    idempotency_key VARCHAR(128),
+    actor_username VARCHAR(150),
+    workflow VARCHAR(100),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_job_quota_usage_ledger_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_quota_usage_ledger_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_quota_ledger_user_period ON job_quota_usage_ledger (user_id, billing_period_start)^^^
+CREATE INDEX IF NOT EXISTS idx_job_quota_ledger_company_period ON job_quota_usage_ledger (company_id, billing_period_start)^^^
+CREATE INDEX IF NOT EXISTS idx_job_quota_ledger_job_id ON job_quota_usage_ledger (job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_quota_ledger_idempotency ON job_quota_usage_ledger (idempotency_key)^^^
+CREATE INDEX IF NOT EXISTS idx_job_quota_ledger_created ON job_quota_usage_ledger (created_at DESC)^^^
+
+-- -----------------------------------------------------------------------------
+-- MODULE 18: PREMIUM/PRO JOB FEATURES, FEATURED LISTINGS & PROMOTION CONTROLS
+-- -----------------------------------------------------------------------------
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS is_featured BOOLEAN NOT NULL DEFAULT FALSE^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS promotion_tier VARCHAR(50)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS promotion_expires_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_featured_discovery
+    ON job_postings (is_featured, status, approval_status)
+    WHERE is_featured = TRUE^^^
+
+CREATE TABLE IF NOT EXISTS job_promotions (
+    id BIGSERIAL PRIMARY KEY,
+    job_id BIGINT NOT NULL,
+    account_type VARCHAR(30) NOT NULL DEFAULT 'INDIVIDUAL',
+    user_id BIGINT,
+    company_id BIGINT,
+    promotion_tier VARCHAR(50) NOT NULL DEFAULT 'FEATURED',
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+    scheduled_start_at TIMESTAMP WITHOUT TIME ZONE,
+    activated_at TIMESTAMP WITHOUT TIME ZONE,
+    expires_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+    cancelled_at TIMESTAMP WITHOUT TIME ZONE,
+    cancelled_by VARCHAR(150),
+    cancel_reason VARCHAR(500),
+    impressions_count INT NOT NULL DEFAULT 0,
+    clicks_count INT NOT NULL DEFAULT 0,
+    applications_count INT NOT NULL DEFAULT 0,
+    idempotency_key VARCHAR(128),
+    created_by VARCHAR(150),
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_job_promotions_job FOREIGN KEY (job_id) REFERENCES job_postings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_promotions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_promotions_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_promotions_job_status ON job_promotions (job_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_promotions_user_status ON job_promotions (user_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_promotions_company_status ON job_promotions (company_id, status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_promotions_active_expires ON job_promotions (status, expires_at)^^^
+CREATE INDEX IF NOT EXISTS idx_job_promotions_scheduled_start ON job_promotions (status, scheduled_start_at)^^^
+CREATE INDEX IF NOT EXISTS idx_job_promotions_idempotency ON job_promotions (idempotency_key)^^^
+
+-- -----------------------------------------------------------------------------
+-- MODULE 23: STARRED JOBS, JOB COLLECTIONS, FEEDBACK & JOB ALERTS
+-- -----------------------------------------------------------------------------
+
+-- 1. Job Collections & Collection Items
+CREATE TABLE IF NOT EXISTS job_collections (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    description VARCHAR(500),
+    color VARCHAR(30) DEFAULT '#2563eb',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_job_collections_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT uq_job_collections_user_name UNIQUE (user_id, name)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_collections_user ON job_collections (user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_collections_created ON job_collections (created_at DESC)^^^
+
+CREATE TABLE IF NOT EXISTS job_collection_items (
+    id BIGSERIAL PRIMARY KEY,
+    collection_id BIGINT NOT NULL,
+    job_id BIGINT NOT NULL,
+    added_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_job_collection_items_collection FOREIGN KEY (collection_id) REFERENCES job_collections(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_collection_items_job FOREIGN KEY (job_id) REFERENCES job_postings(id) ON DELETE CASCADE,
+    CONSTRAINT uq_job_collection_items_collection_job UNIQUE (collection_id, job_id)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_collection_items_collection ON job_collection_items (collection_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_collection_items_job ON job_collection_items (job_id)^^^
+
+-- 2. Structured Job Feedback & Reporting
+CREATE TABLE IF NOT EXISTS job_feedbacks (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    job_id BIGINT NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    message VARCHAR(2000),
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_job_feedbacks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_feedbacks_job FOREIGN KEY (job_id) REFERENCES job_postings(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_feedbacks_user ON job_feedbacks (user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_feedbacks_job ON job_feedbacks (job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_feedbacks_status ON job_feedbacks (status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_feedbacks_category ON job_feedbacks (category)^^^
+
+-- 3. Job Alert Criteria Alterations & Delivery Deduplication
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS query VARCHAR(255)^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS department VARCHAR(100)^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS workplace VARCHAR(50)^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS employment_type VARCHAR(50)^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS experience_level VARCHAR(50)^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS salary_min INT^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS salary_max INT^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS currency VARCHAR(10) DEFAULT 'INR'^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS skills VARCHAR(500)^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS last_evaluated_at TIMESTAMP WITHOUT TIME ZONE^^^
+ALTER TABLE job_alerts ADD COLUMN IF NOT EXISTS last_notified_at TIMESTAMP WITHOUT TIME ZONE^^^
+
+CREATE TABLE IF NOT EXISTS job_alert_deliveries (
+    id BIGSERIAL PRIMARY KEY,
+    alert_id BIGINT NOT NULL,
+    job_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    idempotency_key VARCHAR(255) NOT NULL UNIQUE,
+    delivered_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_job_alert_deliveries_alert FOREIGN KEY (alert_id) REFERENCES job_alerts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_alert_deliveries_job FOREIGN KEY (job_id) REFERENCES job_postings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_job_alert_deliveries_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_alert ON job_alert_deliveries (alert_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_job ON job_alert_deliveries (job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_user ON job_alert_deliveries (user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_idempotency ON job_alert_deliveries (idempotency_key)^^^
+
+-- ==============================================================================
+-- MODULE 09: INDIVIDUAL JOB POSTER VERIFICATION & ELIGIBILITY LIFECYCLE
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS individual_poster_verifications (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'NOT_REQUESTED',
+    professional_title VARCHAR(150),
+    organization_or_business_name VARCHAR(150),
+    website_url VARCHAR(255),
+    linkedin_url VARCHAR(255),
+    verification_method VARCHAR(50),
+    work_email VARCHAR(150),
+    work_email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    identity_proof_reference VARCHAR(255),
+    submission_notes VARCHAR(2000),
+    rejection_reason VARCHAR(2000),
+    admin_notes VARCHAR(2000),
+    submitted_at TIMESTAMP WITHOUT TIME ZONE,
+    reviewed_by_user_id BIGINT,
+    reviewed_at TIMESTAMP WITHOUT TIME ZONE,
+    expires_at TIMESTAMP WITHOUT TIME ZONE,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+    CONSTRAINT uk_individual_poster_verifications_user UNIQUE (user_id),
+    CONSTRAINT fk_individual_poster_verifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_individual_poster_verifications_status ON individual_poster_verifications(status)^^^
+CREATE INDEX IF NOT EXISTS idx_individual_poster_verifications_user_id ON individual_poster_verifications(user_id)^^^
+
+-- ==============================================================================
+-- MODULE 11: COMPANY OWNER JOB WORKSPACE ASSIGNMENTS
+-- ==============================================================================
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS assigned_recruiter_id BIGINT^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS assigned_recruiter_name VARCHAR(255)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS assigned_hiring_manager_id BIGINT^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS assigned_hiring_manager_name VARCHAR(255)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_assigned_recruiter ON job_postings (assigned_recruiter_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_assigned_hm ON job_postings (assigned_hiring_manager_id)^^^
+
+-- ==============================================================================
+-- MODULE 19: STRUCTURED JOB CONTENT, COMPENSATION & SCREENING QUESTIONS
+-- ==============================================================================
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS salary_min NUMERIC(15, 2)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS salary_max NUMERIC(15, 2)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS currency VARCHAR(10) DEFAULT 'INR'^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS pay_period VARCHAR(30) DEFAULT 'ANNUAL'^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS compensation_type VARCHAR(30) DEFAULT 'RANGE'^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS is_salary_negotiable BOOLEAN DEFAULT FALSE^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS is_salary_disclosed BOOLEAN DEFAULT TRUE^^^
+
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS required_skills VARCHAR(2000)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS preferred_skills VARCHAR(2000)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS required_qualifications VARCHAR(3000)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS preferred_qualifications VARCHAR(3000)^^^
+
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS min_experience_years INT^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS max_experience_years INT^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS education_requirement VARCHAR(150)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS certifications_requirement VARCHAR(500)^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS work_mode VARCHAR(50) DEFAULT 'On-site'^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS has_screening_questions BOOLEAN DEFAULT FALSE^^^
+
+UPDATE job_postings 
+SET work_mode = CASE 
+    WHEN LOWER(COALESCE(employment_type, '')) LIKE '%remote%' OR LOWER(COALESCE(location, '')) LIKE '%remote%' THEN 'Remote'
+    ELSE 'On-site'
+END
+WHERE work_mode IS NULL OR work_mode = ''^^^
+
+UPDATE job_postings 
+SET is_salary_disclosed = TRUE 
+WHERE is_salary_disclosed IS NULL^^^
+
+UPDATE job_postings 
+SET currency = 'INR' 
+WHERE currency IS NULL OR currency = ''^^^
+
+UPDATE job_postings 
+SET pay_period = 'ANNUAL' 
+WHERE pay_period IS NULL OR pay_period = ''^^^
+
+UPDATE job_postings 
+SET compensation_type = 'RANGE' 
+WHERE compensation_type IS NULL OR compensation_type = ''^^^
+
+UPDATE job_postings 
+SET has_screening_questions = (dynamic_form_id IS NOT NULL)
+WHERE has_screening_questions IS NULL^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_salary_structured 
+    ON job_postings (salary_min, salary_max, currency)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_work_mode 
+    ON job_postings (work_mode)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_experience_range 
+    ON job_postings (min_experience_years, max_experience_years)^^^
+
+-- ==============================================================================
+-- MODULE 20: JOB CATEGORIES, SKILLS TAXONOMY, LOCATION & EMPLOYMENT CLASSIFICATION
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS job_categories (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) NOT NULL,
+    description VARCHAR(500),
+    parent_id BIGINT,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    display_order INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_job_categories_slug UNIQUE (slug),
+    CONSTRAINT fk_job_categories_parent FOREIGN KEY (parent_id) REFERENCES job_categories(id) ON DELETE RESTRICT
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_categories_parent_id ON job_categories(parent_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_categories_slug ON job_categories(slug)^^^
+CREATE INDEX IF NOT EXISTS idx_job_categories_active_order ON job_categories(is_active, display_order)^^^
+
+ALTER TABLE skills ADD COLUMN IF NOT EXISTS search_key VARCHAR(150)^^^
+ALTER TABLE skills ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE^^^
+ALTER TABLE skills ADD COLUMN IF NOT EXISTS description VARCHAR(500)^^^
+ALTER TABLE skills ADD COLUMN IF NOT EXISTS category_id BIGINT^^^
+
+CREATE INDEX IF NOT EXISTS idx_skills_search_key ON skills(search_key)^^^
+CREATE INDEX IF NOT EXISTS idx_skills_is_active ON skills(is_active)^^^
+CREATE INDEX IF NOT EXISTS idx_skills_category_id ON skills(category_id)^^^
+
+UPDATE skills 
+SET search_key = LOWER(REGEXP_REPLACE(TRIM(name), '\s+', ' ', 'g')) 
+WHERE search_key IS NULL^^^
+
+CREATE TABLE IF NOT EXISTS skill_aliases (
+    id BIGSERIAL PRIMARY KEY,
+    skill_id BIGINT NOT NULL,
+    alias VARCHAR(100) NOT NULL,
+    normalized_alias VARCHAR(150) NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_skill_aliases_skill FOREIGN KEY (skill_id) REFERENCES skills(id) ON DELETE CASCADE,
+    CONSTRAINT uk_skill_aliases_normalized UNIQUE (normalized_alias)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_skill_aliases_skill_id ON skill_aliases(skill_id)^^^
+CREATE INDEX IF NOT EXISTS idx_skill_aliases_norm ON skill_aliases(normalized_alias)^^^
+
+CREATE TABLE IF NOT EXISTS location_references (
+    id BIGSERIAL PRIMARY KEY,
+    type VARCHAR(30) NOT NULL,
+    code VARCHAR(50),
+    name VARCHAR(150) NOT NULL,
+    normalized_name VARCHAR(150) NOT NULL,
+    country_code VARCHAR(10),
+    parent_id BIGINT,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    display_order INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_location_parent FOREIGN KEY (parent_id) REFERENCES location_references(id) ON DELETE RESTRICT,
+    CONSTRAINT uk_location_references_type_code UNIQUE (type, code)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_location_references_norm ON location_references(normalized_name)^^^
+CREATE INDEX IF NOT EXISTS idx_location_references_parent ON location_references(parent_id)^^^
+CREATE INDEX IF NOT EXISTS idx_location_references_country ON location_references(country_code)^^^
+CREATE INDEX IF NOT EXISTS idx_location_references_active_type ON location_references(is_active, type)^^^
+
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS category_id BIGINT^^^
+ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS location_id BIGINT^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_postings_category_id ON job_postings(category_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_postings_location_id ON job_postings(location_id)^^^
+
+-- Top-level and Child Categories Seed Data
+INSERT INTO job_categories (name, slug, description, parent_id, is_active, display_order)
+VALUES 
+    ('Technology & IT', 'technology', 'Software engineering, cloud infrastructure, AI, and IT operations', NULL, TRUE, 1),
+    ('Product & Design', 'product-design', 'Product management, user experience design, and research', NULL, TRUE, 2),
+    ('Sales & Marketing', 'sales-marketing', 'Enterprise sales, growth marketing, branding, and customer acquisition', NULL, TRUE, 3),
+    ('Operations & Finance', 'operations-finance', 'Corporate finance, human resources, accounting, and legal operations', NULL, TRUE, 4),
+    ('Healthcare & Life Sciences', 'healthcare-lifesciences', 'Clinical healthcare, biotechnology, medical research, and pharmaceuticals', NULL, TRUE, 5)
+ON CONFLICT (slug) DO UPDATE 
+SET name = EXCLUDED.name, description = EXCLUDED.description, is_active = EXCLUDED.is_active, display_order = EXCLUDED.display_order^^^
+
+INSERT INTO job_categories (name, slug, description, parent_id, is_active, display_order)
+SELECT 'Software Development', 'software-development', 'Frontend, backend, mobile, and full-stack software development', id, TRUE, 1
+FROM job_categories WHERE slug = 'technology'
+ON CONFLICT (slug) DO NOTHING^^^
+
+INSERT INTO job_categories (name, slug, description, parent_id, is_active, display_order)
+SELECT 'Cloud & DevOps', 'cloud-devops', 'Site reliability engineering, Kubernetes, CI/CD, and multi-cloud operations', id, TRUE, 2
+FROM job_categories WHERE slug = 'technology'
+ON CONFLICT (slug) DO NOTHING^^^
+
+INSERT INTO job_categories (name, slug, description, parent_id, is_active, display_order)
+SELECT 'Data Science & AI', 'data-ai', 'Machine learning, generative AI, data engineering, and business analytics', id, TRUE, 3
+FROM job_categories WHERE slug = 'technology'
+ON CONFLICT (slug) DO NOTHING^^^
+
+INSERT INTO job_categories (name, slug, description, parent_id, is_active, display_order)
+SELECT 'Product Management', 'product-management', 'Product strategy, technical product management, roadmap leadership', id, TRUE, 1
+FROM job_categories WHERE slug = 'product-design'
+ON CONFLICT (slug) DO NOTHING^^^
+
+INSERT INTO job_categories (name, slug, description, parent_id, is_active, display_order)
+SELECT 'UI/UX Design', 'ui-ux-design', 'Design systems, user interface prototyping, usability research', id, TRUE, 2
+FROM job_categories WHERE slug = 'product-design'
+ON CONFLICT (slug) DO NOTHING^^^
+
+INSERT INTO job_categories (name, slug, description, parent_id, is_active, display_order)
+SELECT 'Sales & Business Development', 'sales-business-dev', 'Enterprise account executives, SDRs, and strategic partnerships', id, TRUE, 1
+FROM job_categories WHERE slug = 'sales-marketing'
+ON CONFLICT (slug) DO NOTHING^^^
+
+INSERT INTO job_categories (name, slug, description, parent_id, is_active, display_order)
+SELECT 'Finance & Accounting', 'finance-accounting', 'Corporate FP&A, accounting, auditing, and financial strategy', id, TRUE, 1
+FROM job_categories WHERE slug = 'operations-finance'
+ON CONFLICT (slug) DO NOTHING^^^
+
+INSERT INTO job_categories (name, slug, description, parent_id, is_active, display_order)
+SELECT 'Human Resources & Talent', 'human-resources', 'Talent acquisition, total rewards, people operations, HRBP', id, TRUE, 2
+FROM job_categories WHERE slug = 'operations-finance'
+ON CONFLICT (slug) DO NOTHING^^^
+
+UPDATE skills s
+SET category_id = (SELECT id FROM job_categories WHERE slug = 'software-development')
+WHERE LOWER(s.name) IN ('java', 'spring boot', 'javascript', 'typescript', 'c++', 'c#', '.net', 'react', 'angular', 'vue.js', 'next.js', 'go', 'rest apis', 'microservices')
+  AND s.category_id IS NULL^^^
+
+UPDATE skills s
+SET category_id = (SELECT id FROM job_categories WHERE slug = 'cloud-devops')
+WHERE LOWER(s.name) IN ('aws', 'docker', 'kubernetes', 'linux', 'terraform', 'ci/cd', 'git')
+  AND s.category_id IS NULL^^^
+
+UPDATE skills s
+SET category_id = (SELECT id FROM job_categories WHERE slug = 'data-ai')
+WHERE LOWER(s.name) IN ('python', 'data analysis', 'machine learning', 'sql', 'postgresql', 'mysql', 'redis', 'mongodb')
+  AND s.category_id IS NULL^^^
+
+UPDATE skills s
+SET category_id = (SELECT id FROM job_categories WHERE slug = 'ui-ux-design')
+WHERE LOWER(s.name) IN ('figma', 'tailwind css')
+  AND s.category_id IS NULL^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'k8s', 'k8s' FROM skills s WHERE LOWER(s.name) = 'kubernetes'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'postgres', 'postgres' FROM skills s WHERE LOWER(s.name) = 'postgresql'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'pgsql', 'pgsql' FROM skills s WHERE LOWER(s.name) = 'postgresql'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'js', 'js' FROM skills s WHERE LOWER(s.name) = 'javascript'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'ts', 'ts' FROM skills s WHERE LOWER(s.name) = 'typescript'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'reactjs', 'reactjs' FROM skills s WHERE LOWER(s.name) = 'react'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'nodejs', 'nodejs' FROM skills s WHERE LOWER(s.name) = 'node.js'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'springboot', 'springboot' FROM skills s WHERE LOWER(s.name) = 'spring boot'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'py', 'py' FROM skills s WHERE LOWER(s.name) = 'python'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'golang', 'golang' FROM skills s WHERE LOWER(s.name) IN ('go', 'golang') LIMIT 1
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO skill_aliases (skill_id, alias, normalized_alias)
+SELECT s.id, 'amazon web services', 'amazon web services' FROM skills s WHERE LOWER(s.name) = 'aws'
+ON CONFLICT (normalized_alias) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+VALUES 
+    ('GLOBAL', 'REMOTE', 'Remote / Anywhere', 'remote / anywhere', 'REMOTE', NULL, TRUE, 0),
+    ('COUNTRY', 'IN', 'India', 'india', 'IN', NULL, TRUE, 1),
+    ('COUNTRY', 'US', 'United States', 'united states', 'US', NULL, TRUE, 2),
+    ('COUNTRY', 'GB', 'United Kingdom', 'united kingdom', 'GB', NULL, TRUE, 3),
+    ('COUNTRY', 'SG', 'Singapore', 'singapore', 'SG', NULL, TRUE, 4),
+    ('COUNTRY', 'AE', 'United Arab Emirates', 'united arab emirates', 'AE', NULL, TRUE, 5)
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'STATE', 'KA', 'Karnataka', 'karnataka', 'IN', id, TRUE, 1
+FROM location_references WHERE code = 'IN' AND type = 'COUNTRY'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'STATE', 'MH', 'Maharashtra', 'maharashtra', 'IN', id, TRUE, 2
+FROM location_references WHERE code = 'IN' AND type = 'COUNTRY'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'STATE', 'TS', 'Telangana', 'telangana', 'IN', id, TRUE, 3
+FROM location_references WHERE code = 'IN' AND type = 'COUNTRY'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'STATE', 'DL', 'Delhi NCR', 'delhi ncr', 'IN', id, TRUE, 4
+FROM location_references WHERE code = 'IN' AND type = 'COUNTRY'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'STATE', 'TN', 'Tamil Nadu', 'tamil nadu', 'IN', id, TRUE, 5
+FROM location_references WHERE code = 'IN' AND type = 'COUNTRY'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'CITY', 'BLR', 'Bengaluru', 'bengaluru', 'IN', id, TRUE, 1
+FROM location_references WHERE code = 'KA' AND type = 'STATE'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'CITY', 'BOM', 'Mumbai', 'mumbai', 'IN', id, TRUE, 1
+FROM location_references WHERE code = 'MH' AND type = 'STATE'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'CITY', 'PNQ', 'Pune', 'pune', 'IN', id, TRUE, 2
+FROM location_references WHERE code = 'MH' AND type = 'STATE'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'CITY', 'HYD', 'Hyderabad', 'hyderabad', 'IN', id, TRUE, 1
+FROM location_references WHERE code = 'TS' AND type = 'STATE'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'CITY', 'DEL', 'New Delhi', 'new delhi', 'IN', id, TRUE, 1
+FROM location_references WHERE code = 'DL' AND type = 'STATE'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'CITY', 'MAA', 'Chennai', 'chennai', 'IN', id, TRUE, 1
+FROM location_references WHERE code = 'TN' AND type = 'STATE'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'STATE', 'CA', 'California', 'california', 'US', id, TRUE, 1
+FROM location_references WHERE code = 'US' AND type = 'COUNTRY'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'STATE', 'NY', 'New York', 'new york', 'US', id, TRUE, 2
+FROM location_references WHERE code = 'US' AND type = 'COUNTRY'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'STATE', 'WA', 'Washington', 'washington', 'US', id, TRUE, 3
+FROM location_references WHERE code = 'US' AND type = 'COUNTRY'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'CITY', 'SFO', 'San Francisco', 'san francisco', 'US', id, TRUE, 1
+FROM location_references WHERE code = 'CA' AND type = 'STATE'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'CITY', 'NYC', 'New York City', 'new york city', 'US', id, TRUE, 1
+FROM location_references WHERE code = 'NY' AND type = 'STATE'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+INSERT INTO location_references (type, code, name, normalized_name, country_code, parent_id, is_active, display_order)
+SELECT 'CITY', 'SEA', 'Seattle', 'seattle', 'US', id, TRUE, 1
+FROM location_references WHERE code = 'WA' AND type = 'STATE'
+ON CONFLICT (type, code) DO NOTHING^^^
+
+UPDATE job_postings j
+SET category_id = c.id
+FROM job_categories c
+WHERE j.category_id IS NULL
+  AND c.parent_id IS NULL
+  AND LOWER(j.department) = LOWER(c.name)^^^
+
+UPDATE job_postings j
+SET location_id = l.id
+FROM location_references l
+WHERE j.location_id IS NULL
+  AND l.type = 'CITY'
+  AND LOWER(j.location) LIKE '%' || LOWER(l.name) || '%'^^^
+
+-- ==============================================================================
+-- MODULE 29: JOB AUTHENTICITY, RISK ASSESSMENT, FRAUD REPORTING & COMPLIANCE
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS job_risk_assessments (
+    id BIGSERIAL PRIMARY KEY,
+    job_id BIGINT NOT NULL,
+    rule_set_version VARCHAR(50) NOT NULL DEFAULT 'v1.0',
+    assessment_timestamp TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    trigger_reason VARCHAR(255),
+    risk_level VARCHAR(50) NOT NULL,
+    risk_score INT NOT NULL DEFAULT 0,
+    requires_review BOOLEAN NOT NULL DEFAULT FALSE,
+    triggered_rules_json TEXT,
+    status VARCHAR(50) NOT NULL DEFAULT 'EVALUATED',
+    is_overridden BOOLEAN NOT NULL DEFAULT FALSE,
+    overridden_by VARCHAR(255),
+    override_reason VARCHAR(1000),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_risk_assessments_job_id ON job_risk_assessments(job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_risk_assessments_risk_level ON job_risk_assessments(risk_level)^^^
+CREATE INDEX IF NOT EXISTS idx_job_risk_assessments_requires_review ON job_risk_assessments(requires_review)^^^
+CREATE INDEX IF NOT EXISTS idx_job_risk_assessments_status ON job_risk_assessments(status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_risk_assessments_timestamp ON job_risk_assessments(assessment_timestamp DESC)^^^
+
+CREATE TABLE IF NOT EXISTS job_fraud_reports (
+    id BIGSERIAL PRIMARY KEY,
+    report_code VARCHAR(64) NOT NULL UNIQUE,
+    job_id BIGINT NOT NULL,
+    reporter_user_id BIGINT,
+    reporter_email VARCHAR(255),
+    category VARCHAR(100) NOT NULL,
+    description VARCHAR(2000) NOT NULL,
+    evidence_url VARCHAR(1000),
+    status VARCHAR(50) NOT NULL DEFAULT 'SUBMITTED',
+    assigned_to VARCHAR(255),
+    resolution_category VARCHAR(100),
+    reviewer_notes VARCHAR(2000),
+    resolved_by VARCHAR(255),
+    resolved_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_fraud_reports_job_id ON job_fraud_reports(job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_fraud_reports_reporter_user_id ON job_fraud_reports(reporter_user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_fraud_reports_status ON job_fraud_reports(status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_fraud_reports_category ON job_fraud_reports(category)^^^
+CREATE INDEX IF NOT EXISTS idx_job_fraud_reports_created_at ON job_fraud_reports(created_at DESC)^^^
+
+CREATE TABLE IF NOT EXISTS employer_verification_requests (
+    id BIGSERIAL PRIMARY KEY,
+    company_id BIGINT,
+    user_id BIGINT,
+    company_name VARCHAR(255),
+    business_registration_number VARCHAR(100),
+    official_website VARCHAR(500),
+    official_email VARCHAR(255),
+    contact_phone VARCHAR(50),
+    document_url VARCHAR(1000),
+    document_type VARCHAR(100),
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING_REVIEW',
+    reviewed_by VARCHAR(255),
+    review_notes VARCHAR(2000),
+    reviewed_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS company_id BIGINT^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS user_id BIGINT^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS company_name VARCHAR(255)^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS business_registration_number VARCHAR(100)^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS official_website VARCHAR(500)^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS official_email VARCHAR(255)^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(50)^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS document_url VARCHAR(1000)^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS document_type VARCHAR(100)^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'PENDING_REVIEW'^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS reviewed_by VARCHAR(255)^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS review_notes VARCHAR(2000)^^^
+ALTER TABLE employer_verification_requests ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMP WITH TIME ZONE^^^
+
+CREATE INDEX IF NOT EXISTS idx_emp_verif_req_company_id ON employer_verification_requests(company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_emp_verif_req_user_id ON employer_verification_requests(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_emp_verif_req_status ON employer_verification_requests(status)^^^
+CREATE INDEX IF NOT EXISTS idx_emp_verif_req_created_at ON employer_verification_requests(created_at DESC)^^^
+
+-- ==============================================================================
+-- MODULE 30: BULK JOB IMPORT, EXPORT, VALIDATION & DUPLICATE DETECTION
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS bulk_job_batches (
+    id BIGSERIAL PRIMARY KEY,
+    batch_reference VARCHAR(64) NOT NULL UNIQUE,
+    operation_type VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    import_mode VARCHAR(50) NOT NULL DEFAULT 'VALIDATE_ONLY',
+    company_id BIGINT,
+    user_id BIGINT,
+    actor_email VARCHAR(255),
+    original_file_name VARCHAR(255),
+    file_size_bytes BIGINT DEFAULT 0,
+    total_rows INT NOT NULL DEFAULT 0,
+    valid_rows INT NOT NULL DEFAULT 0,
+    invalid_rows INT NOT NULL DEFAULT 0,
+    duplicate_rows INT NOT NULL DEFAULT 0,
+    processed_rows INT NOT NULL DEFAULT 0,
+    success_rows INT NOT NULL DEFAULT 0,
+    failed_rows INT NOT NULL DEFAULT 0,
+    skipped_rows INT NOT NULL DEFAULT 0,
+    summary_json TEXT,
+    error_message TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP WITH TIME ZONE
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_ref ON bulk_job_batches(batch_reference)^^^
+CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_company ON bulk_job_batches(company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_user ON bulk_job_batches(user_id)^^^
+CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_status ON bulk_job_batches(status)^^^
+CREATE INDEX IF NOT EXISTS idx_bulk_job_batches_created_at ON bulk_job_batches(created_at DESC)^^^
+
+CREATE TABLE IF NOT EXISTS bulk_job_row_results (
+    id BIGSERIAL PRIMARY KEY,
+    batch_id BIGINT NOT NULL,
+    row_number INT NOT NULL,
+    job_title VARCHAR(255),
+    status VARCHAR(50) NOT NULL,
+    duplicate_match_level VARCHAR(50) NOT NULL DEFAULT 'NONE',
+    duplicate_reason VARCHAR(1000),
+    created_job_id BIGINT,
+    validation_errors_json TEXT,
+    warnings_json TEXT,
+    raw_data_json TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_bulk_job_rows_batch_id ON bulk_job_row_results(batch_id)^^^
+CREATE INDEX IF NOT EXISTS idx_bulk_job_rows_status ON bulk_job_row_results(status)^^^
+CREATE INDEX IF NOT EXISTS idx_bulk_job_rows_created_job ON bulk_job_row_results(created_job_id)^^^
+
+-- ============================================================================
+-- HIRRAPP DATABASE MIGRATION V86.1
+-- DOMAIN: JOBS_SEO_SHARING_AND_SYNDICATION
+-- DESCRIPTION: Module 31 - Shareable URLs, SEO Metadata, Sitemap & External Syndication
+-- AUTHOR: HirrApp Architecture & Database Engineering Team
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS job_syndication_publications (
+    id BIGSERIAL PRIMARY KEY,
+    job_id BIGINT NOT NULL,
+    company_id BIGINT,
+    provider VARCHAR(64) NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    external_job_id VARCHAR(255),
+    external_url VARCHAR(1000),
+    feed_export_count INT NOT NULL DEFAULT 0,
+    retry_count INT NOT NULL DEFAULT 0,
+    max_retries INT NOT NULL DEFAULT 5,
+    last_synced_at TIMESTAMP WITH TIME ZONE,
+    last_attempt_at TIMESTAMP WITH TIME ZONE,
+    next_retry_at TIMESTAMP WITH TIME ZONE,
+    error_message TEXT,
+    payload_snapshot_json TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_job_syndication_provider UNIQUE (job_id, provider)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_syndication_job_id ON job_syndication_publications(job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_syndication_company_id ON job_syndication_publications(company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_syndication_provider_status ON job_syndication_publications(provider, status)^^^
+CREATE INDEX IF NOT EXISTS idx_job_syndication_created_at ON job_syndication_publications(created_at DESC)^^^
+
+-- ==============================================================================
+-- MODULE 23: JOB ALERT DELIVERY LEDGER
+-- ==============================================================================
+
+CREATE TABLE IF NOT EXISTS job_alert_deliveries (
+    id BIGSERIAL PRIMARY KEY,
+    alert_id BIGINT NOT NULL,
+    job_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    idempotency_key VARCHAR(255) NOT NULL UNIQUE,
+    delivered_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_alert ON job_alert_deliveries(alert_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_job ON job_alert_deliveries(job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_job_alert_deliveries_user ON job_alert_deliveries(user_id)^^^
+CREATE UNIQUE INDEX IF NOT EXISTS idx_job_alert_deliveries_idempotency ON job_alert_deliveries(idempotency_key)^^^
+
+-- ==============================================================================
+-- MODULE 35: JOB AUDIT OBSERVABILITY INDEXES (V87.1)
+-- ==============================================================================
+
+CREATE INDEX IF NOT EXISTS idx_audit_target_id ON super_admin_audit_logs(target_id)^^^
+CREATE INDEX IF NOT EXISTS idx_audit_target_tenant ON super_admin_audit_logs(target_id, tenant_id)^^^
+
+-- ============================================================================
+-- HIRRAPP DATABASE MIGRATION V88.1
+-- DOMAIN: RECRUITMENT_WORKFLOWS
+-- DESCRIPTION: Module 39 - Advanced Recruitment Workflows, Screening & Hiring Collaboration
+-- ============================================================================
+
+-- 1. Job-specific Screening Criteria and Scorecards
+CREATE TABLE IF NOT EXISTS job_screening_criteria (
+    id BIGSERIAL PRIMARY KEY,
+    job_id BIGINT REFERENCES job_postings(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    version INT NOT NULL DEFAULT 1,
+    title VARCHAR(200) NOT NULL,
+    description VARCHAR(2000),
+    minimum_passing_score NUMERIC(5, 2) DEFAULT 70.0,
+    is_weighted BOOLEAN DEFAULT TRUE,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_job_screening_criteria_job_version UNIQUE (job_id, version)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_jsc_job_id ON job_screening_criteria(job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_jsc_company_id ON job_screening_criteria(company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_jsc_job_active ON job_screening_criteria(job_id, is_active)^^^
+
+-- 2. Screening Criterion Items (Rubric & Weights)
+CREATE TABLE IF NOT EXISTS job_screening_criterion_items (
+    id BIGSERIAL PRIMARY KEY,
+    criteria_id BIGINT NOT NULL REFERENCES job_screening_criteria(id) ON DELETE CASCADE,
+    name VARCHAR(200) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    description VARCHAR(1000),
+    evaluation_instructions VARCHAR(2000),
+    is_required BOOLEAN DEFAULT FALSE,
+    weight INT DEFAULT 20,
+    min_score INT DEFAULT 1,
+    max_score INT DEFAULT 5,
+    rule_type VARCHAR(50) DEFAULT 'RATING_SCALE',
+    display_order INT DEFAULT 0
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_jsci_criteria_id ON job_screening_criterion_items(criteria_id)^^^
+
+-- 3. Application Screening Assessments
+CREATE TABLE IF NOT EXISTS application_screening_assessments (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL REFERENCES job_applications(id) ON DELETE CASCADE,
+    job_id BIGINT NOT NULL REFERENCES job_postings(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    reviewer_id BIGINT NOT NULL REFERENCES users(id),
+    reviewer_name VARCHAR(150),
+    reviewer_email VARCHAR(150),
+    criteria_version INT NOT NULL DEFAULT 1,
+    status VARCHAR(50) NOT NULL DEFAULT 'NOT_STARTED',
+    total_score NUMERIC(5, 2),
+    passed_criteria_count INT DEFAULT 0,
+    failed_criteria_count INT DEFAULT 0,
+    is_qualified BOOLEAN DEFAULT FALSE,
+    recommendation VARCHAR(50),
+    summary_notes TEXT,
+    is_second_review_requested BOOLEAN DEFAULT FALSE,
+    second_reviewer_id BIGINT REFERENCES users(id),
+    submitted_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_asa_app_id ON application_screening_assessments(application_id)^^^
+CREATE INDEX IF NOT EXISTS idx_asa_job_id ON application_screening_assessments(job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_asa_company_id ON application_screening_assessments(company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_asa_reviewer_id ON application_screening_assessments(reviewer_id)^^^
+CREATE INDEX IF NOT EXISTS idx_asa_status ON application_screening_assessments(status)^^^
+
+-- 4. Criterion-level Assessment Responses
+CREATE TABLE IF NOT EXISTS application_screening_item_assessments (
+    id BIGSERIAL PRIMARY KEY,
+    assessment_id BIGINT NOT NULL REFERENCES application_screening_assessments(id) ON DELETE CASCADE,
+    criterion_item_id BIGINT REFERENCES job_screening_criterion_items(id) ON DELETE SET NULL,
+    criterion_name VARCHAR(200) NOT NULL,
+    category VARCHAR(50),
+    score INT,
+    passed BOOLEAN DEFAULT TRUE,
+    notes VARCHAR(2000)
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_asia_assessment_id ON application_screening_item_assessments(assessment_id)^^^
+
+-- 5. Collaborative Hiring Decisions, Approvals & Overrides
+CREATE TABLE IF NOT EXISTS hiring_decisions (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL REFERENCES job_applications(id) ON DELETE CASCADE,
+    job_id BIGINT NOT NULL REFERENCES job_postings(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    decision_maker_id BIGINT NOT NULL REFERENCES users(id),
+    decision_maker_name VARCHAR(150),
+    decision VARCHAR(50) NOT NULL DEFAULT 'PENDING_REVIEW',
+    recommendation VARCHAR(50),
+    rationale VARCHAR(2000),
+    notes TEXT,
+    requires_approval BOOLEAN DEFAULT FALSE,
+    approval_status VARCHAR(50) DEFAULT 'NOT_REQUIRED',
+    approver_id BIGINT REFERENCES users(id),
+    approver_name VARCHAR(150),
+    approval_notes VARCHAR(1000),
+    approved_at TIMESTAMP,
+    is_override BOOLEAN DEFAULT FALSE,
+    override_reason VARCHAR(1000),
+    original_decision VARCHAR(50),
+    override_actor_id BIGINT REFERENCES users(id),
+    decided_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_hd_app_id ON hiring_decisions(application_id)^^^
+CREATE INDEX IF NOT EXISTS idx_hd_job_id ON hiring_decisions(job_id)^^^
+CREATE INDEX IF NOT EXISTS idx_hd_company_id ON hiring_decisions(company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_hd_decision ON hiring_decisions(decision)^^^
+CREATE INDEX IF NOT EXISTS idx_hd_approval_status ON hiring_decisions(approval_status)^^^
+
+-- 6. Reviewer Assignments & Recruitment SLA Tracking
+CREATE TABLE IF NOT EXISTS recruitment_task_assignments (
+    id BIGSERIAL PRIMARY KEY,
+    application_id BIGINT NOT NULL REFERENCES job_applications(id) ON DELETE CASCADE,
+    job_id BIGINT NOT NULL REFERENCES job_postings(id) ON DELETE CASCADE,
+    company_id BIGINT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    assignee_id BIGINT NOT NULL REFERENCES users(id),
+    assignee_name VARCHAR(150),
+    assignee_role VARCHAR(50) NOT NULL,
+    task_type VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
+    due_at TIMESTAMP,
+    completed_at TIMESTAMP,
+    assigned_by_user_id BIGINT REFERENCES users(id),
+    notes VARCHAR(1000),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)^^^
+
+CREATE INDEX IF NOT EXISTS idx_rta_app_id ON recruitment_task_assignments(application_id)^^^
+CREATE INDEX IF NOT EXISTS idx_rta_assignee_id ON recruitment_task_assignments(assignee_id)^^^
+CREATE INDEX IF NOT EXISTS idx_rta_company_id ON recruitment_task_assignments(company_id)^^^
+CREATE INDEX IF NOT EXISTS idx_rta_status ON recruitment_task_assignments(status)^^^
+CREATE INDEX IF NOT EXISTS idx_rta_due_at ON recruitment_task_assignments(due_at)^^^
 

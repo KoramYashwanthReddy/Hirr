@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Job Posts — Individual Poster Workspace</title>
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script>
+        (function () {
+            var token = localStorage.getItem('hyrr_access_token') || localStorage.getItem('auth_token') || localStorage.getItem('token');
+            if (!token) {
+                window.location.replace('/auth/login/?redirect=' + encodeURIComponent(window.location.pathname));
+            }
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/reset.css">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/app/individual-poster/layout/sidebar/sidebar.css">
+    <link rel="stylesheet" href="/app/individual-poster/layout/topbar/topbar.css">
+    <link rel="stylesheet" href="/app/individual-poster/dashboard/dashboard.css">
+    <link rel="stylesheet" href="/app/individual-poster/jobs/jobs.css">
+    <link rel="stylesheet" href="/js/components/job-form/job-form.css">
+</head>
+<body class="ip-jobs-body">
+
+    <!-- Individual Poster Sidebar -->
+    <div id="individual-poster-sidebar"></div>
+
+    <!-- Individual Poster Topbar -->
+    <div id="individual-poster-topbar"></div>
+
+    <!-- Main Container -->
+    <main class="ip-jobs-container" id="main-content" role="main">
+
+        <!-- Page Header -->
+        <div class="ip-jobs-header-row">
+            <div>
+                <h1 class="ip-jobs-heading">Manage Your Job Postings</h1>
+                <p class="ip-jobs-subheading">Track status lifecycles, schedule publications, and review applicant activity.</p>
+            </div>
+            <div>
+                <button type="button" class="ip-topbar-post-btn" id="btn-create-job-main">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>+ Post New Job</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="ip-tabs-row" role="tablist" aria-label="Job Status Tabs">
+            <button type="button" class="ip-tab-btn active" role="tab" aria-selected="true" data-tab="ALL" id="tab-all">
+                <span>All Jobs</span>
+                <span class="ip-tab-badge" id="badge-all">0</span>
+            </button>
+            <button type="button" class="ip-tab-btn" role="tab" aria-selected="false" data-tab="PUBLISHED" id="tab-published">
+                <span>Active & Published</span>
+                <span class="ip-tab-badge" id="badge-published">0</span>
+            </button>
+            <button type="button" class="ip-tab-btn" role="tab" aria-selected="false" data-tab="DRAFT" id="tab-draft">
+                <span>Drafts</span>
+                <span class="ip-tab-badge" id="badge-draft">0</span>
+            </button>
+            <button type="button" class="ip-tab-btn" role="tab" aria-selected="false" data-tab="SCHEDULED" id="tab-scheduled">
+                <span>Scheduled</span>
+                <span class="ip-tab-badge" id="badge-scheduled">0</span>
+            </button>
+            <button type="button" class="ip-tab-btn" role="tab" aria-selected="false" data-tab="CLOSED" id="tab-closed">
+                <span>Closed / Expired</span>
+                <span class="ip-tab-badge" id="badge-closed">0</span>
+            </button>
+        </div>
+
+        <!-- Search and Filter Bar -->
+        <div class="ip-filter-bar">
+            <div class="ip-search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" class="ip-search-input" id="jobs-search-input" placeholder="Search by title, department, or skill..." aria-label="Search Job Requisitions">
+            </div>
+
+            <div class="ip-filter-controls">
+                <select class="ip-select-control" id="sort-select" aria-label="Sort Order">
+                    <option value="newest">Sort: Newest First</option>
+                    <option value="oldest">Sort: Oldest First</option>
+                    <option value="title">Sort: Title (A-Z)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Table Card -->
+        <div class="ip-jobs-table-card">
+            <div class="ip-table-wrapper">
+                <table class="ip-jobs-table" id="jobs-table" aria-label="Job Postings Table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Job Title & Details</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Workplace / Type</th>
+                            <th scope="col">Created Date</th>
+                            <th scope="col" style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jobs-table-body">
+                        <tr>
+                            <td colspan="5" class="ip-empty-state">
+                                <div class="ip-empty-desc">Loading job requisitions...</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination Bar -->
+            <div class="ip-pagination-bar" id="pagination-bar">
+                <div class="ip-page-info" id="pagination-info">Showing 0-0 of 0 jobs</div>
+                <div class="ip-page-controls">
+                    <button type="button" class="ip-page-btn" id="btn-prev-page" disabled>&larr; Previous</button>
+                    <button type="button" class="ip-page-btn" id="btn-next-page" disabled>Next &rarr;</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Schedule Job Modal -->
+    <div class="ip-modal-backdrop" id="modal-schedule" role="dialog" aria-modal="true" aria-labelledby="modal-sched-title" style="display:none;">
+        <div class="ip-modal-dialog">
+            <div class="ip-modal-header">
+                <h2 class="ip-modal-title" id="modal-sched-title">Schedule Future Publication</h2>
+                <button type="button" class="ip-modal-close-btn" id="btn-close-sched-modal" aria-label="Close Dialog">&times;</button>
+            </div>
+            <div class="ip-modal-body">
+                <p style="margin-top:0;">Select the date and time when this job requisition should be automatically published:</p>
+                <div style="margin-bottom:16px;">
+                    <label for="sched-datetime-input" style="display:block; font-weight:600; font-size:0.8125rem; margin-bottom:6px;">
+                        Publication Date & Time (UTC)
+                    </label>
+                    <input type="datetime-local" id="sched-datetime-input" class="ip-select-control" style="width:100%; box-sizing:border-box;">
+                </div>
+                <p style="font-size:0.75rem; color:#64748B; margin:0;">
+                    Note: An active posting quota credit will be reserved upon scheduling.
+                </p>
+            </div>
+            <div class="ip-modal-footer">
+                <button type="button" class="ip-btn-secondary" id="btn-cancel-sched">Cancel</button>
+                <button type="button" class="ip-btn-primary" id="btn-confirm-sched">Schedule Job</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Close Job Modal -->
+    <div class="ip-modal-backdrop" id="modal-close" role="dialog" aria-modal="true" aria-labelledby="modal-close-title" style="display:none;">
+        <div class="ip-modal-dialog">
+            <div class="ip-modal-header">
+                <h2 class="ip-modal-title" id="modal-close-title">Close Job Listing</h2>
+                <button type="button" class="ip-modal-close-btn" id="btn-close-close-modal" aria-label="Close Dialog">&times;</button>
+            </div>
+            <div class="ip-modal-body">
+                <p style="margin-top:0;">Closing this job listing will withdraw it from public search and release its active listing slot.</p>
+                <div style="margin-bottom:16px;">
+                    <label for="close-reason-input" style="display:block; font-weight:600; font-size:0.8125rem; margin-bottom:6px;">
+                        Reason for Closing (Optional)
+                    </label>
+                    <input type="text" id="close-reason-input" class="ip-select-control" placeholder="e.g. Position filled, hiring paused" style="width:100%; box-sizing:border-box;">
+                </div>
+            </div>
+            <div class="ip-modal-footer">
+                <button type="button" class="ip-btn-secondary" id="btn-cancel-close">Cancel</button>
+                <button type="button" class="ip-btn-danger" id="btn-confirm-close">Close Listing</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Job Modal -->
+    <div class="ip-modal-backdrop" id="modal-delete" role="dialog" aria-modal="true" aria-labelledby="modal-del-title" style="display:none;">
+        <div class="ip-modal-dialog">
+            <div class="ip-modal-header">
+                <h2 class="ip-modal-title" id="modal-del-title">Delete Draft Requisition</h2>
+                <button type="button" class="ip-modal-close-btn" id="btn-close-del-modal" aria-label="Close Dialog">&times;</button>
+            </div>
+            <div class="ip-modal-body">
+                <p style="margin:0; color:#475569;">
+                    Are you sure you want to permanently delete this draft requisition? This action cannot be undone.
+                </p>
+            </div>
+            <div class="ip-modal-footer">
+                <button type="button" class="ip-btn-secondary" id="btn-cancel-del">Cancel</button>
+                <button type="button" class="ip-btn-danger" id="btn-confirm-del">Delete Draft</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mount point for Dynamic Job Form Engine (Module 05) -->
+    <div id="jf-modal-mount"></div>
+
+    <script type="module" src="/app/individual-poster/jobs/jobs.js"></script>
+</body>
+</html>

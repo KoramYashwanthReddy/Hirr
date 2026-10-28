@@ -11,5 +11,6 @@ import java.util.Optional;
 public interface JobAlertRepository extends JpaRepository<JobAlert, Long> {
     List<JobAlert> findByUserIdOrderByCreatedAtDesc(Long userId);
     Optional<JobAlert> findByIdAndUserId(Long id, Long userId);
+    List<JobAlert> findByStatus(String status);
     void deleteByIdAndUserId(Long id, Long userId);
 }

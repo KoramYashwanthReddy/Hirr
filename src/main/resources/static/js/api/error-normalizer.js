@@ -14,6 +14,7 @@ export class ApiError extends Error {
         technicalMessage = null,
         fieldErrors = {},
         correlationId = null,
+        retryAfter = null,
         isNetworkError = false,
         isTimeout = false,
         isAuthError = false,
@@ -28,6 +29,7 @@ export class ApiError extends Error {
         this.technicalMessage = technicalMessage;
         this.fieldErrors = fieldErrors || {};
         this.correlationId = correlationId;
+        this.retryAfter = retryAfter;
         this.isNetworkError = isNetworkError;
         this.isTimeout = isTimeout;
         this.isAuthError = isAuthError;
@@ -127,6 +129,15 @@ export function normalizeError(err, response = null, parsedData = null, correlat
         (response && response.headers && typeof response.headers.get === 'function' && (response.headers.get('x-correlation-id') || response.headers.get('x-request-id'))) ||
         null;
 
+    let retryAfter = null;
+    if (response && response.headers && typeof response.headers.get === 'function') {
+        const headerVal = response.headers.get('retry-after');
+        if (headerVal) {
+            const parsed = parseInt(headerVal, 10);
+            retryAfter = !isNaN(parsed) && parsed > 0 ? parsed : 60;
+        }
+    }
+
     // 1. Timeout / Abort errors
     if (err && (err.name === 'AbortError' || err.name === 'TimeoutError' || (err.message && err.message.includes('timeout')))) {
         return new ApiError({
@@ -185,7 +196,8 @@ export function normalizeError(err, response = null, parsedData = null, correlat
             break;
         case 429:
             code = 'RATE_LIMITED';
-            retryable = true;
+            // Do not immediately retry in rapid tight loops on 429; expose retryAfter for safe scheduling
+            retryable = false;
             break;
         case 502:
         case 503:
@@ -205,9 +217,11 @@ export function normalizeError(err, response = null, parsedData = null, correlat
         technicalMessage: rawMessage,
         fieldErrors,
         correlationId: resolvedCorrelationId,
+        retryAfter,
         isAuthError: status === 401,
         isForbidden: status === 403,
         retryable,
         data
     });
 }
+

@@ -3600,6 +3600,7 @@ export class CalendarView {
                 try {
                     await calendarClient.grantPermission(calId, {
                         granteeUserId: Number(userId),
+                        permissionLevel: accessLevel,
                         accessLevel: accessLevel
                     });
                     form.reset();
@@ -3631,7 +3632,7 @@ export class CalendarView {
                         <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px;">
                             <div>
                                 <div style="font-weight:600; font-size:0.85rem; color:#0F172A;">User #${p.granteeUserId || p.userId || 'User'}</div>
-                                <div style="font-size:0.75rem; color:#64748B;">Level: <strong>${p.accessLevel || 'READ_ONLY'}</strong></div>
+                                <div style="font-size:0.75rem; color:#64748B;">Level: <strong>${p.permissionLevel || p.accessLevel || 'READ_ONLY'}</strong></div>
                             </div>
                             <button type="button" class="hyrr-cal-btn hyrr-cal-btn-secondary" data-revoke-id="${p.id}" style="padding:4px 8px; font-size:0.75rem; color:#DC2626;">
                                 Revoke
@@ -4301,7 +4302,7 @@ export class CalendarView {
                 calendarClient.getConnections(),
                 calendarClient.getUserSyncHistory(),
                 calendarClient.getConflictSummary().catch(() => ({ totalConflicts: 0, unresolvedCount: 0 })),
-                calendarClient.getConflicts('UNRESOLVED', 0, 20).catch(() => ({ content: [] }))
+                calendarClient.getConflicts('PENDING', 0, 20).catch(() => ({ content: [] }))
             ]);
 
             const connList = Array.isArray(connections) ? connections : [];
